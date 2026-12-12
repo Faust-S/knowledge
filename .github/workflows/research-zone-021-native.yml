@@ -1,0 +1,85 @@
+name: Research zone 0.21 native audit qualification
+on:
+  push:
+    branches: ['ci/once/research-zone-021-native/*']
+    paths: ['.github/ci-requests/research-zone-021-native.json']
+permissions:
+  contents: read
+concurrency:
+  group: research-zone-021-native
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: github.event_name == 'push' && !github.event.created && !github.event.deleted && !github.event.forced
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          path: request
+      - name: Verify one-time request
+        working-directory: request
+        run: |
+          set -euo pipefail
+          parent="$(git rev-parse HEAD^)"
+          test "$(git rev-list --parents -n1 HEAD | wc -w)" -eq 2
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$GITHUB_REF_NAME" = "ci/once/research-zone-021-native/$parent"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/research-zone-021-native.json')"
+          export PREPARED="$parent"
+          node -e 'const fs=require("node:fs"),r=JSON.parse(fs.readFileSync(".github/ci-requests/research-zone-021-native.json","utf8")),e=JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH,"utf8"));if(Object.keys(r).sort().join(",")!=="prepared_sha,profile,site_sha,workflow"||r.workflow!=="research-zone-021-native"||r.prepared_sha!==process.env.PREPARED||e.before!==process.env.PREPARED||e.after!==process.env.GITHUB_SHA||r.site_sha!=="52ee8bbd7e47001331977cb4da17d0e5e5294e22"||r.profile!=="eight-audit-verifiers")process.exit(1)'
+          echo "AUDIT_REQUEST=PASS"
+      - name: Checkout exact site audit candidate
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-ru-1
+          ref: 52ee8bbd7e47001331977cb4da17d0e5e5294e22
+          token: ${{ secrets.DOMEN }}
+          path: site
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+      - name: Frozen dependencies
+        working-directory: site
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "52ee8bbd7e47001331977cb4da17d0e5e5294e22"
+          echo "AUDIT_NODE=$(node --version)"
+          echo "AUDIT_BUN=$(bun --version)"
+          bun install --frozen-lockfile > "$RUNNER_TEMP/audit-install.log" 2>&1 || { echo "AUDIT_INSTALL=FAIL"; exit 1; }
+          git diff --exit-code -- package.json bun.lock
+          echo "AUDIT_INSTALL=PASS"
+      - name: Run eight exact verifiers independently
+        working-directory: site
+        run: |
+          set -euo pipefail
+          dir=research/research-zone/legacy-model-audit
+          failures=0
+          for name in verify.mjs verify-costs.mjs verify-knowledge.mjs verify-authority.mjs verify-routes.mjs verify-systems.mjs verify-systems-bridges.mjs verify-concordance.mjs; do
+            echo "AUDIT_START=$name"
+            if timeout 180 node --import tsx "$dir/$name" > "$RUNNER_TEMP/$name.log" 2>&1; then
+              node -e 'const fs=require("node:fs"),x=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(x.status!=="PASS")process.exit(1);console.log("AUDIT_REPORT="+JSON.stringify(Object.fromEntries(Object.entries(x).filter(([k,v])=>["status","checks","independentChecks","additionalNativeChecks","sourcePins","studies","uniqueAuditPins","totalAuditAssertions","protocols"].includes(k)&&["number","string"].includes(typeof v)))))' "$RUNNER_TEMP/$name.log" || { echo "AUDIT_REPORT_INVALID=$name"; failures=$((failures+1)); continue; }
+              echo "AUDIT_PASS=$name"
+            else
+              status=$?
+              echo "AUDIT_FAIL=$name exit=$status"
+              # Emit a bounded classification, not private code, full logs, paths or stack traces.
+              node -e 'const fs=require("node:fs"),s=fs.readFileSync(process.argv[1],"utf8"),line=s.split(/\r?\n/).find(l=>/^(Error|TypeError|ReferenceError|RangeError|SyntaxError)( \[[A-Z_]+\])?: /.test(l))??"";let kind=line.split(":")[0]||"NO_ERROR_LINE";if(!/^(Error|TypeError|ReferenceError|RangeError|SyntaxError)( \[[A-Z_]+\])?$/.test(kind))kind="UNCLASSIFIED";console.log("AUDIT_ERROR_KIND="+kind);for(const [p,c] of [[/pin mismatch|source drift|registry drift|audit drift/,"PIN"],[/audit differs|qualification differs/,"EVIDENCE"],[/does not provide an export|ERR_MODULE_NOT_FOUND|Cannot find module/,"MODULE"],[/numeric |keys |value /,"COMPARISON"]])if(p.test(line))console.log("AUDIT_ERROR_CLASS="+c);const at=s.match(/legacy-model-audit\/(verify(?:-[a-z-]+)?\.mjs):(\d+):(\d+)/);if(at)console.log("AUDIT_ERROR_LOCATION="+at[1]+":"+at[2]+":"+at[3])' "$RUNNER_TEMP/$name.log"
+              failures=$((failures+1))
+            fi
+          done
+          echo "AUDIT_FAILURES=$failures"
+          test "$failures" -eq 0
+      - name: Run preserved aggregate executor
+        working-directory: site
+        run: |
+          set -euo pipefail
+          node research/research-zone/legacy-model-audit/run-all.mjs > "$RUNNER_TEMP/audit-all.log" 2>&1 || { grep -E '^AUDIT_FAILED verify[-a-z]*\.mjs' "$RUNNER_TEMP/audit-all.log" | cut -c1-100 || true; echo "AUDIT_AGGREGATE=FAIL"; exit 1; }
+          tail -1 "$RUNNER_TEMP/audit-all.log" | node -e 'let s="";process.stdin.on("data",x=>s+=x);process.stdin.on("end",()=>{const j=JSON.parse(s);if(j.status!=="PASS"||j.verifiers!==8)process.exit(1);console.log("AUDIT_AGGREGATE=PASS verifiers=8")})'
+          test -z "$(git status --porcelain --untracked-files=no)"
+          echo "AUDIT_ORIGINALS=UNCHANGED"
+      # No publication, deployment, private-code artifact or native Mesa rerun.
