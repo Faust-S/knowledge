@@ -36,9 +36,9 @@ export function readProtectedActivationReceiptFile(path){
 // read; no private T2/T3 owner, signed receipt, or production grant.
 const hostedPrefix='refs/heads/ci/once/agent0613-protected-prebind/';
 const hostedRequest='.github/ci-requests/agent0613-protected-prebind.json';
-const sourceBase='439c4e5e85269241ffce9b323f76b0aa15d32be2';
+const sourceBase='6738d084abba976d957b91a791e4ba25af076130';
 const centerBase='6c3ce44437386041c84a1966b42203af691bb524';
-const sourcePaths=['packages/t3-core/scripts/installed-kernel-selection.mjs','packages/t3-core/tests/t3-protected-history-agent-passport.test.mjs'];
+const sourcePaths=["packages/t3-core/scripts/installed-kernel-selection.mjs","packages/t3-core/tests/c3-current-stage-d-materialization.test.mjs"];
 function gitText(root,...args){
  return execFileSync('git',['-C',root,...args],{encoding:'utf8',stdio:['ignore','pipe','ignore'],timeout:15000}).trim();
 }

@@ -56,10 +56,14 @@ test('directory observations reject nested roots and symlinked ancestry',()=>pai
  const link=join(b,'link');symlinkSync(a,link,'dir');
  assert.throws(()=>measureCurrentD4DirectoryPair(a,link),{code:'CURRENT_D4_SYMLINK'});
 }));
-test('local 0.4.4 observation never admits hosted materialization or historical authority',()=>{
- const name='GITHUB_ACTIONS',before=process.env[name];process.env[name]='true';
+test('0.4.4 observation refuses an unrelated hosted request and cannot confer historical authority',()=>{
+ const saved=['GITHUB_ACTIONS','GITHUB_REF'].map(name=>[name,process.env[name]]);
+ process.env.GITHUB_ACTIONS='true';
+ // Even in the real admitted qualification job this is a negative fixture.
+ // Do not simulate a successful hosted or owner admission.
+ process.env.GITHUB_REF='refs/heads/fixture/unrelated-prebinding';
  try{assert.throws(()=>observeLocalT3044Materialization({}),{code:'T3_LOCAL_PROTECTED_READ_ONLY_LOCAL_OWNER_REQUIRED'});}
- finally{if(before===undefined)delete process.env[name];else process.env[name]=before;}
+ finally{for(const [name,before] of saved){if(before===undefined)delete process.env[name];else process.env[name]=before;}}
 });
 
 function attachmentFixture(fn){
