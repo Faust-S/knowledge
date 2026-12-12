@@ -86,7 +86,7 @@ const exportOptions={workspaces:[ws],include_history:true,include_relations:true
 const plan={mode:"merge",target_workspace:ws,include_workspaces:[ws],include_history:true,
   include_relations:true,include_assets:true,conflict:"fail"};
 const realFetch=globalThis.fetch.bind(globalThis);
-const servers=new Set();
+const servers=new Set(),subscriptions=new Set();
 let temp;
 try{
   check("exact accepted kernel ZIP",hash(readFileSync(archive))===archiveSha256);
@@ -163,7 +163,8 @@ try{
     try{return new Uint8Array(run(age,[...args,p]));}finally{rmSync(p,{force:true});}
   }
   const encrypt=data=>crypt(data,["-e",...keys.slice(0,2).flatMap(k=>["-r",k.pub])]);
-  const decrypt=(data,k)=>crypt(data,["-d","-i",k.path]);
+  let decryptFailures=0;
+  const decrypt=(data,k)=>{try{return crypt(data,["-d","-i",k.path]);}catch(e){decryptFailures++;throw e;}};
   let sealCalls=0,commitCalls=0,reviewCalls=0,previewCalls=0;
   const makeHost=async(client,auth,key,approve)=>{
     const rawKernel=publicFacade(client),selected=key.binding;
@@ -250,6 +251,7 @@ try{
       ownerFor:()=>null,nativeD7PortFor:async()=>owner});
     const control=createControlLoopbackOwner({origin:localOrigin,token,
       fetchImpl:(url,q={})=>realFetch(url,{...q,headers:{...q.headers,Origin:localOrigin}})});
+    const stop=control.subscribeSignedAccessInvalidation(()=>{});subscriptions.add(stop);
     const request=(verb,payload)=>control.nativeD7Request(verb,payload);
     const ageOwner=createControlHybridAgeOwner({request,availability:await request("available",{})});
     const newD7=()=>createTrustedAgeExchange({kernel:rawKernel,accessForRead:async()=>auth.access,
@@ -288,8 +290,9 @@ try{
   check("independent reader lacks import permission",!reader.granted_operations.includes("t2.importCommit"));
   const deniedHost=await makeHost(target,receiveAuthority,keys[1],false);
   const corrupt=sealed.ciphertext.slice();corrupt[corrupt.length-1]^=1;
+  const failuresBeforeTamper=decryptFailures;
   await assert.rejects(deniedHost.d7.previewInOriginalKernel({ciphertext:corrupt}));
-  check("modified ciphertext denied by real native age before original preview",previewCalls===0);
+  check("modified ciphertext denied by real native age before original preview",previewCalls===0&&decryptFailures===failuresBeforeTamper+1);
   const denied=await deniedHost.d7.previewInOriginalKernel({ciphertext:sealed.ciphertext});
   await assert.rejects(deniedHost.d7.commitInOriginalKernel({preview_token:denied.handle.preview_token,
     package_digest:denied.handle.package_digest,plan}));
@@ -329,6 +332,7 @@ try{
 }catch(e){
   report.status="FAIL";report.error={code:e.code??null,message:e.message,stack:e.stack};console.error(e);
 }finally{
+  for(const stop of subscriptions)stop();
   for(const server of servers){server.closeAllConnections();await new Promise(r=>server.close(r));}
   if(temp)rmSync(temp,{recursive:true,force:true});
   console.log("D7_K036_HYBRID_EXCHANGE_OBSERVATION "+JSON.stringify(report));
