@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "b1837a2ba66de56838609a533e895894c5b63c05",
+  "profile": "internal-diag32-c21-decision-prefix-probe",
+  "revisions": {
+    "subject": "2b0c8775dcd3c8ff9e49cc2c03dab42df57e6a11",
+    "research": "76b57b992691fecb163370457193aa4f1c56495f"
+  },
+  "reason": "Execute bounded six-case decision-prefix experiment on the qualified C21 observer with fixed aggregate diagnostics."
+}
