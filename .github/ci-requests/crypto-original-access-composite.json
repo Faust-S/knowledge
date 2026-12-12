@@ -1,0 +1,10 @@
+{
+  "workflow_id": "crypto-original-access-composite",
+  "source_sha": "e6e90d755515a18f47bbf87e9f87fc6760bdc663",
+  "source_tree": "71538368c7484aa901f0fd3be32fbe068f8dbc34",
+  "provider": "bcprov-jdk18on:1.87",
+  "provider_sha256": "12d2d3dd82a9ec15e92ec7c7943ee64f6097c6dc12c07e984f1693b77565b9aa",
+  "witness_blob": "a8f2c9b046eef62e383798e9cd240dfb92437983",
+  "purpose": "Public original Access record signatures with pinned RFC10073 provider and unchanged original evaluator; synthetic authority; no product change",
+  "prepared_sha": "32fed6b8b57ddd90b1a97a16046167a7ebcc5c3c"
+}
