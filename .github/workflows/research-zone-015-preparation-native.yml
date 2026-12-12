@@ -1,0 +1,54 @@
+name: Research zone 0.15 prepared preparation policies
+on:
+  push:
+    branches: ['ci/once/research-zone-015-preparation-native/*']
+    paths: ['.github/ci-requests/research-zone-015-preparation-native.json']
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.event_name == 'push' && !github.event.created && !github.event.deleted && !github.event.forced
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          path: request
+      - name: Verify exact isolated request
+        working-directory: request
+        run: |
+          set -euo pipefail
+          parent="$(git rev-parse HEAD^)"
+          test "$(git rev-list --parents -n1 HEAD | wc -w)" -eq 2
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$GITHUB_REF_NAME" = "ci/once/research-zone-015-preparation-native/$parent"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/research-zone-015-preparation-native.json')"
+          export PREPARED="$parent"
+          node -e 'const fs=require("node:fs"),r=JSON.parse(fs.readFileSync(".github/ci-requests/research-zone-015-preparation-native.json","utf8")),e=JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH,"utf8"));if(Object.keys(r).sort().join(",")!=="prepared_sha,site_sha,workflow"||r.workflow!=="research-zone-015-preparation-native"||r.prepared_sha!==process.env.PREPARED||e.before!==process.env.PREPARED||e.after!==process.env.GITHUB_SHA||r.site_sha!=="557f073008d04a7eebfc1c7850c9fed395288190")process.exit(1)'
+          echo "PREPARED_MODULE_REQUEST=PASS"
+      - name: Checkout exact consolidated candidate
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-ru-1
+          ref: 557f073008d04a7eebfc1c7850c9fed395288190
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify four prepared life-course compositions and original finite Python policies
+        working-directory: site
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "557f073008d04a7eebfc1c7850c9fed395288190"
+          for module in dynamic-work-bridge prospective-route-bridge formation-bridge preparation-bridge; do
+            echo "PREPARED_MODULE=$module"
+            node --test "scripts/check-$module.test.mjs" > "$RUNNER_TEMP/module.log" 2>&1 || { grep -E '^not ok [0-9]+|^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/module.log" || true; exit 1; }
+            grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/module.log"
+            echo "PREPARED_MODULE_PASS=$module"
+          done
+          echo "RESEARCH_015_PREPARATION=PASS"
+      # Only computational qualification of prepared modules; no deployment or browser claim.
