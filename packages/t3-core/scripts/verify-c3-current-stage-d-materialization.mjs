@@ -6,12 +6,15 @@
 // not substitute a previously reported archive hash for real bytes.
 import {createHash} from 'node:crypto';
 import {existsSync,lstatSync,readFileSync,readdirSync,realpathSync,writeFileSync} from 'node:fs';
-import {join,resolve} from 'node:path';
+import {join,resolve,relative,isAbsolute,sep,dirname} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {collectDirectoryEntries,createStoredZip,readStoredZip} from './zip-store.mjs';
 import {buildCurrentT3C3StageDSubject,currentC3EvidenceDigest} from './run-c3-project-process-activation-binding-plan.mjs';
 import {reviewCurrentT3C3Readiness} from './review-c3-current-t3-readiness.mjs';
-import {PROJECT_PROCESS_SOURCE_ACTIVATION,assertT3ProtectedProjectProcessActivationSubject} from '../src/modules/base/owners/project-process-source-owner.mjs';
+import {PROJECT_PROCESS_SOURCE_ACTIVATION,assertT3ProtectedProjectProcessActivationSubject,T3_044_PROTECTED_ACTIVATION_SUBJECT,T3_PROTECTED_ACTIVATION_FILE} from '../src/modules/base/owners/project-process-source-owner.mjs';
+
+import {assertInstalledOriginalKernelArtifact,requireLocalProtectedReadOnlySelection} from './installed-kernel-selection.mjs';
+import {PROJECT_PROCESS_PROTECTED_SCHEMA_IDS,PROJECT_PROCESS_PROTECTED_DECLARATIONS} from '../src/modules/base/owners/project-process-protected-declarations.mjs';
 
 const need=(condition,code)=>{if(!condition)throw Object.assign(Error(code),{code});};
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
@@ -50,24 +53,114 @@ function entries(dir){
  return list;
 }
 
-export function verifyCurrentD4DirectoryPair(first,second,expectedSha256){
- // Rebuild the same exact byte representation the original W08.49
- // qualification used. Refuse one-directory-as-two or merely re-zipping
- // the same directory, and independently verify the original ZIP roundtrip.
- need(realpathSync(first)!==realpathSync(second),'CURRENT_D4_BUILD_ALIAS');
+function contains(parent,child){
+ const delta=relative(parent,child);
+ return delta===''||(!isAbsolute(delta)&&delta!=='..'&&!delta.startsWith('..'+sep));
+}
+function plainPath(input){
+ const path=resolve(input);
+ for(let at=path;;at=dirname(at)){
+  const info=lstatSync(at,{throwIfNoEntry:false});
+  need(!info?.isSymbolicLink(),'CURRENT_D4_SYMLINK');
+  if(dirname(at)===at)break;
+ }
+ return path;
+}
+function disjoint(first,second){
+ const a=realpathSync(plainPath(first)),b=realpathSync(plainPath(second));
+ need(a!==b,'CURRENT_D4_BUILD_ALIAS');
+ need(!contains(a,b)&&!contains(b,a),'CURRENT_D4_BUILD_ROOT_OVERLAP');
+}
+// Observation only: establishes exact byte equality of two supplied roots,
+// not independent execution, graph acceptance, D4 or owner authority.
+export function measureCurrentD4DirectoryPair(first,second){
+ disjoint(first,second);
  const a=entries(first),b=entries(second);
  const za=createStoredZip(a),zb=createStoredZip(b);
  need(za.equals(zb),'CURRENT_D4_INDEPENDENT_BUILD_MISMATCH');
- need(sha(za)===expectedSha256,'CURRENT_D4_ACCEPTED_ARCHIVE_MISMATCH');
  const parsed=readStoredZip(za);
  need(parsed.size===a.length&&a.every(r=>parsed.get(r.name)?.equals(r.bytes)),
   'CURRENT_D4_ARCHIVE_ROUNDTRIP_MISMATCH');
  return {sha256:sha(za),files:a.length,bytes:za.length};
 }
+
+export function verifyCurrentD4DirectoryPair(first,second,expectedSha256){
+ const measured=measureCurrentD4DirectoryPair(first,second);
+ need(measured.sha256===expectedSha256,'CURRENT_D4_ACCEPTED_ARCHIVE_MISMATCH');
+ return measured;
+}
 function matchFile(path,expected,code){
  const data=regularFile(path);
  need(sha(data)===expected,code);
  return data;
+}
+
+/** Technical observation of the 0.4.4 local read-only pair.
+ * It intentionally cannot emit the historical/current D4 acceptance schema.
+ * Actual independent execution and graph provenance remain separate evidence.
+ */
+export function observeLocalT3044Materialization(materialized={}){
+ requireLocalProtectedReadOnlySelection(true,undefined,null);
+ const subject=T3_044_PROTECTED_ACTIVATION_SUBJECT,m=materialized;
+ const roots=[m.workspaceFirst,m.workspaceSecond,m.oneDistFirst,m.oneDistSecond];
+ for(let i=0;i<roots.length;i++)for(let j=i+1;j<roots.length;j++)disjoint(roots[i],roots[j]);
+ const platform=matchFile(plainPath(m.platformArchive),subject.platformArchiveSha256,'CURRENT_D4_PLATFORM_ARCHIVE_MISMATCH');
+ const manifest=matchFile(plainPath(m.platformManifest),subject.platformManifestSha256,'CURRENT_D4_PLATFORM_MANIFEST_MISMATCH');
+ const kernel=matchFile(plainPath(m.kernelArchive),subject.kernelArchiveSha256,'CURRENT_D4_KERNEL_ARCHIVE_MISMATCH');
+ const kernelEntries=readStoredZip(kernel),runtime=kernelEntries.get(runtimePath);
+ need(kernelEntries.size===4&&runtime&&sha(runtime)===subject.kernelRuntimeSha256,'CURRENT_D4_KERNEL_RUNTIME_MISMATCH');
+ const workspace=measureCurrentD4DirectoryPair(m.workspaceFirst,m.workspaceSecond);
+ const oneDist=measureCurrentD4DirectoryPair(m.oneDistFirst,m.oneDistSecond);
+ disjoint(m.receiptFirst,m.receiptSecond);
+ const receipts=[];
+ const service=subject.serviceId;
+ const original=['iwxa.agent.accepted-result','iwxa.t3.company-work-record','iwxa.t3.access.signed-registry'].sort();
+ const all=[...original,...PROJECT_PROCESS_PROTECTED_SCHEMA_IDS].sort();
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ for(const [dir,receiptPath] of [[m.oneDistFirst,m.receiptFirst],[m.oneDistSecond,m.receiptSecond]]){
+  const root=resolve(dir),bytes=regularFile(plainPath(receiptPath)),receipt=JSON.parse(bytes);
+  need(!roots.some(r=>contains(realpathSync(r),realpathSync(receiptPath))),'CURRENT_D4_RECEIPT_INSIDE_BUILD');
+  need(receipt.schema==='iwxa.t3.signed-control-one-dist/1'&&
+   receipt.original_qualified_artifact===subject.kernelArtifactId&&
+   receipt.original_protected_local_read_only_qualification===true&&
+   receipt.original_runtime_unchanged===true&&receipt.original_agent_d6_schema_registered===true&&
+   receipt.original_protected_history_read_registered===true&&receipt.original_protected_history_write_activated===false&&
+   receipt.original_runtime_sha256===subject.kernelRuntimeSha256&&receipt.workspace_service_id===service&&
+   receipt.local_inference_registered===false&&receipt.isolated_realm_entries===true&&
+   typeof receipt.output==='string'&&realpathSync(receipt.output)===realpathSync(root)&&
+   !['original_kernel_candidate_artifact','original_kernel_candidate_archive_sha256','original_kernel_release_accepted',
+      'original_protected_activation_receipt_sha256','original_protected_activation_gate_sha256','original_protected_activation_file_sha256'].some(k=>Object.hasOwn(receipt,k)),
+   'CURRENT_D4_ORIGINAL_ASSEMBLY_RECEIPT_MISMATCH');
+  const verified=assertInstalledOriginalKernelArtifact(root,undefined,null,true),list=entries(root);
+  need(verified.files.every(row=>kernelEntries.get(row.path)&&sha(kernelEntries.get(row.path))===row.sha256)&&
+   list.filter(x=>x.name.endsWith('/runtime.js')).length===1&&list.find(x=>x.name===runtimePath)?.bytes.equals(runtime)&&
+   !list.some(x=>x.name===T3_PROTECTED_ACTIVATION_FILE),'CURRENT_D4_ORIGINAL_RUNTIME_CHANGED');
+  const domain=readJson(join(root,'_iwxa/domain.json')),cfg=readJson(join(root,'workspace/workspace.config.json'));
+  need(domain.domain_id==='iwxa.personal-agent'&&domain.status==='development'&&
+   cfg.domain_id===domain.domain_id&&cfg.workspace_service_id===service,'CURRENT_D4_LOCAL_PRODUCT_IDENTITY');
+  const catalog=readJson(join(root,'_iwxa/service-catalog.json'));
+  need(catalog.entries.length===2&&catalog.count===2&&same(catalog.entries.map(e=>e.service_id).sort(),
+   [service,'iwxa.personal-agent.exchange.workspace'].sort()),'CURRENT_D4_SERVICE_CATALOG_MISMATCH');
+  for(const row of catalog.entries){
+   need(row.file==='_iwxa/services/'+row.service_id+'.json'&&sha(regularFile(join(root,row.file)))===row.sha256,'CURRENT_D4_SERVICE_CATALOG_MISMATCH');
+  }
+  const passport=readJson(join(root,'_iwxa/services/'+service+'.json'));
+  need(passport.service_id===service&&same(Object.keys(passport.schemas).sort(),all)&&
+   same([...passport.input_object_types].sort(),all)&&same([...passport.permissions.objects.read].sort(),all)&&
+   same([...passport.output_object_types].sort(),original)&&same([...passport.permissions.objects.write].sort(),original)&&
+   same(passport.permissions.objects.delete,[])&&same(passport.permissions.operations,['t1.commitObjectGraph','t1.getObjectRevision'])&&
+   PROJECT_PROCESS_PROTECTED_SCHEMA_IDS.every(id=>currentC3EvidenceDigest(passport.schemas[id])===currentC3EvidenceDigest(PROJECT_PROCESS_PROTECTED_DECLARATIONS[id])),
+   'CURRENT_D4_LOCAL_READ_ONLY_PASSPORT_MISMATCH');
+  receipts.push(sha(bytes));
+ }
+ const result={schema:'IWXA_T3_044_LOCAL_MATERIALIZATION_OBSERVATION_V1',
+  status:'EXACT_BYTE_PAIR_OBSERVED_NOT_ACCEPTED',
+  artifacts:{platformArchiveSha256:sha(platform),platformManifestSha256:sha(manifest),
+   kernelArchiveSha256:sha(kernel),kernelRuntimeSha256:sha(runtime),workspace,oneDist},assemblyReceiptSha256:receipts,
+  independentExecutionVerified:false,reconstructedSourceGraphVerified:false,fullStageDExecuted:false,stageDPassed:false,
+  productionWriteActivation:false,qualificationHarnessPersistent:false,commonResultAcceptanceWrites:'FORBIDDEN',
+  productAccepted:false,publicationAuthorized:false};
+ return {...result,observationSha256:currentC3EvidenceDigest(result)};
 }
 
 export function verifyCurrentT3C3StageDMaterialization({technicalReview,observations,observedGraphReview,
@@ -133,14 +226,29 @@ export function verifyCurrentT3C3StageDMaterialization({technicalReview,observat
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
  try{
-  const [input,output,...extra]=process.argv.slice(2);
+  const args=process.argv.slice(2);
+  const local=args[0]==='--observe-local-044';
+  if(local)args.shift();
+  const [input,output,...extra]=args;
   need(input&&output&&!extra.length&&!existsSync(output),'CURRENT_D4_MATERIALIZATION_USAGE');
+  if(local){
+   plainPath(output);
+   const materialized=readJson(plainPath(input));
+   need(![materialized.workspaceFirst,materialized.workspaceSecond,materialized.oneDistFirst,materialized.oneDistSecond].some(r=>contains(realpathSync(r),resolve(output))),
+    'CURRENT_D4_OBSERVATION_INSIDE_BUILD');
+   const observation=observeLocalT3044Materialization(materialized);
+   writeFileSync(output,JSON.stringify(observation,null,2)+'\n',{flag:'wx'});
+   console.log('LOCAL_044_BYTE_PAIR_OBSERVATION=PASS');
+   console.log('D4=NOT_ACCEPTED');
+   console.log('PRODUCTION_WRITE_ACTIVATED=false');
+  }else{
   const result=verifyCurrentT3C3StageDMaterialization(readJson(input));
   writeFileSync(output,JSON.stringify(result,null,2)+'\n',{flag:'wx'});
   console.log('CURRENT_D4_MATERIALIZED_ARTIFACTS=PASS');
   console.log('CURRENT_D4_MATERIALIZATION_SHA256='+result.materializationSha256);
   console.log('D4=NOT_ACCEPTED');
   console.log('PRODUCTION_WRITE_ACTIVATED=false');
+  }
  }catch(e){
   console.error(typeof e?.code==='string'&&/^CURRENT_D4_[A-Z_]+$/.test(e.code)?e.code:'CURRENT_D4_MATERIALIZATION_FAILED');
   process.exitCode=1;

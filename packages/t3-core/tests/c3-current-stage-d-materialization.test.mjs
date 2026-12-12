@@ -5,7 +5,7 @@ import {mkdtempSync,mkdirSync,rmSync,writeFileSync,symlinkSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {collectDirectoryEntries,createStoredZip} from '../scripts/zip-store.mjs';
-import {verifyCurrentD4DirectoryPair,verifyCurrentT3C3StageDMaterialization} from '../scripts/verify-c3-current-stage-d-materialization.mjs';
+import {measureCurrentD4DirectoryPair,verifyCurrentD4DirectoryPair,observeLocalT3044Materialization,verifyCurrentT3C3StageDMaterialization} from '../scripts/verify-c3-current-stage-d-materialization.mjs';
 import {readFileSync} from 'node:fs';
 const doc=name=>JSON.parse(readFileSync(new URL('../docs/'+name,import.meta.url),'utf8'));
 function pair(fn){
@@ -42,4 +42,22 @@ test('a substituted graph or incomplete acceptance cannot pass even before archi
   {code:'CURRENT_D4_RECONSTRUCTED_SOURCE_GRAPH_MISMATCH'});
  assert.throws(()=>verifyCurrentT3C3StageDMaterialization({technicalReview,observations,
   observedGraphReview:technicalReview,approvedEvidence:{currentT3Subject:technicalReview.currentT3Subject}}),{code:'PROJECT_PROCESS_T3_CURRENT_SUBJECT_MISMATCH'});
+});
+
+test('observation shares the original ZIP digest without asserting an expected accepted digest',()=>pair((a,b,expected)=>{
+ const observation=measureCurrentD4DirectoryPair(a,b);
+ assert.deepEqual(observation,verifyCurrentD4DirectoryPair(a,b,expected));
+ assert.throws(()=>verifyCurrentD4DirectoryPair(a,b,undefined),{code:'CURRENT_D4_ACCEPTED_ARCHIVE_MISMATCH'});
+ assert.throws(()=>measureCurrentD4DirectoryPair(a,a),{code:'CURRENT_D4_BUILD_ALIAS'});
+}));
+test('directory observations reject nested roots and symlinked ancestry',()=>pair((a,b)=>{
+ const nested=join(a,'nested');mkdirSync(nested);
+ assert.throws(()=>measureCurrentD4DirectoryPair(a,nested),{code:'CURRENT_D4_BUILD_ROOT_OVERLAP'});
+ const link=join(b,'link');symlinkSync(a,link,'dir');
+ assert.throws(()=>measureCurrentD4DirectoryPair(a,link),{code:'CURRENT_D4_SYMLINK'});
+}));
+test('local 0.4.4 observation never admits hosted materialization or historical authority',()=>{
+ const name='GITHUB_ACTIONS',before=process.env[name];process.env[name]='true';
+ try{assert.throws(()=>observeLocalT3044Materialization({}),{code:'T3_LOCAL_PROTECTED_READ_ONLY_LOCAL_OWNER_REQUIRED'});}
+ finally{if(before===undefined)delete process.env[name];else process.env[name]=before;}
 });
