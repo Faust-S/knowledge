@@ -64,10 +64,10 @@ export const T3_041_PROTECTED_ACTIVATION_SUBJECT=Object.freeze({
 });
 
 // Agent's separate 0.4.4 pre-binding composition. The portable 0.4.4
-// release retains its ordinary security Kernel; candidate.3 is the exact
-// previously observed protected qualification target, NOT a new accepted
-// Kernel, an approved composition or a permission to write. New D4,
-// original registry acceptance and exact owner binding remain required.
+// release retains its ordinary security Kernel. The exact protected
+// candidate.3 bytes have component-only engineering acceptance (09 Dec).
+// This does not accept the new composition or permit protected writes.
+// New current-subject D4 and exact canonical owner binding remain required.
 export const T3_044_PROTECTED_ACTIVATION_SUBJECT=Object.freeze({
   ...T3_041_PROTECTED_ACTIVATION_SUBJECT,
   platformVersion:'0.4.4',
@@ -75,6 +75,11 @@ export const T3_044_PROTECTED_ACTIVATION_SUBJECT=Object.freeze({
   platformArchiveSha256:'9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb',
   platformManifestSha256:'59960c6aed47a6aebbb55c9958c7282b70a7e13213a86c1ee715ea9ae37097c6',
 });
+
+// Original accepted-artifact registry sourceTreeSha256 (not runtime SHA).
+// Reject a different reconstructed Kernel source even when both copies of
+// its digest in a proposed 0.4.4 receipt are changed consistently.
+const T3_044_PROTECTED_KERNEL_SOURCE_SHA256='55d0d23ce6dcaeebc6a08ca7ecf0233d057f25cb75c637a33a59bb6e3afef68e';
 
 export const PROJECT_PROCESS_SOURCE_ACTIVATION = Object.freeze({
   status: 'QUALIFICATION_AND_D4_PENDING',
@@ -279,6 +284,8 @@ export function assertT3ProtectedProjectProcessActivationSubject(receipt){
       typeof s[key]==='string'&&/^[a-f0-9]{40}$/.test(s[key]))&&
     ['preAcceptanceDistSha256','kernelSourceSha256','workspaceSha256','productGraphSha256'].every(key=>
       typeof s[key]==='string'&&/^[a-f0-9]{64}$/.test(s[key]))&&
+    (fixed!==T3_044_PROTECTED_ACTIVATION_SUBJECT||
+      s.kernelSourceSha256===T3_044_PROTECTED_KERNEL_SOURCE_SHA256)&&
     receipt.kernelSourceSha256===s.kernelSourceSha256&&
     receipt.workspaceSha256===s.workspaceSha256&&
     receipt.productGraphSha256===s.productGraphSha256&&

@@ -8,12 +8,14 @@ import {assertT3ProtectedProjectProcessActivationSubject,T3_040_PROTECTED_ACTIVA
  projectProcessProtectedActivationGateStatus} from '../src/modules/base/owners/project-process-source-owner.mjs';
 import {createOriginalKernelNativeRelay} from '../src/t3/original-kernel-native-relay.mjs';
 import {readCurrentT3C3OwnerDecision} from '../scripts/run-c3-project-process-activation-binding-plan.mjs';
+import {selectQualifiedKernelRelease} from '../src/factory2/products/domain-completion/independent-browser-witness.mjs';
 const subject=T3_044_PROTECTED_ACTIVATION_SUBJECT;
+const kernelSourceSha256='55d0d23ce6dcaeebc6a08ca7ecf0233d057f25cb75c637a33a59bb6e3afef68e';
 const receipt=()=>({currentT3Subject:{...subject,coreSourceCommit:'1'.repeat(40),coreTreeSha:'2'.repeat(40),
  nativeSourceCommit:'3'.repeat(40),agentSourceCommit:'4'.repeat(40),preAcceptanceDistSha256:'a'.repeat(64),
- kernelSourceSha256:'c'.repeat(64),workspaceSha256:'d'.repeat(64),productGraphSha256:'e'.repeat(64)},
- kernelSourceSha256:'c'.repeat(64),workspaceSha256:'d'.repeat(64),productGraphSha256:'e'.repeat(64),releaseZipSha256:'a'.repeat(64)});
-test('current subject pins published T3 0.4.4 and separate unaccepted protected candidate runtime bytes',()=>{
+ kernelSourceSha256,workspaceSha256:'d'.repeat(64),productGraphSha256:'e'.repeat(64)},
+ kernelSourceSha256,workspaceSha256:'d'.repeat(64),productGraphSha256:'e'.repeat(64),releaseZipSha256:'a'.repeat(64)});
+test('current subject binds 0.4.4 and original component-only accepted protected Kernel',()=>{
  const pkg=JSON.parse(readFileSync(new URL('../package.json',import.meta.url)));
  const kernel=JSON.parse(readFileSync(new URL('../scripts/protected-k036-combined-security-candidate-identity.json',import.meta.url)));
  assert.equal(pkg.version,subject.platformVersion);
@@ -26,7 +28,24 @@ test('current subject pins published T3 0.4.4 and separate unaccepted protected 
  assert.equal(kernel.artifactId,subject.kernelArtifactId);assert.equal(kernel.sourceCommit,subject.kernelSourceCommit);
  assert.equal(kernel.archiveSha256,subject.kernelArchiveSha256);
  assert.equal(kernel.files.find(r=>r.path==='_iwxa/runtime/0.3.6/runtime.js').sha256,subject.kernelRuntimeSha256);
+ // The historical candidate descriptor remains immutable; the original
+ // accepted registry is the later component engineering admission.
  assert.equal(kernel.releaseAccepted,false);
+ const accepted=selectQualifiedKernelRelease({kernel:subject.kernelVersion,
+  contract:subject.runtimeContractVersion,artifactId:subject.kernelArtifactId});
+ const record=JSON.parse(readFileSync(new URL('../docs/K036_COMBINED_PROTECTED_COMPONENT_ACCEPTANCE_2026_12_09.json',import.meta.url)));
+ assert.equal(record.scope,'EXACT_KERNEL_COMPONENT_ONLY');
+ assert.equal(record.productAccepted,false);
+ assert.equal(accepted.releaseAccepted,true);
+ assert.equal(accepted.productionActivation,false);
+ assert.equal(record.productionActivation,false);
+ assert.equal(accepted.archiveSha256,subject.kernelArchiveSha256);
+ assert.equal(accepted.sourceTreeSha256,kernelSourceSha256);
+ assert.equal(record.sourceTreeSha256,kernelSourceSha256);
+ assert.equal(record.archiveSha256,accepted.archiveSha256);
+ assert.equal(record.sourceCommit,subject.kernelSourceCommit);
+ assert.deepEqual(accepted.files,record.files);
+ assert.deepEqual(accepted.files,kernel.files);
  assert.equal(assertT3ProtectedProjectProcessActivationSubject(receipt()),true);
 });
 test('historic subject, changed platform, artifact, contract, core and release identities cannot transfer',()=>{
@@ -46,6 +65,15 @@ test('historic subject, changed platform, artifact, contract, core and release i
   r=>r.productGraphSha256='a'.repeat(64),r=>r.currentT3Subject.extra=true];
  for(const change of changes){const r=receipt();change(r);
   assert.throws(()=>assertT3ProtectedProjectProcessActivationSubject(r),{code:'PROJECT_PROCESS_T3_CURRENT_SUBJECT_MISMATCH'});}
+});
+test('0.4.4 rejects a substituted original Kernel source digest even with matching receipt fields',()=>{
+ for(const substituted of ['c'.repeat(64),subject.kernelRuntimeSha256]){
+  const r=receipt();
+  r.currentT3Subject.kernelSourceSha256=substituted;
+  r.kernelSourceSha256=substituted;
+  assert.throws(()=>assertT3ProtectedProjectProcessActivationSubject(r),
+   {code:'PROJECT_PROCESS_T3_CURRENT_SUBJECT_MISMATCH'});
+ }
 });
 test('historical identity remains inspectable but cannot be mixed with the current platform',()=>{
  for(const old of [T3_040_PROTECTED_ACTIVATION_SUBJECT,T3_041_PROTECTED_ACTIVATION_SUBJECT]){
