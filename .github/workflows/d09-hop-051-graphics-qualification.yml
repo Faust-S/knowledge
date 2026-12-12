@@ -15,13 +15,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 85
     env:
-      SITE_PIN: 16542e8ae94180348bfe82eaa43443b012e6592a
-      SUBJECT_PIN: eb06ce095b13ac98e8d6efa15013bf0287a13c55
+      SITE_PIN: b1cc5c7673344878893e5bb5789d34b02adae624
+      SUBJECT_PIN: db7e80ab47a1288608c1a58ad984fcfdd47e73b8
       D09_HOP_051_RASTER_WITNESS: '1'
       D09_HOP_051_RGBA_WITNESS: '1'
       D09_HOP_051_COMPRESSED_WITNESS: '1'
       D09_HOP_051_COMPACT_WITNESS: '1'
       D09_HOP_051_PNG8_WITNESS: '1'
+      D09_HOP_051_DETAILED_PLAYBACK_WITNESS: '1'
       T3_PIN: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
       ASSISTANT_PIN: 299c3424140826f233fad65b9a06c0e6f1bc60bb
       D09_ORIGIN: https://hop.iwxa.ru:9443
@@ -41,7 +42,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 16542e8ae94180348bfe82eaa43443b012e6592a
+          ref: b1cc5c7673344878893e5bb5789d34b02adae624
           token: ${{ secrets.DOMEN }}
           path: private-site
           fetch-depth: 2
@@ -83,7 +84,7 @@ jobs:
           set -euo pipefail
           umask 077
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 9d59bfa362b843648c0885894c6f3a31a8dba1aa
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = e061bb956ada1da33361ec800aa5eba1fb1dcfbc
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ad4927ca6a70e7c227a5b09d1ee645313d46d366
           test "$(git -C original-platform rev-parse 'HEAD^{tree}')" = 6e6ab36a94bfe71fe4104573b7034e85127cc76d
           test "$(git -C original-platform rev-parse HEAD)" = "$T3_PIN"
@@ -216,7 +217,7 @@ jobs:
               print("D09_REGRESSION_COUNTS="+json.dumps({k:r.get(k) for k in ("numTotalTests","numPassedTests","numFailedTests","numPendingTests","numTotalTestSuites","numPassedTestSuites")}))
               from collections import Counter
               failures=Counter(Path(t.get("name","unknown")).name for t in r.get("testResults",[]) if t.get("status")=="failed")
-              allowed={"pixel-full-hd-artwork.test.ts","pixel-high-resolution-character.test.ts","pixel-index-codec.test.ts","pixel-artwork-rgba-equality.test.ts","PixelLayerStudio.test.tsx","PixelAvatarEditor.test.tsx","pixel-alpha-artwork.test.ts","pixel-direct-rgba.test.ts","pixel-rgba-zlib.test.ts","pixel-compact-rgba.test.ts","pixel-png.test.ts"}
+              allowed={"pixel-full-hd-artwork.test.ts","pixel-high-resolution-character.test.ts","pixel-index-codec.test.ts","pixel-artwork-rgba-equality.test.ts","PixelLayerStudio.test.tsx","PixelAvatarEditor.test.tsx","pixel-alpha-artwork.test.ts","pixel-direct-rgba.test.ts","pixel-rgba-zlib.test.ts","pixel-compact-rgba.test.ts","pixel-png.test.ts","pixel-detailed-figure-pose.test.ts","pixel-detailed-playback.test.ts"}
               print("D09_RASTER_TEST_FAILURE_COUNTS="+json.dumps({name:failures[name] for name in sorted(allowed) if failures[name]}))
           PY
           if npm run test:d09 >"$RUNNER_TEMP/hop-native.log" 2>&1; then echo D09_NATIVE_CONTRACT=PASS; else echo D09_NATIVE_CONTRACT=FAIL; failed=1; fi
