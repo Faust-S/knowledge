@@ -1,0 +1,10 @@
+{
+  "workflow_id": "crypto-public-compiled-d7-export-040",
+  "source_sha": "757e15fcb5ff259997d5d0e486ee36d19cfa63f3",
+  "source_tree": "b5f53edfb7599c9978f11b371eb119857768e22c",
+  "baseline_sha": "06bbce30341f68446088905a322f22f3d5f13cef",
+  "probe_blob": "1c2e3857c0a7cb175c79830edd2a81fd0464488c",
+  "helper_blob": "5ffb7cc3c853236e08949466003bd463f3ce377e",
+  "purpose": "Actual compiled AppShell browser download, exact original public Kernel archive, signed preliminary refusal and post-encryption status revocation. Synthetic public tests only; no private materials, no production changes.",
+  "prepared_sha": "4bcbf43bf4a825db79ea7a5baba71c604d05cd7e"
+}
