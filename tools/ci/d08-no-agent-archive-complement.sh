@@ -17,13 +17,14 @@ gate(){
 }
 case "$1" in
  prepare)
- test "$(git -C site rev-parse HEAD)" = '53c36002e40c96fd76b4fdbc4a3ee7b230b317a4'
- test "$(git -C site rev-parse 'HEAD^{tree}')" = '431aebe9b113e38bfe7222c858ad350aef3d0760'
+ test "$(git -C site rev-parse HEAD)" = '2b1af24a6c7db2bf3ea3b03286c5a4dd467c3f17'
+ test "$(git -C site rev-parse 'HEAD^{tree}')" = '4e46f13c3c93883f70727eeb1c551cabe7ea8eea'
  test "$(git -C site diff --name-only 5469187d6c0af0075cadf9115a53b889cfaa9f7e HEAD)" = "$(printf '%s\n' '.gitignore' 'runtime/t3-platform/0.4.4/QUALIFICATION_RU.md' 'scripts/diagnose-d08-host-endpoints.mjs' 'scripts/prepare-d08-t3-host.mjs' 'tests/d08-t3-no-agent-cold.browser.mjs')"
  git -C site diff --exit-code 5469187d6c0af0075cadf9115a53b889cfaa9f7e HEAD -- src public t2-site-module package.json package-lock.json scripts/local-endpoint-scan.mjs
  test "$(git -C t3 rev-parse HEAD)" = '100dcb40bfb95fbdd495a6b91c92dbc379e6e035'
  test "$(git -C assistant rev-parse HEAD)" = 'c9d83058f0b84f150379038819f3db7c680ce537'
  test "$(git -C t2 rev-parse HEAD)" = '49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7'
+ test "$(git -C site diff --name-only 53c36002e40c96fd76b4fdbc4a3ee7b230b317a4 HEAD)" = "$(printf '%s\n' 'runtime/t3-platform/0.4.4/QUALIFICATION_RU.md' 'tests/d08-t3-no-agent-cold.browser.mjs')"
  echo D08_COMPLEMENT_PRIOR_PRODUCT_SOURCE_UNCHANGED=PASS
  cd site
  gate ARCHIVE node scripts/t3-platform-inputs.mjs verify "$archive"
@@ -93,9 +94,9 @@ rows=re.findall(r"^D08_LOCAL_ENDPOINT_FAILURE path_sha256=([a-f0-9]{64}) content
 counts=re.findall(r"^D08_LOCAL_ENDPOINT_COUNTS files=\d+ failed_files=(\d+) hits=(\d+) exact_t3=(\d+)$",log,re.M)
 print("D08_COMPLEMENT_ENDPOINT_REPRODUCTION="+("EXACT" if len(rows)==3 and set(rows)==expected and counts==[("3","10","2")] else "CHANGED_OR_UNAVAILABLE"))
 PY
- gate ZIP python scripts/package-hosting.py --platform t3 --expected-head 53c36002e40c96fd76b4fdbc4a3ee7b230b317a4 --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-no-agent-first.zip" || zip=$?
+ gate ZIP python scripts/package-hosting.py --platform t3 --expected-head 2b1af24a6c7db2bf3ea3b03286c5a4dd467c3f17 --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-no-agent-first.zip" || zip=$?
  if test "$zip" -eq 0; then
-  gate ZIP_REPEAT python scripts/package-hosting.py --platform t3 --expected-head 53c36002e40c96fd76b4fdbc4a3ee7b230b317a4 --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-no-agent-second.zip" || zip=$?
+  gate ZIP_REPEAT python scripts/package-hosting.py --platform t3 --expected-head 2b1af24a6c7db2bf3ea3b03286c5a4dd467c3f17 --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-no-agent-second.zip" || zip=$?
  fi
  if test "$zip" -eq 0; then
   python - "$RUNNER_TEMP" <<'PY' || zip=$?
@@ -104,7 +105,7 @@ from pathlib import Path
 root=Path(sys.argv[1])
 a,b=[json.loads((root/("d08-no-agent-"+name+".manifest.json")).read_text()) for name in ("first","second")]
 for r in (a,b):
- assert r["site_head"]=="53c36002e40c96fd76b4fdbc4a3ee7b230b317a4" and r["platform"]=="T3 0.4.4" and r["verified_zip_readback"] is True and r["upload_performed"] is False
+ assert r["site_head"]=="2b1af24a6c7db2bf3ea3b03286c5a4dd467c3f17" and r["platform"]=="T3 0.4.4" and r["verified_zip_readback"] is True and r["upload_performed"] is False
  assert r["t2_kernel_artifact"]=="iwxa-kernel-k036-security-20261204-qualified.1"
  assert r["t2_runtime_sha256"]=="6faf7e4f8d2b0d986d3113e11a039ffa934d086735524bc59400e2ae387aac75"
 assert a["archive_sha256"]==b["archive_sha256"]
@@ -126,7 +127,7 @@ else: print("D08_COMPLEMENT_ZIP_FAILURE="+("SOURCE_DIRTY" if "Source checkout is
 PY
  fi
  gate NO_AGENT_BROWSER node tests/d08-t3-no-agent-cold.browser.mjs || browser=$?
- grep -E '^D08_NO_AGENT_(WARM_EMPTY_CODE_CONNECT_DISABLED|COLD_EMPTY_CODE_CONNECT_DISABLED|WARM_NATIVE_RESULT_WITHOUT_MODEL|COLD_NATIVE_RESULT_WITHOUT_MODEL|WARM_NO_LOCAL_OR_MODEL_NETWORK|COLD_NO_LOCAL_OR_MODEL_NETWORK|EXPLICIT_INSTALL|SERVER_STOPPED|BOUNDARY)=PASS$|^D08_NO_AGENT_(PAGE|NETLOG)_COUNTS_(WARM|COLD)=[0-9]+:[0-9]+:[0-9]+:[0-9]+$|^D08_NO_AGENT_FAILURE_(STAGE|CODE|TYPE)=[A-Za-z0-9_]{1,100}$' "$RUNNER_TEMP/d08-NO_AGENT_BROWSER.log" | head -30 || true
+ grep -E '^D08_NO_AGENT_(WARM_EMPTY_CODE_CONNECT_DISABLED|COLD_EMPTY_CODE_CONNECT_DISABLED|WARM_NATIVE_RESULT_WITHOUT_MODEL|COLD_NATIVE_RESULT_WITHOUT_MODEL|WARM_NO_LOCAL_OR_MODEL_NETWORK|COLD_NO_LOCAL_OR_MODEL_NETWORK|EXPLICIT_INSTALL|SERVER_STOPPED|BOUNDARY)=PASS$|^D08_NO_AGENT_(PAGE|NETLOG)_COUNTS_(WARM|COLD)=[0-9]+:[0-9]+:[0-9]+:[0-9]+$|^D08_NO_AGENT_FAILURE_(STAGE|STEP|CODE|TYPE)=[A-Za-z0-9_]{1,100}$|^D08_NO_AGENT_FAILURE_POSITION=[0-9]+:[0-9]+$' "$RUNNER_TEMP/d08-NO_AGENT_BROWSER.log" | head -30 || true
  echo D08_COMPLEMENT_PUBLICATION=NOT_RUN
  # No successful diagnostic, archive or browser observation can override
  # the unchanged strict production endpoint rejection.
