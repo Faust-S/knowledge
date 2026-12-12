@@ -306,49 +306,7 @@ jobs:
                 count=$(grep -cF "$marker" "$log" || true)
                 printf 'D06_STATIC_CLASS=%s:%s\n' "$marker" "$count"
               done
-              grep -E '^# (tests|pass|fail|skipped) [0-9]+$|^\[prerender\] done\. ok=[0-9]+ fail=[0-9]+$|^\[(hydration|runtime)\] [0-9]+ failures$|^[[:space:]]*[0-9]+ (failed|passed|skipped)( \([0-9.hms ]+\))?
-          stage PLATFORM npm run --silent t3:verify-platform -- "$zip"
-          stage HOST npm run --silent t3:prepare-host -- "$GITHUB_WORKSPACE/original-core/packages/t3-core" "$host" "$zip" "$GITHUB_WORKSPACE/private/assistant" https://komplektovod.ru
-          stage PRODUCTION_DIST npm run build -- "$host" "$zip"
-          stage PUBLICATION node scripts/check-publication.mjs dist
-          stage LINKS ./node_modules/.bin/tsx scripts/check-links.ts --integrated-t3
-          grep -E '^\[links\] OK: [0-9]+ local targets; [0-9]+ static anchors; [0-9]+ runtime anchors not statically verified; [0-9]+ external URLs not fetched$' "$RUNNER_TEMP/d06-042-LINKS.private.log" || true
-          node --experimental-strip-types --input-type=module > "$RUNNER_TEMP/d06-042-dist-check.private.log" 2>&1 <<'JS'
-          import assert from "node:assert/strict";
-          import { readFileSync, existsSync, readdirSync } from "node:fs";
-          import { parse } from "./scripts/lib/publication-html.mjs";
-          import { siteRoutes } from "./src/site-routes.ts";
-          assert.equal(siteRoutes.length, 49);
-          for (const route of siteRoutes) assert.ok(existsSync("dist" + route + "index.html"));
-          for (const path of ["legal/rights", "legal/storage", "legal/terms"]) assert.equal(existsSync("dist/" + path), false);
-          for (const path of ["index.html","workspace/index.html"]) {
-            const page = parse(readFileSync("dist/" + path,"utf8"));
-            const footer = page.querySelector("footer");
-            assert.ok(footer);
-            const legal = footer.querySelectorAll("a[href]").map(a=>a.getAttribute("href")).filter(h=>h.startsWith("/legal/"));
-            assert.deepEqual(legal,["/legal/","/legal/privacy/"]);
-            assert.ok(page.querySelector('script[src="/d06-display-preference.js"]'));
-          }
-          for (const route of ["/legal/","/legal/privacy/"]) {
-            const page = parse(readFileSync("dist"+route+"index.html","utf8"));
-            const article = page.querySelector("article[data-iwxa-no-assistant]");
-            assert.ok(article);
-            assert.ok(article.querySelector("h1"));
-            assert.equal(article.querySelectorAll("form,input").length,0);
-            assert.doesNotMatch(article.textContent,/Не утверждено|Не для публикации|Подлежит подтверждению/);
-          }
-          JS
-          echo D06_042_ALL_49_DOCUMENTS_AND_PLAIN_LEGAL=PASS
-      - name: Privacy boundary
-        if: always()
-        shell: bash
-        run: |
-          rm -rf "$GITHUB_WORKSPACE/private" "$GITHUB_WORKSPACE/original-core" "$RUNNER_TEMP"/d06-042-*.private.* "$RUNNER_TEMP/d06-platform.zip" "$RUNNER_TEMP/d06-production-host" "$RUNNER_TEMP/d06-loopback-host" "$RUNNER_TEMP/d06-fixed-browser"
-          echo D06_042_PRIVATE_UPLOADS=0
-          echo DEPLOYMENT=NOT_RUN
-          echo ARCHIVE_PUBLICATION=NOT_RUN
-          echo D06_042_PRODUCT_ACCEPTED=false
- "$log" | head -30 || true
+              grep -E '^# (tests|pass|fail|skipped) [0-9]+$|^\[prerender\] done\. ok=[0-9]+ fail=[0-9]+$|^\[(hydration|runtime)\] [0-9]+ failures$|^[[:space:]]*[0-9]+ (failed|passed|skipped)( \([0-9.hms ]+\))?$' "$log" | head -30 || true
               exit "$code"
             fi
             echo "D06_042_$name=PASS"
