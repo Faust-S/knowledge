@@ -1,0 +1,74 @@
+name: Public native masked output head qualification
+on:
+  push:
+    branches: ['ci/once/public-masked-head/*']
+    paths: ['.github/ci-requests/public-masked-head.json']
+permissions:
+  contents: read
+concurrency:
+  group: public-batch-cohesion-cpu
+  cancel-in-progress: false
+jobs:
+  paired-cohesion:
+    if: ${{ !github.event.created && !github.event.deleted && !github.event.forced }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      HF_HUB_DISABLE_XET: '1'
+      HF_HUB_DOWNLOAD_TIMEOUT: '120'
+      TOKENIZERS_PARALLELISM: 'false'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify isolated request
+        run: |
+          python3 - <<'PY'
+          import json,os,pathlib,re,subprocess
+          def git(*a): return subprocess.check_output(["git",*a],text=True).strip()
+          path=".github/ci-requests/public-masked-head.json"
+          event=json.loads(pathlib.Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+          prepared=os.environ["GITHUB_REF"].removeprefix("refs/heads/ci/once/public-masked-head/")
+          head=git("rev-parse","HEAD")
+          assert re.fullmatch(r"[0-9a-f]{40}",prepared)
+          assert head==os.environ["GITHUB_SHA"]==event["after"] and event["before"]==prepared
+          assert git("rev-list","--parents","-n","1","HEAD").split()==[head,prepared]
+          assert git("diff-tree","--no-commit-id","--name-status","-r",prepared,head)=="A\t"+path
+          req=json.loads(pathlib.Path(path).read_text())
+          assert req=={"prepared_sha":prepared,"purpose":"PUBLIC_MASKED_HEAD","source_blob":git("hash-object","research/public-batch-cohesion/cohesion.py"),"masked_head_blob":git("hash-object","research/public-masked-head/qualify.py"),"schedule_blob":git("hash-object","research/public-batch-cohesion/schedule.json"),"modelscope_acquire_blob":git("hash-object","research/public-batch-cohesion/acquire_modelscope.py"),"verified_acquire_blob":git("hash-object","research/public-batch-cohesion/acquire_verified.py"),"checkpoint_manifest_blob":git("hash-object","research/public-batch-cohesion/checkpoint-manifest.json"),"reload_blob":git("hash-object","research/public-semantic-reload/reload.py"),"fresh_blob":git("hash-object","research/public-semantic-reload/fresh.json"),"train_blob":git("hash-object","research/public-semantic-lora/train.py"),"corpus_blob":git("hash-object","research/public-semantic-lora/corpus.json"),"acquire_blob":git("hash-object","research/public-small-checkpoint/acquire.py")}
+          PY
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.5'
+      - name: Verify corpus and source syntax
+        run: |
+          python -m py_compile research/public-batch-cohesion/cohesion.py
+          python research/public-batch-cohesion/cohesion.py check
+          python research/public-batch-cohesion/acquire_verified.py check
+          python research/public-batch-cohesion/acquire_modelscope.py check
+          python -m py_compile research/public-masked-head/qualify.py
+          python research/public-masked-head/qualify.py hardware
+      - name: Acquire exact runtime from official ModelScope distribution
+        run: timeout --kill-after=10s 30m python research/public-batch-cohesion/acquire_modelscope.py acquire "$RUNNER_TEMP/checkpoint"
+      - name: Install CPU inference libraries
+        run: |
+          python -m pip install --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.10.0'
+          python -m pip install --only-binary=:all: 'transformers==4.57.3' 'peft==0.18.0' 'accelerate==1.12.0' 'tokenizers==0.22.2'
+          python -m pip check
+      - name: Bounded native full versus selective backward qualification
+        env:
+          HF_HUB_OFFLINE: '1'
+          TRANSFORMERS_OFFLINE: '1'
+        run: timeout --kill-after=10s 8m python research/public-masked-head/qualify.py run "$RUNNER_TEMP/checkpoint"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-masked-head-native-evidence
+          path: |
+            ${{ runner.temp }}/checkpoint/modelscope-provenance.json
+            ${{ runner.temp }}/checkpoint/masked-head-native.json
+          retention-days: 1
+          if-no-files-found: error
