@@ -40,7 +40,34 @@ case "$1" in
  echo D08_T3_KERNEL_SECURITY_SUCCESSOR_STAGED=PASS
  gate RETAIN_INPUTS npm run retain:t3:inputs -- "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-kernel" "$archive"
  gate RETAIN_READBACK npm run check:t3:retained
- gate DIST npm run build
+ # Prerender launches Chromium during npm run build, not just in the
+ # subsequent browser lane. Set exactly the same system browser here.
+ chrome="$(command -v google-chrome || command -v chromium || true)"
+ test -x "$chrome"
+ export PUPPETEER_EXECUTABLE_PATH="$chrome"
+ echo D08_COMPLEMENT_PRERENDER_BROWSER=PASS
+ dist_status=0
+ gate DIST npm run build || dist_status=$?
+ python "$GITHUB_WORKSPACE/tools/ci/d08-marketops-failure-summary.py" "$RUNNER_TEMP/d08-DIST.log" DIST "$dist_status"
+ if test "$dist_status" -ne 0; then
+  python - "$RUNNER_TEMP/d08-DIST.log" <<'PY'
+from pathlib import Path
+import sys
+s=Path(sys.argv[1]).read_text(errors="replace")
+groups={
+ "CHROME_UNAVAILABLE":("Could not find Chrome","Browser was not found","Could not find the browser"),
+ "CHROME_LAUNCH":("Failed to launch the browser process",),
+ "ROUTE_OR_PRERENDER":("D08_GLOSSARY_DOCUMENT_FAILURE","prerender failed"),
+ "MODULE_UNAVAILABLE":("ERR_MODULE_NOT_FOUND","Cannot find module"),
+ "V8_HEAP_LIMIT":("JavaScript heap out of memory",),
+ "FILESYSTEM":("EACCES","ENOENT"),
+ "BUILD_TRANSFORM":("Transform failed","Build failed with"),
+}
+hits=[k for k,phrases in groups.items() if any(p in s for p in phrases)]
+print("D08_COMPLEMENT_DIST_FAILURE="+(",".join(hits) if hits else "UNCLASSIFIED"))
+PY
+  exit "$dist_status"
+ fi
  test -z "$(git status --porcelain)"
  echo D08_COMPLEMENT_CLEAN_EXACT_SOURCE=PASS
  ;;
