@@ -1,0 +1,11 @@
+{
+  "workflow_id": "crypto-original-access-composite-successor",
+  "source_sha": "357f21fb01446c29d88dccfe475d2aa68d354f92",
+  "source_tree": "6c401a5833ce62173451428a5018bbe2b3402671",
+  "provider": "bcprov-jdk18on:1.87",
+  "provider_sha256": "12d2d3dd82a9ec15e92ec7c7943ee64f6097c6dc12c07e984f1693b77565b9aa",
+  "core_blob": "3e4ab20cb2f65cbc350b31770faaf1d5bd038f3d",
+  "probe_blob": "1a7cf4773e68391ec0009580fed39b9cdbd48eac",
+  "purpose": "Public TEST-only original Access composite successor with single composite signatures and scoped legacy regressions; no product activation",
+  "prepared_sha": "b04627ee8b5f3a821a0a9b9bd78d3a30419f7aaf"
+}
