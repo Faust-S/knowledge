@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-c22-a-original-two-owner-lineage --revision subject=60a29ff2282410d065dbb05e0a7b16306d62b825 --revision research=76b57b992691fecb163370457193aa4f1c56495f --reason 'Qualify eight bounded synthetic C22-A original two-owner continuation tests without changing the original model or claiming full C20 execution.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-c22-a-addressed-subtest-diagnostics --revision subject=60a29ff2282410d065dbb05e0a7b16306d62b825 --revision research=76b57b992691fecb163370457193aa4f1c56495f --reason 'Repeat unchanged C22-A tests with bounded per-method and subtest diagnostic codes, retaining encrypted reports.'
       - name: Check private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}

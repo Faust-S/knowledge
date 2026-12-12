@@ -6,24 +6,45 @@ const kinds=['AssertionError','ImportError','ModuleNotFoundError','SyntaxError',
 let d,log;try{d=JSON.parse(readFileSync(process.argv[2],'utf8'));log=readFileSync(join(dirname(process.argv[2]),'DIAG32_GROUP_EXECUTION_LINEAGE.log'),'utf8')}catch{console.log('C22_A_PHASE=0');process.exit(1)}
 const lines=log.split(/\r?\n/), row=d.DIAG32_GROUP_EXECUTION_LINEAGE;
 const counts=lines.flatMap(l=>{const m=l.match(/^Ran (\d+) tests? in .+$/);return m?[Number(m[1])]:[]});
-const status=methods.map(name=>{const p=name+' (test_w5_akis_group_execution_lineage.GroupLineageTests.'+name+') ... ';const hits=lines.filter(l=>l.startsWith(p)).map(l=>l.slice(p.length));return hits.length===1&&['ok','FAIL','ERROR'].includes(hits[0])?hits[0]:null});
+// unittest subtest failures are reported separately from the parent status.
+// Count a parent method once, and never infer success from a missing status.
+const headers=lines.flatMap((l,i)=>/^(FAIL|ERROR): /.test(l)?[{l,i}]:[]);
+const blocks=methods.map(name=>{
+ const stem=name+' (test_w5_akis_group_execution_lineage.GroupLineageTests.'+name+')';
+ return headers.filter(h=>h.l.startsWith('FAIL: '+stem)||h.l.startsWith('ERROR: '+stem)).map(h=>{
+  const end=lines.findIndex((l,j)=>j>h.i&&(/^={10,}$/.test(l)||/^Ran \d+ tests? in /.test(l)));
+  return lines.slice(h.i,end<0?lines.length:end).join('\n');
+ });
+});
+const status=methods.map((name,i)=>{
+ const p=name+' (test_w5_akis_group_execution_lineage.GroupLineageTests.'+name+') ... ';
+ const hits=lines.filter(l=>l.startsWith(p)).map(l=>l.slice(p.length));
+ if(blocks[i].length)return 'FAIL';
+ return hits.length===1&&['ok','FAIL','ERROR'].includes(hits[0])?hits[0]:null;
+});
 const known=status.reduce((v,s,i)=>v+(s!==null?2**i:0),0);
 const failed=status.reduce((v,s,i)=>v+(s==='FAIL'||s==='ERROR'?2**i:0),0);
 const phase=counts.length===1&&counts[0]===8&&known===255?2:1;
 console.log('C22_A_PHASE='+phase);console.log('C22_A_KNOWN_MASK='+known);console.log('C22_A_FAILURE_MASK='+failed);
 const exc=b=>{for(let i=0;i<kinds.length;i++)if(new RegExp('^'+kinds[i]+':','m').test(b))return i+1;return 0};
-if(phase!==2){console.log('C22_A_EXCEPTION_KIND='+exc(log));process.exit(1)}
+if(phase!==2)console.log('C22_A_EXCEPTION_KIND='+exc(log));
 for(let i=0;i<methods.length;i++){
  if(!(failed&(2**i)))continue;
- const h=lines.findIndex(l=>l.startsWith('FAIL: '+methods[i]+' (')||l.startsWith('ERROR: '+methods[i]+' ('));
- const e=h<0?-1:lines.findIndex((l,j)=>j>h&&/^={10,}$|^Ran \d+ tests? in /.test(l));
- const block=h<0?'':lines.slice(h,e<0?lines.length:e).join('\n');
- const found=reasons.flatMap((v,j)=>block.includes("'reason': '"+v+"'")||block.includes('ValueError: '+v)?[j+1]:[]);
- console.log('C22_A_TEST_'+(i+1)+'_EXCEPTION_KIND='+exc(block));
- console.log('C22_A_TEST_'+(i+1)+'_HOLD_CODE='+(found.length===1?found[0]:0));
- const masks=[...block.matchAll(/'checkpoint_mismatch_mask': (\d{1,4})\b/g)].map(m=>Number(m[1])).filter(v=>v>=0&&v<=2047);
- if(masks.length===1)console.log('C22_A_TEST_'+(i+1)+'_CHECKPOINT_MASK='+masks[0]);
+ // Only allowlisted diagnostic identities, never exception text or values.
+ for(const [j,block] of blocks[i].entries()){
+  if(j>=4)break;
+  const found=reasons.flatMap((v,k)=>block.includes("'reason': '"+v+"'")||block.includes('ValueError: '+v)?[k+1]:[]);
+  const assertions=block.split('\n').filter(l=>l.startsWith('AssertionError:'));
+  const observed=assertions.flatMap(l=>{const m=l.match(/^AssertionError: '(HOLD_C22_[A-Z_]+)' != '(HOLD_C22_[A-Z_]+)'/);return m?[reasons.indexOf(m[1])+1]:[]});
+  const key='C22_A_TEST_'+(i+1)+'_SUB_'+(j+1);
+  console.log(key+'_EXCEPTION_KIND='+exc(block));
+  console.log(key+'_HOLD_CODE='+(found.length===1?found[0]:0));
+  console.log(key+'_OBSERVED_ASSERT_CODE='+(observed.length===1?observed[0]:0));
+  const masks=[...block.matchAll(/'checkpoint_mismatch_mask': (\d{1,4})\b/g)].map(m=>Number(m[1])).filter(v=>v>=0&&v<=2047);
+  if(masks.length===1)console.log(key+'_CHECKPOINT_MASK='+masks[0]);
+ }
 }
+if(phase!==2)process.exit(1);
 const n=status.filter(v=>v==='ok').length;
 const ok=failed===0&&row?.status==='PASS'&&row.passed===8&&row.total===8;
 console.log('DIAG32_GROUP_EXECUTION_LINEAGE='+(ok?'PASS':'FAIL')+' '+n+'/8');
