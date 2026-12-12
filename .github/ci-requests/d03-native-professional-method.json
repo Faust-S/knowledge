@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "cd6c570bfd1fad4d7a6583375a282399931afb15",
+  "profile": "internal-diag32-c22-b1-two-window-identity",
+  "revisions": {
+    "subject": "9a93a29559e1c878b0eb9c3f304378dd615fd09c",
+    "research": "76b57b992691fecb163370457193aa4f1c56495f"
+  },
+  "reason": "Check eight bounded C22-B1 synthetic identity cases on original source pins; preserve encrypted private diagnostics."
+}
