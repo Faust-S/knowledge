@@ -231,6 +231,17 @@ describe("D7 explicit hybrid binding in the original Workspace Host",()=>{
     await expect(runtime.protectedExchange!.previewInOriginalKernel({ciphertext:new Uint8Array([1])}))
       .rejects.toMatchObject({code:"T3_HOST_DISPOSED"});
   });
+  it("trusted isolated runtime binds native Exchange inside the live document without new grants",async()=>{
+    const runtime=await createWorkspaceHostRuntime({...start,hybridAge:fixture(),singleDocumentRoutes:true});
+    try{
+      expect(runtime.grantedOperations).toEqual([]);
+      expect(runtime.router.registry.isActive(hostRouteRefs.exchange.home)).toBe(true);
+      expect(runtime.router.registry.resolve(hostRouteRefs.exchange.home)).toBe("/workspace/#/exchange/home");
+      expect(runtime.router.registry.resolve(hostRouteRefs.lifecycle.trash)).toBe("/workspace/#/lifecycle/trash");
+      expect(runtime.protectedExchange?.canNativeKernelPreview).toBe(true);
+      expect(runtime.protectedExchange?.canPlaintextOpen).toBe(false);
+    }finally{await runtime.dispose();}
+  });
   it("rejects a hybrid owner accidentally supplied through the legacy input",async()=>{
     await expect(createWorkspaceHostRuntime({...start,ageOwner:fixture().ageOwner as never}))
       .rejects.toThrow("T3_D7_HYBRID_PROFILE_SELECTION_REQUIRED");

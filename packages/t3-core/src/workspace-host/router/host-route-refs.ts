@@ -44,10 +44,14 @@ export const hostRouteRefs = {
  * Reserved refs (`exchange.*`, `lifecycle.*`) are NOT included until the
  * corresponding modules are activated.
  */
-export function activeHostRouteBindings(): readonly HostRouteBinding[] {
+export function activeHostRouteBindings(singleDocumentRoutes = false): readonly HostRouteBinding[] {
   const base = "/workspace/";
-  const exchangeBase = "/workspace/exchange/";
-  const lifecycleBase = "/workspace/lifecycle/";
+  // The original isolated signed entry deliberately erases the launch bearer.
+  // Its live trusted iframe and MessagePort cannot survive a new document.
+  // Only the compile-time Host selects the single-document route inventory;
+  // the ordinary static web product keeps its existing URLs and behavior.
+  const exchangeBase = singleDocumentRoutes ? base : "/workspace/exchange/";
+  const lifecycleBase = singleDocumentRoutes ? base : "/workspace/lifecycle/";
   const owner = HOST_ROUTER_OWNER_ID;
   return Object.freeze([
     {
@@ -124,7 +128,7 @@ export function activeHostRouteBindings(): readonly HostRouteBinding[] {
       ownerModuleId: owner,
       mode: "fragment",
       staticBase: exchangeBase,
-      fragmentPattern: "#/home",
+      fragmentPattern: singleDocumentRoutes ? "#/exchange/home" : "#/home",
       allowedParams: [],
       opaqueIdParams: [],
     },
@@ -136,7 +140,7 @@ export function activeHostRouteBindings(): readonly HostRouteBinding[] {
       ownerModuleId: owner,
       mode: "fragment",
       staticBase: lifecycleBase,
-      fragmentPattern: "#/home",
+      fragmentPattern: singleDocumentRoutes ? "#/lifecycle/home" : "#/home",
       allowedParams: [],
       opaqueIdParams: [],
     },
@@ -145,7 +149,7 @@ export function activeHostRouteBindings(): readonly HostRouteBinding[] {
       ownerModuleId: owner,
       mode: "fragment",
       staticBase: lifecycleBase,
-      fragmentPattern: "#/trash",
+      fragmentPattern: singleDocumentRoutes ? "#/lifecycle/trash" : "#/trash",
       allowedParams: [],
       opaqueIdParams: [],
     },

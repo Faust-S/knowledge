@@ -181,6 +181,7 @@ export function AppShell(props: AppShellProps) {
         hostWorkspace={hostWorkspace}
         profile={profileFacade}
         signedKernelAccess={selectedSignedKernelAccess}
+        singleDocumentRoutes={isolatedKernelRequired}
         signedActivityAccess={signedActivityAccess}
         reconciliationOwner={reconciliationOwner}
         reconciliationPort={reconciliationPort}
@@ -445,6 +446,7 @@ function HostShellContent(props: HostShellContentProps) {
 
 interface RuntimeBridgeProps {
   session: KernelSession | null;
+  singleDocumentRoutes?: boolean;
   hostWorkspace: WorkspaceConfigDoc;
   profile: ProfileFacade;
   signedKernelAccess?: CreateWorkspaceHostRuntimeInput["signedKernelAccess"];
@@ -466,6 +468,7 @@ interface RuntimeBridgeProps {
 
 function AppShellRuntimeBridge({
   session, hostWorkspace, profile, signedKernelAccess, signedActivityAccess,
+  singleDocumentRoutes,
   reconciliationOwner, reconciliationPort, nativeContinuationOwner,
   nativeContinuationPort, confirmNativeContinuation, ageOwner, confirmAgeRecipients, hybridAge,
   publisherHolder, confirmPublisherHandoff,
@@ -512,6 +515,7 @@ function AppShellRuntimeBridge({
       activeCapabilities={activeCapabilities}
       compileTimeModuleLoaders={PRODUCT_MODULE_EXTENSIONS}
       preferDomainLanding={layout.workspaceChrome === "site-owned"}
+      singleDocumentRoutes={singleDocumentRoutes}
       signedKernelAccess={signedKernelAccess}
       signedActivityAccess={signedActivityAccess}
       reconciliationOwner={reconciliationOwner}

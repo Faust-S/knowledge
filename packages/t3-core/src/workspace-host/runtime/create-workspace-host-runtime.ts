@@ -101,7 +101,7 @@ export async function createWorkspaceHostRuntime(
         (!input.signedKernelAccess &&
           typeof input.publisherHolder.currentSubject!=="function")))
     throw new Error("T3_D7_TRUSTED_PUBLISHER_HOLDER_REQUIRED");
-  const bindings = activeHostRouteBindings();
+  const bindings = activeHostRouteBindings(input.singleDocumentRoutes === true);
   const registry = new RouteRegistry();
   registry.registerMany(bindings);
 

@@ -147,6 +147,9 @@ export interface CreateWorkspaceHostRuntimeInput {
    * externally in future extensions.
    */
   bindLegacyHashDriver?: boolean;
+  /** Trusted compiled isolated Host only. Keep its live realm in one document;
+   * never infer this from a URL, an imported package or module configuration. */
+  singleDocumentRoutes?: boolean;
   /** Site-owned landing on an active compiled domain, without changing permissions. */
   preferDomainLanding?: boolean;
 }

@@ -60,6 +60,8 @@ interface WorkspaceHostRuntimeProviderProps {
   compileTimeModuleLoaders?: ModuleLoaderTable;
   /** Prefer domain home only for site-owned shells. */
   preferDomainLanding?: boolean;
+  /** Passed by the original compiled isolated Host, never domain config. */
+  singleDocumentRoutes?: boolean;
   children: ReactNode;
 }
 
@@ -91,6 +93,7 @@ export function WorkspaceHostRuntimeProvider(
     subscribeSignedAccessInvalidation,
     compileTimeModuleLoaders,
     preferDomainLanding = false,
+    singleDocumentRoutes = false,
     children,
   } = props;
   const [state, setState] = useState<WorkspaceHostRuntimeState>({
@@ -154,7 +157,7 @@ export function WorkspaceHostRuntimeProvider(
   // On the first render of a changed session/config, children see "starting",
   // never a ready handle or an error from the preceding Runtime.
   const inputIdentity = useMemo(() => ({}), [sessionKey, session, workspaceConfig, termResolver, profile, activeCapabilities, signedKernelAccess, signedActivityAccess, reconciliationOwner, reconciliationPort, nativeContinuationOwner, nativeContinuationPort,
-    confirmNativeContinuation, ageOwner, confirmAgeRecipients, hybridAge, publisherHolder, confirmPublisherHandoff, accessEpoch, compileTimeModuleLoaders, preferDomainLanding]);
+    confirmNativeContinuation, ageOwner, confirmAgeRecipients, hybridAge, publisherHolder, confirmPublisherHandoff, accessEpoch, compileTimeModuleLoaders, preferDomainLanding, singleDocumentRoutes]);
   const [publishedIdentity, setPublishedIdentity] = useState<object | null>(null);
 
   useLayoutEffect(() => {
@@ -232,6 +235,7 @@ export function WorkspaceHostRuntimeProvider(
             confirmPublisherHandoff,
             compileTimeModuleLoaders,
             preferDomainLanding,
+            singleDocumentRoutes,
           });
           if (cancelled || myGen !== generationRef.current) {
             // Superseded — dispose before the queued transition resolves.

@@ -11,6 +11,8 @@ import { createRouteRef } from "@/workspace-contract";
 import {
   HostRouter,
   RouteRegistry,
+  activeHostRouteBindings,
+  hostRouteRefs,
   type HostRouteBinding,
 } from "@/workspace-host/router";
 import type {
@@ -99,5 +101,52 @@ describe("HostRouter cross-base (PROMPT 19 §3)", () => {
       { pathname: "/workspace/exchange/", hash: "" },
       { replace: true, crossBase: true },
     );
+  });
+});
+
+
+describe("compiled isolated signed Host: same-document navigation",()=>{
+  const routes=[hostRouteRefs.exchange.home,hostRouteRefs.lifecycle.home,hostRouteRefs.lifecycle.trash];
+  it("isolated native navigation preserves the live document and distinct route identities",()=>{
+    const registry=new RouteRegistry();
+    expect(registry.registerMany(activeHostRouteBindings(true)).ok).toBe(true);
+    expect(registry.activateOwnerRoutes("qualification", [hostRouteRefs.base.home,...routes]).ok).toBe(true);
+    const d=driver({pathname:"/workspace/",hash:"#/overview"});
+    const router=new HostRouter({registry,driver:d,enforceActive:true,reservedStaticBases:["/workspace/"]});
+    try{
+      const hashes=["#/exchange/home","#/lifecycle/home","#/lifecycle/trash"];
+      routes.forEach((ref,i)=>{
+        router.navigate(ref);
+        expect(d.current()).toEqual({pathname:"/workspace/",hash:hashes[i]});
+        expect(d.calls.at(-1)?.opts?.crossBase).not.toBe(true);
+        expect(router.currentRouteRef()?.id).toBe(ref.id);
+      });
+      router.navigate(hostRouteRefs.base.home);
+      expect(router.currentRouteRef()?.id).toBe(hostRouteRefs.base.home.id);
+      expect(d.current().hash).toBe("#/overview");
+    }finally{router.dispose();}
+  });
+  it("single-document route addresses do not activate a missing module",()=>{
+    const registry=new RouteRegistry();registry.registerMany(activeHostRouteBindings(true));
+    const d=driver({pathname:"/workspace/",hash:"#/exchange/home"});
+    const router=new HostRouter({registry,driver:d,enforceActive:true});
+    try{
+      expect(router.currentDeclaredMatch()?.binding.routeRef.id).toBe(hostRouteRefs.exchange.home.id);
+      expect(router.currentMatch()).toBeNull();
+      expect(()=>router.navigate(hostRouteRefs.exchange.home)).toThrow(/not currently active/);
+      expect(d.calls).toHaveLength(0);
+      registry.activateOwnerRoutes("exchange",[hostRouteRefs.exchange.home]);
+      expect(router.currentRouteRef()?.id).toBe(hostRouteRefs.exchange.home.id);
+      registry.deactivateOwnerRoutes("exchange");
+      expect(router.currentMatch()).toBeNull();
+    }finally{router.dispose();}
+  });
+  it("ordinary browser and default bindings keep their original external static bases",()=>{
+    for(const bindings of [activeHostRouteBindings(),activeHostRouteBindings(false)]){
+      const registry=new RouteRegistry();registry.registerMany(bindings);
+      expect(registry.resolve(hostRouteRefs.exchange.home)).toBe("/workspace/exchange/#/home");
+      expect(registry.resolve(hostRouteRefs.lifecycle.home)).toBe("/workspace/lifecycle/#/home");
+      expect(registry.resolve(hostRouteRefs.lifecycle.trash)).toBe("/workspace/lifecycle/#/trash");
+    }
   });
 });
