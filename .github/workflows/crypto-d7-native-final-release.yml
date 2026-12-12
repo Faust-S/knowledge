@@ -1,0 +1,96 @@
+name: Original D7 final native ciphertext release qualification
+on:
+  push:
+    branches:
+      - 'ci/once/crypto-d7-native-final-release/*'
+    paths:
+      - '.github/ci-requests/crypto-d7-native-final-release.json'
+permissions:
+  contents: read
+concurrency:
+  group: crypto-d7-native-final-release
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: request-source
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: donor-source
+          ref: '82043d0f4bbd291bc39efab11672a6da21b892b8'
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Verify exact public source and isolated original donor
+        env:
+          BEFORE: ${{ github.event.before }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import json,os,subprocess
+          from pathlib import Path
+          def git(where,*args):
+              return subprocess.check_output(['git','-C',where,*args],text=True).strip()
+          path='.github/ci-requests/crypto-d7-native-final-release.json'
+          r=json.load(open('request-source/'+path))
+          expected=json.loads('{"workflow_id":"crypto-d7-native-final-release","source_sha":"dc033130489e0f45e17bc5a8ef7c90ecebc42baa","source_tree":"204ef13b714950035f3991a2c29fb7d046b24a09","source_pins":{"packages/t3-core/src/t3/d7-signed-native-host.mjs":"e64a1fa1a4d9e585ee72d861a1e5bf106d0aadb2","packages/t3-core/tests/t3-d7-signed-native-host.test.mjs":"b0c5e3f4edef17770adda90d10f4e35b99750712"},"donor_sha":"82043d0f4bbd291bc39efab11672a6da21b892b8","donor_tree":"e49a6a12af8ebd9d53282fd14af7030234523bb8","donor_pins":{"packages/t3-core/src/t3/d7-signed-native-host.mjs":"6544d547a06852eed9e9d9f909f88d846e8f4eff","packages/t3-core/tests/t3-d7-signed-native-host.test.mjs":"a4d4dd084c356d1b18e9d281e3b1f504ebb37237","packages/t3-core/src/t3/access/core.mjs":"02c43828926ba1c02ed48cba5c4d4fe47c26cc0b","packages/t3-core/src/t3/d7-protection-binding.mjs":"3bb29cb2d2fcc03336ab54740e9a6cff1c7ffead","packages/t3-core/src/t3/subject-access-binding.mjs":"fdfd0ff1c8d3c5225bf51d795771bc93de5bf71a","packages/t3-core/tests/support/t3-original-personal-authority.mjs":"f29f1b5ed35f07326608ff12060e9c0375cdb710"},"purpose":"Exact original public D7 signed Host baseline and final ciphertext release correction, excluding subsequent composite signature research. Original Ed25519, synthetic external provider and Kernel."}')
+          expected['prepared_sha']=os.environ['BEFORE']
+          assert r==expected
+          assert os.environ['BRANCH']=='ci/once/crypto-d7-native-final-release/'+r['prepared_sha']
+          assert git('request-source','rev-list','--parents','-n','1','HEAD').split()[1:]==[r['prepared_sha']]
+          assert git('request-source','diff','--name-status',r['prepared_sha'],'HEAD')=='A\t'+path
+          assert git('request-source','rev-parse',r['source_sha']+'^{tree}')==r['source_tree']
+          assert git('donor-source','rev-parse','HEAD')==r['donor_sha']
+          assert git('donor-source','rev-parse','HEAD^{tree}')==r['donor_tree']
+          assert git('donor-source','status','--porcelain','--untracked-files=all')==''
+          for where,field in [('request-source','source_pins'),('donor-source','donor_pins')]:
+              for p,h in r[field].items():
+                  assert git(where,'hash-object','--no-filters',p)==h,p
+          print('EXACT_D7_DONOR_AND_CORRECTION=PASS')
+          PY
+      - name: Observe original signed Host release gap
+        working-directory: donor-source/packages/t3-core
+        run: |
+          set -euo pipefail
+          node --version
+          cp "$GITHUB_WORKSPACE/request-source/packages/t3-core/tests/t3-d7-signed-native-host.test.mjs" tests/t3-d7-signed-native-host.test.mjs
+          node --check tests/t3-d7-signed-native-host.test.mjs
+          IWXA_D7_OBSERVE_UNCORRECTED_RELEASE=1 node --test --test-reporter=tap --test-name-pattern='native seal final release' tests/t3-d7-signed-native-host.test.mjs | tee "$RUNNER_TEMP/d7-baseline.tap"
+          python3 - <<'PY'
+          import os,re
+          s=open(os.environ['RUNNER_TEMP']+'/d7-baseline.tap').read()
+          for mode in ['SEAL_REVOKED','SEAL_REVIEW_EXPIRED','SEAL_WORKSPACE_DELETED','SEAL_PLAN_CHANGED']:
+              assert '# D7_NATIVE_RELEASE_BASELINE_EXPOSED '+mode in s,mode
+          assert '# D7_NATIVE_RELEASE_UNCHANGED_PERMITTED' in s
+          assert re.search(r'^# pass 5$',s,re.M) and re.search(r'^# fail 0$',s,re.M)
+          print('D7_NATIVE_RELEASE_BASELINE=OBSERVED_4_STALE_RELEASES')
+          PY
+      - name: Qualify corrected original Host on same exact public donor
+        working-directory: donor-source/packages/t3-core
+        run: |
+          set -euo pipefail
+          cp "$GITHUB_WORKSPACE/request-source/packages/t3-core/src/t3/d7-signed-native-host.mjs" src/t3/d7-signed-native-host.mjs
+          test "$(git hash-object --no-filters src/t3/d7-signed-native-host.mjs)" = 'e64a1fa1a4d9e585ee72d861a1e5bf106d0aadb2'
+          test "$(git hash-object --no-filters tests/t3-d7-signed-native-host.test.mjs)" = 'b0c5e3f4edef17770adda90d10f4e35b99750712'
+          test "$(git hash-object --no-filters src/t3/access/core.mjs)" = '02c43828926ba1c02ed48cba5c4d4fe47c26cc0b'
+          test "$(git diff --name-only | LC_ALL=C sort)" = "$(printf '%s\n' 'packages/t3-core/src/t3/d7-signed-native-host.mjs' 'packages/t3-core/tests/t3-d7-signed-native-host.test.mjs' | LC_ALL=C sort)"
+          node --check src/t3/d7-signed-native-host.mjs
+          env -u IWXA_D7_OBSERVE_UNCORRECTED_RELEASE node --test --test-reporter=tap tests/t3-d7-signed-native-host.test.mjs tests/t3-d7-hybrid-native-interop.test.mjs tests/t3-d7-protection-binding.test.mjs tests/t3-d7-protected-exchange.test.mjs | tee "$RUNNER_TEMP/d7-fixed.tap"
+          python3 - <<'PY'
+          import os,re,json
+          s=open(os.environ['RUNNER_TEMP']+'/d7-fixed.tap').read()
+          for mode in ['SEAL_REVOKED','SEAL_REVIEW_EXPIRED','SEAL_WORKSPACE_DELETED','SEAL_PLAN_CHANGED']:
+              assert '# D7_NATIVE_RELEASE_CORRECTED_DENIED '+mode in s,mode
+          assert '# D7_NATIVE_RELEASE_UNCHANGED_PERMITTED' in s
+          stats={k:int(v) for k,v in re.findall(r'^# (tests|pass|fail|cancelled|skipped|todo) (\d+)$',s,re.M)}
+          assert stats['tests']==stats['pass'] and stats['tests']>=5
+          assert all(stats[k]==0 for k in ['fail','cancelled','skipped','todo'])
+          print('D7_NATIVE_RELEASE_CORRECTED='+json.dumps(stats,sort_keys=True))
+          print('IWXA_D7_NATIVE_RELEASE=PASS_SCOPED_ORIGINAL_SIGNED_HOST')
+          PY
