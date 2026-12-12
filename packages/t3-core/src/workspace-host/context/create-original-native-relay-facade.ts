@@ -27,7 +27,7 @@ export function createOriginalNativeRelayFacade(session:KernelSession,
     if(privateExchange.service?.service_id!==expected||
        privateExchange.contract_version!==session.contract_version||
        privateExchange.runtime_version!==session.runtime_version||
-       privateExchange.mode!=="ready"||
+       privateExchange.mode!=="full"||
        !COMPANY_PACKAGE_OPERATIONS.every(op=>privateExchange.granted_operations?.includes(op as OperationId))||
        !methods.every(m=>typeof privateExchange.t2?.[m]==="function"))refuse();
     recipient=createKernelFacade({session:privateExchange});

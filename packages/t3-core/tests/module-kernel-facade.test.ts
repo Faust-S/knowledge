@@ -163,7 +163,7 @@ describe("Installed company package connection remains private",()=>{
 describe("trusted original company native D7 recipient projection",()=>{
   const productId="iwxa.admin-center.workspace",exchangeId="iwxa.admin-center.exchange.workspace";
   const identity=(id:string,ops:string[])=>Object.assign(makeSession(ops),{
-    contract_version:"1.3.0",runtime_version:"0.3.6",mode:"ready",service:{service_id:id},
+    contract_version:"1.3.0",runtime_version:"0.3.6",mode:"full",service:{service_id:id},
   }) as KernelSession;
   const setup=()=>{
     const product=identity(productId,["t1.getWorkspace"]);
