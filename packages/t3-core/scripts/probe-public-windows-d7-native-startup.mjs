@@ -1150,7 +1150,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     await startupApp.getByTestId("t3-d1-selected-workspace-gate").isVisible()&&
     (await startupApp.getByTestId("t3-d1-selected-workspace-diagnostic").innerText()).includes("T3_D1_SELECTED_CONTEXT_NOT_TRUSTED")&&
     await startupApp.getByTestId("t3-d1-create-selected-workspace").count()===0&&
-    await startupApp.getByTestId("module-nav-item-exchange.nav.home").count()===0&&
+    await startupApp.getByTestId("exchange-home-route").count()===0&&
     await startupApp.getByTestId("import-age-file").isEnabled());
   check("actual full AppShell keeps bearer erased and raw Kernel outside UI origin",
     await startupApp.evaluate(()=>typeof window.IWXA==="undefined")&&!startupApp.url().includes(startupBearer)&&
