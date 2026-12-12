@@ -1,0 +1,7 @@
+{
+  "workflow": "d12-prerender-recovery-diagnostic",
+  "prepared_sha": "08ad01a30153cac1ddcd7568469b92a86ffaa663",
+  "site_sha": "f1f6f224133d12072d56adbea13984e151bffaba",
+  "profile": "targeted-prerender-recovery",
+  "reason": "Reproduce D12 issue 18 on engineering-only main-based candidate; verify two policy corrections and identify allowlisted browser error types on eleven public routes."
+}
