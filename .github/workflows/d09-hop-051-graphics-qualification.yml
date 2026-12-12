@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 85
     env:
-      SITE_PIN: 997ff104719d62d404b93852735030dab5647b54
-      SUBJECT_PIN: 8c8bf790fd42d2cb63a3e753cb1b3d76dbc0b699
+      SITE_PIN: 16542e8ae94180348bfe82eaa43443b012e6592a
+      SUBJECT_PIN: eb06ce095b13ac98e8d6efa15013bf0287a13c55
       D09_HOP_051_RASTER_WITNESS: '1'
       D09_HOP_051_RGBA_WITNESS: '1'
       D09_HOP_051_COMPRESSED_WITNESS: '1'
@@ -41,7 +41,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 997ff104719d62d404b93852735030dab5647b54
+          ref: 16542e8ae94180348bfe82eaa43443b012e6592a
           token: ${{ secrets.DOMEN }}
           path: private-site
           fetch-depth: 2
@@ -83,7 +83,7 @@ jobs:
           set -euo pipefail
           umask 077
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 7d44b22a8a12eba8e0d68d3e374a0c6677e7a824
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 9d59bfa362b843648c0885894c6f3a31a8dba1aa
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ad4927ca6a70e7c227a5b09d1ee645313d46d366
           test "$(git -C original-platform rev-parse 'HEAD^{tree}')" = 6e6ab36a94bfe71fe4104573b7034e85127cc76d
           test "$(git -C original-platform rev-parse HEAD)" = "$T3_PIN"
