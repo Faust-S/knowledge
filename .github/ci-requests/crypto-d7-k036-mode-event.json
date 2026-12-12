@@ -1,0 +1,7 @@
+{
+  "workflow_id": "crypto-d7-k036-mode-event",
+  "source_sha": "104d4915f0e15e49d8fb204e585e40364cdd1fe9",
+  "source_tree": "3f304819be72c31fb3136338dc64654dfec354d9",
+  "purpose": "Exact K036 signed event evidence and D7 preview mode separation; correct Node witness shutdown; source regressions; local DNS unavailable",
+  "prepared_sha": "32b820fefae313ae56778169f236ff7bb4acbfdf"
+}
