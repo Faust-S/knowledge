@@ -1,0 +1,89 @@
+name: Agent 0.6.13 exact public T3 0.4.4 prebinding source qualification
+on:
+  push:
+    branches: ['ci/once/agent0613-t3-044-source/**']
+    paths: ['.github/ci-requests/agent0613-t3-044-source.json']
+permissions:
+  contents: read
+concurrency:
+  group: agent0613-t3-044-source-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Admit exact single public source qualification request
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = 'Faust-S/knowledge'
+          test "$GITHUB_REF_NAME" = "ci/once/agent0613-t3-044-source/$BEFORE"
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $BEFORE"
+          test "$(git rev-parse "$BEFORE^")" = 'f23d830becbd32ab7564224fddfb29dad8689b0b'
+          test "$(git diff-tree --no-commit-id --name-status -r "$BEFORE")" = "$(printf 'A\t.github/workflows/agent0613-t3-044-source.yml')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/agent0613-t3-044-source.json')"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          q=json.loads(Path('.github/ci-requests/agent0613-t3-044-source.json').read_text())
+          assert q==dict(schema='iwxa.ci.once/1',preparedSha=os.environ['BEFORE'],source='f23d830becbd32ab7564224fddfb29dad8689b0b',tree='ab9ce80ca434f42a9aef054e496d7b31eb68359e',profile='PUBLIC_CORE_SOURCE_ONLY',activate=False,publish=False,productAccepted=False)
+          PY
+          echo EXACT_PUBLIC_SOURCE_REQUEST=PASS
+      - uses: actions/checkout@v4
+        with:
+          ref: 'f23d830becbd32ab7564224fddfb29dad8689b0b'
+          persist-credentials: false
+      - name: Verify exact original source and inherited immutable inputs
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 'f23d830becbd32ab7564224fddfb29dad8689b0b'
+          test "$(git rev-parse HEAD^{tree})" = 'ab9ce80ca434f42a9aef054e496d7b31eb68359e'
+          test "$(git rev-parse HEAD:packages/t3-core)" = '3f88ab6ea8f38853ecbd449f2000a9aa55e38c61'
+          test "$(git rev-parse HEAD:packages/t3-core/src)" = 'db2f2ac0c4bac5e1530146a0b8a5e7b37059640d'
+          test "$(git rev-parse HEAD:packages/t3-core/qualified-runtime)" = 'aa9e2beb4dd19dc1cd1d5dfac5d1d2e9a27ff78a'
+          test -z "$(git status --porcelain)"
+          echo EXACT_T3_044_PUBLIC_SOURCE=PASS
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Install exact original Core dependency lock
+        working-directory: packages/t3-core
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Native protected owner, historical isolation and receipt regression
+        working-directory: packages/t3-core
+        run: |
+          node --experimental-strip-types --test tests/t3-current-protected-activation.test.mjs tests/t3-current-activation-binding-plan.test.mjs tests/t3-protected-history-agent-passport.test.mjs tests/t3-041-combined-protected-candidate.test.mjs tests/c3-project-process-source-owner.test.mjs tests/c3-project-process-history.test.mjs tests/c3-workspace-method-source-lifecycle.test.mjs tests/c3-workspace-method-revision-apply.test.mjs tests/t3-workspace-method-authoring.test.mjs
+      - name: Original source and TypeScript preflight
+        if: success() || failure()
+        working-directory: packages/t3-core
+        run: |
+          npm run check:source
+          npm run typecheck
+      - name: Original T3 product Node regression
+        if: success() || failure()
+        working-directory: packages/t3-core
+        run: npm run test:product:core
+      - name: Original T3 product Workspace and DOM regression
+        if: success() || failure()
+        working-directory: packages/t3-core
+        run: npm run test:product:workspace
+      - name: Compile original public Workspace Host without private components
+        if: success() || failure()
+        working-directory: packages/t3-core
+        run: npm run build
+      - name: Source evidence only
+        if: always()
+        run: |
+          git diff --exit-code -- packages/t3-core/src packages/t3-core/scripts packages/t3-core/tests packages/t3-core/package.json packages/t3-core/package-lock.json
+          echo PROTECTED_WRITE_ACTIVATION=false
+          echo PRIVATE_SIGNER_USED=false
+          echo INSTALLED_QUALIFICATION=NOT_RUN
+          echo PRODUCT_ACCEPTED=false
