@@ -1,4 +1,4 @@
-name: D06 Komplektovod 0.4.2 on T3 0.4.4 exact engineering and Exchange
+name: D06 exact 0.4.4 complementary static and production qualification
 on:
   push:
     branches: ['ci/once/d06-t3-044-qualification/*']
@@ -32,7 +32,7 @@ jobs:
           path: ci-harness
       - name: Validate deliberate immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d06-t3-044-qualification --profile d06-044-engineering-exchange --revision site=895c3eb628f931718bea0f10d4ae24a6f57ffdd0 --revision tree=27f716d290bb78e54e15e52bb235a2f9529fea85 --revision domain=e5c20bac92ddc63a2b7422921bc3ba7f6c047ffe --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d06-t3-044-qualification --profile d06-044-static-complement --revision site=895c3eb628f931718bea0f10d4ae24a6f57ffdd0 --revision tree=27f716d290bb78e54e15e52bb235a2f9529fea85 --revision domain=e5c20bac92ddc63a2b7422921bc3ba7f6c047ffe --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod.ru
@@ -288,84 +288,7 @@ jobs:
           [[ "$("$executable" --version)" == *156.0.8078.4* ]]
           printf 'PLAYWRIGHT_CHROMIUM_EXECUTABLE=%s\nPUPPETEER_EXECUTABLE_PATH=%s\n' "$executable" "$executable" >> "$GITHUB_ENV"
           echo D06_042_PRERENDER_ENV=PASS
-      - name: Original assistant, offline cold recovery and independent Exchange
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -euo pipefail
-          run_stage() {
-            local name="$1"; shift
-            local code=0 log="$RUNNER_TEMP/d06-042-$name.private.log"
-            "$@" > "$log" 2>&1 || code=$?
-            grep -E '^D06_[A-Z0-9_]+=(PASS|FAIL|NOT_RUN)$|^D06_NATIVE_STAGE=[A-Z0-9_]{1,80}$|^D06_T3_OFFLINE_PACKAGE_FAILURE_MASK=[01]{10}$' "$log" || true
-            if [ "$code" -eq 0 ]; then echo "D06_042_$name=PASS"; else echo "D06_042_$name=FAIL"; fi
-            return "$code"
-          }
-          core="$GITHUB_WORKSPACE/original-core/packages/t3-core"
-          assistant="$GITHUB_WORKSPACE/private/assistant"
-          zip="$RUNNER_TEMP/d06-platform.zip"
-          host="$RUNNER_TEMP/d06-loopback-host"
-          run_stage LOOPBACK_HOST npm run --silent t3:prepare-host -- "$core" "$host" "$zip" "$assistant" https://127.0.0.1:8443
-          run_stage LOOPBACK_DIST node --experimental-strip-types scripts/build-d06-t3-local-site.mjs "$host" "$zip"
-          failures=0
-          run_stage PUBLIC_ASSISTANT node --experimental-strip-types tests/t3/verify-public-assistant.mjs || failures=1
-          if IWXA_T3_ORIGINAL_CORE="$core" run_stage OFFLINE_EXCHANGE node --experimental-strip-types tests/t3/verify-native-offline.mjs --offline-exchange; then
-            for marker in D06_T3_EXPORT_EXACT_SCOPE D06_T3_OFFLINE_RUSSIAN_CASE_HANDOFF D06_T3_OFFLINE_COLD_NATIVE_READBACK D06_T3_OFFLINE_EXCHANGE_RECIPIENT_COLD_READBACK D06_T3_OFFLINE_EXCHANGE_EXACT_KERNEL_EVIDENCE D06_T3_OFFLINE_INDEPENDENT_EXCHANGE; do
-              grep -Fxq "$marker=PASS" "$RUNNER_TEMP/d06-042-OFFLINE_EXCHANGE.private.log" || failures=1
-            done
-          else
-            failures=1
-          fi
-          if IWXA_T2_CANONICAL_ROOT="$core" run_stage INHERITED_NATIVE_EXCHANGE node --experimental-strip-types scripts/verify-native-transfer.mjs; then
-            for marker in D06_NATIVE_PAYMENT_JOURNAL_UI D06_NATIVE_PAYMENT_RESULT_NAVIGATION D06_NATIVE_PAYMENT_JOURNAL_COLD_EXCHANGE D06_NATIVE_ITEM_HISTORY_ACTUAL_NET; do
-              grep -Fxq "$marker=PASS" "$RUNNER_TEMP/d06-042-INHERITED_NATIVE_EXCHANGE.private.log" || failures=1
-            done
-          else
-            failures=1
-          fi
-          if IWXA_T2_CANONICAL_ROOT="$core" run_stage P1_RUSSIAN_ROUTE node --experimental-strip-types scripts/verify-native-transfer.mjs --p1-russia; then
-            for marker in D06_P1_CLOSED_ROUTE_REOPEN D06_P1_CLOSED_ROUTE_COLD_REOPEN D06_P1_RUSSIAN_OWNER_ROUTE D06_NATIVE_ITEM_HISTORY_ACTUAL_NET; do
-              grep -Fxq "$marker=PASS" "$RUNNER_TEMP/d06-042-P1_RUSSIAN_ROUTE.private.log" || failures=1
-            done
-          else
-            failures=1
-          fi
-          test "$failures" -eq 0
-          echo D06_042_ORIGINAL_T3_EXCHANGE_GATE=PASS
-      - name: Original skills and dependency qualification
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -euo pipefail
-          run_stage() {
-            local name="$1"; shift
-            local code=0 log="$RUNNER_TEMP/d06-042-$name.private.log"
-            "$@" > "$log" 2>&1 || code=$?
-            if [ "$code" -eq 0 ]; then echo "D06_042_$name=PASS"; else echo "D06_042_$name=FAIL"; fi
-            return "$code"
-          }
-          run_stage OWNER_SKILL_AUTHORING bash -c 'cd "$GITHUB_WORKSPACE/private/domain" && node scripts/d06-skill-authoring.mjs check'
-          IWXA_ORIGINAL_ASSISTANT_ROOT="$GITHUB_WORKSPACE/private/assistant/browser-local-inference/domain-assistant" run_stage OWNER_SKILL_RUNTIME bash -c 'cd "$GITHUB_WORKSPACE/private/domain" && node scripts/test-assistant-skills.mjs'
-          run_stage SKILLS npm run --silent t3:skills:check
-          for mode in runtime all; do
-            report="$RUNNER_TEMP/d06-042-audit-$mode.private.json"
-            code=0
-            if [ "$mode" = runtime ]; then npm audit --omit=dev --json > "$report" 2> "$RUNNER_TEMP/d06-042-audit.private.log" || code=$?
-            else npm audit --json > "$report" 2> "$RUNNER_TEMP/d06-042-audit.private.log" || code=$?; fi
-            python - "$report" "$mode" "$code" <<'PY'
-          import json,sys
-          from pathlib import Path
-          report,mode,code=sys.argv[1:]
-          data=json.loads(Path(report).read_text())
-          v=data.get("metadata",{}).get("vulnerabilities")
-          if not isinstance(v,dict) or any(type(v.get(k)) is not int or v[k]<0 for k in ("info","low","moderate","high","critical","total")):
-              raise SystemExit("D06_042_AUDIT_REPORT_INVALID")
-          print("D06_042_AUDIT_"+mode.upper()+"="+str(v["total"]))
-          if v["total"]!=0 or code!="0": raise SystemExit(1)
-          PY
-          done
-          echo D06_042_SKILLS_AND_DEPENDENCIES=PASS
-      - name: Ordinary production build without legal gate
+      - name: Localize static failure and complete production complement
         working-directory: private/site
         shell: bash
         run: |
@@ -375,12 +298,81 @@ jobs:
             local code=0 log="$RUNNER_TEMP/d06-042-$name.private.log"
             "$@" > "$log" 2>&1 || code=$?
             grep -E '^D06_T3_LOCAL_STAGE_[A-Z_]+=(PASS|FAIL)$' "$log" || true
-            if [ "$code" -ne 0 ]; then echo "D06_042_$name=FAIL"; exit "$code"; fi
+            if [ "$code" -ne 0 ]; then
+              echo "D06_042_$name=FAIL"
+              echo "D06_STATIC_EXIT=$code"
+              # Emit counts and bounded error classes only. Never print private route, test title, source, URL or full log.
+              for marker in '[prerender:fail]' '[hydration:fail]' '[runtime:fail]' '[readability]' 'TimeoutError' 'AssertionError' 'ERR_MODULE_NOT_FOUND' 'ECONNREFUSED' 'ERR_CONNECTION_REFUSED' 'Element is not attached' 'Test timeout' 'failed'; do
+                count=$(grep -cF "$marker" "$log" || true)
+                printf 'D06_STATIC_CLASS=%s:%s\n' "$marker" "$count"
+              done
+              grep -E '^# (tests|pass|fail|skipped) [0-9]+$|^\[prerender\] done\. ok=[0-9]+ fail=[0-9]+$|^\[(hydration|runtime)\] [0-9]+ failures$|^[[:space:]]*[0-9]+ (failed|passed|skipped)( \([0-9.hms ]+\))?
+          stage PLATFORM npm run --silent t3:verify-platform -- "$zip"
+          stage HOST npm run --silent t3:prepare-host -- "$GITHUB_WORKSPACE/original-core/packages/t3-core" "$host" "$zip" "$GITHUB_WORKSPACE/private/assistant" https://komplektovod.ru
+          stage PRODUCTION_DIST npm run build -- "$host" "$zip"
+          stage PUBLICATION node scripts/check-publication.mjs dist
+          stage LINKS ./node_modules/.bin/tsx scripts/check-links.ts --integrated-t3
+          grep -E '^\[links\] OK: [0-9]+ local targets; [0-9]+ static anchors; [0-9]+ runtime anchors not statically verified; [0-9]+ external URLs not fetched$' "$RUNNER_TEMP/d06-042-LINKS.private.log" || true
+          node --experimental-strip-types --input-type=module > "$RUNNER_TEMP/d06-042-dist-check.private.log" 2>&1 <<'JS'
+          import assert from "node:assert/strict";
+          import { readFileSync, existsSync, readdirSync } from "node:fs";
+          import { parse } from "./scripts/lib/publication-html.mjs";
+          import { siteRoutes } from "./src/site-routes.ts";
+          assert.equal(siteRoutes.length, 49);
+          for (const route of siteRoutes) assert.ok(existsSync("dist" + route + "index.html"));
+          for (const path of ["legal/rights", "legal/storage", "legal/terms"]) assert.equal(existsSync("dist/" + path), false);
+          for (const path of ["index.html","workspace/index.html"]) {
+            const page = parse(readFileSync("dist/" + path,"utf8"));
+            const footer = page.querySelector("footer");
+            assert.ok(footer);
+            const legal = footer.querySelectorAll("a[href]").map(a=>a.getAttribute("href")).filter(h=>h.startsWith("/legal/"));
+            assert.deepEqual(legal,["/legal/","/legal/privacy/"]);
+            assert.ok(page.querySelector('script[src="/d06-display-preference.js"]'));
+          }
+          for (const route of ["/legal/","/legal/privacy/"]) {
+            const page = parse(readFileSync("dist"+route+"index.html","utf8"));
+            const article = page.querySelector("article[data-iwxa-no-assistant]");
+            assert.ok(article);
+            assert.ok(article.querySelector("h1"));
+            assert.equal(article.querySelectorAll("form,input").length,0);
+            assert.doesNotMatch(article.textContent,/Не утверждено|Не для публикации|Подлежит подтверждению/);
+          }
+          JS
+          echo D06_042_ALL_49_DOCUMENTS_AND_PLAIN_LEGAL=PASS
+      - name: Privacy boundary
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/private" "$GITHUB_WORKSPACE/original-core" "$RUNNER_TEMP"/d06-042-*.private.* "$RUNNER_TEMP/d06-platform.zip" "$RUNNER_TEMP/d06-production-host" "$RUNNER_TEMP/d06-loopback-host" "$RUNNER_TEMP/d06-fixed-browser"
+          echo D06_042_PRIVATE_UPLOADS=0
+          echo DEPLOYMENT=NOT_RUN
+          echo ARCHIVE_PUBLICATION=NOT_RUN
+          echo D06_042_PRODUCT_ACCEPTED=false
+ "$log" | head -30 || true
+              exit "$code"
+            fi
             echo "D06_042_$name=PASS"
           }
           zip="$RUNNER_TEMP/d06-platform.zip"
           host="$RUNNER_TEMP/d06-production-host"
-          stage STATIC_FULL npm run build:static:check
+          # Same original immutable site and all original static sub-gates, no re-run of the already-passed Exchange suite.
+          node --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          import {readFileSync} from "node:fs";
+          const s=JSON.parse(readFileSync("package.json","utf8")).scripts;
+          assert.equal(s["build:static:check"],"npm run check && npm run test && npm run build:static && npm run check:static && npm run test:e2e");
+          assert.equal(s["check:static"],"npm run check:readability && npm run check:hydration && npm run check:runtime && npm run check:no-localhost && npm run check:assets && npm run check:external-assets && npm run check:links && npm run check:seo && npm run check:htaccess && npm run check:404 && npm run check:preview-no-spa-fallback && node scripts/check-publication.mjs dist");
+          JS
+          stage STATIC_SOURCE npm run check
+          stage STATIC_TEST npm run test
+          stage STATIC_BUILD npm run build:static
+          for gate in readability hydration runtime no-localhost assets external-assets links seo htaccess 404 preview-no-spa-fallback; do
+            label=$(printf '%s' "$gate" | tr '[:lower:]-' '[:upper:]_')
+            stage "STATIC_$label" npm run "check:$gate"
+          done
+          stage STATIC_PUBLICATION node scripts/check-publication.mjs dist
+          stage STATIC_E2E npm run test:e2e
+          echo D06_042_STATIC_FULL=PASS
           stage PLATFORM npm run --silent t3:verify-platform -- "$zip"
           stage HOST npm run --silent t3:prepare-host -- "$GITHUB_WORKSPACE/original-core/packages/t3-core" "$host" "$zip" "$GITHUB_WORKSPACE/private/assistant" https://komplektovod.ru
           stage PRODUCTION_DIST npm run build -- "$host" "$zip"
