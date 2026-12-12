@@ -1,0 +1,14 @@
+{
+  "workflow_id": "crypto-public-original-recipient-relay-043",
+  "source_sha": "f95eac169e21b24e83b1cfe9c0b242ec64603012",
+  "source_tree": "0f3d85114e97196a7dad1e02ae7cc3d3e8f26945",
+  "baseline_sha": "f0299cbbb6a6953dee010cf8ad3c2bcf3b005110",
+  "file_pins": {
+    "packages/t3-core/scripts/probe-public-windows-d7-original-recipient-relay.mjs": "8774d6a141b93cc80cb96f717b695c1622887053",
+    "packages/t3-core/src/main-trusted-kernel-realm.ts": "303d5baaf494be5ff193cf3bb4987c136c62693a",
+    "packages/t3-core/src/workspace-host/context/create-original-native-relay-facade.ts": "f6d8efc201de14ea4121dcfc81c3c04de6705a9f",
+    "packages/t3-core/tests/module-kernel-facade.test.ts": "ae0163be5885a629d9e55af93a11dfe7a1b28a21"
+  },
+  "purpose": "Original trusted company recipient session projection, synthetic signed UI denial, actual compiled trusted realm HTTP relay and original K036 age/DPAPI import. Public synthetic materials only.",
+  "prepared_sha": "d9495ec3020f1c933f7c922f8ab4040ab7319d77"
+}
