@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-051-raster-qualification",
+  "prepared_sha": "194e0f8594285e2a1e6dde044db3013a365356fa",
+  "profile": "hop-051-raster-product-recovery",
+  "revisions": {
+    "site": "fa8afcec43fdb3151196ebc36b13422d29e35654",
+    "subject": "4ca7226fc40b0a1452cdea660ff5cec668ec5dc3",
+    "platform": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "299c3424140826f233fad65b9a06c0e6f1bc60bb"
+  }
+}
