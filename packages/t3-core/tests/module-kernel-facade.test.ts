@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+import {createOriginalNativeRelayFacade} from "@/workspace-host/context/create-original-native-relay-facade";
+import {COMPANY_PACKAGE_OPERATIONS} from "@/t3/company-exchange-profile.mjs";
 import { createKernelFacade } from "@/workspace-host/context";
 import type { KernelSession } from "@/kernel-client/types";
 import { OperationNotGrantedError } from "@/kernel-client/adapter";
@@ -155,5 +157,69 @@ describe("Installed company package connection remains private",()=>{
     expect(facade.sessionInfo.service_id).toBe(id);
     expect(()=>createKernelFacade({session:product,trustedCompanyExchangeSession:privateExchange})).toThrow("T3_COMPANY_EXCHANGE_PRIVATE_SESSION_INVALID");
     expect(()=>createKernelFacade({session:product,signedKernelAccess:access,trustedCompanyExchangeSession:identify(makeSession(ops),"foreign.workspace")})).toThrow("T3_COMPANY_EXCHANGE_PRIVATE_SESSION_INVALID");
+  });
+});
+
+describe("trusted original company native D7 recipient projection",()=>{
+  const productId="iwxa.admin-center.workspace",exchangeId="iwxa.admin-center.exchange.workspace";
+  const identity=(id:string,ops:string[])=>Object.assign(makeSession(ops),{
+    contract_version:"1.3.0",runtime_version:"0.3.6",mode:"ready",service:{service_id:id},
+  }) as KernelSession;
+  const setup=()=>{
+    const product=identity(productId,["t1.getWorkspace"]);
+    const recipient=identity(exchangeId,[...COMPANY_PACKAGE_OPERATIONS,"t1.putObject","t1.purgeCommit"]);
+    const productRead=vi.fn(async()=>null as never);
+    product.t1.getWorkspace=productRead;
+    const preview=vi.fn(async()=>({preview_token:"fixture"}) as never);
+    const commit=vi.fn(async()=>({import_id:"fixture"}) as never);
+    const cancel=vi.fn(async()=>true);
+    recipient.t2.importPreview=preview;
+    recipient.t2.importCommit=commit;
+    recipient.t2.importCancel=cancel;
+    const productPreview=vi.fn(async()=>null as never);
+    product.t2.importPreview=productPreview;
+    return {product,recipient,productRead,preview,commit,cancel,productPreview};
+  };
+  it("projects only three native import operations from the exact existing company session",async()=>{
+    const f=setup(),native=createOriginalNativeRelayFacade(f.product,f.recipient);
+    expect(native.grantedOperations).toEqual(["t1.getWorkspace","t2.importPreview","t2.importCommit","t2.importCancel"]);
+    expect(native.sessionInfo.service_id).toBe(productId);
+    const bytes=new Uint8Array([0,255,5]);
+    const plan={preview_token:"fixture",package_digest:"a".repeat(64),plan:{mode:"merge"}} as never;
+    await native.getWorkspace("ws");await native.importPreview(bytes);await native.importCommit(plan);await native.importCancel("fixture");
+    expect(f.productRead).toHaveBeenCalledWith("ws");
+    expect(f.preview).toHaveBeenCalledWith(bytes);expect(f.commit).toHaveBeenCalledWith(plan);
+    expect(f.cancel).toHaveBeenCalledWith("fixture");expect(f.productPreview).not.toHaveBeenCalled();
+    expect(createKernelFacade({session:f.product}).hasOperation("t2.importPreview")).toBe(false);
+    expect(native.hasOperation("t2.exportPackage")).toBe(false);
+    expect(native.hasOperation("t2.confirmExport")).toBe(false);
+    expect(native.hasOperation("t1.putObject")).toBe(false);
+    expect(native.hasOperation("t1.purgeCommit")).toBe(false);
+    expect(Object.isFrozen(native.grantedOperations)).toBe(true);
+  });
+  it("does not use ordinary product import as a fallback if the trusted recipient is missing",async()=>{
+    const f=setup();
+    f.product.granted_operations=[...COMPANY_PACKAGE_OPERATIONS] as never;
+    const native=createOriginalNativeRelayFacade(f.product);
+    expect(native.hasOperation("t2.importPreview")).toBe(false);
+    await expect(native.importPreview(new Uint8Array([1]))).rejects.toMatchObject({code:"T3_D7_ORIGINAL_RECIPIENT_SESSION_INVALID"});
+    expect(f.productPreview).not.toHaveBeenCalled();
+    expect(native.hasOperation("t2.exportPackage")).toBe(true); // unchanged original product grant; relay does not expose it
+  });
+  it.each(["wrong-service","wrong-contract","wrong-runtime","limited","missing-grant","missing-method"])(
+    "rejects mismatched original recipient session (%s)",kind=>{
+      const f=setup(),r=f.recipient as unknown as Record<string,any>;
+      if(kind==="wrong-service")r.service={service_id:"iwxa.personal-agent.exchange.workspace"};
+      if(kind==="wrong-contract")r.contract_version="other";
+      if(kind==="wrong-runtime")r.runtime_version="other";
+      if(kind==="limited")r.mode="limited";
+      if(kind==="missing-grant")r.granted_operations=r.granted_operations.filter((x:string)=>x!=="t2.importCancel");
+      if(kind==="missing-method")r.t2.importCommit=undefined;
+      expect(()=>createOriginalNativeRelayFacade(f.product,f.recipient)).toThrow("T3_D7_ORIGINAL_RECIPIENT_SESSION_INVALID");
+    });
+  it("ordinary domain cannot supply an alternate private company session",()=>{
+    const f=setup(),ordinary=identity("iwxa.workspace.integration",["t2.importPreview"]);
+    expect(createOriginalNativeRelayFacade(ordinary).hasOperation("t2.importPreview")).toBe(true);
+    expect(()=>createOriginalNativeRelayFacade(ordinary,f.recipient)).toThrow("T3_D7_ORIGINAL_RECIPIENT_SESSION_INVALID");
   });
 });

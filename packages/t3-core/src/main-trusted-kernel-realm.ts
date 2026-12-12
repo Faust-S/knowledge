@@ -8,6 +8,7 @@ import { connectKernel } from "./kernel-client/connect";
 import {decodeOriginalImportArchive} from "./t3/original-kernel-relay-wire.mjs";
 import {companyExchangeServiceId} from "./t3/company-exchange-profile.mjs";
 import { createKernelFacade } from "./workspace-host/context/create-kernel-facade";
+import {createOriginalNativeRelayFacade} from "./workspace-host/context/create-original-native-relay-facade";
 import { createControlLoopbackOwner,hasControlHybridAge } from "./t3/control-loopback-owner.mjs";
 import {
   acceptOriginalKernelRealmChannel,
@@ -296,7 +297,7 @@ async function attach(event:MessageEvent){
     // original MessagePort above is already ready, and remains the only
     // UI-facing T2 interface even when this independent binding is absent.
     void attachOriginalNativeKernelRelay(
-      owner,createKernelFacade({session:originalSession}),originalSession,
+      owner,createOriginalNativeRelayFacade(originalSession,privateExchange),originalSession,
     ).catch(()=>{
       // No false APPLY availability: native relay clears an incomplete
       // binding itself and never replays a possibly written graph.
