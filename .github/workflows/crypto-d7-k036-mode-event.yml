@@ -1,0 +1,92 @@
+name: D7 K036 mode and event boundary 0.13
+on:
+  push:
+    branches:
+      - 'ci/once/crypto-d7-k036-mode-event/*'
+    paths:
+      - '.github/ci-requests/crypto-d7-k036-mode-event.json'
+permissions:
+  contents: read
+concurrency:
+  group: crypto-d7-k036-mode-event
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify exact one-shot request
+        env:
+          BEFORE: ${{ github.event.before }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import json,os,subprocess
+          path='.github/ci-requests/crypto-d7-k036-mode-event.json'
+          actual=json.load(open(path))
+          expected=json.loads('{"workflow_id":"crypto-d7-k036-mode-event","source_sha":"104d4915f0e15e49d8fb204e585e40364cdd1fe9","source_tree":"3f304819be72c31fb3136338dc64654dfec354d9","purpose":"Exact K036 signed event evidence and D7 preview mode separation; correct Node witness shutdown; source regressions; local DNS unavailable"}')
+          expected['prepared_sha']=os.environ['BEFORE']
+          assert actual==expected
+          assert os.environ['BRANCH']=='ci/once/crypto-d7-k036-mode-event/'+actual['prepared_sha']
+          assert subprocess.check_output(['git','rev-list','--parents','-n','1','HEAD'],text=True).split()[1:]==[actual['prepared_sha']]
+          assert subprocess.check_output(['git','diff','--name-status',actual['prepared_sha'],'HEAD'],text=True).strip()=='A\t'+path
+          print('EXACT_ONE_SHOT_REQUEST=PASS')
+          PY
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Faust-S/knowledge
+          ref: '104d4915f0e15e49d8fb204e585e40364cdd1fe9'
+          path: d7-candidate
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: packages/t3-core
+      - name: Verify exact original Kernel and witness source
+        working-directory: d7-candidate
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '104d4915f0e15e49d8fb204e585e40364cdd1fe9'
+          test "$(git rev-parse 'HEAD^{tree}')" = '3f304819be72c31fb3136338dc64654dfec354d9'
+          python3 - <<'PY'
+          import json,subprocess
+          expected=json.loads('{"qualified-runtime-source/k036-security-20261204/package-lock.json":"db3d0647b268f4017b60fbcd5fb101e83e48b4a4","qualified-runtime/iwxa-kernel-k036-security-20261204-qualified.1.zip":"a0b5068344c4ac56da4f72ae374ad206af999a0c","scripts/probe-k036-d7-import-recovery.mjs":"8539c734541f4bb71c4e244cb7f9e14fa7410a54","src/t3/age-protected-exchange.mjs":"b26ec8c2e35d7ea2fd7e069d0b05fbb727ffa6e8","src/t3/control-loopback-owner.mjs":"62711e1ff5bd4ee0b5705457694e6b52abd38c9d","src/t3/d7-hybrid-control-transport.mjs":"7ba3288265880c999611c0f3e915d718bcc92874","src/t3/d7-protection-binding.mjs":"3bb29cb2d2fcc03336ab54740e9a6cff1c7ffead","src/t3/d7-signed-native-host.mjs":"6544d547a06852eed9e9d9f909f88d846e8f4eff","src/t3/original-control-http-handler.mjs":"d1568c8e31afdd3ff8ccd519ff60daef4fbcb19d","src/t3/subject-access-binding.mjs":"fdfd0ff1c8d3c5225bf51d795771bc93de5bf71a","tests/support/t3-original-personal-authority.mjs":"f29f1b5ed35f07326608ff12060e9c0375cdb710","tests/t3-control-loopback-owner.test.mjs":"614d4eed0dd804116bceb8c2c607a5ed80ae25ea","tests/t3-corporate-business-exchange.test.mjs":"0f6a9c8acf045bda464d734e44469fb939d55a8a","tests/t3-d1-original-control-http.test.mjs":"d3aeb456629e3eabb7af5d44d57f2d0cbb356a63","tests/t3-d7-protected-exchange.test.mjs":"c03978ab05d10748b60823754d35f2a2d20bfe23","tests/t3-d7-protection-binding.test.mjs":"7a00236ac3d96ef4da81686a0467e160ad049847","tests/t3-d7-signed-native-host.test.mjs":"2eec84bae6b8768228f07662246c10738cb8a241","tests/t3-subject-kernel-scope.test.mjs":"e84fbae6d9f5e716c6ee3ce2fc57b26e5f79ad8f"}')
+          for path,h in expected.items():
+              assert subprocess.check_output(['git','hash-object','packages/t3-core/'+path],text=True).strip()==h
+          print('EXACT_D7_K036_RECOVERY_SOURCE=PASS')
+          PY
+      - name: Materialize only pinned synthetic IndexedDB fixture
+        working-directory: d7-candidate/packages/t3-core
+        run: |
+          set -euo pipefail
+          npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP" fake-indexeddb@6.2.5
+          python3 - <<'PY'
+          import hashlib,base64,os,json
+          from pathlib import Path
+          p=Path(os.environ['RUNNER_TEMP'])/'fake-indexeddb-6.2.5.tgz'
+          lock=json.load(open('qualified-runtime-source/k036-security-20261204/package-lock.json'))['packages']['node_modules/fake-indexeddb']
+          assert lock['version']=='6.2.5'
+          assert 'sha512-'+base64.b64encode(hashlib.sha512(p.read_bytes()).digest()).decode()==lock['integrity']
+          print('EXACT_FIXTURE_INTEGRITY=PASS')
+          PY
+          mkdir -p node_modules/fake-indexeddb
+          tar -xzf "$RUNNER_TEMP/fake-indexeddb-6.2.5.tgz" -C node_modules/fake-indexeddb --strip-components=1
+      - name: Actual original Kernel signed import and receipt recovery witness
+        working-directory: d7-candidate/packages/t3-core
+        run: |
+          node --version
+          node --check scripts/probe-k036-d7-import-recovery.mjs
+          node scripts/probe-k036-d7-import-recovery.mjs
+      - name: Original signed subject binding and D7 regressions
+        working-directory: d7-candidate/packages/t3-core
+        run: |
+          node --check src/t3/d7-signed-native-host.mjs
+          node --check src/t3/age-protected-exchange.mjs
+          node --check src/t3/d7-hybrid-control-transport.mjs
+          node --test tests/t3-subject-kernel-scope.test.mjs tests/t3-d7-protected-exchange.test.mjs tests/t3-d7-protection-binding.test.mjs tests/t3-corporate-business-exchange.test.mjs tests/t3-control-loopback-owner.test.mjs
+      - name: Original HTTP Control and final signed Host mode and recovery tests
+        working-directory: d7-candidate/packages/t3-core
+        run: node --test tests/t3-d1-original-control-http.test.mjs tests/t3-d7-signed-native-host.test.mjs
