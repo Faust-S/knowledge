@@ -24,12 +24,12 @@ jobs:
           path: ci-harness
       - name: Exact immutable request before private access
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-t3-044-qualification --profile d10-044-technical-archive-no-publication --revision site=8eaa75850aae518fb3da7db9ca2305616043e4fb --revision tree=30c78e17f56a34c1475fc3e152d126dfe9762e22 --revision domain=18ef130d6bb137922ea7d61b16df7615eab5230f --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-t3-044-qualification --profile d10-044-technical-archive-no-publication --revision site=df107a7504eda7f3b15a7ac4ac631044ca052ba8 --revision tree=063f15c5242ec275dd8d7a182b3d2189b6a938f0 --revision domain=18ef130d6bb137922ea7d61b16df7615eab5230f --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035
       - name: Checkout exact D10 candidate
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 8eaa75850aae518fb3da7db9ca2305616043e4fb
+          ref: df107a7504eda7f3b15a7ac4ac631044ca052ba8
           fetch-depth: 12
           token: ${{ secrets.DOMEN }}
           path: site
@@ -56,13 +56,13 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          test "$(git -C site rev-parse HEAD)" = '8eaa75850aae518fb3da7db9ca2305616043e4fb'
-          test "$(git -C site rev-parse HEAD^{tree})" = '30c78e17f56a34c1475fc3e152d126dfe9762e22'
+          test "$(git -C site rev-parse HEAD)" = 'df107a7504eda7f3b15a7ac4ac631044ca052ba8'
+          test "$(git -C site rev-parse HEAD^{tree})" = '063f15c5242ec275dd8d7a182b3d2189b6a938f0'
           test "$(git -C domain rev-parse HEAD)" = '18ef130d6bb137922ea7d61b16df7615eab5230f'
           test "$(git -C original rev-parse HEAD)" = '100dcb40bfb95fbdd495a6b91c92dbc379e6e035'
           test "$(git -C original rev-parse HEAD^{tree})" = '6e6ab36a94bfe71fe4104573b7034e85127cc76d'
           test "$(git -C original rev-parse HEAD:packages/t3-core)" = 'a1ea4a5939b409572f8c5c6b4410031728e70665'
-          test "$(git -C site diff --name-only 37ea84ed4882d4a2e291095b30e03a2399080f62 HEAD)" = "$(printf '%s\n' '.gitignore' 'runtime/t3-platform/0.4.4/QUALIFICATION_RU.md' 'runtime/t3-platform/0.4.4/assistant-source/device-policy.mjs' 'runtime/t3-platform/0.4.4/assistant-source/field-policy.mjs' 'runtime/t3-platform/0.4.4/assistant-source/main.mjs' 'runtime/t3-platform/0.4.4/assistant-source/skill-runtime.mjs' 'runtime/t3-platform/0.4.4/domain-assistant.json' 'runtime/t3-platform/0.4.4/domain-skills.json' 'runtime/t3-platform/0.4.4/platform-source/scripts/register-t3-local-inference.mjs' 'runtime/t3-platform/0.4.4/platform-source/src/t3/local-inference-draft.mjs' 'runtime/t3-platform/0.4.4/release.json' 'scripts/d10-t3-host-inputs.mjs' 'scripts/pack-d10-hosting.py' 'scripts/prepare-d10-t3-metadata.mjs' 'scripts/tests/d10-product-browser-target.mjs' 'scripts/tests/d10-t3-assistant.test.mjs' 'scripts/tests/d10-t3-metadata.test.mjs' 'scripts/tests/d10-t3-original-browser.mjs' 'scripts/tests/test_pack_d10_hosting.py' 'scripts/tests/workspace-host-route.test.mjs' 'scripts/verify-d10-assistant.mjs' 'scripts/verify-d10-t3-044-preflight.py' 'scripts/verify-d10-t3-inputs.py')"
+          test "$(git -C site diff --name-only 37ea84ed4882d4a2e291095b30e03a2399080f62 HEAD)" = "$(printf '%s\n' '.gitignore' 'runtime/t3-platform/0.4.4/QUALIFICATION_RU.md' 'runtime/t3-platform/0.4.4/assistant-source/device-policy.mjs' 'runtime/t3-platform/0.4.4/assistant-source/field-policy.mjs' 'runtime/t3-platform/0.4.4/assistant-source/main.mjs' 'runtime/t3-platform/0.4.4/assistant-source/skill-runtime.mjs' 'runtime/t3-platform/0.4.4/domain-assistant.json' 'runtime/t3-platform/0.4.4/domain-skills.json' 'runtime/t3-platform/0.4.4/platform-source/scripts/register-t3-local-inference.mjs' 'runtime/t3-platform/0.4.4/platform-source/src/t3/local-inference-draft.mjs' 'runtime/t3-platform/0.4.4/release.json' 'scripts/d10-t3-host-inputs.mjs' 'scripts/pack-d10-hosting.py' 'scripts/prepare-d10-t3-metadata.mjs' 'scripts/tests/d10-materials.test.mjs' 'scripts/tests/d10-product-browser-target.mjs' 'scripts/tests/d10-t3-assistant.test.mjs' 'scripts/tests/d10-t3-metadata.test.mjs' 'scripts/tests/d10-t3-original-browser.mjs' 'scripts/tests/test_pack_d10_hosting.py' 'scripts/tests/workspace-host-route.test.mjs' 'scripts/verify-d10-assistant.mjs' 'scripts/verify-d10-t3-044-preflight.py' 'scripts/verify-d10-t3-inputs.py')"
           git -C site diff --exit-code 37ea84ed4882d4a2e291095b30e03a2399080f62 HEAD -- runtime/artbazi-module runtime/t2-config runtime/t3-platform/0.4.0 src public package.json bun.lock
           echo D10_T3_044_ONLY_DELTA=PASS
           test "$(gh api repos/Faust-S/knowledge/actions/runs/48812869587 --jq .conclusion)" = success
