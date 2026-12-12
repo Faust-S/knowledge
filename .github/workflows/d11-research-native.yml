@@ -1,4 +1,4 @@
-name: D11 Q95 productive reproduction - four-cycle lifetime comparison
+name: D11 Q96 paired deployment - exact priority and optional hold
 on:
   push:
     branches: ['ci/once/d11-research-native/**']
@@ -37,7 +37,7 @@ jobs:
           chain=git('rev-list','--parents','-n','1','HEAD').split()
           assert len(chain)==2 and chain[0]==sha
           parent=chain[1]
-          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='1ab1f6d44039a1d46a3263d6c314504f7a530d86',projection_sha='2f85092045d664d022c8e72d1d90ca307c0d9253',akis_sha='2da527e6508582c7f3f5b21316a73e111505f865',profile='Q95_PRODUCTIVE_CONTEXTS',reason='Evaluate Q95 four-cycle productive reproduction across fixed lifetimes with original causal physics and strict contracts; verify resource balance and export aggregate evidence only')
+          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='1ab1f6d44039a1d46a3263d6c314504f7a530d86',projection_sha='da32bf0887e52e1e7ddf92adbd6d631b9c33ddd3',akis_sha='2da527e6508582c7f3f5b21316a73e111505f865',profile='Q96_DEPLOYMENT_CONTEXTS',reason='Compare Q95 priority and Q96 optional deployment on identical four-cycle profiles; replay exact Q95 aggregate and all prior witnesses; export aggregate evidence only')
           assert os.environ['GITHUB_REF']=='refs/heads/ci/once/d11-research-native/'+parent
           event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
           assert event['before']==parent and event['after']==sha
@@ -54,8 +54,8 @@ jobs:
           test -n "$GH_TOKEN" || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
           got=$(gh api "repos/Faust-S/advice-logistics/commits/1ab1f6d44039a1d46a3263d6c314504f7a530d86" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
           test "$got" = "1ab1f6d44039a1d46a3263d6c314504f7a530d86"
-          got=$(gh api "repos/Faust-S/advice-logistics/commits/2f85092045d664d022c8e72d1d90ca307c0d9253" --jq '.sha' 2>/dev/null) || { echo PROJECTION_READ=UNAVAILABLE; exit 1; }
-          test "$got" = "2f85092045d664d022c8e72d1d90ca307c0d9253"
+          got=$(gh api "repos/Faust-S/advice-logistics/commits/da32bf0887e52e1e7ddf92adbd6d631b9c33ddd3" --jq '.sha' 2>/dev/null) || { echo PROJECTION_READ=UNAVAILABLE; exit 1; }
+          test "$got" = "da32bf0887e52e1e7ddf92adbd6d631b9c33ddd3"
           got=$(gh api "repos/Faust-S/iwxa/commits/2da527e6508582c7f3f5b21316a73e111505f865" --jq '.sha' 2>/dev/null) || { echo AKIS_READ=UNAVAILABLE; exit 1; }
           test "$got" = "2da527e6508582c7f3f5b21316a73e111505f865"
           echo PRIVATE_READ=PASS
@@ -69,7 +69,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics
-          ref: 2f85092045d664d022c8e72d1d90ca307c0d9253
+          ref: da32bf0887e52e1e7ddf92adbd6d631b9c33ddd3
           token: ${{ secrets.DOMEN }}
           path: private-projection
           persist-credentials: false
@@ -122,6 +122,14 @@ jobs:
             research/agentic-logistics/l2/q94_owned_capital_contexts.py
             research/agentic-logistics/l2/q95_productive_reproduction.py
             research/agentic-logistics/l2/q95_productive_contexts.py
+            research/agentic-logistics/l2/test_q92_reproduction.py
+            research/agentic-logistics/l2/test_q93_transport_capability.py
+            research/agentic-logistics/l2/test_q94_owned_capital.py
+            research/agentic-logistics/l2/test_q95_productive_reproduction.py
+            research/agentic-logistics/l2/q96_resource_deployment.py
+            research/agentic-logistics/l2/test_q96_resource_deployment.py
+            research/agentic-logistics/l2/q96_deployment_contexts.py
+            research/agentic-logistics/l2/test_q96_deployment_contexts.py
           sparse-checkout-cone-mode: false
       - uses: actions/checkout@v4
         with:
@@ -186,7 +194,7 @@ jobs:
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/q87_economic_envelope.py)" = "71384b9450fcdc686d8b13e6fa4cb5335240f5eb"
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/test_q87_solver.py)" = "5864a21fd2a8392ade0c08f22347104a5c9bae81"
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q86_NATIVE_QUALIFICATION.json)" = "070ec0141efb941e4bcc61275f70d3a829e3c35f"
-          test "$(git -C private-projection rev-parse HEAD)" = "2f85092045d664d022c8e72d1d90ca307c0d9253"
+          test "$(git -C private-projection rev-parse HEAD)" = "da32bf0887e52e1e7ddf92adbd6d631b9c33ddd3"
           for pair in q87_event_projection.py:f3eb3600516b3bd975bc8ed1340fce6bcc3a9734 test_q87_event_projection.py:e3bfa142895ac8c7b26bda85b6b1e6036a2dfc5a q87_prefunded_contract.py:90bd967f86757ca7616ec49bd48dc3e2bbc46d45 test_q87_prefunded_contract.py:568d948a1e64185d86232bd63b9dbf4f59f2719c q87_route_settlement.py:19e707c2d34996092fd63a8fd1d176ccffda4498 test_q87_route_settlement.py:30ebe718f9bfb8d7ffe702bd91c68223a3d23aa2 q87_route_cuts.py:26d14c612bef4f11fc9e1a61be15c8598bd8aa26 test_q87_route_cuts.py:0552fcd66fd0d7915285f6fd9b314292183cc7a0 q87_network_contract.py:a36998c1d6e4355e42901fa3f408a9e39a0fe1fc test_q87_network_contract.py:4852bc734f9663bf2866650799bcd37b8f8ae958 q87_constructive_cash.py:b6561717303386917f8bda45b430f678b2d6c283 test_q87_constructive_cash.py:7c400fcbf8f797bf9d6e6162f4d514df36423947 q87_fee_units.py:d740766c7f9da3a60c5bc7601c7f77d0f4157e8e q87_dated_contract.py:871bb427841d265d016a81ad7b566925b0cd4e01 test_q87_dated_contract.py:bf15ed8b30b7695676292825c71dba491091efd6 q87_bridge_capital.py:e359ae6eb70ca541410071518ac205a534768bda test_q87_bridge_capital.py:bf108d0a4dbe7fa448fab9ca82561fb2e8d942f4 q87_paid_finance.py:d34c6ce217c71f319902157c7c6c9188764e4939 test_q87_paid_finance.py:45f9deb5500dbacb6d4c23e89d115a610a631861 q87_lender_finance.py:78c8c9e525dd586a121e35de56c50dbc35f74fa1 test_q87_lender_finance.py:1b97bdb570b61209ac602690fefd613403f7fafc q87_package_finance.py:2527d71a4dfb691bd5c901df5b39540e4e5d5569 test_q87_package_finance.py:3e45269980f742276b43d3b0bc9bba02f2a4c0d3 q87_finance_compare.py:4123b38632b6a01b733768a670479b6955608372 q87_borrower_only_finance.py:9ca607fbbc612c957c3d0f91a6b4444d54ddd246 test_q87_borrower_only_finance.py:772b2d275edd669d3757ccc762d3e32ac70f93e9 q87_supplier_cash.py:f4a6dd1ebfa7ecb3cc998cb08c7ed010ff98521f test_q87_supplier_cash.py:bcd86ff8bcbefdd8239a952f1e944e68b8b318ac q87_supplier_reward.py:373d09cf5489820e4b27a3f33df9f2cc917d414c test_q87_supplier_reward.py:0ed11c70b1a65ebe0c322692352662556b05792c q87_supplier_reward_joint.py:ce821039c1c588588a356c3610de48ef6bb5d604 test_q87_supplier_reward_joint.py:1fd22b039b09f0b4cf963df74cfe91ff9bb9a4d3 q87_case.py:e14d31336cf1023af2e1bf23149c4541a1304c74 test_q87_case.py:3301beabac9258e92c2383d75cc618a17cb389cd; do
             name="${pair%:*}"; hash="${pair#*:}"
             relative="research/agentic-logistics/l2/$name"
@@ -200,6 +208,42 @@ jobs:
           echo SOURCE=PASS
           python -m pip install --disable-pip-version-check --no-cache-dir numpy==2.3.5 scipy==1.17.0 networkx==3.6.1 > "$RUNNER_TEMP/q82-install.log" 2>&1 || { echo DEPENDENCIES=FAIL; exit 1; }
           python -c 'import numpy,scipy,networkx; assert (numpy.__version__,scipy.__version__,networkx.__version__)==("2.3.5","1.17.0","3.6.1"); print("DEPENDENCIES=PASS")'
+      - name: Verify exact Q91-Q96 executor and test blobs
+        working-directory: private-domain/research/agentic-logistics/l2
+        shell: bash
+        run: |
+          set -euo pipefail
+          for pair in q91_policy_search.py:d0ab9df6ae7241d44824d379331413ef33bbbdfb q92_reproduction.py:bb4b6e5abb1ad3ea80dd7f4d41e2d58123438c91 q93_transport_capability.py:47cca3f867f631c15e01eaba6f43a40c43c36b11 q93_capability_contexts.py:f34a02ccfb0d46e01ae0ba22d93402da8d6a70c9 q94_owned_capital.py:1c8b61cc508017ec41485c98ac6f000d510a5d65 q94_owned_capital_contexts.py:9768dd35ae259e94b66e88f53765aa9640877e73 q95_productive_reproduction.py:a6dbb0852492863ea15066684c79b228dea03224 q95_productive_contexts.py:a69c2edbace9f420ddf993904ea5e407e9953b5f test_q92_reproduction.py:eaf1c122e269ba958f8f0b346edf13ffa8d96cc2 test_q93_transport_capability.py:f8337045d79a0ddc66ddc3306b7400226a32dcd3 test_q94_owned_capital.py:7666a9cc187c7c920b1fcf061b54e49f2b949fbb test_q95_productive_reproduction.py:40d82ce4d2c78f4af353a394031edcd1e21d7054 q96_resource_deployment.py:5f10def9a85a3094ff3fcd01075f0a7ff2556de0 test_q96_resource_deployment.py:e131019a29720f9b5742d2c8b78e2759f54abae4 q96_deployment_contexts.py:6100b48855540f9b9713bfc40e7a55d338a7067f test_q96_deployment_contexts.py:c4966716ed66557774671e98fccaaa2fa7f20321; do
+            name="${pair%:*}"; hash="${pair#*:}"
+            rel="research/agentic-logistics/l2/$name"
+            test "$(git -C "$GITHUB_WORKSPACE/private-projection" rev-parse HEAD:$rel)" = "$hash"
+            test "$(git hash-object "$GITHUB_WORKSPACE/private-projection/$rel")" = "$hash"
+            cp "$GITHUB_WORKSPACE/private-projection/$rel" "$name"
+          done
+          echo Q96_SOURCES=PASS
+      - name: Verify Q96 resource deployment and original regressions
+        working-directory: private-domain/research/agentic-logistics/l2
+        env:
+          AKIS_CASH_SOURCE: ${{ github.workspace }}/private-akis/theory/synthesis/build_concordance.py
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! python -m unittest test_q87_constructive_cash test_q87_dated_contract test_q87_supplier_cash test_q87_supplier_reward_joint test_q87_case test_q92_reproduction test_q93_transport_capability test_q94_owned_capital test_q95_productive_reproduction test_q96_resource_deployment test_q96_deployment_contexts > "$RUNNER_TEMP/q96-tests.log" 2>&1; then
+            echo Q96_MODULES=FAIL
+            python - "$RUNNER_TEMP/q96-tests.log" <<'PY'
+          import re,sys
+          from pathlib import Path
+          s=Path(sys.argv[1]).read_text(errors='replace')
+          for line in s.splitlines():
+              if re.match(r'^(FAIL|ERROR): test_[a-zA-Z0-9_]+',line):print(line[:200])
+          for a,b in re.findall(r'File "[^"\n]*/([A-Za-z0-9_]+)\.py", line (\d+)',s):print('FAIL_LOCATION',a,b)
+          for v in ('AssertionError','ValueError','TypeError','KeyError','IndexError','AttributeError','NameError','RuntimeError'):
+              if v in s:print('ERROR_TYPE',v)
+          PY
+            exit 1
+          fi
+          grep -E '^Ran 66 tests in [0-9.]+s$' "$RUNNER_TEMP/q96-tests.log"
+          echo Q96_MODULES=PASS
       - name: Strict recovery of previous physical trajectories
         working-directory: private-domain/research/agentic-logistics/l2
         shell: bash
@@ -236,23 +280,16 @@ jobs:
           fi
           test "$(sha256sum "$root/q87-result.json" | cut -d' ' -f1)" = "11fe5d1435437032130334772e8a0b35bd7c9e3a8896b6e81e602e2e1dfff6b6"
           echo Q87_EXACT_ARCHIVE=PASS
-      - name: Evaluate Q95 four-cycle productive reproduction
+      - name: Evaluate paired Q95 and Q96 four-cycle productive reproduction
         working-directory: private-domain/research/agentic-logistics/l2
         shell: bash
         run: |
           set -euo pipefail
           umask 077
           root="$RUNNER_TEMP/q82-recovered"
-          for pair in q91_policy_search.py:d0ab9df6ae7241d44824d379331413ef33bbbdfb q92_reproduction.py:bb4b6e5abb1ad3ea80dd7f4d41e2d58123438c91 q93_transport_capability.py:47cca3f867f631c15e01eaba6f43a40c43c36b11 q93_capability_contexts.py:f34a02ccfb0d46e01ae0ba22d93402da8d6a70c9 q94_owned_capital.py:1c8b61cc508017ec41485c98ac6f000d510a5d65 q94_owned_capital_contexts.py:9768dd35ae259e94b66e88f53765aa9640877e73 q95_productive_reproduction.py:a6dbb0852492863ea15066684c79b228dea03224 q95_productive_contexts.py:a69c2edbace9f420ddf993904ea5e407e9953b5f; do
-            name="${pair%:*}"; hash="${pair#*:}"
-            rel="research/agentic-logistics/l2/$name"
-            test "$(git -C "$GITHUB_WORKSPACE/private-projection" rev-parse HEAD:$rel)" = "$hash"
-            test "$(git hash-object "$GITHUB_WORKSPACE/private-projection/$rel")" = "$hash"
-            cp "$GITHUB_WORKSPACE/private-projection/$rel" "$name"
-          done
-          if ! python q95_productive_contexts.py "$root/q78-result.json" "$root/q81-result.json" ../originals/Q85_NATIVE_QUALIFICATION.json "$root/q86-result.json" "$root/q87-result.json" "$GITHUB_WORKSPACE/private-akis/theory/synthesis/build_concordance.py" > "$root/q95.json" 2> "$root/q95.log"; then
-            echo Q95_CONTEXTS=FAIL
-            python - "$root/q95.log" <<'PY'
+          if ! python q96_deployment_contexts.py "$root/q78-result.json" "$root/q81-result.json" ../originals/Q85_NATIVE_QUALIFICATION.json "$root/q86-result.json" "$root/q87-result.json" "$GITHUB_WORKSPACE/private-akis/theory/synthesis/build_concordance.py" > "$root/q96.json" 2> "$root/q96.log"; then
+            echo Q96_CONTEXTS=FAIL
+            python - "$root/q96.log" <<'PY'
           import re,sys
           from pathlib import Path
           s=Path(sys.argv[1]).read_text(errors='replace')
@@ -262,87 +299,131 @@ jobs:
           PY
             exit 1
           fi
-          python - "$root/q95.json" <<'PY'
+          python - "$root/q96.json" <<'PY'
           import json,sys,hashlib
           from pathlib import Path
-          raw=Path(sys.argv[1]).read_bytes();d=json.loads(raw)
-          assert set(d)=={'scope','sourceQ87Sha256','contextCount','branchesPerCycle','developmentCycles','probeCycles','lifeDuties','priceKopeck','repairKopeck','leadCycles','contractBudgetPerProfile','lenderTermsKopeck','supplierTerms','timeLimitSeconds','results','contextResults','comparisons','diagnostics','oracleStatuses','budgetProfiles','witnessDiagnostics','menuPolicy','referencePolicy','cachePolicy','probePolicy','authority','empiricalValidation'}
-          assert d['scope']=='Q95_FOUR_CYCLE_PRODUCTIVE_REPRODUCTION'
-          assert d['sourceQ87Sha256']=='11fe5d1435437032130334772e8a0b35bd7c9e3a8896b6e81e602e2e1dfff6b6'
-          assert (d['contextCount'],d['branchesPerCycle'],d['developmentCycles'],d['probeCycles'])==(4,8,3,1)
-          assert d['lifeDuties']==[1,2,3]
-          assert (d['priceKopeck'],d['leadCycles'],d['repairKopeck'],d['contractBudgetPerProfile'],d['timeLimitSeconds'])==(1000,1,500,240,60)
-          assert d['lenderTermsKopeck']==[45000,10000,1000,500] and d['supplierTerms']==[6000,10000,100,'both']
-          assert d['authority']=='NOT_ESTABLISHED' and d['empiricalValidation']=='NOT_RUN'
-          assert d['menuPolicy']=='ONE_PRESELECTED_OWNER_FIXED_OPTIMA_ONE_STRICT_CONTRACT_PER_OPERATING_STATE'
-          assert d['referencePolicy']=='FIXED_ARCHIVED_INCREMENTS_NOT_REOPTIMIZED'
-          assert d['cachePolicy']=='STATIONARY_OPERATING_STATE_PER_CONTEXT_NO_CROSS_PROFILE_BUDGET_UNKNOWN'
-          assert d['probePolicy']=='NO_DEVELOPMENT_USE_AND_CAPITAL_GATES_AT_T_AS_QUALIFIED_Q95'
+          raw=Path(sys.argv[1]).read_bytes();result=json.loads(raw)
+          assert set(result)=={'scope','priorityAggregateSha256','priority','optional','profilePairs','contextPairs','certifiedResults','certifiedContextResults','pairedAudit','comparisonPolicy','authority','empiricalValidation'}
+          assert result['scope']=='Q96_PAIRED_FOUR_CYCLE_DEPLOYMENT'
+          assert result['comparisonPolicy']=='FRESH_EQUAL_CONTRACT_BUDGETS_SHARED_EXACT_PHYSICAL_PROJECTIONS_EMBEDDED_PRIORITY_WITNESSES'
+          assert result['authority']=='NOT_ESTABLISHED' and result['empiricalValidation']=='NOT_RUN'
+          expected='902222be0a354b190187b153f02ef3b102b134bfb12b32cf8a3429b52cfc5da3'
+          assert result['priorityAggregateSha256']==expected
+          prior=(json.dumps(result['priority'],sort_keys=True,separators=(',',':'))+'\n').encode()
+          assert hashlib.sha256(prior).hexdigest()==expected
+          def validate(d,optional):
+              assert set(d)=={'scope','sourceQ87Sha256','contextCount','branchesPerCycle','developmentCycles','probeCycles','lifeDuties','priceKopeck','repairKopeck','leadCycles','contractBudgetPerProfile','lenderTermsKopeck','supplierTerms','timeLimitSeconds','results','contextResults','comparisons','diagnostics','oracleStatuses','budgetProfiles','witnessDiagnostics','menuPolicy','referencePolicy','cachePolicy','probePolicy','authority','empiricalValidation'}
+              assert d['scope']==('Q96_OPTIONAL_FOUR_CYCLE_PRODUCTIVE_REPRODUCTION' if optional else 'Q95_FOUR_CYCLE_PRODUCTIVE_REPRODUCTION')
+              assert d['sourceQ87Sha256']=='11fe5d1435437032130334772e8a0b35bd7c9e3a8896b6e81e602e2e1dfff6b6'
+              assert (d['contextCount'],d['branchesPerCycle'],d['developmentCycles'],d['probeCycles'])==(4,8,3,1)
+              assert d['lifeDuties']==[1,2,3]
+              assert (d['priceKopeck'],d['leadCycles'],d['repairKopeck'],d['contractBudgetPerProfile'],d['timeLimitSeconds'])==(1000,1,500,240,60)
+              assert d['lenderTermsKopeck']==[45000,10000,1000,500] and d['supplierTerms']==[6000,10000,100,'both']
+              assert d['authority']=='NOT_ESTABLISHED' and d['empiricalValidation']=='NOT_RUN'
+              assert d['menuPolicy']==('ONE_PRESELECTED_OWNER_PRIORITY_OR_HOLD_FIXED_OPTIMA_ONE_STRICT_CONTRACT_PER_OPERATING_STATE' if optional else 'ONE_PRESELECTED_OWNER_FIXED_OPTIMA_ONE_STRICT_CONTRACT_PER_OPERATING_STATE')
+              assert d['referencePolicy']=='FIXED_ARCHIVED_INCREMENTS_NOT_REOPTIMIZED'
+              assert d['cachePolicy']=='STATIONARY_OPERATING_STATE_PER_CONTEXT_NO_CROSS_PROFILE_BUDGET_UNKNOWN'
+              assert d['probePolicy']=='NO_DEVELOPMENT_USE_AND_CAPITAL_GATES_AT_T_AS_QUALIFIED_Q95'
+              profiles={'baseline','1','2','3'}
+              criteria=('continuation','readyContinuation','productiveContinuation','capitalProductive','cashProductive')
+              states={'VIABLE','INFEASIBLE','UNRESOLVED'}
+              def nonnegative(v):
+                  assert all(type(x) is int and x>=0 for x in v.values())
+              for key in ('results','contextResults'):
+                  assert set(d[key])==profiles
+                  for p,cs in d[key].items():
+                      assert set(cs)==set(criteria)
+                      for v in cs.values():
+                          assert v.keys()<=states
+                          nonnegative(v)
+                          assert sum(v.values())==(4 if key=='contextResults' or p=='baseline' else 12)
+                      for weak,strong in zip(criteria,criteria[1:]):
+                          assert cs[weak].get('INFEASIBLE',0)<=cs[strong].get('INFEASIBLE',0)
+                  assert all(d[key]['baseline'][c]=={'INFEASIBLE':4} for c in criteria[1:])
+              for p in profiles:
+                  for c in criteria:
+                      a,b=d['results'][p][c],d['contextResults'][p][c]
+                      assert b.get('VIABLE',0)<=a.get('VIABLE',0)
+                      assert a.get('VIABLE',0)<= (1 if p=='baseline' else 3)*b.get('VIABLE',0)
+              if not optional:
+                  assert d['contextResults']['baseline']['continuation'].get('VIABLE',0)<=1
+                  assert d['contextResults']['1']['continuation'].get('VIABLE',0)<=1
+                  assert d['results']['1']['continuation'].get('VIABLE',0)<=3
+              assert set(d['comparisons'])=={'1To2','2To3','1To3','baselineTo1','baselineTo2','baselineTo3'}
+              for k,v in d['comparisons'].items():
+                  assert v.keys()<={c+':'+a+':'+b for c in criteria for a in states for b in states}
+                  nonnegative(v)
+                  assert sum(v.values())==(20 if k.startswith('baseline') else 60)
+                  if k.startswith('baseline'):
+                      assert not any(v.get(c+':VIABLE:'+s,0) for c in criteria for s in states-{'VIABLE'})
+              a=d['diagnostics'];nonnegative(a)
+              assert a.keys()<={'contexts','physicalCacheHits','activeProfiles','newPhysicalSolves','physicalUnresolved','newPhysicalOptima','unchangedAvailabilityReuse','activeQualifiedPhysical','activeFormComparisons','archivedPhysicalPolicies','unitBlockedProfiles','oracleCalls','contractCalls','budgetUnknown','acceptedContracts','verifiedCalendars','verifiedBranchTransitions','acceptedActiveContracts','assetDutyTransitions','structuralRejections','derivedRejections','inheritedWitnesses','searches','states','stateCacheHits','oracleCacheHits','preparationRejected','ruleChecks','boundaryPaymentChecks','resourceIdentityChecks','productiveCostFloorChecks','auditedWitnesses','auditedPaths','auditedOperatingNodes','auditedProbeNodes','auditPaymentChecks'}
+              g=lambda k:a.get(k,0)
+              assert g('contexts')==4 and g('archivedPhysicalPolicies')==(0 if optional else 8)
+              assert g('contractCalls')<=9600
+              assert g('verifiedCalendars')==32*g('acceptedContracts')
+              assert g('verifiedBranchTransitions')==8*g('acceptedContracts')
+              allowed={'CONDITIONAL_WITNESS_AT_MINIMUM','SUPPLIER_PREFIX_SHORTFALL_FIXED_PHYSICS','UNRESOLVED_PACKAGE_SEARCH','NO_UNRESTRICTED_PACKAGE_FIXED_PHYSICS','NO_AGGREGATE_GAIN_FIXED_PHYSICS','REWARD_ABOVE_AGGREGATE_BOUND_AT_MINIMUM','UNRESOLVED_RESTRICTED_SEARCH_AT_MINIMUM','NO_RESTRICTED_WITNESS_AT_UNRESTRICTED_MINIMUM','REWARD_ABOVE_MAXIMUM_AT_MINIMUM','UNIT_BLOCKED','PHYSICAL_RULE_UNRESOLVED','CONTEXT_BUDGET_EXHAUSTED'}
+              assert d['oracleStatuses'].keys()<=allowed
+              nonnegative(d['oracleStatuses'])
+              assert g('oracleCalls')==sum(d['oracleStatuses'].values())
+              assert g('budgetUnknown')==d['oracleStatuses'].get('CONTEXT_BUDGET_EXHAUSTED',0)
+              assert g('acceptedActiveContracts')<=g('acceptedContracts')<=g('contractCalls')<=g('oracleCalls')
+              n=g('auditedWitnesses')
+              assert n==sum(v.get('VIABLE',0) for cs in d['results'].values() for v in cs.values())
+              assert g('auditedPaths')==4096*n and g('auditedOperatingNodes')==585*n
+              assert g('auditedProbeNodes')==512*n and g('resourceIdentityChecks')==4681*n
+              assert g('productiveCostFloorChecks')==4096*sum(cs[c].get('VIABLE',0) for cs in d['results'].values() for c in criteria[2:])
+              assert set(d['budgetProfiles'])==profiles
+              for p,v in d['budgetProfiles'].items():
+                  assert v.keys()<={'profiles','contractCalls','reachedCap','withUnresolved'}
+                  nonnegative(v)
+                  total=4 if p=='baseline' else 12
+                  assert v['profiles']==total and v.get('contractCalls',0)<=240*total
+                  assert v.get('reachedCap',0)<=total and v.get('withUnresolved',0)<=total
+              assert sum(v.get('contractCalls',0) for v in d['budgetProfiles'].values())==g('contractCalls')
+              assert d['witnessDiagnostics'].keys()<={'withPurchase','withRepair','withReplacement','priorUseAllProbeNodes','readyAllProbeNodes','usedAllProbePaths','cashFloorAllProbeNodes','capitalFloorAllProbeNodes'}
+              nonnegative(d['witnessDiagnostics'])
+              assert all(x<=n for x in d['witnessDiagnostics'].values())
+          validate(result['priority'],False)
+          validate(result['optional'],True)
           profiles={'baseline','1','2','3'}
-          criteria=('continuation','readyContinuation','productiveContinuation','capitalProductive','cashProductive')
+          criteria={'continuation','readyContinuation','productiveContinuation','capitalProductive','cashProductive'}
           states={'VIABLE','INFEASIBLE','UNRESOLVED'}
-          def nonnegative(v):
-              assert all(type(x) is int and x>=0 for x in v.values())
-          for key in ('results','contextResults'):
-              assert set(d[key])==profiles
-              for p,cs in d[key].items():
-                  assert set(cs)==set(criteria)
-                  for v in cs.values():
+          for k,base,cert in [('profilePairs','results','certifiedResults'),('contextPairs','contextResults','certifiedContextResults')]:
+              pairs=result[k];certified=result[cert]
+              assert set(pairs)==set(certified)==profiles
+              for p in profiles:
+                  assert set(pairs[p])==set(certified[p])==criteria
+                  for c in criteria:
+                      n=4 if k=='contextPairs' or p=='baseline' else 12
+                      m=pairs[p][c];v=certified[p][c]
+                      assert m.keys()<={a+':'+b for a in states for b in states}
                       assert v.keys()<=states
-                      nonnegative(v)
-                      assert sum(v.values())==(4 if key=='contextResults' or p=='baseline' else 12)
-                  for weak,strong in zip(criteria,criteria[1:]):
-                      assert cs[weak].get('INFEASIBLE',0)<=cs[strong].get('INFEASIBLE',0)
-              assert all(d[key]['baseline'][c]=={'INFEASIBLE':4} for c in criteria[1:])
-          for p in profiles:
-              for c in criteria:
-                  a,b=d['results'][p][c],d['contextResults'][p][c]
-                  assert b.get('VIABLE',0)<=a.get('VIABLE',0)
-                  assert a.get('VIABLE',0)<= (1 if p=='baseline' else 3)*b.get('VIABLE',0)
-          assert d['contextResults']['baseline']['continuation'].get('VIABLE',0)<=1
-          assert d['contextResults']['1']['continuation'].get('VIABLE',0)<=1
-          assert d['results']['1']['continuation'].get('VIABLE',0)<=3
-          assert set(d['comparisons'])=={'1To2','2To3','1To3','baselineTo1','baselineTo2','baselineTo3'}
-          for k,v in d['comparisons'].items():
-              assert v.keys()<={c+':'+a+':'+b for c in criteria for a in states for b in states}
-              nonnegative(v)
-              assert sum(v.values())==(20 if k.startswith('baseline') else 60)
-              if k.startswith('baseline'):
-                  assert not any(v.get(c+':VIABLE:'+s,0) for c in criteria for s in states-{'VIABLE'})
-          a=d['diagnostics'];nonnegative(a)
-          assert a.keys()<={'contexts','physicalCacheHits','activeProfiles','newPhysicalSolves','physicalUnresolved','newPhysicalOptima','unchangedAvailabilityReuse','activeQualifiedPhysical','activeFormComparisons','archivedPhysicalPolicies','unitBlockedProfiles','oracleCalls','contractCalls','budgetUnknown','acceptedContracts','verifiedCalendars','verifiedBranchTransitions','acceptedActiveContracts','assetDutyTransitions','structuralRejections','derivedRejections','inheritedWitnesses','searches','states','stateCacheHits','oracleCacheHits','preparationRejected','ruleChecks','boundaryPaymentChecks','resourceIdentityChecks','productiveCostFloorChecks','auditedWitnesses','auditedPaths','auditedOperatingNodes','auditedProbeNodes','auditPaymentChecks'}
-          g=lambda k:a.get(k,0)
-          assert g('contexts')==4 and g('archivedPhysicalPolicies')==8
-          assert g('contractCalls')<=9600
-          assert g('verifiedCalendars')==32*g('acceptedContracts')
-          assert g('verifiedBranchTransitions')==8*g('acceptedContracts')
-          allowed={'CONDITIONAL_WITNESS_AT_MINIMUM','SUPPLIER_PREFIX_SHORTFALL_FIXED_PHYSICS','UNRESOLVED_PACKAGE_SEARCH','NO_UNRESTRICTED_PACKAGE_FIXED_PHYSICS','NO_AGGREGATE_GAIN_FIXED_PHYSICS','REWARD_ABOVE_AGGREGATE_BOUND_AT_MINIMUM','UNRESOLVED_RESTRICTED_SEARCH_AT_MINIMUM','NO_RESTRICTED_WITNESS_AT_UNRESTRICTED_MINIMUM','REWARD_ABOVE_MAXIMUM_AT_MINIMUM','UNIT_BLOCKED','PHYSICAL_RULE_UNRESOLVED','CONTEXT_BUDGET_EXHAUSTED'}
-          assert d['oracleStatuses'].keys()<=allowed
-          nonnegative(d['oracleStatuses'])
-          assert g('oracleCalls')==sum(d['oracleStatuses'].values())
-          assert g('budgetUnknown')==d['oracleStatuses'].get('CONTEXT_BUDGET_EXHAUSTED',0)
-          assert g('acceptedActiveContracts')<=g('acceptedContracts')<=g('contractCalls')<=g('oracleCalls')
-          n=g('auditedWitnesses')
-          assert n==sum(v.get('VIABLE',0) for cs in d['results'].values() for v in cs.values())
-          assert g('auditedPaths')==4096*n and g('auditedOperatingNodes')==585*n
-          assert g('auditedProbeNodes')==512*n and g('resourceIdentityChecks')==4681*n
-          assert g('productiveCostFloorChecks')==4096*sum(cs[c].get('VIABLE',0) for cs in d['results'].values() for c in criteria[2:])
-          assert set(d['budgetProfiles'])==profiles
-          for p,v in d['budgetProfiles'].items():
-              assert v.keys()<={'profiles','contractCalls','reachedCap','withUnresolved'}
-              nonnegative(v)
-              total=4 if p=='baseline' else 12
-              assert v['profiles']==total and v.get('contractCalls',0)<=240*total
-              assert v.get('reachedCap',0)<=total and v.get('withUnresolved',0)<=total
-          assert sum(v.get('contractCalls',0) for v in d['budgetProfiles'].values())==g('contractCalls')
-          assert d['witnessDiagnostics'].keys()<={'withPurchase','withRepair','withReplacement','priorUseAllProbeNodes','readyAllProbeNodes','usedAllProbePaths','cashFloorAllProbeNodes','capitalFloorAllProbeNodes'}
-          nonnegative(d['witnessDiagnostics'])
-          assert all(x<=n for x in d['witnessDiagnostics'].values())
-          print('Q95_AGGREGATE_SHA256='+hashlib.sha256(raw).hexdigest())
-          print('Q95_AGGREGATE='+json.dumps(d,sort_keys=True,separators=(',',':')))
-          print('Q95_CONTEXTS=PASS')
+                      assert all(type(x) is int and x>=0 for x in list(m.values())+list(v.values()))
+                      assert sum(m.values())==sum(v.values())==n
+                      assert not m.get('VIABLE:INFEASIBLE',0)
+                      for a in states:
+                          assert sum(x for s,x in m.items() if s.startswith(a+':'))==result['priority'][base][p][c].get(a,0)
+                          assert sum(x for s,x in m.items() if s.endswith(':'+a))==result['optional'][base][p][c].get(a,0)
+                      assert v.get('VIABLE',0)>=result['priority'][base][p][c].get('VIABLE',0)
+                      if k=='profilePairs':
+                          for a in states:
+                              assert v.get(a,0)==sum(x for s,x in m.items() if ('VIABLE' if s.startswith('VIABLE:') else s.split(':')[1])==a)
+          a=result['pairedAudit']
+          assert a.keys()<={'pairs','embeddedWitnesses','embeddedPaths','embeddedResourceChecks','pairedPhysicalReuse','authorizationNodes','readyHoldNodes','heldBranchTransitions','pathsWithReadyHold','witnessesWithReadyHold','strictGainWitnesses','retainedPriorityWitnesses'}
+          assert all(type(x) is int and x>=0 for x in a.values())
+          assert a['pairs']==200 and a['embeddedWitnesses']==16
+          assert a['embeddedPaths']==65536 and a['embeddedResourceChecks']==74896
+          assert a.get('authorizationNodes',0)==585*result['optional']['diagnostics'].get('auditedWitnesses',0)
+          assert a.get('heldBranchTransitions',0)==8*a.get('readyHoldNodes',0)
+          assert a.get('strictGainWitnesses',0)==sum(v.get('INFEASIBLE:VIABLE',0) for cs in result['profilePairs'].values() for v in cs.values())
+          assert a.get('retainedPriorityWitnesses',0)==sum(v.get('VIABLE:UNRESOLVED',0) for cs in result['profilePairs'].values() for v in cs.values())
+          print('Q96_AGGREGATE_SHA256='+hashlib.sha256(raw).hexdigest())
+          print('Q96_AGGREGATE='+json.dumps(result,sort_keys=True,separators=(',',':')))
+          print('Q96_CONTEXTS=PASS')
           PY
       - name: Remove private outputs
         if: always()
         shell: bash
-        run: rm -rf "$RUNNER_TEMP/q82-recovered" "$RUNNER_TEMP/q82-recovery.json" "$RUNNER_TEMP/q82-recovery.log" "$RUNNER_TEMP/q82-install.log" private-domain private-projection private-akis
+        run: rm -rf "$RUNNER_TEMP/q82-recovered" "$RUNNER_TEMP/q82-recovery.json" "$RUNNER_TEMP/q82-recovery.log" "$RUNNER_TEMP/q82-install.log" private-domain private-projection private-akis "$RUNNER_TEMP/q96-tests.log"
