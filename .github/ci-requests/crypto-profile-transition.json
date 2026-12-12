@@ -1,0 +1,10 @@
+{
+  "workflow_id": "crypto-profile-transition",
+  "source_sha": "bebfc8c6c9a5ec07ccf222956719e3acb5201b6f",
+  "source_tree": "7d4cfb523b7a385ec8020601773241a1055243b6",
+  "provider": "bcprov-jdk18on:1.87",
+  "provider_sha256": "12d2d3dd82a9ec15e92ec7c7943ee64f6097c6dc12c07e984f1693b77565b9aa",
+  "probe_blob": "0024a5487214bc7cde40a70a27acedcd648c129f",
+  "purpose": "Public synthetic trusted selection, explicit grant reissue and historical verification across legacy and hybrid key rotation; original Access unchanged",
+  "prepared_sha": "e1c08ce3b996ab1a9fb92cf06fc08c7d4610106c"
+}
