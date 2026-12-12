@@ -1,0 +1,53 @@
+name: Exact accepted K036 local archive restoration controls
+on:
+  push:
+    branches: ['ci/once/agent0613-k036-local-restore-tests/**']
+    paths: ['.github/ci-requests/agent0613-k036-local-restore-tests.json']
+permissions:
+  contents: read
+jobs:
+  controls:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Admit exact public source request
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = Faust-S/knowledge
+          test "$GITHUB_REF_NAME" = "ci/once/agent0613-k036-local-restore-tests/$BEFORE"
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $BEFORE"
+          test "$(git rev-parse "$BEFORE^")" = '73cb3472a7cb52eaa4e09f02086d5d998cf9d1e0'
+          test "$(git diff-tree --no-commit-id --name-status -r "$BEFORE")" = "$(printf 'A\t.github/workflows/agent0613-k036-local-restore-tests.yml')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/agent0613-k036-local-restore-tests.json')"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          assert json.loads(Path('.github/ci-requests/agent0613-k036-local-restore-tests.json').read_text()) == dict(schema='iwxa.ci.once/1',preparedSha=os.environ['BEFORE'],source='73cb3472a7cb52eaa4e09f02086d5d998cf9d1e0',tree='8bba065f206c4ca686b1880ea7771082a97a5b36',profile='PUBLIC_NEGATIVE_CONTROLS_ONLY',restoreProtectedBytes=False,publish=False,productionActivation=False)
+          PY
+          echo EXACT_LOCAL_RESTORE_TEST_REQUEST=PASS
+      - uses: actions/checkout@v4
+        with:
+          ref: '73cb3472a7cb52eaa4e09f02086d5d998cf9d1e0'
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Original archive codec and refusal controls only
+        working-directory: packages/t3-core
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '73cb3472a7cb52eaa4e09f02086d5d998cf9d1e0'
+          test "$(git rev-parse HEAD^{tree})" = '8bba065f206c4ca686b1880ea7771082a97a5b36'
+          python -B tests/test_restore_accepted_protected_k036.py -v
+          git diff --exit-code
+          echo ORIGINAL_ARCHIVE_CODEC_AND_NEGATIVE_CONTROLS=PASS
+          echo PROTECTED_ARCHIVE_RESTORED=false
+          echo PRODUCTION_ACTIVATION=false
+          echo PRODUCT_ACCEPTED=false
