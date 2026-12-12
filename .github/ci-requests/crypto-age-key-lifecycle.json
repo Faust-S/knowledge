@@ -1,0 +1,9 @@
+{
+  "workflow_id": "crypto-age-key-lifecycle",
+  "source_sha": "d5b392a2d910cb1d0ea292322e145157c9db3ddb",
+  "source_tree": "c1fc6d697c9d54b5078ff9c81aee8531962572a8",
+  "release": "v1.4.0",
+  "archive_sha256": "63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd",
+  "purpose": "Real native age lifecycle on original synthetic Kernel export: recovery, independent recipients, rotation and historical access; no private source",
+  "prepared_sha": "be78faeaf5e67be489e601560ee80f16bc72fd44"
+}
