@@ -1,6 +1,8 @@
 """Stage original protected K036 bytes using the existing deterministic
-Kernel distribution ZIP convention. Never publish this unaccepted artifact.
-Run only on the disposable authorized qualification runner.
+Kernel distribution ZIP convention. Candidate staging remains confined to
+its authorized disposable qualification runner. Local restoration is
+limited to the exact component already accepted on 2026-12-09; it neither
+accepts a new release nor grants writes or publishes an archive.
 """
 from __future__ import annotations
 
@@ -86,6 +88,101 @@ def build_files(root):
     return files
 
 
+def encode_archive(files):
+    # One deterministic codec, shared with the unchanged candidate stage.
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, 'w', compression=zipfile.ZIP_STORED) as archive:
+        for name, data in sorted(files.items()):
+            info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+            info.create_system = 3
+            info.external_attr = 0o100644 << 16
+            archive.writestr(info, data)
+    candidate = buffer.getvalue()
+    need(read_archive(candidate) == files, 'ROUNDTRIP')
+    return candidate
+
+
+def plain_local_path(path):
+    # A local restore must not follow links or Windows junctions anywhere
+    # in its input/output ancestry. The output parent must already exist.
+    path = Path(os.path.abspath(path))
+    for part in (path, *path.parents):
+        try:
+            st = part.lstat()
+        except FileNotFoundError:
+            continue
+        need(not stat.S_ISLNK(st.st_mode)
+             and not getattr(st, 'st_file_attributes', 0) & getattr(stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 0),
+             'LOCAL_PATH_LINK')
+    return path
+
+
+def restore_accepted_combined(first, second, output):
+    """Restore only the previously accepted exact four-file component.
+    This is a byte recovery operation, not an owner acceptance or D4.
+    """
+    need(not os.environ.get('GITHUB_ACTIONS')
+         and not os.environ.get('RUNNER_ENVIRONMENT'), 'LOCAL_OWNER_REQUIRED')
+    first, second, output = map(plain_local_path, (first, second, output))
+    core = Path(__file__).resolve().parents[1]
+    repo = core.parents[1]
+    need(first.is_dir() and second.is_dir()
+         and not first.samefile(second)
+         and not first.is_relative_to(second) and not second.is_relative_to(first),
+         'INDEPENDENT_BUILD_ROOTS')
+    need(output.name == COMBINED_SECURITY_ID + '.zip' and output.parent.is_dir()
+         and not output.is_relative_to(repo)
+         and not output.is_relative_to(first) and not output.is_relative_to(second)
+         and not output.exists(), 'LOCAL_OUTPUT_PATH')
+    registry = json.loads((core / 'src/factory2/products/domain-completion/qualified-kernel-artifact.json').read_text(encoding='utf-8'))
+    decision = json.loads((core / 'docs/K036_COMBINED_PROTECTED_COMPONENT_ACCEPTANCE_2026_12_09.json').read_text(encoding='utf-8'))
+    rows = [row for row in registry['artifacts'] if row.get('artifactId') == COMBINED_SECURITY_ID]
+    need(registry['schema'] == 'IWXA_T2_QUALIFIED_KERNEL_ARTIFACT_PINS_V1' and len(rows) == 1,
+         'ACCEPTED_REGISTRY_REQUIRED')
+    accepted = rows[0]
+    need(decision.get('schema') == 'IWXA_K036_COMPONENT_ENGINEERING_ACCEPTANCE_V1'
+         and decision.get('scope') == 'EXACT_KERNEL_COMPONENT_ONLY'
+         and decision.get('artifactId') == COMBINED_SECURITY_ID
+         and decision.get('sourceCommit') == COMBINED_SECURITY_SOURCE_PIN
+         and decision.get('dependencySourceCommit') == COMBINED_SECURITY_DEPENDENCY_SOURCE
+         and decision.get('productAccepted') is False and decision.get('publicationAuthorized') is False,
+         'COMPONENT_DECISION_REQUIRED')
+    for row in (accepted, decision):
+        need(row.get('releaseAccepted') is True and row.get('productionActivation') is False
+             and row.get('kernel') == '0.3.6' and row.get('contract') == '1.3.0'
+             and row.get('sourceTreeSha256') == '55d0d23ce6dcaeebc6a08ca7ecf0233d057f25cb75c637a33a59bb6e3afef68e'
+             and row.get('archiveSha256') == 'fe04ed17c7f7caf3354e3e576224b8693df2df699e22b83e30643c665375365e',
+             'ACCEPTED_COMPONENT_IDENTITY')
+    expected = {**BASE_FILES, RUNTIME: COMBINED_SECURITY_RUNTIME_SHA}
+    need(len(accepted['files']) == len(expected)
+         and accepted['files'] == decision['files']
+         and {row['path']: row['sha256'] for row in accepted['files']} == expected,
+         'ACCEPTED_COMPONENT_FILES')
+    for root in (first, second):
+        for name in expected:
+            plain_local_path(root / name)
+    a, b = build_files(first), build_files(second)
+    need(a == b, 'INDEPENDENT_BUILD_MISMATCH')
+    need({name: sha(data) for name, data in a.items()} == expected, 'ACCEPTED_FILE_DIGEST')
+    raw = encode_archive(a)
+    need(len(raw) == decision['bytes'] == 1655637
+         and sha(raw) == accepted['archiveSha256'], 'ACCEPTED_ARCHIVE_DIGEST')
+    # Never overwrite an existing archive or leave a failed partial output.
+    created = False
+    try:
+        with output.open('xb') as handle:
+            created = True
+            handle.write(raw)
+        need(sha(output.read_bytes()) == accepted['archiveSha256'], 'LOCAL_READBACK')
+    except BaseException:
+        if created:
+            output.unlink(missing_ok=True)
+        raise
+    return dict(status='RESTORED_EXACT_ACCEPTED_COMPONENT', artifactId=COMBINED_SECURITY_ID,
+                archiveSha256=accepted['archiveSha256'], bytes=len(raw), fileCount=len(a),
+                productionActivation=False, productAccepted=False, publicationAuthorized=False)
+
+
 def stage(base_archive, first, second, output, *, pinned_rebuild=False, unified=False, combined_security=False):
     # Admission belongs to the exact source-controlled public CI request.
     # No local developer or private Actions build may stage an unaccepted Kernel.
@@ -122,15 +219,7 @@ def stage(base_archive, first, second, output, *, pinned_rebuild=False, unified=
         need(set(base) == set(BASE_FILES) and changed == {RUNTIME}, 'COMBINED_INVENTORY')
         need(sha(a[RUNTIME]) == COMBINED_SECURITY_RUNTIME_SHA, 'COMBINED_OBSERVED_RUNTIME_MISMATCH')
     result = {**base, **a}
-    buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, 'w', compression=zipfile.ZIP_STORED) as archive:
-        for name, data in sorted(result.items()):
-            info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
-            info.create_system = 3
-            info.external_attr = 0o100644 << 16
-            archive.writestr(info, data)
-    candidate = buffer.getvalue()
-    need(read_archive(candidate) == result, 'ROUNDTRIP')
+    candidate = encode_archive(result)
     need(not output.exists() and not output.is_symlink(), 'OUTPUT_EXISTS')
     output.mkdir(parents=False)
     identity_path = Path(__file__).with_name(
@@ -166,6 +255,11 @@ def stage(base_archive, first, second, output, *, pinned_rebuild=False, unified=
 if __name__ == '__main__':
     try:
         args = sys.argv[1:]
+        if args and args[0] == '--restore-accepted-combined':
+            need(len(args) == 4, 'ARGS')
+            result = restore_accepted_combined(*map(Path, args[1:]))
+            print(json.dumps(result, separators=(',', ':')))
+            raise SystemExit(0)
         combined_security = bool(args and args[0] == '--combined-security')
         unified = bool(args and args[0] == '--unified')
         if unified or combined_security:
