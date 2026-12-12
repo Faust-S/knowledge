@@ -18,7 +18,7 @@ export declare function createControlLoopbackOwner(input:{
   /** Internal trusted Kernel realm transport. Not exposed on UI MessagePort.
    * Only the original trusted native owner can enqueue negotiated T2
    * operations. D3 APPLY and optional D7 exact import JIT/review remain native. */
-  originalKernelRelay:(verb:"attach"|"next"|"result"|"detach",
+  originalKernelRelay:(verb:"describe"|"attach"|"next"|"result"|"detach",
     payload?:Record<string,unknown>)=>Promise<any>;
   /** Existing D6 signed native Result owner, never raw Object material. */
   nativeD6Request:(verb:string,payload?:Record<string,unknown>)=>Promise<any>;

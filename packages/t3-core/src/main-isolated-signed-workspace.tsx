@@ -70,6 +70,9 @@ async function launch(){
       frame:frame.contentWindow,
       realmOrigin:owner.kernel_origin,
       sessionToken:bearer,
+      // Configured native D7 waits for actual owner attachment, not merely
+      // a ready MessagePort. Bound this startup, including slow local OS.
+      timeoutMs:45000,
       channelFactory:()=>new MessageChannel(),
     });
     closeTrustedPort=()=>client.close();

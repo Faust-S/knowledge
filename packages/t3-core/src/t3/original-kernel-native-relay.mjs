@@ -141,6 +141,9 @@ export function createOriginalKernelNativeRelay({
   return Object.freeze({
     // An uncompleted native attach must never advertise an APPLY-capable
     // Kernel to the installed owner, even before its epoch is rechecked.
+    // Configuration only: no session ID, grants, owner readiness or
+    // authority. Explicitly configured D7 must not fall back after closure.
+    get nativeD7ImportConfigured(){return d7;},
     get attached(){return !closed&&live!==null&&attaching!==live;},
     get nativeKernel(){return !closed&&live&&attaching!==live?live.kernel:null;},
     invalidate(){detach("T3_D3_ORIGINAL_KERNEL_SESSION_CHANGED");},

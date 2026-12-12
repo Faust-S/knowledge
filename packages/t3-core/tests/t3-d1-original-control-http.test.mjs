@@ -1867,3 +1867,45 @@ test("D7 relay failed effect acknowledgement closes the realm and cannot be repl
     assert.throws(()=>prior.importCommit({preview_token:"preview:fixture"}),{code:"T3_D3_ORIGINAL_KERNEL_NOT_CONNECTED"});
   }finally{relay.close();}
 });
+
+
+test("D7 startup description is configuration only through original authenticated Control",async()=>{
+  for(const profile of ["D3","D7_IMPORT","D3_D7_IMPORT"]){
+    let attaches=0;
+    const relay=createOriginalKernelNativeRelay({profile,currentEpoch:()=>1,onAttach:()=>{attaches++;return true;}});
+    const f=await fixture({originalKernelRelayFor:()=>relay});
+    const stop=f.browser.subscribeSignedAccessInvalidation(()=>{});
+    try{
+      assert.deepEqual(await f.browser.originalKernelRelay("describe",{}),{
+        schema:"IWXA_ORIGINAL_KERNEL_RELAY_CAPABILITY/1",nativeD7ImportConfigured:profile!=="D3"});
+      assert.equal(attaches,0);assert.equal(relay.attached,false);assert.equal(relay.nativeKernel,null);
+      await assert.rejects(f.browser.originalKernelRelay("describe",{profile:"D7_IMPORT"}),
+        {code:"T3_D7_ORIGINAL_KERNEL_RELAY_DESCRIPTION_INVALID"});
+      assert.equal(attaches,0);
+      relay.close();
+      assert.equal((await f.browser.originalKernelRelay("describe",{})).nativeD7ImportConfigured,profile!=="D3");
+      assert.equal(relay.nativeKernel,null);
+    }finally{stop();relay.close();await f.close();}
+  }
+});
+test("legacy original relay description never calls legacy exchange or enables D7",async()=>{
+  let calls=0;
+  const f=await fixture({originalKernelRelayFor:()=>({exchange:async()=>{calls++;throw Error("LEGACY");}})});
+  const stop=f.browser.subscribeSignedAccessInvalidation(()=>{});
+  try{
+    assert.deepEqual(await f.browser.originalKernelRelay("describe",{}),{
+      schema:"IWXA_ORIGINAL_KERNEL_RELAY_CAPABILITY/1",nativeD7ImportConfigured:false});
+    assert.equal(calls,0);
+  }finally{stop();await f.close();}
+});
+test("absent original relay remains optional and description requires live authenticated Control",async()=>{
+  const f=await fixture();const stop=f.browser.subscribeSignedAccessInvalidation(()=>{});
+  try{
+    await assert.rejects(f.browser.originalKernelRelay("describe",{}),{code:"T3_D3_ORIGINAL_KERNEL_RELAY_NOT_AVAILABLE"});
+    const response=await fetch(f.origin+"/api/t3/original-kernel",{method:"POST",
+      headers:{"Content-Type":"application/json",Origin:f.origin,"X-IWXA-Context-Epoch":"1"},
+      body:JSON.stringify({verb:"describe",payload:{}})});
+    assert.equal(response.ok,false);
+    f.invalidate();
+  }finally{stop();await f.close();}
+});

@@ -55,7 +55,7 @@ async function attachOriginalNativeKernelRelay(
   session:{contract_version:string;runtime_version:string;
     service?:{service_id?:string};mode?:string;
     granted_operations?:readonly string[]},
-):Promise<void>{
+):Promise<boolean>{
   const originalMethods=new Set([
     "commitObjectGraph","getWorkspace","getObject","listEventsSince","createWorkspace",
   ]);
@@ -82,7 +82,7 @@ async function attachOriginalNativeKernelRelay(
       "T3_D7_ORIGINAL_KERNEL_OPERATIONS_REQUIRED",
       "T3_D3_ORIGINAL_KERNEL_OWNER_ATTACH_FAILED",
       "T3_D3_SIGNED_APPLICATION_GRANT_REQUIRED",
-      "T3_D3_SIGNED_APPLICATION_STATUS_REQUIRED"].includes(code??""))return;
+      "T3_D3_SIGNED_APPLICATION_STATUS_REQUIRED"].includes(code??""))return false;
     throw error;
   }
   if(!connected||typeof connected.sessionId!=="string"||
@@ -105,7 +105,7 @@ async function attachOriginalNativeKernelRelay(
     await owner.originalKernelRelay("detach",{
       sessionId:connected.sessionId,
     }).catch(()=>{});
-    return;
+    return false;
   }
   let active=true;
   const selected=connected;
@@ -170,6 +170,7 @@ async function attachOriginalNativeKernelRelay(
     stopNativeRelay=null;
     active=false;live=false;receiver?.invalidate();
   });
+  return connected.nativeD7Import===true;
 }
 
 
@@ -209,7 +210,23 @@ async function attach(event:MessageEvent){
     // Workspace. For either owner the original KernelFacade still performs
     // signed D1 JIT separately on every T2 Object/Event operation.
     const reader=await owner.signedKernelAccess("getWorkspace");
-    if(!reader){
+    // Explicit native configuration breaks the bootstrap cycle: an owner
+    // depending on the original relay cannot advertise readiness until
+    // the trusted Kernel has attached. Older Control/D3 hosts are optional.
+    const relayDescription=await owner.originalKernelRelay("describe",{}).catch((error:unknown)=>{
+      const code=(error as {code?:string}|null)?.code;
+      if(code==="T3_D3_ORIGINAL_KERNEL_RELAY_NOT_AVAILABLE"||
+         code==="T3_D1_CONTROL_ROUTE_DENIED")return null;
+      throw error;
+    });
+    if(relayDescription!==null&&(!relayDescription||
+       relayDescription.schema!=="IWXA_ORIGINAL_KERNEL_RELAY_CAPABILITY/1"||
+       typeof relayDescription.nativeD7ImportConfigured!=="boolean"))
+      throw reject("T3_D7_ORIGINAL_KERNEL_RELAY_DESCRIPTION_INVALID");
+    const requiredD7=relayDescription?.nativeD7ImportConfigured===true;
+    // Configuration admits only trusted startup, NOT the UI-facing port.
+    // Explicit D7 readiness will be verified below, even when READ is absent.
+    if(!reader&&!requiredD7){
       const d3=await owner.reconciliationRequest("available",{}).catch((error:unknown)=>{
         const code=(error as {code?:string}|null)?.code;
         if(code==="T3_D1_CONTROL_ROUTE_DENIED"||
@@ -250,6 +267,14 @@ async function attach(event:MessageEvent){
       trustedCompanyExchangeSession:privateExchange,
       isHostActive:()=>live,
     });
+    if(requiredD7){
+      const attached=await attachOriginalNativeKernelRelay(
+        owner,createOriginalNativeRelayFacade(originalSession,privateExchange),originalSession);
+      if(!attached||!live)throw reject("T3_D7_ORIGINAL_KERNEL_RELAY_NOT_READY");
+      const capability=await owner.nativeD7Request("available",{});
+      if(!live||!hasControlHybridAge(capability))
+        throw reject("T3_D7_HYBRID_OWNER_NOT_READY");
+    }
     // The only execution of signed KernelFacade and original T2 happens
     // in this realm. The UI cannot access window.IWXA, IndexedDB or signer.
     receiver=acceptOriginalKernelRealmChannel({
@@ -296,7 +321,7 @@ async function attach(event:MessageEvent){
     // signed T2 Workspace wait for a separate native bridge handshake. The
     // original MessagePort above is already ready, and remains the only
     // UI-facing T2 interface even when this independent binding is absent.
-    void attachOriginalNativeKernelRelay(
+    if(!requiredD7)void attachOriginalNativeKernelRelay(
       owner,createOriginalNativeRelayFacade(originalSession,privateExchange),originalSession,
     ).catch(()=>{
       // No false APPLY availability: native relay clears an incomplete

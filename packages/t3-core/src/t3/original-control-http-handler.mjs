@@ -451,7 +451,7 @@ export function createOriginalControlHttpHandler({
         // endpoint. Original Control epoch, signed bearer and exact Origin
         // are checked before AND after dispatch; native owns the queue.
         requireThat(originalKernelRelayFor!==null&&
-          ["attach","next","result","detach"].includes(input.verb)&&
+          ["describe","attach","next","result","detach"].includes(input.verb)&&
           input.payload&&typeof input.payload==="object"&&
           !Array.isArray(input.payload),
           "T3_D3_ORIGINAL_KERNEL_RELAY_NOT_AVAILABLE");
@@ -460,7 +460,16 @@ export function createOriginalControlHttpHandler({
           "T3_D3_ORIGINAL_KERNEL_RELAY_NOT_AVAILABLE");
         requireThat(before===await epochNow()&&authenticated(req),
           "T3_D3_ORIGINAL_KERNEL_SESSION_CHANGED");
-        const result=await relay.exchange(input,before);
+        // Describe configuration without opening a native session or
+        // invoking a legacy D3 provider's exchange implementation.
+        // No grant/owner readiness is implied by this boolean.
+        if(input.verb==="describe")
+          requireThat(Object.keys(input.payload).length===0,
+            "T3_D7_ORIGINAL_KERNEL_RELAY_DESCRIPTION_INVALID");
+        const result=input.verb==="describe"?{
+          schema:"IWXA_ORIGINAL_KERNEL_RELAY_CAPABILITY/1",
+          nativeD7ImportConfigured:relay.nativeD7ImportConfigured===true,
+        }:await relay.exchange(input,before);
         requireThat(before===await epochNow()&&authenticated(req),
           "T3_D3_ORIGINAL_KERNEL_SESSION_CHANGED");
         reply(res,200,{result});
