@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "816236a2fd7ea4359bf2deefcbf0ed183eb54f65",
+  "profile": "internal-diag32-c22-a-dormant-fixture-source-recheck",
+  "revisions": {
+    "subject": "c50c9ad26b2d54347f90a9e5b336f2baf5889f75",
+    "research": "76b57b992691fecb163370457193aa4f1c56495f"
+  },
+  "reason": "Recheck eight C22-A methods after exact unused ancestor source cleanup in the synthetic fixture; retain all assertions and sealed diagnostics."
+}
