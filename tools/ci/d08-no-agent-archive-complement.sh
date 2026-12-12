@@ -17,14 +17,13 @@ gate(){
 }
 case "$1" in
  prepare)
- test "$(git -C site rev-parse HEAD)" = '2b1af24a6c7db2bf3ea3b03286c5a4dd467c3f17'
- test "$(git -C site rev-parse 'HEAD^{tree}')" = '4e46f13c3c93883f70727eeb1c551cabe7ea8eea'
- test "$(git -C site diff --name-only 5469187d6c0af0075cadf9115a53b889cfaa9f7e HEAD)" = "$(printf '%s\n' '.gitignore' 'runtime/t3-platform/0.4.4/QUALIFICATION_RU.md' 'scripts/diagnose-d08-host-endpoints.mjs' 'scripts/prepare-d08-t3-host.mjs' 'tests/d08-t3-no-agent-cold.browser.mjs')"
- git -C site diff --exit-code 5469187d6c0af0075cadf9115a53b889cfaa9f7e HEAD -- src public t2-site-module package.json package-lock.json scripts/local-endpoint-scan.mjs
+ test "$(git -C site rev-parse HEAD)" = 'c3c1abd6f6330972fada73226118320805eeae6d'
+ test "$(git -C site rev-parse 'HEAD^{tree}')" = 'c814b50d2b8ba2908923df22f4d83e36abc0d6b7'
+ test "$(git -C site diff --name-only 2b1af24a6c7db2bf3ea3b03286c5a4dd467c3f17 HEAD)" = "$(printf '%s\n' 'runtime/t3-platform/0.4.4/ENDPOINT_REVIEW_RU.md' 'runtime/t3-platform/0.4.4/QUALIFICATION_RU.md' 'scripts/check-no-localhost-in-dist.ts' 'scripts/local-endpoint-scan.mjs' 'scripts/verify-d08-t3-044-reviewed-endpoints.mjs')"
+ git -C site diff --exit-code 2b1af24a6c7db2bf3ea3b03286c5a4dd467c3f17 HEAD -- src public t2-site-module package.json package-lock.json tests scripts/prepare-d08-t3-host.mjs
  test "$(git -C t3 rev-parse HEAD)" = '100dcb40bfb95fbdd495a6b91c92dbc379e6e035'
  test "$(git -C assistant rev-parse HEAD)" = 'c9d83058f0b84f150379038819f3db7c680ce537'
  test "$(git -C t2 rev-parse HEAD)" = '49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7'
- test "$(git -C site diff --name-only 53c36002e40c96fd76b4fdbc4a3ee7b230b317a4 HEAD)" = "$(printf '%s\n' 'runtime/t3-platform/0.4.4/QUALIFICATION_RU.md' 'tests/d08-t3-no-agent-cold.browser.mjs')"
  echo D08_COMPLEMENT_PRIOR_PRODUCT_SOURCE_UNCHANGED=PASS
  cd site
  gate ARCHIVE node scripts/t3-platform-inputs.mjs verify "$archive"
@@ -82,21 +81,12 @@ PY
  gate LOCAL_ENDPOINTS npm run check:no-localhost || security=$?
  # Report only exact reviewed private-digest evidence, not source snippets.
  grep -E '^D08_LOCAL_ENDPOINT_FAILURE path_sha256=[a-f0-9]{64} content_sha256=[a-f0-9]{64} family=[A-Z_]+ hits=[0-9]+$|^D08_LOCAL_ENDPOINT_COUNTS files=[0-9]+ failed_files=[0-9]+ hits=[0-9]+ exact_t3=[0-9]+$' "$RUNNER_TEMP/d08-LOCAL_ENDPOINTS.log" | head -52 || true
- python - "$RUNNER_TEMP/d08-LOCAL_ENDPOINTS.log" <<'PY'
-from pathlib import Path
-import re,sys
-expected={
-("89552b2a25d2fddc985d7b7d44639baf54b0055aa53c9cd9011af521d6baa19e","900276622542eb28401b9d4b0ddc6949caf7d4d1826c5aa155fb11d612c7aac9","2"),
-("70861c48c5d9065266ef818dc98783bd2f997da296d97d38aef8be6ee732ccc5","b99fb708912019024e2f949069619fea1720c040013b11cd5580a7317b39d424","1"),
-("e9aedb16e37049a6520e6eb76901527defe782ec64b4f23bfb4f64dba8aa3f0b","ad858be395fd865f18b68af6d963e9ce49c528bd625f70ea0aa9e28f942d73c4","7")}
-log=Path(sys.argv[1]).read_text(errors="replace")
-rows=re.findall(r"^D08_LOCAL_ENDPOINT_FAILURE path_sha256=([a-f0-9]{64}) content_sha256=([a-f0-9]{64}) family=HOST_OTHER hits=(\d+)$",log,re.M)
-counts=re.findall(r"^D08_LOCAL_ENDPOINT_COUNTS files=\d+ failed_files=(\d+) hits=(\d+) exact_t3=(\d+)$",log,re.M)
-print("D08_COMPLEMENT_ENDPOINT_REPRODUCTION="+("EXACT" if len(rows)==3 and set(rows)==expected and counts==[("3","10","2")] else "CHANGED_OR_UNAVAILABLE"))
-PY
- gate ZIP python scripts/package-hosting.py --platform t3 --expected-head 2b1af24a6c7db2bf3ea3b03286c5a4dd467c3f17 --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-no-agent-first.zip" || zip=$?
+ review=0
+ gate EXACT_REVIEW_READBACK node scripts/verify-d08-t3-044-reviewed-endpoints.mjs dist || review=$?
+ grep -E '^D08_T3_044_EXACT_REVIEW_READBACK=PASS files=3 checks=[0-9]+$' "$RUNNER_TEMP/d08-EXACT_REVIEW_READBACK.log" || review=1
+ gate ZIP python scripts/package-hosting.py --platform t3 --expected-head c3c1abd6f6330972fada73226118320805eeae6d --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-no-agent-first.zip" || zip=$?
  if test "$zip" -eq 0; then
-  gate ZIP_REPEAT python scripts/package-hosting.py --platform t3 --expected-head 2b1af24a6c7db2bf3ea3b03286c5a4dd467c3f17 --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-no-agent-second.zip" || zip=$?
+  gate ZIP_REPEAT python scripts/package-hosting.py --platform t3 --expected-head c3c1abd6f6330972fada73226118320805eeae6d --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-no-agent-second.zip" || zip=$?
  fi
  if test "$zip" -eq 0; then
   python - "$RUNNER_TEMP" <<'PY' || zip=$?
@@ -105,7 +95,7 @@ from pathlib import Path
 root=Path(sys.argv[1])
 a,b=[json.loads((root/("d08-no-agent-"+name+".manifest.json")).read_text()) for name in ("first","second")]
 for r in (a,b):
- assert r["site_head"]=="2b1af24a6c7db2bf3ea3b03286c5a4dd467c3f17" and r["platform"]=="T3 0.4.4" and r["verified_zip_readback"] is True and r["upload_performed"] is False
+ assert r["site_head"]=="c3c1abd6f6330972fada73226118320805eeae6d" and r["platform"]=="T3 0.4.4" and r["verified_zip_readback"] is True and r["upload_performed"] is False
  assert r["t2_kernel_artifact"]=="iwxa-kernel-k036-security-20261204-qualified.1"
  assert r["t2_runtime_sha256"]=="6faf7e4f8d2b0d986d3113e11a039ffa934d086735524bc59400e2ae387aac75"
 assert a["archive_sha256"]==b["archive_sha256"]
@@ -130,9 +120,9 @@ PY
  grep -E '^D08_NO_AGENT_(WARM_EMPTY_CODE_CONNECT_DISABLED|COLD_EMPTY_CODE_CONNECT_DISABLED|WARM_NATIVE_RESULT_WITHOUT_MODEL|COLD_NATIVE_RESULT_WITHOUT_MODEL|WARM_NO_LOCAL_OR_MODEL_NETWORK|COLD_NO_LOCAL_OR_MODEL_NETWORK|EXPLICIT_INSTALL|SERVER_STOPPED|BOUNDARY)=PASS$|^D08_NO_AGENT_(PAGE|NETLOG)_COUNTS_(WARM|COLD)=[0-9]+:[0-9]+:[0-9]+:[0-9]+$|^D08_NO_AGENT_FAILURE_(STAGE|STEP|CODE|TYPE)=[A-Za-z0-9_]{1,100}$|^D08_NO_AGENT_FAILURE_POSITION=[0-9]+:[0-9]+$' "$RUNNER_TEMP/d08-NO_AGENT_BROWSER.log" | head -30 || true
  echo D08_COMPLEMENT_PUBLICATION=NOT_RUN
  # No successful diagnostic, archive or browser observation can override
- # the unchanged strict production endpoint rejection.
+ # the strict production endpoint rejection.
  if test "$security" -ne 0; then echo D08_COMPLEMENT_SECURITY_GATE=NOT_PASSED;exit "$security";fi
- test "$headers" -eq 0 && test "$zip" -eq 0 && test "$browser" -eq 0
+ test "$headers" -eq 0 && test "$zip" -eq 0 && test "$browser" -eq 0 && test "$review" -eq 0
  ;;
  *) exit 2;;
 esac
