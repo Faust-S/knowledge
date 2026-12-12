@@ -68,7 +68,7 @@ const plane={schema_version:"0.3.1",snapshot_id:"qualification-d7-recovery",reso
 const report={schema:"IWXA_PUBLIC_WINDOWS_D7_BROWSER_K036/1",status:"RUNNING",
   artifactId,archiveSha256,runtimeSha256,substrate:"EXACT_RELEASED_KERNEL_CHROMIUM_PERSISTENT_INDEXEDDB",
   actualAge:false,actualPrivateOwner:false,actualHumanReview:false,actualDPAPI:false,
-  physicalBrowser:false,physicalDiskRestart:false,actualChromium:false,actualBrowserIndexedDB:false,compiledAppShell:false,productionActivation:false,checks:[],observations:{}};
+  physicalBrowser:false,physicalDiskRestart:false,coldBrowserRestart:false,actualChromium:false,actualBrowserIndexedDB:false,compiledAppShell:false,productionActivation:false,checks:[],observations:{}};
 const check=(name,ok)=>{assert.ok(ok,name);report.checks.push(name);console.log("PASS",name);};
 const same=(name,a,b)=>{assert.deepEqual(a,b,name);check(name,true);};
 function publicFacade(client){
@@ -437,7 +437,7 @@ try{
   check("recipient Chromium context closed before independent restart",true);
   const reopenedRuntime=await launch("recipient-profile");
   const reopenedReader=await connect(reopenedRuntime,readerId);
-  report.physicalDiskRestart=true;
+  report.coldBrowserRestart=true;
   same("cold Chromium profile reads same committed original IndexedDB",await snapshot(reopenedReader),after);
   const reopenedTarget=await connect(reopenedRuntime);
   const recoveredHost=await makeHost(reopenedTarget,receiveAuthority,keys[1],true);
