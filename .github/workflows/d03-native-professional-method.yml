@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-c21-owner-forecast-execution-addressed --revision subject=457ebc69dfcea0194808f48262a38e44ab5944ae --revision research=76b57b992691fecb163370457193aa4f1c56495f --reason 'Check eight bounded C21 original owner forecast-to-execution cases after full C20 qualification; retain sealed private diagnostics.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-c21-bounded-addressed-diagnostics --revision subject=457ebc69dfcea0194808f48262a38e44ab5944ae --revision research=76b57b992691fecb163370457193aa4f1c56495f --reason 'Repeat unchanged eight C21 synthetic checks with fixed bounded diagnostic statuses; retain sealed private logs.'
       - name: Check private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
