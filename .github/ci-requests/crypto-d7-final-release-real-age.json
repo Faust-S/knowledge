@@ -1,0 +1,26 @@
+{
+  "workflow_id": "crypto-d7-final-release-real-age",
+  "source_sha": "45f2879b056377e9858f20bb240ffcfb988da3cb",
+  "source_tree": "d3359ce75c3a528e2b94affe935542134ddcef3f",
+  "probe_blob": "2f0f1828ada7eecfd08aac9c5213d2e73c5a9dc0",
+  "candidate_sha": "88810ffad6bb78312da41f140a4b33f6dd39dd9e",
+  "candidate_tree": "b531086fc829b17e9e24dd124e4daa8be8297446",
+  "candidate_pins": {
+    "src/t3/d7-signed-native-host.mjs": "e64a1fa1a4d9e585ee72d861a1e5bf106d0aadb2",
+    "tests/t3-d7-signed-native-host.test.mjs": "b0c5e3f4edef17770adda90d10f4e35b99750712",
+    "src/t3/access/core.mjs": "02c43828926ba1c02ed48cba5c4d4fe47c26cc0b",
+    "src/t3/d7-protection-binding.mjs": "3bb29cb2d2fcc03336ab54740e9a6cff1c7ffead",
+    "src/t3/age-protected-exchange.mjs": "b26ec8c2e35d7ea2fd7e069d0b05fbb727ffa6e8",
+    "src/t3/subject-access-binding.mjs": "fdfd0ff1c8d3c5225bf51d795771bc93de5bf71a",
+    "src/t3/original-control-http-handler.mjs": "d1568c8e31afdd3ff8ccd519ff60daef4fbcb19d",
+    "src/t3/control-loopback-owner.mjs": "62711e1ff5bd4ee0b5705457694e6b52abd38c9d",
+    "src/t3/d7-hybrid-control-transport.mjs": "7ba3288265880c999611c0f3e915d718bcc92874",
+    "tests/support/t3-original-personal-authority.mjs": "f29f1b5ed35f07326608ff12060e9c0375cdb710",
+    "tests/t3-d7-hybrid-native-interop.test.mjs": "90d2c6022444303d60dd72ac79b369be99937e0d",
+    "qualified-runtime/iwxa-kernel-k036-security-20261204-qualified.1.zip": "a0b5068344c4ac56da4f72ae374ad206af999a0c",
+    "qualified-runtime-source/k036-security-20261204/package-lock.json": "db3d0647b268f4017b60fbcd5fb101e83e48b4a4"
+  },
+  "age_archive_sha256": "63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd",
+  "purpose": "Real pinned age and released original K036 with exact confidentiality-only D7 successor, after-provider signed revocation; enable previously skipped real-age suite. No private source.",
+  "prepared_sha": "7c4de2a134f2cb5579d4386268362812ea2a23ea"
+}
