@@ -37,6 +37,19 @@ beforeEach(()=>{
     ok:true,json:async()=>({schema:"IWXA_T3_ISOLATED_WORKSPACE_UI/1",
       kernel_origin:"http://127.0.0.1:47331",service_id:"iwxa.workspace.integration"}),
   })));
+  // jsdom does not implement iframe.sandbox (DOMTokenList). Emulate only
+  // that DOM feature in this fixture, preserving actual iframe creation,
+  // source/origin handling and the original entrypoint's load sequence.
+  const create=document.createElement.bind(document);
+  vi.spyOn(document,"createElement").mockImplementation(((tag:string,options?:ElementCreationOptions)=>{
+    const node=create(tag,options);
+    if(node instanceof HTMLIFrameElement&&!node.sandbox){
+      Object.defineProperty(node,"sandbox",{configurable:true,value:{
+        add:(...tokens:string[])=>node.setAttribute("sandbox",tokens.join(" ")),
+      }});
+    }
+    return node;
+  }) as typeof document.createElement);
   const append=document.body.appendChild.bind(document.body);
   vi.spyOn(document.body,"appendChild").mockImplementation(((node:Node)=>{
     const appended=append(node);
@@ -60,6 +73,7 @@ it("original isolated entry mounts exact hybrid binding only from native Control
   const props=f.mount.mock.calls[0][1];
   expect(props.requireSignedOwner).toBe(true);
   expect(props.isolatedKernelRequired).toBe(true);
+  expect(document.querySelector("iframe")?.getAttribute("sandbox")).toBe("allow-scripts allow-same-origin");
   expect(props.hybridAge.protectionProfile).toBe(H);
   expect(props.hybridAge.ageOwner.open).toBeUndefined();
   expect(props.ageOwner).toBeUndefined();
