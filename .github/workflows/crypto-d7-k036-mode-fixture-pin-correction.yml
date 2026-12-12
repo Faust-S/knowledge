@@ -1,0 +1,68 @@
+name: D7 K036 corrected exact fixture pin qualification
+on:
+  push:
+    branches:
+      - 'ci/once/crypto-d7-k036-mode-fixture-pin-correction/*'
+    paths:
+      - '.github/ci-requests/crypto-d7-k036-mode-fixture-pin-correction.json'
+permissions:
+  contents: read
+concurrency:
+  group: crypto-d7-k036-mode-fixture-pin-correction
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify exact one-shot request
+        env:
+          BEFORE: ${{ github.event.before }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import json,os,subprocess
+          path='.github/ci-requests/crypto-d7-k036-mode-fixture-pin-correction.json'
+          actual=json.load(open(path))
+          expected=json.loads('{"workflow_id":"crypto-d7-k036-mode-fixture-pin-correction","source_sha":"c49579d5f21a247e9cd5f82c55b19dfc30e77769","source_tree":"f6732368c458d3fb8a462cea199358cfd65cc936","purpose":"Focused signed Host mode fixture; prior verification run failed before tests due stale Host blob pin; verify actual source blobs and only fixture change"}')
+          expected['prepared_sha']=os.environ['BEFORE']
+          assert actual==expected
+          assert os.environ['BRANCH']=='ci/once/crypto-d7-k036-mode-fixture-pin-correction/'+actual['prepared_sha']
+          assert subprocess.check_output(['git','rev-list','--parents','-n','1','HEAD'],text=True).split()[1:]==[actual['prepared_sha']]
+          assert subprocess.check_output(['git','diff','--name-status',actual['prepared_sha'],'HEAD'],text=True).strip()=='A\t'+path
+          print('EXACT_ONE_SHOT_REQUEST=PASS')
+          PY
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Faust-S/knowledge
+          ref: 'c49579d5f21a247e9cd5f82c55b19dfc30e77769'
+          path: d7-candidate
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout: packages/t3-core
+      - name: Verify only corrected fixture changed
+        working-directory: d7-candidate
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 'c49579d5f21a247e9cd5f82c55b19dfc30e77769'
+          test "$(git rev-parse 'HEAD^{tree}')" = 'f6732368c458d3fb8a462cea199358cfd65cc936'
+          test "$(git rev-parse HEAD^)" = '104d4915f0e15e49d8fb204e585e40364cdd1fe9'
+          test "$(git diff --name-only HEAD^ HEAD)" = 'packages/t3-core/tests/t3-d7-signed-native-host.test.mjs'
+          test "$(git hash-object packages/t3-core/tests/t3-d7-signed-native-host.test.mjs)" = 'a4d4dd084c356d1b18e9d281e3b1f504ebb37237'
+          test "$(git hash-object packages/t3-core/src/t3/d7-signed-native-host.mjs)" = '6544d547a06852eed9e9d9f909f88d846e8f4eff'
+          test "$(git hash-object packages/t3-core/src/t3/subject-access-binding.mjs)" = 'fdfd0ff1c8d3c5225bf51d795771bc93de5bf71a'
+          test "$(git hash-object packages/t3-core/src/t3/d7-protection-binding.mjs)" = '3bb29cb2d2fcc03336ab54740e9a6cff1c7ffead'
+          test "$(git hash-object packages/t3-core/src/t3/d7-hybrid-control-transport.mjs)" = '7ba3288265880c999611c0f3e915d718bcc92874'
+          test "$(git hash-object packages/t3-core/src/t3/age-protected-exchange.mjs)" = 'b26ec8c2e35d7ea2fd7e069d0b05fbb727ffa6e8'
+          echo EXACT_FIXTURE_CORRECTION=PASS
+      - name: Focused corrected signed Host tests
+        working-directory: d7-candidate/packages/t3-core
+        run: |
+          node --version
+          node --check tests/t3-d7-signed-native-host.test.mjs
+          node --test tests/t3-d7-signed-native-host.test.mjs
