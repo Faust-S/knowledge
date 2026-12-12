@@ -1,0 +1,104 @@
+name: Research zone 0.8 native qualification
+on:
+  push:
+    branches: ['ci/once/research-zone-08-native/*']
+    paths: ['.github/ci-requests/research-zone-08-native.json']
+permissions:
+  contents: read
+concurrency:
+  group: research-zone-08-native
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: github.event_name == 'push' && !github.event.created && !github.event.deleted && !github.event.forced
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      LOVABLE_BUILD_TARGET: static
+      NITRO_PRESET: node-server
+      SERVER_PRESET: node-server
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          path: request
+      - name: Verify one-time request
+        working-directory: request
+        run: |
+          set -euo pipefail
+          parent="$(git rev-parse HEAD^)"
+          test "$(git rev-list --parents -n1 HEAD | wc -w)" -eq 2
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$GITHUB_REF_NAME" = "ci/once/research-zone-08-native/$parent"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/research-zone-08-native.json')"
+          export PREPARED="$parent"
+          node -e 'const fs=require("node:fs"),r=JSON.parse(fs.readFileSync(".github/ci-requests/research-zone-08-native.json","utf8")),e=JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH,"utf8"));if(Object.keys(r).sort().join(",")!=="prepared_sha,profile,site_sha,workflow"||r.workflow!=="research-zone-08-native"||r.prepared_sha!==process.env.PREPARED||e.before!==process.env.PREPARED||e.after!==process.env.GITHUB_SHA||r.site_sha!=="a8e7f9435a0fb6b86d2bad126b3377feccac2948"||r.profile!=="research-zone-twelve-routes")process.exit(1)'
+          echo "RESEARCH_REQUEST=PASS"
+      - name: Checkout exact site candidate
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-ru-1
+          ref: a8e7f9435a0fb6b86d2bad126b3377feccac2948
+          token: ${{ secrets.DOMEN }}
+          path: site
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Original native tests
+        working-directory: site
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "a8e7f9435a0fb6b86d2bad126b3377feccac2948"
+          npm run check:research-zone > "$RUNNER_TEMP/research-unit.log" 2>&1 || { grep -E '^not ok [0-9]+|^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/research-unit.log" || true; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/research-unit.log"
+          echo "RESEARCH_NODE=PASS"
+      - name: Original Python and browser liquidity parity
+        working-directory: site
+        run: |
+          set -euo pipefail
+          python3 scripts/check-logistics-python.py > "$RUNNER_TEMP/research-python.log" 2>&1 || { echo "RESEARCH_PYTHON_PARITY=FAIL"; tail -12 "$RUNNER_TEMP/research-python.log"; exit 1; }
+          grep '^LOGISTICS_PYTHON_PARITY=PASS' "$RUNNER_TEMP/research-python.log"
+      - uses: oven-sh/setup-bun@v2
+      - name: Frozen dependencies and Chromium
+        working-directory: site
+        run: |
+          set -euo pipefail
+          bun install --frozen-lockfile > "$RUNNER_TEMP/research-install.log" 2>&1 || { echo "RESEARCH_INSTALL=FAIL"; exit 1; }
+          bunx puppeteer browsers install chrome > "$RUNNER_TEMP/research-chrome.log" 2>&1 || { echo "RESEARCH_CHROME=FAIL"; exit 1; }
+          echo "RESEARCH_INSTALL=PASS"
+      - name: Build and typecheck exact candidate
+        working-directory: site
+        run: |
+          set -euo pipefail
+          node scripts/sync-akis-scientific-basis.mjs --check > "$RUNNER_TEMP/research-basis.log" 2>&1
+          node scripts/sync-route-tree.mjs > "$RUNNER_TEMP/research-routes.log" 2>&1 || { echo "RESEARCH_ROUTE_TREE=FAIL"; exit 1; }
+          npx tsx scripts/generate-sitemap.ts > "$RUNNER_TEMP/research-sitemap.log" 2>&1
+          npx vite build > "$RUNNER_TEMP/research-build.log" 2>&1 || { echo "RESEARCH_BUILD=FAIL"; grep -Eo 'error TS[0-9]+|\[vite[^]]*\]' "$RUNNER_TEMP/research-build.log" | head -15 || true; exit 1; }
+          echo "RESEARCH_BUILD=PASS"
+          npx tsc --noEmit > "$RUNNER_TEMP/research-types.log" 2>&1 || { echo "RESEARCH_TYPES=FAIL"; grep -Eo 'error TS[0-9]+' "$RUNNER_TEMP/research-types.log" | sort | uniq -c || true; grep -E '^(src/routes/science\.research\.|src/lib/research/)' "$RUNNER_TEMP/research-types.log" | cut -c1-160 | head -15 || true; exit 1; }
+          echo "RESEARCH_TYPES=PASS"
+      - name: Prerender twelve research and legacy routes
+        working-directory: site
+        env:
+          IWXA_PRERENDER_ROUTES: /science/,/science/research/,/science/research/life-time/,/science/research/life-course/,/science/research/learn/,/science/research/bazmed/,/science/research/logistics/,/science/research/akis/,/science/akis/,/science/akis-model/,/science/akis-economics/,/science/akis-network/
+        run: |
+          set -euo pipefail
+          npx tsx scripts/prerender.ts > "$RUNNER_TEMP/research-prerender.log" 2>&1 || {
+            echo "RESEARCH_PRERENDER=FAIL"
+            node -e 'const fs=require("node:fs"),p="dist/readability-report.json";if(fs.existsSync(p)){const j=JSON.parse(fs.readFileSync(p,"utf8"));const rows=Array.isArray(j)?j:j.pages??j.reports??[];for(const r of rows)if(r.problems?.length){const kinds=r.problems.map(p=>typeof p!=="string"?"OTHER":p.startsWith("body text ")?"TEXT_LENGTH":p.startsWith("expected keyword")?"KEYWORD":p.startsWith("runtime errors")?"RUNTIME":p.startsWith("internal hrefs")?"INTERNAL_HREF":p.startsWith("missing <")?"MISSING_METADATA_OR_H1":p.startsWith("og:url")?"CANONICAL_MISMATCH":p.startsWith("canonical")?"CANONICAL_SLASH":p.startsWith("[hydration")?"HYDRATION":p.startsWith("html too small")?"HTML_LENGTH":p.startsWith("empty")?"EMPTY":p.startsWith("no <a")?"LINKS":"OTHER");console.log("RESEARCH_FAILED_ROUTE="+r.route+" kinds="+kinds.join(",")+" length="+r.bodyTextLength+" threshold="+r.threshold+" keyword="+r.keywordFound)}}' || true
+            grep -E '^\[prerender\] FAILED|^\[prerender\] (done|routes)' "$RUNNER_TEMP/research-prerender.log" || true
+            exit 1
+          }
+          echo "RESEARCH_PRERENDER=PASS"
+      - name: Browser interaction and static cold load
+        working-directory: site
+        run: |
+          set -euo pipefail
+          npm run check:research-zone:browser > "$RUNNER_TEMP/research-browser.log" 2>&1 || { grep -E '^RESEARCH_(STATIC|HTTP|BROWSER)=' "$RUNNER_TEMP/research-browser.log" | cut -c1-200 || true; echo "RESEARCH_BROWSER_RUN=FAIL"; exit 1; }
+          grep -E '^RESEARCH_(STATIC|HTTP|BROWSER)=' "$RUNNER_TEMP/research-browser.log"
+          echo "RESEARCH_NATIVE_SUBSET=PASS"
+      # Private code, logs, built site and browser data remain inside the runner.
+      # No release, deploy or artifact transfer. Targeted subset, not full-site qualification.
