@@ -1,0 +1,12 @@
+{
+  "workflow_id": "crypto-d7-isolated-entry-witness-correction",
+  "source_sha": "93b8b6700df822ccf4dcf943c6259cca5775942f",
+  "source_tree": "d2e89f2d3bdcd03d0a6e8e686b0442e42fbf2a88",
+  "prior_sha": "5b6f8d0f9abe3d77adc849f543853fd7b1a7e651",
+  "prior_run": 49019022471,
+  "donor_sha": "45f2879b056377e9858f20bb240ffcfb988da3cb",
+  "donor_tree": "d3359ce75c3a528e2b94affe935542134ddcef3f",
+  "donor_blob": "2f0f1828ada7eecfd08aac9c5213d2e73c5a9dc0",
+  "purpose": "Correct only DOM fixture and exact 36-check public witness selection; reuse prior native regression and typecheck for identical production source; no private source or activation",
+  "prepared_sha": "2b9c331112bf02feb7b6c7eeb9b0fea33dc04d78"
+}
