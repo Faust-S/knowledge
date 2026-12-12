@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      SUBJECT_PIN: ccce3469ac2e4bca30541a964a68b775424c35fe
-      SUBJECT_TREE: f3039b84c1ec4073472238719e39bb4e19a896be
+      SUBJECT_PIN: 2b0c8775dcd3c8ff9e49cc2c03dab42df57e6a11
+      SUBJECT_TREE: 5deec4640022c32523e57ee6bf349b93d58fa503
       RESEARCH_PIN: 76b57b992691fecb163370457193aa4f1c56495f
       RESEARCH_TREE: 1e6689e6d0ceb1fa9c53690a042cce6a48af3e72
     steps:
@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-c21-full-cumulative-qualification --revision subject=ccce3469ac2e4bca30541a964a68b775424c35fe --revision research=76b57b992691fecb163370457193aa4f1c56495f --reason 'Qualify all 1211 original and research checks on the addressed-pass C21 revision; retain sealed private diagnostics.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-c21-decision-prefix-probe --revision subject=2b0c8775dcd3c8ff9e49cc2c03dab42df57e6a11 --revision research=76b57b992691fecb163370457193aa4f1c56495f --reason 'Execute bounded six-case decision-prefix experiment on the qualified C21 observer with fixed aggregate diagnostics.'
       - name: Check private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -48,7 +48,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: ccce3469ac2e4bca30541a964a68b775424c35fe
+          ref: 2b0c8775dcd3c8ff9e49cc2c03dab42df57e6a11
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -98,8 +98,8 @@ jobs:
           set -euo pipefail
           umask 077
           rc=0
-          python private-subject/PROGRAM/2026-11-21/OS_SERVICES/verify-w5-akis-native-research.py >"$IWXA_NATIVE_REPORT_DIR/ORCHESTRATOR.log" 2>&1 || rc=$?
-          node ci-harness/tools/ci/d03-native-method-summary.mjs "$IWXA_NATIVE_REPORT_DIR/summary.json"
+          PYTHONPATH="$IWXA_AKIS_ROOT" python private-subject/PROGRAM/2026-11-21/OS_SERVICES/w5_akis_c21_decision_prefix_probe.py >"$IWXA_NATIVE_REPORT_DIR/ORCHESTRATOR.log" 2>&1 || rc=$?
+          node ci-harness/tools/ci/d03-native-c21-prefix-probe-summary.mjs "$IWXA_NATIVE_REPORT_DIR/C21_DECISION_PREFIX_PROBE.json"
           if [[ "$rc" != 0 ]]; then echo NATIVE_QUALIFICATION=FAIL; exit 1; fi
           echo NATIVE_QUALIFICATION=PASS
       - name: Seal bounded private diagnostics
