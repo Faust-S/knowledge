@@ -1,0 +1,9 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "353715beddd07e7eec73d57f434859edaffa0d06",
+  "domain_sha": "1ab1f6d44039a1d46a3263d6c314504f7a530d86",
+  "projection_sha": "da32bf0887e52e1e7ddf92adbd6d631b9c33ddd3",
+  "akis_sha": "2da527e6508582c7f3f5b21316a73e111505f865",
+  "profile": "Q96_DEPLOYMENT_CONTEXTS",
+  "reason": "Compare Q95 priority and Q96 optional deployment on identical four-cycle profiles; replay exact Q95 aggregate and all prior witnesses; export aggregate evidence only"
+}
