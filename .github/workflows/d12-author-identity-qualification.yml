@@ -1,0 +1,143 @@
+name: D12 author identity targeted qualification
+on:
+  push:
+    branches: ['ci/once/d12-author-identity-qualification/*']
+    paths: ['.github/ci-requests/d12-author-identity-qualification.json']
+permissions:
+  contents: read
+concurrency:
+  group: d12-scientific-development-full-site
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: github.event_name == 'push' && !github.event.created && !github.event.deleted && !github.event.forced
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      LOVABLE_BUILD_TARGET: static
+      NITRO_PRESET: node-server
+      SERVER_PRESET: node-server
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - name: Read isolated request
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify exact one-time request
+        run: |
+          set -euo pipefail
+          parent="$(git rev-parse HEAD^)"
+          test "$(git rev-list --parents -n1 HEAD | wc -w)" -eq 2
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$GITHUB_REF_NAME" = "ci/once/d12-author-identity-qualification/$parent"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d12-author-identity-qualification.json')"
+          export PREPARED="$parent"
+          node -e 'const fs=require("node:fs"),r=JSON.parse(fs.readFileSync(".github/ci-requests/d12-author-identity-qualification.json","utf8")),e=JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH,"utf8"));if(Object.keys(r).sort().join(",")!=="prepared_sha,profile,reason,site_sha,workflow"||r.workflow!=="d12-author-identity-qualification"||r.prepared_sha!==process.env.PREPARED||e.before!==process.env.PREPARED||e.after!==process.env.GITHUB_SHA||r.site_sha!=="918a653461b1ef8bdd5a097700e2853585effe80"||r.profile!=="targeted-author-static"||typeof r.reason!=="string"||!r.reason.length||r.reason.length>300)process.exit(1)'
+          echo "AUTHOR_REQUEST=PASS"
+      - name: Checkout exact site candidate
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-ru-1
+          ref: 918a653461b1ef8bdd5a097700e2853585effe80
+          token: ${{ secrets.DOMEN }}
+          path: site
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Frozen dependencies and native source checks
+        working-directory: site
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "918a653461b1ef8bdd5a097700e2853585effe80"
+          bun install --frozen-lockfile > "$RUNNER_TEMP/author-install.log" 2>&1 || { echo "AUTHOR_INSTALL=FAIL"; exit 1; }
+          echo "AUTHOR_INSTALL=PASS"
+          npm run check:llms > "$RUNNER_TEMP/author-llms.log" 2>&1 || { echo "AUTHOR_LLMS=FAIL"; exit 1; }
+          echo "AUTHOR_LLMS=PASS"
+          npm run check:seo:title > "$RUNNER_TEMP/author-title.log" 2>&1 || { echo "AUTHOR_TITLE=FAIL"; exit 1; }
+          echo "AUTHOR_TITLE=PASS"
+          npx tsx scripts/verify-assets.ts > "$RUNNER_TEMP/author-assets.log" 2>&1 || { echo "AUTHOR_ASSETS=FAIL"; exit 1; }
+          npx tsx scripts/generate-sitemap.ts > "$RUNNER_TEMP/author-sitemap.log" 2>&1 || { echo "AUTHOR_SITEMAP=FAIL"; exit 1; }
+          echo "AUTHOR_ASSETS_SITEMAP=PASS"
+      - name: Native TypeScript and SSR build
+        working-directory: site
+        run: |
+          set -euo pipefail
+          npm run typecheck > "$RUNNER_TEMP/author-typecheck.log" 2>&1 || { echo "AUTHOR_TYPECHECK_OR_SSR=FAIL"; grep -oE 'error TS[0-9]+' "$RUNNER_TEMP/author-typecheck.log" | sort -u | head -10 || true; exit 1; }
+          test -f .output/server/index.mjs
+          test -d .output/public
+          echo "AUTHOR_TYPECHECK_AND_SSR=PASS"
+      - name: Existing prerender checks for five public routes
+        working-directory: site
+        env:
+          IWXA_PRERENDER_ROUTES: "%2F,%2Fabout%2F,%2Fcompetencies%2F,%2Fscience%2Fdoctoral%2F,%2Fscience%2Fcandidate%2F"
+        run: |
+          set -euo pipefail
+          bunx puppeteer browsers install chrome > "$RUNNER_TEMP/author-chrome.log" 2>&1 || { echo "AUTHOR_CHROME=FAIL"; exit 1; }
+          status=0
+          npx tsx scripts/prerender.ts > "$RUNNER_TEMP/author-prerender.log" 2>&1 || status=$?
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const allowed = ["/", "/about/", "/competencies/", "/science/doctoral/", "/science/candidate/"];
+          try {
+            const report = JSON.parse(fs.readFileSync("dist/readability-report.json", "utf8"));
+            if (report.totalRoutes !== allowed.length || report.pages.length !== allowed.length || new Set(report.pages.map(p => p.route)).size !== allowed.length) process.exit(1);
+            for (const p of report.pages) {
+              if (!allowed.includes(p.route) || !Array.isArray(p.problems)) process.exit(1);
+              const kinds = p.problems.map(x => /runtime|hydration/i.test(x) ? "runtime" : /canonical|og:url/i.test(x) ? "metadata" : /href|links/i.test(x) ? "links" : /title|h1/i.test(x) ? "heading" : /text|threshold|keyword/i.test(x) ? "content" : "other");
+              console.log("AUTHOR_PRERENDER_ROUTE=" + p.route + ":" + (kinds.length ? "FAIL:" + [...new Set(kinds)].join(",") : "PASS"));
+            }
+            console.log("AUTHOR_PRERENDER_COUNT=" + (report.totalRoutes - report.failedRoutes) + "/" + report.totalRoutes);
+            if (report.failedRoutes !== 0) process.exit(1);
+          } catch { console.log("AUTHOR_REPORT=UNAVAILABLE"); process.exit(1); }
+          NODE
+          test "$status" -eq 0
+          echo "AUTHOR_PRERENDER=PASS"
+      - name: Existing schema guard and addressable author assertions
+        working-directory: site
+        run: |
+          set -euo pipefail
+          npm run check:schema > "$RUNNER_TEMP/author-schema.log" 2>&1 || { echo "AUTHOR_SCHEMA=FAIL"; exit 1; }
+          echo "AUTHOR_SCHEMA=PASS"
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          import { parse } from "node-html-parser";
+          const routes = ["/", "/about/", "/competencies/", "/science/doctoral/", "/science/candidate/"];
+          const id = "https://iwxa.ru/#person";
+          const profile = "https://iwxa.ru/about/";
+          const degree = "Кандидат экономических наук";
+          const title = "Формирование модели виртуального логистического оператора в цепях поставок";
+          let count = 0, pass = 0;
+          const check = (label, condition) => { count++; if (condition) pass++; else console.log("AUTHOR_ASSERT_FAIL=" + label); };
+          try {
+            for (const route of routes) {
+              const html = fs.readFileSync("dist-static" + route + "index.html", "utf8");
+              const blocks = [...html.matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/g)].map(x => JSON.parse(x[1]));
+              const people = blocks.filter(o => o && o["@type"] === "Person" && o["@id"] === id);
+              check(route + ":person", people.length > 0 && people.every(o => o.url === profile && o.mainEntityOfPage === profile));
+              check(route + ":credential", people.length > 0 && people.every(o => Array.isArray(o.hasCredential) && o.hasCredential.some(c => c.name === degree && c.credentialCategory === "degree" && !("educationalLevel" in c))));
+              check(route + ":role", people.length > 0 && people.every(o => typeof o.jobTitle === "string" && !o.jobTitle.includes(degree) && Array.isArray(o.hasOccupation) && o.hasOccupation.every(c => c.name !== degree)));
+              check(route + ":thesis", people.length > 0 && people.every(o => Array.isArray(o.subjectOf) && o.subjectOf.some(c => c.name === title && c.author?.["@id"] === id)));
+              if (route === "/about/") check(route + ":profile", blocks.some(o => o["@type"] === "ProfilePage" && o.mainEntity?.["@id"] === id && o.mainEntity?.["@type"] === "Person"));
+              const doc = parse(html);
+              const body = doc.querySelector("body");
+              if (!body) { check(route + ":body", false); continue; }
+              body.querySelectorAll("script,style,template").forEach(n => n.remove());
+              const visible = body.textContent.replace(/\s+/g, " ");
+              if (route !== "/") check(route + ":title-in-body", visible.includes(title));
+              if (route === "/about/") check(route + ":lead", visible.includes("Кандидат экономических наук, предприниматель и автор IWXA."));
+            }
+            console.log("AUTHOR_ASSERTIONS=" + pass + "/" + count);
+            if (count !== 26 || pass !== count) process.exit(1);
+          } catch { console.log("AUTHOR_ASSERTIONS=ERROR"); process.exit(1); }
+          NODE
+          echo "AUTHOR_TARGETED_QUALIFICATION=PASS"
+      # Only fixed status labels and already public route paths are reported.
+      # No private source, raw logs, generated pages, screenshots, archive or deployment.
