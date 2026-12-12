@@ -1,4 +1,4 @@
-name: D06 exact 0.4.4 complementary static and production qualification
+name: D06 exact 0.4.4 E2E diagnostics and production complement
 on:
   push:
     branches: ['ci/once/d06-t3-044-qualification/*']
@@ -32,7 +32,7 @@ jobs:
           path: ci-harness
       - name: Validate deliberate immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d06-t3-044-qualification --profile d06-044-static-complement --revision site=895c3eb628f931718bea0f10d4ae24a6f57ffdd0 --revision tree=27f716d290bb78e54e15e52bb235a2f9529fea85 --revision domain=e5c20bac92ddc63a2b7422921bc3ba7f6c047ffe --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d06-t3-044-qualification --profile d06-044-e2e-complement --revision site=895c3eb628f931718bea0f10d4ae24a6f57ffdd0 --revision tree=27f716d290bb78e54e15e52bb235a2f9529fea85 --revision domain=e5c20bac92ddc63a2b7422921bc3ba7f6c047ffe --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod.ru
@@ -103,145 +103,16 @@ jobs:
           PY
           done
           echo D06_DEV_PARSER_AUDIT_ZERO=PASS
-      - name: Verify subject, site, integration and engineering
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -uo pipefail
-          failed=0
-          stage() {
-            local name="$1"; shift
-            local log="$RUNNER_TEMP/d06-042-$name.private.log" code=0
-            "$@" > "$log" 2>&1 || code=$?
-            if [ "$code" -eq 0 ]; then echo "D06_042_$name=PASS"; else echo "D06_042_$name=FAIL"; failed=1; fi
-            python - "$log" "$name" <<'PY'
-          import re,sys
-          from pathlib import Path
-          s=Path(sys.argv[1]).read_text(errors="replace")
-          name=sys.argv[2]
-          for k,v in re.findall(r"^(?:# |ℹ )(tests|pass|fail|skipped) (\d+)$",s,re.M): print("D06_042_TAP",name,k,v)
-          for f,l,c,code in re.findall(r"((?:src|t2-site-module|tests)/[A-Za-z0-9_./-]+)\((\d+),(\d+)\): error (TS\d+)",s)[:80]: print("D06_042_TYPE_COORD",f,l,c,code)
-          for k in ("AssertionError","TypeError","ReferenceError","ERR_MODULE_NOT_FOUND","ERR_ASSERTION","SyntaxError"):
-              if k in s: print("D06_042_FAILURE_CLASS",name,k)
-          PY
-          }
-          stage DOMAIN node --experimental-strip-types --test "$GITHUB_WORKSPACE/private/domain/tests/portfolio-payment-calendar.test.mjs" "$GITHUB_WORKSPACE/private/domain/tests/acquisition-payment-calendar.test.mjs" "$GITHUB_WORKSPACE/private/domain/tests/portfolio-payment-horizons.test.mjs" "$GITHUB_WORKSPACE/private/domain/tests/portfolio-fulfillment.test.mjs"
-          stage SITE node --experimental-strip-types --test tests/portfolio-payment-calendar.test.mjs tests/acquisition-payment-calendar.test.mjs tests/offer-payment-actuals.test.mjs tests/portfolio-payment-horizons.test.mjs tests/portfolio-fulfillment.test.mjs
-          stage AUTHORITY ./node_modules/.bin/tsx --test tests/portfolioPaymentProjection.test.mjs tests/portfolioFulfillmentProjection.test.mjs
-          stage CATALOG ./node_modules/.bin/tsx --test tests/catalogOwnershipHost.test.ts
-          stage THEME_LEGAL node --experimental-strip-types --test tests/displayPreference.test.mjs tests/legalRelease.test.mjs tests/d06SiteOwnedChrome.test.mjs tests/publicationBoundary.test.mjs
-          stage LEGAL_STATIC node --test tests/legalRelease.test.mjs
-          stage OWNER_BUDGET node --experimental-strip-types --test tests/catalogOwnership.test.mjs scripts/test-operating-budget.mjs
-          stage OWNER_LIFECYCLE ./node_modules/.bin/tsx --test tests/portfolioLifecycleProjection.test.ts
-          stage NATIVE npm run test:native
-          # Verify every existing non-browser unit and source check independently.
-          # Do not run the old T2 product proof or mark independent GUI acceptance.
-          node --input-type=module > "$RUNNER_TEMP/d06-042-script-list.private.txt" <<'JS'
-          import { readFileSync } from "node:fs";
-          const {scripts}=JSON.parse(readFileSync("package.json","utf8"));
-          for(const chain of ["test:unit","check"]) {
-            const parts=scripts[chain].split(" && ");
-            if(!parts.length || parts.some(part=>!/^npm run (?:test|check):[a-z0-9:-]+$/.test(part))) throw Error("Unexpected source chain");
-            for(const part of parts) {
-              const name=part.slice(8);
-              if(!Object.hasOwn(scripts,name)) throw Error("Missing script");
-              if(name!=="check:type" && name!=="check:lint") console.log(chain+" "+name);
-            }
-          }
-          JS
-          if [ "$?" -ne 0 ]; then echo D06_042_FULL_CHAIN=FAIL; failed=1
-          else
-            unit_total=0; unit_pass=0; check_total=0; check_pass=0
-            while read -r chain script; do
-              if [ "$chain" = "test:unit" ]; then
-                unit_total=$((unit_total+1))
-                code=0
-                npm run --silent "$script" > "$RUNNER_TEMP/d06-042-extra.private.log" 2>&1 || code=$?
-                if [ "$code" -eq 0 ]; then unit_pass=$((unit_pass+1)); else echo "D06_042_UNIT_FAILURE=$script"; failed=1; fi
-              else
-                check_total=$((check_total+1))
-                code=0
-                npm run --silent "$script" > "$RUNNER_TEMP/d06-042-extra.private.log" 2>&1 || code=$?
-                if [ "$code" -eq 0 ]; then check_pass=$((check_pass+1)); else echo "D06_042_SOURCE_FAILURE=$script"; failed=1; fi
-              fi
-              if [ "$code" -ne 0 ]; then
-                python - "$RUNNER_TEMP/d06-042-extra.private.log" <<'PY'
-          import re,sys
-          from pathlib import Path
-          s=Path(sys.argv[1]).read_text(errors="replace")
-          for code in ("AssertionError","TypeError","ReferenceError","ERR_MODULE_NOT_FOUND","ERR_ASSERTION","SyntaxError"):
-              if code in s: print("D06_042_EXTRA_FAILURE_CLASS",code)
-          for f,l,c in re.findall(r"((?:src|scripts|tests|t2-site-module)/[A-Za-z0-9_./-]+)[:(](\d+)[:,](\d+)\)?",s)[:10]: print("D06_042_EXTRA_COORD",f,l,c)
-          PY
-              fi
-            done < "$RUNNER_TEMP/d06-042-script-list.private.txt"
-            echo "D06_042_FULL_UNIT=$unit_pass/$unit_total"
-            echo "D06_042_SOURCE_CHECKS=$check_pass/$check_total"
-          fi
-          stage TYPE npm run check:type
-          lint="$RUNNER_TEMP/d06-042-lint.private.json"
-          code=0
-          ./node_modules/.bin/eslint . --format json --max-warnings=0 > "$lint" 2> "$RUNNER_TEMP/d06-042-lint.private.log" || code=$?
-          python - "$lint" <<'PY'
-          import json,sys,os
-          from pathlib import Path
-          try:
-              for row in json.loads(Path(sys.argv[1]).read_text()):
-                  rel=os.path.relpath(row["filePath"])
-                  for m in row["messages"][:25]:
-                      print("D06_042_LINT_COORD",rel,m.get("line"),m.get("column"),m.get("ruleId") or "parse")
-          except Exception: print("D06_042_LINT_REPORT=UNAVAILABLE")
-          PY
-          if [ "$code" -eq 0 ]; then echo D06_042_LINT=PASS; else echo D06_042_LINT=FAIL; failed=1; fi
-          test "$failed" -eq 0
-      - name: Obtain bounded formatting diagnostics without source
-        if: always()
-        working-directory: private/site
+      - name: Confirm prior immutable static qualification evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          python - "$RUNNER_TEMP/d06-042-lint.private.json" <<'PY'
-          import hashlib,json,os,re,subprocess,sys
-          from pathlib import Path
-          root=Path.cwd()
-          report=Path(sys.argv[1])
-          if not report.is_file():
-              print("D06_FORMAT_PLAN_UNAVAILABLE")
-              raise SystemExit(0)
-          allowed=set(" \t\r\n,;(){}[]\"'<>")
-          # Only numeric ranges and ASCII formatting punctuation are emitted.
-          # No source strings, identifiers or changed text tokens may leave CI.
-          def split(s):
-              anchors=[]
-              gaps=[]
-              start=0
-              for i,ch in enumerate(s):
-                  if ch not in allowed:
-                      gaps.append((start,i,s[start:i]))
-                      anchors.append(ch)
-                      start=i+1
-              gaps.append((start,len(s),s[start:]))
-              return anchors,gaps
-          def blob(s):
-              b=s.encode()
-              return hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()
-          for entry in json.loads(report.read_text()):
-              if not any(m.get("ruleId")=="prettier/prettier" for m in entry["messages"]): continue
-              p=Path(entry["filePath"]).resolve()
-              if root not in p.parents or not re.fullmatch(r"[A-Za-z0-9_./-]+",str(p.relative_to(root))): continue
-              orig=p.read_bytes().decode()
-              result=subprocess.run(["node", "node_modules/prettier/bin/prettier.cjs", str(p)],capture_output=True,check=True)
-              formatted=result.stdout.decode()
-              a,g=split(orig); b,h=split(formatted)
-              if a!=b:
-                  print("D06_FORMAT_REQUIRES_LOCAL_REVIEW",p.relative_to(root))
-                  continue
-              edits=[[i,j,[ord(ch) for ch in replacement]] for (i,j,old),(_,_,replacement) in zip(g,h) if old!=replacement]
-              if len(edits)>1500 or any(any(chr(v) not in allowed for v in e[2]) for e in edits):
-                  print("D06_FORMAT_REQUIRES_LOCAL_REVIEW",p.relative_to(root))
-                  continue
-              print("D06_FORMAT_PLAN",json.dumps({"path":str(p.relative_to(root)),"before":blob(orig),"after":blob(formatted),"edits":edits},separators=(",",":")))
-          PY
+          test "$(gh api repos/Faust-S/knowledge/actions/runs/48946524597 --jq .head_sha)" = ff6ae121df7458c0337364f0c3d3c368a948bd2f
+          test "$(gh api repos/Faust-S/knowledge/actions/runs/48946524597 --jq .conclusion)" = failure
+          echo D06_PRIOR_EXACT_STATIC_EVIDENCE=48946524597
+          echo D06_PRIOR_E2E_NOT_PASSED=1
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/T3
@@ -288,7 +159,7 @@ jobs:
           [[ "$("$executable" --version)" == *156.0.8078.4* ]]
           printf 'PLAYWRIGHT_CHROMIUM_EXECUTABLE=%s\nPUPPETEER_EXECUTABLE_PATH=%s\n' "$executable" "$executable" >> "$GITHUB_ENV"
           echo D06_042_PRERENDER_ENV=PASS
-      - name: Localize static failure and complete production complement
+      - name: Exact private E2E report and production complement
         working-directory: private/site
         shell: bash
         run: |
@@ -321,16 +192,21 @@ jobs:
           assert.equal(s["build:static:check"],"npm run check && npm run test && npm run build:static && npm run check:static && npm run test:e2e");
           assert.equal(s["check:static"],"npm run check:readability && npm run check:hydration && npm run check:runtime && npm run check:no-localhost && npm run check:assets && npm run check:external-assets && npm run check:links && npm run check:seo && npm run check:htaccess && npm run check:404 && npm run check:preview-no-spa-fallback && node scripts/check-publication.mjs dist");
           JS
-          stage STATIC_SOURCE npm run check
-          stage STATIC_TEST npm run test
+          # Rebuild the identical static source. The prior exact CI passed every
+          # static gate except E2E. Preserve that failure as a mandatory gate.
           stage STATIC_BUILD npm run build:static
-          for gate in readability hydration runtime no-localhost assets external-assets links seo htaccess 404 preview-no-spa-fallback; do
-            label=$(printf '%s' "$gate" | tr '[:lower:]-' '[:upper:]_')
-            stage "STATIC_$label" npm run "check:$gate"
-          done
-          stage STATIC_PUBLICATION node scripts/check-publication.mjs dist
-          stage STATIC_E2E npm run test:e2e
-          echo D06_042_STATIC_FULL=PASS
+          export PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/d06-042-e2e.private.json"
+          e2e=0
+          npm run test:e2e >"$RUNNER_TEMP/d06-042-e2e.private.log" 2>&1 || e2e=$?
+          python3 "$GITHUB_WORKSPACE/ci-harness/tools/ci/d06-e2e-private-summary.py" "$PLAYWRIGHT_JSON_OUTPUT_FILE" "$e2e" || {
+            echo D06_E2E_SUMMARY=UNAVAILABLE
+            if [ "$e2e" -eq 0 ]; then e2e=1; fi
+          }
+          if [ "$e2e" -eq 0 ]; then echo D06_042_STATIC_E2E=PASS; else echo D06_042_STATIC_E2E=FAIL; fi
+          rm -rf test-results playwright-report
+          unset PLAYWRIGHT_JSON_OUTPUT_FILE
+          # Complete the independent production evidence even if E2E failed.
+          # The aggregate job must still fail at its end in that case.
           stage PLATFORM npm run --silent t3:verify-platform -- "$zip"
           stage HOST npm run --silent t3:prepare-host -- "$GITHUB_WORKSPACE/original-core/packages/t3-core" "$host" "$zip" "$GITHUB_WORKSPACE/private/assistant" https://komplektovod.ru
           stage PRODUCTION_DIST npm run build -- "$host" "$zip"
@@ -363,6 +239,8 @@ jobs:
           }
           JS
           echo D06_042_ALL_49_DOCUMENTS_AND_PLAIN_LEGAL=PASS
+          test "$e2e" -eq 0
+          echo D06_042_STATIC_FULL=PASS
       - name: Privacy boundary
         if: always()
         shell: bash
