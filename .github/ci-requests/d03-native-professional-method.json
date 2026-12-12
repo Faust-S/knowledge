@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "1a86f8a5bffa400a60edde859ebd541ccfd2f2a1",
+  "profile": "internal-diag32-c21-bounded-addressed-diagnostics",
+  "revisions": {
+    "subject": "457ebc69dfcea0194808f48262a38e44ab5944ae",
+    "research": "76b57b992691fecb163370457193aa4f1c56495f"
+  },
+  "reason": "Repeat unchanged eight C21 synthetic checks with fixed bounded diagnostic statuses; retain sealed private logs."
+}
