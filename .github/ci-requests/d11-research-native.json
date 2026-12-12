@@ -1,0 +1,9 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "b80a6b7003a2c24a0f4613e9aecd43674a9553d8",
+  "domain_sha": "1ab1f6d44039a1d46a3263d6c314504f7a530d86",
+  "projection_sha": "5547ebce53b7128c0a44e7a6fa8e0dca2c17ac9e",
+  "akis_sha": "2da527e6508582c7f3f5b21316a73e111505f865",
+  "profile": "Q94_BUDGET_REFINEMENT",
+  "reason": "Refine Q94 unresolved criteria by expanding only the original contract-call budget; verify prior aggregate identity and export aggregate evidence only"
+}
