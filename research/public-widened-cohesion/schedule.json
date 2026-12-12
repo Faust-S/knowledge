@@ -1,0 +1,908 @@
+{
+  "schema": "public-neutral-cohesion-schedule-v1",
+  "protocol": {
+    "epochs": 3,
+    "batch_size": 5,
+    "width": 112,
+    "seed": 20261213,
+    "rank": 8,
+    "alpha": 16,
+    "learning_rate": 0.001
+  },
+  "measured_lengths": [
+    {
+      "id": "TP0-0",
+      "full": 98,
+      "target": 2
+    },
+    {
+      "id": "TP0-1",
+      "full": 99,
+      "target": 2
+    },
+    {
+      "id": "TP0-2",
+      "full": 104,
+      "target": 2
+    },
+    {
+      "id": "TP1-0",
+      "full": 92,
+      "target": 2
+    },
+    {
+      "id": "TP1-1",
+      "full": 93,
+      "target": 2
+    },
+    {
+      "id": "TP1-2",
+      "full": 98,
+      "target": 2
+    },
+    {
+      "id": "TP2-0",
+      "full": 102,
+      "target": 2
+    },
+    {
+      "id": "TP2-1",
+      "full": 103,
+      "target": 2
+    },
+    {
+      "id": "TP2-2",
+      "full": 108,
+      "target": 2
+    },
+    {
+      "id": "TP3-0",
+      "full": 91,
+      "target": 2
+    },
+    {
+      "id": "TP3-1",
+      "full": 92,
+      "target": 2
+    },
+    {
+      "id": "TP3-2",
+      "full": 99,
+      "target": 2
+    },
+    {
+      "id": "TP4-0",
+      "full": 101,
+      "target": 2
+    },
+    {
+      "id": "TP4-1",
+      "full": 102,
+      "target": 2
+    },
+    {
+      "id": "TP4-2",
+      "full": 106,
+      "target": 2
+    },
+    {
+      "id": "TP5-0",
+      "full": 92,
+      "target": 2
+    },
+    {
+      "id": "TP5-1",
+      "full": 93,
+      "target": 2
+    },
+    {
+      "id": "TP5-2",
+      "full": 100,
+      "target": 2
+    },
+    {
+      "id": "TP6-0",
+      "full": 98,
+      "target": 2
+    },
+    {
+      "id": "TP6-1",
+      "full": 99,
+      "target": 2
+    },
+    {
+      "id": "TP6-2",
+      "full": 104,
+      "target": 2
+    },
+    {
+      "id": "TP7-0",
+      "full": 92,
+      "target": 2
+    },
+    {
+      "id": "TP7-1",
+      "full": 93,
+      "target": 2
+    },
+    {
+      "id": "TP7-2",
+      "full": 98,
+      "target": 2
+    },
+    {
+      "id": "TS0-0",
+      "full": 100,
+      "target": 2
+    },
+    {
+      "id": "TS0-1",
+      "full": 100,
+      "target": 2
+    },
+    {
+      "id": "TS1-0",
+      "full": 103,
+      "target": 2
+    },
+    {
+      "id": "TS1-1",
+      "full": 103,
+      "target": 2
+    },
+    {
+      "id": "TS2-0",
+      "full": 96,
+      "target": 2
+    },
+    {
+      "id": "TS2-1",
+      "full": 96,
+      "target": 2
+    },
+    {
+      "id": "TS3-0",
+      "full": 102,
+      "target": 2
+    },
+    {
+      "id": "TS3-1",
+      "full": 102,
+      "target": 2
+    },
+    {
+      "id": "TS4-0",
+      "full": 100,
+      "target": 2
+    },
+    {
+      "id": "TS4-1",
+      "full": 100,
+      "target": 2
+    },
+    {
+      "id": "TS5-0",
+      "full": 104,
+      "target": 2
+    },
+    {
+      "id": "TS5-1",
+      "full": 104,
+      "target": 2
+    },
+    {
+      "id": "TS6-0",
+      "full": 95,
+      "target": 2
+    },
+    {
+      "id": "TS6-1",
+      "full": 95,
+      "target": 2
+    },
+    {
+      "id": "TS7-0",
+      "full": 97,
+      "target": 2
+    },
+    {
+      "id": "TS7-1",
+      "full": 97,
+      "target": 2
+    }
+  ],
+  "metrics": {
+    "grouped": {
+      "steps": 24,
+      "exposures": 120,
+      "effective_tokens": 11853,
+      "padded_positions": 13440,
+      "loss_tokens": 240
+    },
+    "dispersed": {
+      "steps": 24,
+      "exposures": 120,
+      "effective_tokens": 11853,
+      "padded_positions": 13440,
+      "loss_tokens": 240
+    }
+  },
+  "arms": {
+    "grouped": [
+      {
+        "step": 1,
+        "epoch": 1,
+        "ids": [
+          "TP2-0",
+          "TP2-1",
+          "TP2-2",
+          "TS4-0",
+          "TS4-1"
+        ],
+        "effective_tokens": 513,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 2,
+        "epoch": 1,
+        "ids": [
+          "TP4-0",
+          "TP4-1",
+          "TP4-2",
+          "TS7-0",
+          "TS7-1"
+        ],
+        "effective_tokens": 503,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 3,
+        "epoch": 1,
+        "ids": [
+          "TP0-0",
+          "TP0-1",
+          "TP0-2",
+          "TS1-0",
+          "TS1-1"
+        ],
+        "effective_tokens": 507,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 4,
+        "epoch": 1,
+        "ids": [
+          "TP7-0",
+          "TP7-1",
+          "TP7-2",
+          "TS2-0",
+          "TS2-1"
+        ],
+        "effective_tokens": 475,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 5,
+        "epoch": 1,
+        "ids": [
+          "TP1-0",
+          "TP1-1",
+          "TP1-2",
+          "TS3-0",
+          "TS3-1"
+        ],
+        "effective_tokens": 487,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 6,
+        "epoch": 1,
+        "ids": [
+          "TP3-0",
+          "TP3-1",
+          "TP3-2",
+          "TS0-0",
+          "TS0-1"
+        ],
+        "effective_tokens": 482,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 7,
+        "epoch": 1,
+        "ids": [
+          "TP6-0",
+          "TP6-1",
+          "TP6-2",
+          "TS6-0",
+          "TS6-1"
+        ],
+        "effective_tokens": 491,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 8,
+        "epoch": 1,
+        "ids": [
+          "TP5-0",
+          "TP5-1",
+          "TP5-2",
+          "TS5-0",
+          "TS5-1"
+        ],
+        "effective_tokens": 493,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 9,
+        "epoch": 2,
+        "ids": [
+          "TP2-0",
+          "TP2-1",
+          "TP2-2",
+          "TS7-0",
+          "TS7-1"
+        ],
+        "effective_tokens": 507,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 10,
+        "epoch": 2,
+        "ids": [
+          "TP7-0",
+          "TP7-1",
+          "TP7-2",
+          "TS4-0",
+          "TS4-1"
+        ],
+        "effective_tokens": 483,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 11,
+        "epoch": 2,
+        "ids": [
+          "TP4-0",
+          "TP4-1",
+          "TP4-2",
+          "TS5-0",
+          "TS5-1"
+        ],
+        "effective_tokens": 517,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 12,
+        "epoch": 2,
+        "ids": [
+          "TP5-0",
+          "TP5-1",
+          "TP5-2",
+          "TS2-0",
+          "TS2-1"
+        ],
+        "effective_tokens": 477,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 13,
+        "epoch": 2,
+        "ids": [
+          "TP3-0",
+          "TP3-1",
+          "TP3-2",
+          "TS0-0",
+          "TS0-1"
+        ],
+        "effective_tokens": 482,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 14,
+        "epoch": 2,
+        "ids": [
+          "TP6-0",
+          "TP6-1",
+          "TP6-2",
+          "TS6-0",
+          "TS6-1"
+        ],
+        "effective_tokens": 491,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 15,
+        "epoch": 2,
+        "ids": [
+          "TP0-0",
+          "TP0-1",
+          "TP0-2",
+          "TS3-0",
+          "TS3-1"
+        ],
+        "effective_tokens": 505,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 16,
+        "epoch": 2,
+        "ids": [
+          "TP1-0",
+          "TP1-1",
+          "TP1-2",
+          "TS1-0",
+          "TS1-1"
+        ],
+        "effective_tokens": 489,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 17,
+        "epoch": 3,
+        "ids": [
+          "TP4-0",
+          "TP4-1",
+          "TP4-2",
+          "TS0-0",
+          "TS0-1"
+        ],
+        "effective_tokens": 509,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 18,
+        "epoch": 3,
+        "ids": [
+          "TP0-0",
+          "TP0-1",
+          "TP0-2",
+          "TS2-0",
+          "TS2-1"
+        ],
+        "effective_tokens": 493,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 19,
+        "epoch": 3,
+        "ids": [
+          "TP7-0",
+          "TP7-1",
+          "TP7-2",
+          "TS4-0",
+          "TS4-1"
+        ],
+        "effective_tokens": 483,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 20,
+        "epoch": 3,
+        "ids": [
+          "TP5-0",
+          "TP5-1",
+          "TP5-2",
+          "TS5-0",
+          "TS5-1"
+        ],
+        "effective_tokens": 493,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 21,
+        "epoch": 3,
+        "ids": [
+          "TP2-0",
+          "TP2-1",
+          "TP2-2",
+          "TS3-0",
+          "TS3-1"
+        ],
+        "effective_tokens": 517,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 22,
+        "epoch": 3,
+        "ids": [
+          "TP6-0",
+          "TP6-1",
+          "TP6-2",
+          "TS7-0",
+          "TS7-1"
+        ],
+        "effective_tokens": 495,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 23,
+        "epoch": 3,
+        "ids": [
+          "TP1-0",
+          "TP1-1",
+          "TP1-2",
+          "TS1-0",
+          "TS1-1"
+        ],
+        "effective_tokens": 489,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 24,
+        "epoch": 3,
+        "ids": [
+          "TP3-0",
+          "TP3-1",
+          "TP3-2",
+          "TS6-0",
+          "TS6-1"
+        ],
+        "effective_tokens": 472,
+        "positions": 560,
+        "loss_tokens": 10
+      }
+    ],
+    "dispersed": [
+      {
+        "step": 1,
+        "epoch": 1,
+        "ids": [
+          "TP2-0",
+          "TP1-1",
+          "TP6-2",
+          "TS4-0",
+          "TS0-1"
+        ],
+        "effective_tokens": 499,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 2,
+        "epoch": 1,
+        "ids": [
+          "TP4-0",
+          "TP3-1",
+          "TP5-2",
+          "TS7-0",
+          "TS6-1"
+        ],
+        "effective_tokens": 485,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 3,
+        "epoch": 1,
+        "ids": [
+          "TP0-0",
+          "TP6-1",
+          "TP2-2",
+          "TS1-0",
+          "TS5-1"
+        ],
+        "effective_tokens": 512,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 4,
+        "epoch": 1,
+        "ids": [
+          "TP7-0",
+          "TP5-1",
+          "TP4-2",
+          "TS2-0",
+          "TS4-1"
+        ],
+        "effective_tokens": 487,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 5,
+        "epoch": 1,
+        "ids": [
+          "TP1-0",
+          "TP2-1",
+          "TP0-2",
+          "TS3-0",
+          "TS7-1"
+        ],
+        "effective_tokens": 498,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 6,
+        "epoch": 1,
+        "ids": [
+          "TP3-0",
+          "TP4-1",
+          "TP7-2",
+          "TS0-0",
+          "TS1-1"
+        ],
+        "effective_tokens": 494,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 7,
+        "epoch": 1,
+        "ids": [
+          "TP6-0",
+          "TP0-1",
+          "TP1-2",
+          "TS6-0",
+          "TS2-1"
+        ],
+        "effective_tokens": 486,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 8,
+        "epoch": 1,
+        "ids": [
+          "TP5-0",
+          "TP7-1",
+          "TP3-2",
+          "TS5-0",
+          "TS3-1"
+        ],
+        "effective_tokens": 490,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 9,
+        "epoch": 2,
+        "ids": [
+          "TP2-0",
+          "TP5-1",
+          "TP0-2",
+          "TS7-0",
+          "TS6-1"
+        ],
+        "effective_tokens": 491,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 10,
+        "epoch": 2,
+        "ids": [
+          "TP7-0",
+          "TP3-1",
+          "TP1-2",
+          "TS4-0",
+          "TS3-1"
+        ],
+        "effective_tokens": 484,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 11,
+        "epoch": 2,
+        "ids": [
+          "TP4-0",
+          "TP6-1",
+          "TP2-2",
+          "TS5-0",
+          "TS1-1"
+        ],
+        "effective_tokens": 515,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 12,
+        "epoch": 2,
+        "ids": [
+          "TP5-0",
+          "TP0-1",
+          "TP7-2",
+          "TS2-0",
+          "TS7-1"
+        ],
+        "effective_tokens": 482,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 13,
+        "epoch": 2,
+        "ids": [
+          "TP3-0",
+          "TP1-1",
+          "TP4-2",
+          "TS0-0",
+          "TS4-1"
+        ],
+        "effective_tokens": 490,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 14,
+        "epoch": 2,
+        "ids": [
+          "TP6-0",
+          "TP2-1",
+          "TP5-2",
+          "TS6-0",
+          "TS5-1"
+        ],
+        "effective_tokens": 500,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 15,
+        "epoch": 2,
+        "ids": [
+          "TP0-0",
+          "TP7-1",
+          "TP3-2",
+          "TS3-0",
+          "TS2-1"
+        ],
+        "effective_tokens": 488,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 16,
+        "epoch": 2,
+        "ids": [
+          "TP1-0",
+          "TP4-1",
+          "TP6-2",
+          "TS1-0",
+          "TS0-1"
+        ],
+        "effective_tokens": 501,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 17,
+        "epoch": 3,
+        "ids": [
+          "TP4-0",
+          "TP5-1",
+          "TP2-2",
+          "TS0-0",
+          "TS7-1"
+        ],
+        "effective_tokens": 499,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 18,
+        "epoch": 3,
+        "ids": [
+          "TP0-0",
+          "TP2-1",
+          "TP6-2",
+          "TS2-0",
+          "TS1-1"
+        ],
+        "effective_tokens": 504,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 19,
+        "epoch": 3,
+        "ids": [
+          "TP7-0",
+          "TP6-1",
+          "TP1-2",
+          "TS4-0",
+          "TS6-1"
+        ],
+        "effective_tokens": 484,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 20,
+        "epoch": 3,
+        "ids": [
+          "TP5-0",
+          "TP1-1",
+          "TP3-2",
+          "TS5-0",
+          "TS0-1"
+        ],
+        "effective_tokens": 488,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 21,
+        "epoch": 3,
+        "ids": [
+          "TP2-0",
+          "TP3-1",
+          "TP4-2",
+          "TS3-0",
+          "TS2-1"
+        ],
+        "effective_tokens": 498,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 22,
+        "epoch": 3,
+        "ids": [
+          "TP6-0",
+          "TP4-1",
+          "TP0-2",
+          "TS7-0",
+          "TS4-1"
+        ],
+        "effective_tokens": 501,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 23,
+        "epoch": 3,
+        "ids": [
+          "TP1-0",
+          "TP0-1",
+          "TP7-2",
+          "TS1-0",
+          "TS5-1"
+        ],
+        "effective_tokens": 496,
+        "positions": 560,
+        "loss_tokens": 10
+      },
+      {
+        "step": 24,
+        "epoch": 3,
+        "ids": [
+          "TP3-0",
+          "TP7-1",
+          "TP5-2",
+          "TS6-0",
+          "TS3-1"
+        ],
+        "effective_tokens": 481,
+        "positions": 560,
+        "loss_tokens": 10
+      }
+    ]
+  }
+}
