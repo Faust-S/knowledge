@@ -1,0 +1,121 @@
+name: D12 prerender recovery diagnostic
+on:
+  push:
+    branches: ['ci/once/d12-prerender-recovery-diagnostic/*']
+    paths: ['.github/ci-requests/d12-prerender-recovery-diagnostic.json']
+permissions:
+  contents: read
+concurrency:
+  group: d12-scientific-development-full-site
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: github.event_name == 'push' && !github.event.created && !github.event.deleted && !github.event.forced
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      LOVABLE_BUILD_TARGET: static
+      NITRO_PRESET: node-server
+      SERVER_PRESET: node-server
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - name: Read isolated request
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify exact one-time request
+        run: |
+          set -euo pipefail
+          parent="$(git rev-parse HEAD^)"
+          test "$(git rev-list --parents -n1 HEAD | wc -w)" -eq 2
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$GITHUB_REF_NAME" = "ci/once/d12-prerender-recovery-diagnostic/$parent"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d12-prerender-recovery-diagnostic.json')"
+          export PREPARED="$parent"
+          node -e 'const fs=require("node:fs"),r=JSON.parse(fs.readFileSync(".github/ci-requests/d12-prerender-recovery-diagnostic.json","utf8")),e=JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH,"utf8"));if(Object.keys(r).sort().join(",")!=="prepared_sha,profile,reason,site_sha,workflow"||r.workflow!=="d12-prerender-recovery-diagnostic"||r.prepared_sha!==process.env.PREPARED||e.before!==process.env.PREPARED||e.after!==process.env.GITHUB_SHA||r.site_sha!=="f1f6f224133d12072d56adbea13984e151bffaba"||r.profile!=="targeted-prerender-recovery"||typeof r.reason!=="string"||!r.reason.length||r.reason.length>300)process.exit(1)'
+          echo "RECOVERY_REQUEST=PASS"
+      - name: Checkout exact site candidate
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-ru-1
+          ref: f1f6f224133d12072d56adbea13984e151bffaba
+          token: ${{ secrets.DOMEN }}
+          path: site
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Frozen dependencies and native policy regressions
+        working-directory: site
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "f1f6f224133d12072d56adbea13984e151bffaba"
+          bun install --frozen-lockfile > "$RUNNER_TEMP/recovery-install.log" 2>&1 || { echo "RECOVERY_INSTALL=FAIL"; exit 1; }
+          echo "RECOVERY_INSTALL=PASS"
+          npx tsx --test scripts/check-prerender-policy.test.ts > "$RUNNER_TEMP/recovery-policy.log" 2>&1 || { echo "RECOVERY_POLICY=FAIL"; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/recovery-policy.log"
+          echo "RECOVERY_POLICY=PASS"
+          npm run typecheck > "$RUNNER_TEMP/recovery-typecheck.log" 2>&1 || { echo "RECOVERY_TYPECHECK=FAIL"; grep -oE 'error TS[0-9]+' "$RUNNER_TEMP/recovery-typecheck.log" | sort -u | head -10 || true; exit 1; }
+          echo "RECOVERY_TYPECHECK=PASS"
+      - name: Native SSR build and browser preparation
+        working-directory: site
+        run: |
+          set -euo pipefail
+          npx tsx scripts/verify-assets.ts > "$RUNNER_TEMP/recovery-assets.log" 2>&1 || { echo "RECOVERY_ASSETS=FAIL"; exit 1; }
+          npm run build > "$RUNNER_TEMP/recovery-ssr.log" 2>&1 || { echo "RECOVERY_SSR=FAIL"; exit 1; }
+          test -f .output/server/index.mjs
+          test -d .output/public
+          echo "RECOVERY_SSR=PASS"
+          bunx puppeteer browsers install chrome > "$RUNNER_TEMP/recovery-chrome.log" 2>&1 || { echo "RECOVERY_CHROME=FAIL"; exit 1; }
+          echo "RECOVERY_CHROME=PASS"
+      - name: Existing prerender on ten failed routes and one control
+        working-directory: site
+        env:
+          IWXA_PRERENDER_ROUTES: "%2Fscience%2Fmonograph-operator%2F,%2Fscience%2Fmonograph-portability%2F,%2Fscience%2Fmonograph-income%2F,%2Fscience%2Fmonograph-network%2F,%2Fscience%2Fmonograph-institution%2F,%2Fscience%2Fmonograph-delegation%2F,%2Fscience%2Fmonograph-corporate-memory%2F,%2Fscience%2Fmonograph-rights%2F,%2Fscience%2Fmonograph-maturity%2F,%2Fscience%2Fakis-model%2F,%2Ftools%2Fartbazi-marketing-sales%2F"
+        run: |
+          set -euo pipefail
+          rm -f dist/readability-report.json
+          status=0
+          npx tsx scripts/prerender.ts > "$RUNNER_TEMP/recovery-prerender.log" 2>&1 || status=$?
+          export RECOVERY_STATUS="$status"
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const allowed=["/science/monograph-operator/","/science/monograph-portability/","/science/monograph-income/","/science/monograph-network/","/science/monograph-institution/","/science/monograph-delegation/","/science/monograph-corporate-memory/","/science/monograph-rights/","/science/monograph-maturity/","/science/akis-model/","/tools/artbazi-marketing-sales/"];
+          try {
+            const report=JSON.parse(fs.readFileSync("dist/readability-report.json","utf8"));
+            if(report.totalRoutes!==allowed.length||!Array.isArray(report.pages)||report.pages.length!==allowed.length||report.pages.some((p,i)=>p.route!==allowed[i]||!Array.isArray(p.problems)||p.problems.some(x=>typeof x!=="string")))throw Error();
+            const failed=report.pages.filter(p=>p.problems.length>0);
+            if(failed.length!==report.failedRoutes)throw Error();
+            const kind=x=>/runtime errors:/i.test(x)?"runtime":/hydration/i.test(x)?"hydration":/canonical|og:url/i.test(x)?"metadata":/href|links/i.test(x)?"links":/title|h1/i.test(x)?"heading":/text|threshold|keyword/i.test(x)?"content":"other";
+            for(const p of report.pages){
+              console.log("RECOVERY_ROUTE="+p.route+":"+(p.problems.length?"FAIL:"+[...new Set(p.problems.map(kind))].sort().join(","):"PASS"));
+              for(const x of p.problems){
+                const phase=x.startsWith("[hydration:warn]")?"alternate":"canonical";
+                if(/runtime errors:/i.test(x)){
+                  const codes=[...new Set([...x.matchAll(/Minified React error #([0-9]{1,4})\b/g)].map(m=>m[1]))].sort();
+                  const types=["TypeError","ReferenceError","RangeError","SyntaxError","NotFoundError","HierarchyRequestError"].filter(t=>x.includes(t));
+                  const flags=[/Cannot read properties of (undefined|null)/.test(x)?"property_of_nullish":"",/is not a function/.test(x)?"not_function":"",/Cannot access .* before initialization/.test(x)?"initialization":"",/removeChild/.test(x)?"remove_child":"",/insertBefore/.test(x)?"insert_before":"",/Failed to fetch dynamically imported module/.test(x)?"chunk_load":""].filter(Boolean);
+                  console.log("RECOVERY_RUNTIME="+p.route+" phase="+phase+" react="+(codes.join(",")||"none")+" type="+(types.join(",")||"unknown")+" flags="+(flags.join(",")||"none"));
+                }else if(/h1 mismatch/.test(x))console.log("RECOVERY_DETAIL="+p.route+" phase="+phase+" h1_mismatch");
+                else if(/h1 missing/.test(x))console.log("RECOVERY_DETAIL="+p.route+" phase="+phase+" h1_missing");
+                else if(/body text empty/.test(x))console.log("RECOVERY_DETAIL="+p.route+" phase="+phase+" empty_body");
+                else if(/expected keyword/.test(x))console.log("RECOVERY_DETAIL="+p.route+" keyword_missing");
+                else if(/body text [0-9]+ < threshold [0-9]+/.test(x))console.log("RECOVERY_DETAIL="+p.route+" text_threshold");
+                else if(/internal hrefs without trailing slash/.test(x))console.log("RECOVERY_DETAIL="+p.route+" directory_slash");
+              }
+            }
+            console.log("RECOVERY_COUNT="+(allowed.length-failed.length)+"/"+allowed.length);
+            if(failed.length||process.env.RECOVERY_STATUS!=="0")process.exit(1);
+          } catch {console.log("RECOVERY_REPORT=UNAVAILABLE");process.exit(1);}
+          NODE
+          test "$status" -eq 0
+          echo "RECOVERY_TARGETED=PASS"
+      # Fixed public route paths, counts, and allowlisted error codes only.
+      # No raw error messages, private source, generated HTML, artifacts, or deployment.
