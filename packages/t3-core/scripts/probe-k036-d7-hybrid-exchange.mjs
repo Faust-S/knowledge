@@ -1,0 +1,339 @@
+#!/usr/bin/env node
+// Research witness: actual public D7, signed D1 and released K036 runtime with pinned native age.
+// Synthetic key custody, Human Review and fake-indexeddb; not an installed product.
+// No T2 source or runtime modification, no new grants, no persistent receipt owner.
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {execFileSync,spawnSync} from "node:child_process";
+import {createServer} from "node:http";
+import {randomBytes} from "node:crypto";
+import {mkdtempSync,readFileSync,writeFileSync,rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join,resolve,isAbsolute} from "node:path";
+import {pathToFileURL} from "node:url";
+import {createRequire} from "node:module";
+import {HYBRID_D7_PROFILE as H,approvalDigest,sameBinding,requireHybridCarrier} from "../src/t3/d7-protection-binding.mjs";
+import {createTrustedAgeExchange} from "../src/t3/age-protected-exchange.mjs";
+import {createOriginalHybridD7SignedHost} from "../src/t3/d7-signed-native-host.mjs";
+import {createOriginalControlHttpHandler} from "../src/t3/original-control-http-handler.mjs";
+import {createControlLoopbackOwner,createControlHybridAgeOwner} from "../src/t3/control-loopback-owner.mjs";
+import {createSubjectKernelBinding} from "../src/t3/subject-access-binding.mjs";
+import {createTemporaryOriginalPersonalAuthority} from "../tests/support/t3-original-personal-authority.mjs";
+const root=resolve(import.meta.dirname,"..");
+const artifactId="iwxa-kernel-k036-security-20261204-qualified.1";
+const archive=join(root,"qualified-runtime",artifactId+".zip");
+const archiveSha256="3c7dbbb0fe4d2ee4ac24d4f90b9eccf3fd069ee2b8e708791bb92c94181f07cd";
+const runtimeSha256="6faf7e4f8d2b0d986d3113e11a039ffa934d086735524bc59400e2ae387aac75";
+const hash=b=>createHash("sha256").update(b).digest("hex");
+const hex=x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x);
+const ws="qualification-d7-recovery",objectId="qualification-recovery-object",schema="qualification.d7.note";
+const serviceId="qualification.d7.writer",readerId="qualification.d7.reader";
+const origin="https://qualification.iwxa.test",version="1.0.0";
+const declaration={schema_version:version,preserve_unknown:true,json_schema:{type:"object"},embedded:{}};
+const passport=(id,path,writer)=>({
+  service_id:id,service_version:version,base_path:path,supported_levels:["T0","T1","T2"],
+  input_object_types:[schema],output_object_types:writer?[schema]:[],
+  schemas:writer?{[schema]:declaration}:{},
+  permissions:{
+    ...(writer?{operations:["t1.commitObjectGraph"]}:{}),
+    workspace:{list:true,read:true,create:writer,soft_delete:false,restore:false,purge:false},
+    objects:{read:[schema],write:writer?[schema]:[],delete:[]},
+    events:{read_scope:"workspace"},
+    packages:{export:writer,import:writer,export_scope:"readable_objects",import_scope:"writable_objects"}
+  }
+});
+// An explicitly configured synthetic universal Workspace passport, using
+// the original validator's trusted-workspace requirements. It is used only
+// in this fixture domain, never derived from a received package.
+const workspaceServiceId="qualification.d7.workspace";
+const workspacePassport=passport(workspaceServiceId,"/workspace/",true);
+workspacePassport.permissions={...workspacePassport.permissions,
+  workspace:{...workspacePassport.permissions.workspace,restore:true,purge:true},
+  objects:{read:["*"],write:["*"],delete:["*"]},
+  packages:{export:true,import:true,export_scope:"workspace",import_scope:"workspace"}};
+const passports=[passport(serviceId,"/writer/",true),passport(readerId,"/reader/",false),workspacePassport];
+const domain={config_schema_version:"1.0.0",config_version:"1.1.0",status:"active",domain_id:"qualification.iwxa.test",
+  origin,local_store_name:"iwxa-local",workspace_profile:"personal",brand:{name:"Qualification"},
+  runtime:{engine:"iwxa-kernel"},modules:passports.map(p=>({service_id:p.service_id,base_path:p.base_path})),
+  enabled_profiles:["production"],enabled_capabilities:["T0","T1","T2"],
+  handoff:{enabled:false,receive_path:"/iwxa/handoff/receive",allowed_origins:[],require_preview:true,default_expiry_seconds:3600},
+  service_worker:{mode:"disabled",future_path:"/iwxa-sw.js",future_scope:"/"},
+  diagnostics:{enabled:true},security:{},release:{}};
+const plane={schema_version:"0.3.1",snapshot_id:"qualification-d7-recovery",resolver_id:"iwxa.test.control-plane",
+  trusted_issuers:[],issuance_policies:[],services:passports.map(p=>({schema_version:"0.3.1",service_id:p.service_id,
+    capability_control:"NONE",capability_ceiling:[],activation_any_of:[],operation_guards:[]}))};
+const report={schema:"IWXA_D7_K036_HYBRID_EXCHANGE_WITNESS/1",status:"RUNNING",
+  artifactId,archiveSha256,runtimeSha256,substrate:"EXACT_RELEASED_KERNEL_NODE_FAKE_INDEXEDDB",
+  actualAge:false,actualPrivateOwner:false,actualHumanReview:false,actualDPAPI:false,
+  physicalBrowser:false,physicalDiskRestart:false,productionActivation:false,checks:[],observations:{}};
+const check=(name,ok)=>{assert.ok(ok,name);report.checks.push(name);console.log("PASS",name);};
+const same=(name,a,b)=>{assert.deepEqual(a,b,name);check(name,true);};
+function publicFacade(client){
+  const operation=(name,args)=>{const [level,method]=name.split(".");return client[level][method](...args);};
+  return Object.freeze({
+    sessionInfo:{contract_version:client.contract_version,runtime_version:client.runtime_version,service_id:client.service_id},
+    hasOperation:op=>client.granted_operations.includes(op),
+    getWorkspace:(...a)=>operation("t1.getWorkspace",a),
+    getObject:(...a)=>operation("t1.getObject",a),
+    listObjects:(...a)=>operation("t1.listObjects",a),
+    listEventsSince:(w,s)=>operation("t1.listEventsSince",[w,s??""]),
+    importPreview:(...a)=>operation("t2.importPreview",a),
+    importCommit:(...a)=>operation("t2.importCommit",a),
+    importCancel:(...a)=>operation("t2.importCancel",a),
+  });
+}
+const exportOptions={workspaces:[ws],include_history:true,include_relations:true,include_assets:true,include_schemas:true};
+const plan={mode:"merge",target_workspace:ws,include_workspaces:[ws],include_history:true,
+  include_relations:true,include_assets:true,conflict:"fail"};
+const realFetch=globalThis.fetch.bind(globalThis);
+const servers=new Set();
+let temp;
+try{
+  check("exact accepted kernel ZIP",hash(readFileSync(archive))===archiveSha256);
+  const members=execFileSync("unzip",["-Z1",archive],{encoding:"utf8"}).trim().split(/\r?\n/);
+  const candidates=members.filter(p=>/(^|\/)_iwxa\/runtime\/0\.3\.6\/runtime\.js$/.test(p));
+  same("one original runtime member",candidates.length,1);
+  const bytes=execFileSync("unzip",["-p",archive,candidates[0]],{maxBuffer:16*1024*1024});
+  check("exact accepted original runtime bytes",hash(bytes)===runtimeSha256);
+  const current=JSON.parse(execFileSync("unzip",["-p",archive,candidates[0].replace(/runtime\/0\.3\.6\/runtime\.js$/,"current.json")],{encoding:"utf8"}));
+  same("original active pointer",[current.runtime_version,current.contract_version],["0.3.6","1.3.0"]);
+  temp=mkdtempSync(join(tmpdir(),"iwxa-d7-hybrid-exchange-"));
+  const runtimePath=join(temp,"runtime.mjs");writeFileSync(runtimePath,bytes);
+  const require=createRequire(join(root,"package.json"));require("fake-indexeddb/auto");
+  const {IDBFactory}=require("fake-indexeddb");
+  const held=new Set();
+  Object.defineProperty(globalThis.navigator,"locks",{configurable:true,value:{async request(name,opts,cb){
+    if(typeof opts==="function")cb=opts;
+    while(held.has(name))await new Promise(r=>setTimeout(r,0));
+    held.add(name);try{return await cb({name});}finally{held.delete(name);}
+  }}});
+  globalThis.fetch=async u=>{
+    const path=String(u);
+    if(path.endsWith("/_iwxa/security/capability-control-plane.json"))return Response.json(plane);
+    const p=passports.find(p=>path.endsWith("/_iwxa/services/"+p.service_id+".json"));
+    return p?Response.json(p):new Response(null,{status:404});
+  };
+  const connect=(runtime,id=serviceId)=>runtime.connect({service_id:id,required_levels:["T1","T2"]},{domain,current,origin});
+  const originalRuntimeUrl=pathToFileURL(runtimePath).href;
+  globalThis.indexedDB=new IDBFactory();
+  const sourceRuntime=await import(originalRuntimeUrl+"?source");
+  const writer=await connect(sourceRuntime);
+  same("original source runtime session",[writer.runtime_version,writer.contract_version,writer.mode],["0.3.6","1.3.0","full"]);
+  await writer.t1.createWorkspace({workspace_id:ws,profile:"personal"});
+  await writer.t1.commitObjectGraph({workspace_id:ws,idempotency_key:"qualification-recovery-write",
+    object:{object_id:objectId,schema_id:schema,schema_version:version,base_revision:0,data:{value:17}},
+    event:{event_type:"qualification.d7.source-created",payload:{value:17}}});
+  const artifact=await writer.t2.exportPackage(exportOptions);
+  const archiveDigest=hash(artifact.bytes);
+  check("actual original export ZIP",artifact.bytes instanceof Uint8Array&&artifact.bytes[0]===80&&artifact.bytes[1]===75&&
+    hex(artifact.package_digest)&&hex(artifact.semantic_digest)&&artifact.manifest.workspaces.length===1&&artifact.manifest.workspaces[0]===ws);
+  report.observations.originalExport={archiveBytes:artifact.bytes.length,archiveDigest,
+    packageDigest:artifact.package_digest,semanticDigest:artifact.semantic_digest};
+
+  // Real native encryption/decryption, using exactly the previously qualified
+  // official executable pair; the key files are ephemeral synthetic fixtures.
+  const age=process.env.IWXA_D7_AGE,keygen=process.env.IWXA_D7_KEYGEN;
+  const agePin="6626cb0c408c915ed7a0142e07a372407b7026acc851ae9850bdfed17f5707af";
+  const keygenPin="bcc001aa922dd062ebc8a83385abac101737e3cab7e7efc316097c374fabb7e3";
+  for(const [exe,pin] of [[age,agePin],[keygen,keygenPin]])check("exact native binary "+pin.slice(0,8),
+    typeof exe==="string"&&isAbsolute(exe)&&hash(readFileSync(exe))===pin);
+  const env={PATH:"/usr/bin:/bin",HOME:temp,LANG:"C",AGE_PQC_REQUIRED:"YES"};
+  function run(exe,args){
+    const r=spawnSync(exe,args,{env,stdio:["ignore","pipe","pipe"],maxBuffer:2*1024*1024,timeout:20000});
+    r.stderr?.fill(0);
+    if(r.error||r.status!==0||!Buffer.isBuffer(r.stdout)){r.stdout?.fill(0);throw Error("NATIVE_TEST_CLI_FAILED");}
+    return r.stdout;
+  }
+  for(const exe of [age,keygen])same("native age release version",run(exe,["--version"]).toString().trim(),"v1.4.0");
+  const keys=Array.from({length:3},(_,i)=>{
+    const path=join(temp,"fixture-"+i+".key");
+    run(keygen,["-pq=true","-o",path]);
+    const pub=run(keygen,["-y",path]).toString().trim();
+    assert.equal(pub.length,1959);
+    const binding={recipientId:"recipient:"+i,bindingEpoch:"binding:1",profile:H,keyVersion:"key:1",
+      keySha256:hash(pub),policyEpoch:"policy:1",authorityEpoch:"authority:1",providerSha256:agePin};
+    return {path,pub,binding};
+  });
+  check("three independently generated hybrid recipients",new Set(keys.map(k=>k.pub)).size===3);
+  const recipients=keys.slice(0,2).map(({binding:b})=>({recipientId:b.recipientId,keyVersion:b.keyVersion,keySha256:b.keySha256}));
+  let seq=0;
+  function crypt(data,args){
+    const p=join(temp,"fixture-bytes-"+(++seq));
+    writeFileSync(p,data,{mode:0o600,flag:"wx"});
+    try{return new Uint8Array(run(age,[...args,p]));}finally{rmSync(p,{force:true});}
+  }
+  const encrypt=data=>crypt(data,["-e",...keys.slice(0,2).flatMap(k=>["-r",k.pub])]);
+  const decrypt=(data,k)=>crypt(data,["-d","-i",k.path]);
+  let sealCalls=0,commitCalls=0,reviewCalls=0,previewCalls=0;
+  const makeHost=async(client,auth,key,approve)=>{
+    const rawKernel=publicFacade(client),selected=key.binding;
+    const createNativeOwner=({verifyHumanApproval,originalKernel,readPersistedImport})=>{
+      let prepared=null;
+      const previews=new Map();
+      const evidence=q=>({profile:H,protectionBinding:{...selected},ciphertextSha256:q.ciphertextSha256});
+      return {
+        protectionProfile:H,maxArchiveBytes:32*1024*1024,
+        async currentRecipient(){return {...selected};},
+        async prepareSeal(q){
+          assert.equal(q.profile,H);assert.equal(q.workspaceId,ws);
+          assert.equal(q.archiveSha256,archiveDigest);assert.equal(q.archiveSize,artifact.bytes.length);
+          prepared={...q,status:"READY",format:"age-encryption.org/v1",planRef:"plan:fixture:"+(++seq),
+            sourceExportRef:"export:fixture",sourceRevisionRef:"revision:fixture",
+            policyEpoch:"policy:1",authorityEpoch:"authority:1",providerSha256:agePin,expiresAt:Date.now()+120000,
+            recipients:structuredClone(recipients),recipientIds:recipients.map(r=>r.recipientId)};
+          return structuredClone(prepared);
+        },
+        async revalidateSeal(){assert.ok(prepared);return structuredClone(prepared);},
+        async seal(q){
+          const intent={operation:"SEAL",plan:q.protectionPlan};
+          assert.equal(await verifyHumanApproval(intent,q.approvalDigest),true);
+          assert.equal(await verifyHumanApproval(intent,q.approvalDigest),false);
+          assert.deepEqual(new Uint8Array(q.archiveBytes),artifact.bytes);
+          const ciphertext=encrypt(q.archiveBytes);sealCalls++;
+          return {format:"age-encryption.org/v1",profile:H,planRef:q.protectionPlan.planRef,
+            approvalDigest:q.approvalDigest,archiveSha256:archiveDigest,recipientIds:q.recipientIds,
+            ciphertext,ciphertextSha256:hash(ciphertext)};
+        },
+        async previewInOriginalKernel(q){
+          assert.ok(sameBinding(q.protectionBinding,selected));
+          assert.equal(hash(q.ciphertext),q.ciphertextSha256);
+          const plain=decrypt(q.ciphertext,key);
+          try{
+            assert.deepEqual(plain,artifact.bytes);
+            const handle=await originalKernel.importPreview(plain);
+            previews.set(handle.preview_token,structuredClone(handle));previewCalls++;
+            return {...evidence(q),status:"KERNEL_PREVIEW_READY",verified:true,recipientId:selected.recipientId,
+              archiveSha256:hash(plain),handle};
+          }finally{plain.fill(0);}
+        },
+        async commitInOriginalKernel(q){
+          const h=previews.get(q.preview_token);assert.ok(h);
+          const intent={operation:"COMMIT",preview_token:h.preview_token,package_digest:h.package_digest,
+            semantic_digest:h.semantic_digest,plan:q.plan,protectionBinding:q.protectionBinding,ciphertextSha256:q.ciphertextSha256};
+          assert.equal(await verifyHumanApproval(intent,q.approvalDigest),true);
+          assert.equal(await verifyHumanApproval(intent,q.approvalDigest),false);
+          const receipt=await originalKernel.importCommit({preview_token:q.preview_token,package_digest:q.package_digest,plan:q.plan});
+          commitCalls++;previews.delete(q.preview_token);
+          return {...evidence(q),approvalDigest:q.approvalDigest,receipt};
+        },
+        async cancelInOriginalKernel(q){
+          const h=previews.get(q.preview_token);assert.ok(h);
+          const intent={operation:"CANCEL",preview_token:h.preview_token,package_digest:h.package_digest,
+            semantic_digest:h.semantic_digest,protectionBinding:q.protectionBinding,ciphertextSha256:q.ciphertextSha256};
+          assert.equal(await verifyHumanApproval(intent,q.approvalDigest),true);
+          const cancelled=await originalKernel.importCancel(q.preview_token);previews.delete(q.preview_token);
+          return {...evidence(q),approvalDigest:q.approvalDigest,cancelled};
+        },
+        async readbackInOriginalKernel(q){return readPersistedImport(q);}
+      };
+    };
+    const owner=await createOriginalHybridD7SignedHost({kernel:rawKernel,access:auth.access,createNativeOwner,
+      resolveExportPlan:async()=>{throw Error("FIXTURE_RESOLVER_NOT_USED");},
+      resolveLocalRecipient:async()=>{throw Error("FIXTURE_CUSTODY_NOT_USED");},
+      confirmNativeHuman:async q=>{
+        reviewCalls++;assert.equal(q.context.workspace_id,ws);
+        assert.equal(await approvalDigest(q.intent),q.approvalDigest);
+        return {status:approve?"CONFIRMED":"DENIED",approvalDigest:q.approvalDigest,contextEpoch:q.contextEpoch};
+      },
+      currentEpoch:()=>1,isHostActive:()=>true,clock:Date.now});
+    // Reuse the actual original public Control handler and client, not a new
+    // transport or a simulated grant. Runtime fetch fixtures stay isolated.
+    let handler;
+    const server=createServer((req,res)=>void handler(req,res));
+    servers.add(server);await new Promise(r=>server.listen(0,"127.0.0.1",r));
+    const port=server.address().port,localOrigin="http://127.0.0.1:"+port,token=randomBytes(32).toString("base64url");
+    const listeners=new Set();
+    handler=createOriginalControlHttpHandler({origin:localOrigin,token,
+      uiOrigin:"http://127.0.0.1:"+(port===65535?port-1:port+1),
+      serviceId:"iwxa.workspace.integration",currentEpoch:()=>1,
+      subscribeInvalidation:fn=>{listeners.add(fn);return ()=>listeners.delete(fn);},
+      ownerFor:()=>null,nativeD7PortFor:async()=>owner});
+    const control=createControlLoopbackOwner({origin:localOrigin,token,
+      fetchImpl:(url,q={})=>realFetch(url,{...q,headers:{...q.headers,Origin:localOrigin}})});
+    const request=(verb,payload)=>control.nativeD7Request(verb,payload);
+    const ageOwner=createControlHybridAgeOwner({request,availability:await request("available",{})});
+    const newD7=()=>createTrustedAgeExchange({kernel:rawKernel,accessForRead:async()=>auth.access,
+      ageOwner,protectionProfile:H,confirmRecipients:async q=>({status:"CONFIRMED",approvalDigest:q.approvalDigest}),
+      confirmImport:async q=>({status:"CONFIRMED",approvalDigest:q.approvalDigest}),isHostActive:()=>true});
+    return {d7:newD7(),newD7};
+  };
+  const sender=createTemporaryOriginalPersonalAuthority({workspaceId:ws,operations:["t1.getWorkspace"]});
+  const sourceHost=await makeHost(writer,sender,keys[0],true);
+  const sealed=await sourceHost.d7.seal({workspace_id:ws,archiveBytes:artifact.bytes});
+  check("original public D7 sealed actual original Kernel export",sealed.profile===H&&
+    sealed.archiveSha256===archiveDigest&&sealed.ciphertextSha256===hash(sealed.ciphertext)&&sealCalls===1);
+  same("actual carrier has exactly two hybrid recipients",requireHybridCarrier(sealed.ciphertext,2),2);
+  for(const k of keys.slice(0,2)){const plain=decrypt(sealed.ciphertext,k);try{
+    same("authorized key "+k.binding.recipientId+" recovers exact original ZIP",plain,artifact.bytes);
+  }finally{plain.fill(0);}}
+  assert.throws(()=>decrypt(sealed.ciphertext,keys[2]),/NATIVE_TEST_CLI_FAILED/);
+  check("unlisted native hybrid key cannot decrypt",true);
+  report.actualAge=true;
+  // Fresh independent fixture IndexedDB, never another product Store.
+  globalThis.indexedDB=new IDBFactory();
+  const targetRuntime=await import(originalRuntimeUrl+"?hybrid-recipient");
+  const target=await connect(targetRuntime),reader=await connect(targetRuntime,readerId);
+  await target.t1.createWorkspace({workspace_id:ws,profile:"personal"});
+  const receiveAuthority=createTemporaryOriginalPersonalAuthority({workspaceId:ws,
+    operations:["t1.getWorkspace","t2.importPreview","t2.importCommit","t2.importCancel"]});
+  const readAuthority=createTemporaryOriginalPersonalAuthority({workspaceId:ws,
+    operations:["t1.getWorkspace","t1.getObject","t1.listObjects","t1.listEventsSince"]});
+  const snapshot=async c=>{
+    const signed=createSubjectKernelBinding({kernel:publicFacade(c),access:readAuthority.access,clock:Date.now});
+    return {objects:await signed.listObjects({workspace_id:ws,include_deleted:true}),events:await signed.listEventsSince(ws),
+      object:await signed.getObject(ws,objectId)};
+  };
+  const before=await snapshot(reader);
+  same("independent recipient initially empty",before.objects.length,0);
+  check("independent reader lacks import permission",!reader.granted_operations.includes("t2.importCommit"));
+  const deniedHost=await makeHost(target,receiveAuthority,keys[1],false);
+  const corrupt=sealed.ciphertext.slice();corrupt[corrupt.length-1]^=1;
+  await assert.rejects(deniedHost.d7.previewInOriginalKernel({ciphertext:corrupt}));
+  check("modified ciphertext denied by real native age before original preview",previewCalls===0);
+  const denied=await deniedHost.d7.previewInOriginalKernel({ciphertext:sealed.ciphertext});
+  await assert.rejects(deniedHost.d7.commitInOriginalKernel({preview_token:denied.handle.preview_token,
+    package_digest:denied.handle.package_digest,plan}));
+  same("denied independent native review has no original store effect",await snapshot(reader),before);
+  check("no original import call after denied review",commitCalls===0);
+  // Deliberately start a new human-reviewed preview, not an automatic retry
+  // of an uncertain prior commit. The previous native callback denied it.
+  const targetHost=await makeHost(target,receiveAuthority,keys[1],true);
+  const p=await targetHost.d7.previewInOriginalKernel({ciphertext:sealed.ciphertext});
+  check("new exact preview issued by original Kernel",p.handle.preview_token!==denied.handle.preview_token&&
+    p.handle.package_digest===artifact.package_digest&&p.handle.semantic_digest===artifact.semantic_digest&&
+    p.handle.allowed_modes.includes("merge")&&p.handle.allowed_modes.includes("cancel"));
+  const receipt=await targetHost.d7.commitInOriginalKernel({preview_token:p.handle.preview_token,
+    package_digest:p.handle.package_digest,plan});
+  check("original D7 returned actual original Kernel import receipt",receipt.format==="iwxa.import.receipt"&&
+    receipt.package_digest===artifact.package_digest&&receipt.semantic_digest===artifact.semantic_digest&&
+    receipt.mode==="merge"&&typeof receipt.import_id==="string"&&commitCalls===1);
+  const after=await snapshot(reader);
+  same("independent signed reader sees actual object",after.object.object.data,{value:17});
+  same("one original imported object",after.objects.length,1);
+  const reopenedRuntime=await import(originalRuntimeUrl+"?hybrid-reopened");
+  const reopenedReader=await connect(reopenedRuntime,readerId);
+  same("fresh runtime reads same original fixture database",await snapshot(reopenedReader),after);
+  same("exact recovery unavailable remains UNKNOWN",await targetHost.newD7().readbackInOriginalKernel({
+    preview_token:p.handle.preview_token,package_digest:p.handle.package_digest,semantic_digest:p.handle.semantic_digest,
+    mode:"merge",ciphertextSha256:sealed.ciphertextSha256}),{status:"OUTCOME_UNKNOWN"});
+  same("readback causes no new original effect",await snapshot(reopenedReader),after);
+  check("one original recipient database and one successful import",commitCalls===1&&
+    (await indexedDB.databases()).map(d=>d.name).join(",")==="iwxa-local");
+  check("genuine signed original D1 proofs exercised",sender.proofCount>0&&receiveAuthority.proofCount>0&&readAuthority.proofCount>0);
+  report.observations.exchange={profile:H,ciphertextBytes:sealed.ciphertext.length,
+    ciphertextSha256:sealed.ciphertextSha256,recipientCount:2,sealCalls,previewCalls,commitCalls,reviewCalls,
+    signedSenderProofs:sender.proofCount,signedRecipientProofs:receiveAuthority.proofCount,signedReaderProofs:readAuthority.proofCount,
+    exactReceipt:receipt,actualPrivateOwner:false,actualHumanReview:false,actualDPAPI:false,
+    sourceExportResolver:"FIXTURE",lostAckRecovery:"OUTCOME_UNKNOWN"};
+  report.status="PASS_SCOPED_REAL_AGE_PUBLIC_D7_ORIGINAL_KERNEL";
+}catch(e){
+  report.status="FAIL";report.error={code:e.code??null,message:e.message,stack:e.stack};console.error(e);
+}finally{
+  for(const server of servers){server.closeAllConnections();await new Promise(r=>server.close(r));}
+  if(temp)rmSync(temp,{recursive:true,force:true});
+  console.log("D7_K036_HYBRID_EXCHANGE_OBSERVATION "+JSON.stringify(report));
+  if(process.argv[2])writeFileSync(process.argv[2],JSON.stringify(report,null,2)+"\n");
+  await new Promise((resolve,reject)=>process.stdout.write("",err=>err?reject(err):resolve()));
+  await new Promise((resolve,reject)=>process.stderr.write("",err=>err?reject(err):resolve()));
+  process.exit(report.status==="PASS_SCOPED_REAL_AGE_PUBLIC_D7_ORIGINAL_KERNEL"?0:1);
+}
