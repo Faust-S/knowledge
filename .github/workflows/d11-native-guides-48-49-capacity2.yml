@@ -1,0 +1,243 @@
+name: D11 guides 48 and 49 protected native qualification
+on:
+  push:
+    branches: ['ci/once/d11-native-guides-48-49-capacity2/*']
+    paths: ['.github/ci-requests/d11-native-guides-48-49-capacity2.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: d11-native-guides-48-49-capacity2
+  cancel-in-progress: false
+jobs:
+  verify-request:
+    if: ${{ github.run_attempt == '1' && github.event.created == false && github.event.deleted == false && github.event.forced == false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      request_sha256: ${{ steps.request.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify exact written one-time request
+        id: request
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-native-guides-48-49-capacity2 --profile d11-48-49-chrome155-qwen-light-capacity2 --revision site=ae4b2785d9f764995727da2f5c7ca62de873b2de --revision tree=d1d6c39e22c8b6b120173b3f61cce4db9d1f63f6 --revision platform=88642c3750ed1dd5f1977635d4378bb7c7a84d98 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision model=32ff081fe7e4dfe4ffb167b94c66fdf11e02b8ad --revision wasm=5b7251f3bdce957be2a7bf73a6f6c560d9874df4
+          digest="$(sha256sum .github/ci-requests/d11-native-guides-48-49-capacity2.json | cut -d' ' -f1)"
+          [[ "$digest" =~ ^[a-f0-9]{64}$ ]]
+          printf 'sha256=%s\n' "$digest" >> "$GITHUB_OUTPUT"
+      - name: Verify the canonical bound recipient before any private checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          cert="$GITHUB_WORKSPACE/harness/qualification/d11/guides-48-49/recipient.pem"
+          test -s "$cert"
+          actual="$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':')"
+          test "$actual" = "FCA58E0F9CC2E9D38BCA864C80B26DDE47AADB4D7433E8E93DCC850583D1AA39"
+          echo D11_GUIDES48_49_RECIPIENT_PREFLIGHT=PASS
+
+  model-and-native-draft:
+    needs: verify-request
+    name: D11 0.4.3 one pinned WebGPU model and native draft
+    runs-on: macos-latest
+    timeout-minutes: 65
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/advice-logistics.ru
+          ref: ae4b2785d9f764995727da2f5c7ca62de873b2de
+          token: ${{ secrets.DOMEN }}
+          path: site
+          persist-credentials: false
+      - name: Verify the pinned test browser and real WebGPU capability
+        working-directory: site
+        env:
+          D11_EXPECTED_SOURCE: ae4b2785d9f764995727da2f5c7ca62de873b2de
+          D11_EXPECTED_TREE: d1d6c39e22c8b6b120173b3f61cce4db9d1f63f6
+        shell: bash
+        run: bash "$GITHUB_WORKSPACE/harness/qualification/d11/guides-48-49/setup-browser-and-preflight.sh"
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 88642c3750ed1dd5f1977635d4378bb7c7a84d98
+          path: t3
+          persist-credentials: false
+      - name: Verify and download original public platform
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -eu
+          test "$(git -C t3 rev-parse HEAD^{tree})" = "050a569ea13298964839c464af47e47c75604abc"
+          test "$(git -C t3 rev-parse HEAD)" = 88642c3750ed1dd5f1977635d4378bb7c7a84d98
+          test "$(git -C t3 rev-parse HEAD:packages/t3-core)" = 2c35c10860adce872c7172ee92c22fb9d5fbcadd
+          gh api repos/Faust-S/knowledge/actions/runs/48779041789 --jq .conclusion | grep -qx success
+          gh api repos/Faust-S/knowledge/actions/artifacts/16518434606 > "$RUNNER_TEMP/d11-mac-release.json"
+          node -e 'const a=require(process.argv[1]);if(a.id!==16518434606||a.expired||a.name!=="iwxa-t3-043-qualified-candidate"||a.workflow_run?.id!==48779041789||a.digest!=="sha256:faed0d9d690c4dd247791e3df53aeacb95f3c133c133133fec4c934557d64169")process.exit(1)' "$RUNNER_TEMP/d11-mac-release.json"
+          curl --fail --silent --show-error --location --header "Authorization: Bearer $GH_TOKEN" --header "Accept: application/vnd.github+json" "https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/16518434606/zip" --output "$RUNNER_TEMP/d11-mac-platform-owner.zip"
+          printf '%s  %s\n' faed0d9d690c4dd247791e3df53aeacb95f3c133c133133fec4c934557d64169 "$RUNNER_TEMP/d11-mac-platform-owner.zip" | shasum -a 256 --check --status
+          unzip -p "$RUNNER_TEMP/d11-mac-platform-owner.zip" platform-inputs.zip > "$RUNNER_TEMP/platform-inputs.zip"
+          printf '%s  %s\n' c8bdcf768484442e08f9ddba33fa78ed6813b77f5e2e73971cb73fb1dd31fb62 "$RUNNER_TEMP/platform-inputs.zip" | shasum -a 256 --check --status
+          echo D11_T3_PUBLIC_PLATFORM=PASS
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: c9d83058f0b84f150379038819f3db7c680ce537
+          token: ${{ secrets.DOMEN }}
+          path: assistant
+          persist-credentials: false
+      - name: Prepare original Host and execute staged React DOM tests
+        working-directory: site
+        env:
+          IWXA_D11_ARCHIVE_DOM_QUALIFICATION: '1'
+        shell: bash
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "ae4b2785d9f764995727da2f5c7ca62de873b2de"
+          test "$(git rev-parse HEAD^{tree})" = "d1d6c39e22c8b6b120173b3f61cce4db9d1f63f6"
+          test "$(git -C ../assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
+          export IWXA_D11_T3_PLATFORM_ARCHIVE="$RUNNER_TEMP/platform-inputs.zip"
+          export IWXA_D11_T3_PREPARED_HOST="$RUNNER_TEMP/d11-mac-t3-prepared-host"
+          if ! npm ci --no-audit --no-fund > "$RUNNER_TEMP/d11-mac-host-install.log" 2>&1; then echo D11_HOST_DEPENDENCIES=FAIL; exit 1; fi
+          printf '%s  %s\n' a07dfc537ce7064170a72594a4a9243fb60f47cfd3fc2b673ac686b4e4912b04 package-lock.json | shasum -a 256 --check --status
+          test -z "$(git status --porcelain --untracked-files=normal)"
+          echo D11_COMMITTED_LOCK=PASS
+          if ! npm run verify:t3:inputs -- "$IWXA_D11_T3_PLATFORM_ARCHIVE" > "$RUNNER_TEMP/d11-mac-host-inputs.log" 2>&1; then echo D11_HOST_PLATFORM_INPUTS=FAIL; exit 1; fi
+          echo D11_HOST_PLATFORM_INPUTS=PASS
+          status=0
+          npm run prepare:t3:host -- "$GITHUB_WORKSPACE/t3/packages/t3-core" "$IWXA_D11_T3_PREPARED_HOST" "$IWXA_D11_T3_PLATFORM_ARCHIVE" "$GITHUB_WORKSPACE/assistant/browser-local-inference/domain-assistant" > "$RUNNER_TEMP/d11-mac-host-build.log" 2>&1 || status=$?
+          grep -E '^D11_ARCHIVE_DOM=7/7 PASS$|^D11_T3_HOST_DOM_DIAGNOSTIC=[A-Z0-9_]+$|^D11_T3_HOST_STAGE_FAILED=[A-Z0-9_]+$' "$RUNNER_TEMP/d11-mac-host-build.log" || true
+          if [ "$status" -ne 0 ]; then
+            grep -oE 'D11_T3_HOST_(SKILL_PROJECTION|ASSISTANT_SOURCE_IDENTITY|ASSISTANT_SOURCE_PATH|ASSISTANT_SOURCE_BLOB|ASSISTANT_PROJECT_ROUTE|ASSISTANT_SHARED_ENGINE|ASSISTANT_ENTRY|SITE_CHECKOUT_DIRTY|ORIGINAL_SOURCE_IDENTITY|SUBJECT_SOURCE_BLOB|SUBJECT_SOURCE_IDENTITY|OUTPUT_ISOLATION|CORE_VERSION|RUN_VIA_NPM|SITE_INPUTS_CHANGED)' "$RUNNER_TEMP/d11-mac-host-build.log" | sort -u || true
+            echo D11_ORIGINAL_HOST=FAIL
+            exit "$status"
+          fi
+          grep -qx 'D11_ARCHIVE_DOM=7/7 PASS' "$RUNNER_TEMP/d11-mac-host-build.log"
+          npm run verify:t3:host -- "$IWXA_D11_T3_PREPARED_HOST" > "$RUNNER_TEMP/d11-mac-host-verify.log" 2>&1
+          echo D11_ORIGINAL_HOST=PASS
+          printf 'IWXA_D11_T3_PLATFORM_ARCHIVE=%s\nIWXA_D11_T3_PREPARED_HOST=%s\n' "$IWXA_D11_T3_PLATFORM_ARCHIVE" "$IWXA_D11_T3_PREPARED_HOST" >> "$GITHUB_ENV"
+
+
+      - name: Build that same exact source on the GPU job, without hosting output
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! npm run build > "$RUNNER_TEMP/d11-mac-gpu-build.log" 2>&1; then echo D11_GPU_DIST=FAIL; exit 1; fi
+          grep -E '^D11_T3_ONE_DIST=PASS version=0\.4\.3 offline=[0-9]+$' "$RUNNER_TEMP/d11-mac-gpu-build.log"
+          test -f dist/workspace/index.html
+          test ! -e dist/_iwxa/diagnostics
+
+      - name: Verify exact distribution, then run the one explicitly approved model witness
+        working-directory: site
+        shell: bash
+        env:
+          D11_EXPECTED_SOURCE: ae4b2785d9f764995727da2f5c7ca62de873b2de
+          D11_EXPECTED_TREE: d1d6c39e22c8b6b120173b3f61cce4db9d1f63f6
+          D11_REQUEST_SHA256: ${{ needs.verify-request.outputs.request_sha256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          [[ "$D11_REQUEST_SHA256" =~ ^[a-f0-9]{64}$ ]]
+          actual_request="$(shasum -a 256 "$GITHUB_WORKSPACE/.github/ci-requests/d11-native-guides-48-49-capacity2.json" | cut -d' ' -f1)"
+          test "$actual_request" = "$D11_REQUEST_SHA256"
+          test "$(git rev-parse HEAD)" = "$D11_EXPECTED_SOURCE"
+          test "$(git rev-parse HEAD^{tree})" = "$D11_EXPECTED_TREE"
+          test -z "$(git status --porcelain --untracked-files=no)"
+          test -s dist/t3-offline-manifest.json
+          evidence="$RUNNER_TEMP/d11-mac-gpu-evidence"
+          mkdir -m 700 "$evidence"
+          manifest_sha="$(shasum -a 256 dist/t3-offline-manifest.json | cut -d' ' -f1)"
+          runtime_sha="$(shasum -a 256 dist/_iwxa/runtime/0.3.6/runtime.js | cut -d' ' -f1)"
+          test "$runtime_sha" = "6faf7e4f8d2b0d986d3113e11a039ffa934d086735524bc59400e2ae387aac75"
+          base="$GITHUB_WORKSPACE/site/handoff/d11-guide48-49-qualification"
+          witness="$base/guide48-49-candidate.mjs"
+          test -f "$witness"
+          auth="$evidence/model-permission.json"
+          export D11_OPENSSL="$(brew --prefix openssl@3)/bin/openssl"
+          test -x "$D11_OPENSSL"
+          python3 - "$auth" <<'PY'
+          import os,json,sys
+          with open(sys.argv[1],"x",encoding="utf-8") as f:
+           json.dump({"schema":"IWXA_D11_GUIDE48_49_ONE_SHOT/1","siteRevision":os.environ["D11_EXPECTED_SOURCE"],"siteTree":os.environ["D11_EXPECTED_TREE"],"requestSha256":os.environ["D11_REQUEST_SHA256"],"runId":int(os.environ["GITHUB_RUN_ID"]),"attempt":1,"modelId":"Qwen2.5-0.5B-Instruct-q4f16_1-MLC","scope":"private-synthetic-guide-48-49-witness","confirmedModelDownload":True,"maxNetworkBytes":400000000},f)
+          PY
+          chrome="$D11_CHROMIUM"
+          test -x "$chrome"
+          [[ "$D11_CHROMIUM_SHA256" =~ ^[a-f0-9]{64}$ ]]
+          printf '%s  %s\n' "$D11_CHROMIUM_SHA256" "$chrome" | shasum -a 256 --check --status
+          "$chrome" --version | grep -Ex 'Google Chrome( for Testing)? 155\.0\.8059\.39'
+          node "$witness" --check
+          node "$witness" --verify-dist --dist "$PWD/dist" --expected-manifest-sha256 "$manifest_sha" > "$evidence/dist-before.json"
+          if ! node "$witness" --witness --authorization "$auth" --expected-site-sha "$D11_EXPECTED_SOURCE" --expected-site-tree "$D11_EXPECTED_TREE" --request-digest "$D11_REQUEST_SHA256" --site-root "$PWD" --dist "$PWD/dist" --expected-manifest-sha256 "$manifest_sha" --prepared-host "$IWXA_D11_T3_PREPARED_HOST" --platform-archive "$IWXA_D11_T3_PLATFORM_ARCHIVE" --chrome "$chrome" --puppeteer-root "$PWD" --output "$evidence/crops" > "$evidence/witness.log" 2>&1; then
+            python3 - "$evidence/witness.log" <<'PY'
+          import json, pathlib, re, sys
+          for line in pathlib.Path(sys.argv[1]).read_text().splitlines():
+           try: row=json.loads(line)
+           except ValueError: continue
+           stage,code=row.get("stage"),row.get("code")
+           if isinstance(stage,str) and re.fullmatch("[a-z0-9-]{3,70}",stage) and isinstance(code,str) and re.fullmatch("[A-Z0-9_]{4,110}",code) and row.get("pass") is False:
+            print("D11_GPU_STAGE="+stage+" CODE="+code)
+          PY
+            echo D11_GPU_ACTUAL_INFERENCE_AND_DRAFT=FAIL
+            exit 1
+          fi
+          node "$witness" --verify-dist --dist "$PWD/dist" --expected-manifest-sha256 "$manifest_sha" > "$evidence/dist-after.json"
+          cmp "$evidence/dist-before.json" "$evidence/dist-after.json"
+          python3 "$base/verify-crops.py" "$evidence/crops" "$base/guide48-49-pins.json" "$D11_EXPECTED_SOURCE" "$D11_EXPECTED_TREE" "$GITHUB_RUN_ID" "$D11_REQUEST_SHA256" "$manifest_sha"
+          test "$(git rev-parse HEAD^{tree})" = "$D11_EXPECTED_TREE"
+          test -z "$(git status --porcelain --untracked-files=no)"
+          printf '%s\n' "$manifest_sha" > "$evidence/manifest.sha256"
+          echo D11_GPU_ACTUAL_INFERENCE_AND_DRAFT=PASS
+      - name: Encrypt only verified model and scope screenshots
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          evidence="$RUNNER_TEMP/d11-mac-gpu-evidence"
+          cert="$GITHUB_WORKSPACE/harness/qualification/d11/guides-48-49/recipient.pem"
+          openssl3="$(brew --prefix openssl@3)/bin/openssl"
+          test -x "$openssl3"
+          actual="$("$openssl3" x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':')"
+          test "$actual" = "FCA58E0F9CC2E9D38BCA864C80B26DDE47AADB4D7433E8E93DCC850583D1AA39"
+          trap 'rm -f "$evidence/private-crops.zip"' EXIT
+          python3 - "$evidence/crops" "$evidence/private-crops.zip" <<'PY'
+          import json, pathlib, re, sys, zipfile
+          root=pathlib.Path(sys.argv[1])
+          proof=(root/"manifest.json").read_bytes()
+          files=[r["path"] for r in json.loads(proof)["images"]]
+          assert len(set(files))==14 and all(re.fullmatch(r"(?:48|49)-[0-9]{2}-[a-z0-9-]+\.png",p) for p in files)
+          assert {p.name for p in root.iterdir()}==set(files)|{"manifest.json"}
+          with zipfile.ZipFile(sys.argv[2],"x",zipfile.ZIP_DEFLATED) as out:
+           for name in files:
+            out.writestr(name,(root/name).read_bytes())
+           out.writestr("manifest.json",proof)
+          PY
+          "$openssl3" cms -encrypt -binary -aes-256-gcm -in "$evidence/private-crops.zip" -outform DER -out "$RUNNER_TEMP/d11-guides48-49-encrypted.cms" -recip "$cert" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256 -keyopt rsa_mgf1_md:sha256
+          rm -f "$evidence/private-crops.zip"
+          test -s "$RUNNER_TEMP/d11-guides48-49-encrypted.cms"
+          echo D11_GUIDES48_49_ENCRYPTED_EVIDENCE=PASS
+      - name: Preserve only encrypted instructional evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: d11-guides48-49-encrypted
+          path: ${{ runner.temp }}/d11-guides48-49-encrypted.cms
+          if-no-files-found: error
+          retention-days: 2
+          compression-level: 0
+      - name: Remove private site and all model data
+        if: always()
+        shell: bash
+        run: rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/t3" "$RUNNER_TEMP"/d11-mac-* "$RUNNER_TEMP/platform-inputs.zip"
