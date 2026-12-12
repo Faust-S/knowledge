@@ -1,0 +1,9 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "adc9c3a79ef961ceb0067d6dcf889697f6babc91",
+  "domain_sha": "1ab1f6d44039a1d46a3263d6c314504f7a530d86",
+  "projection_sha": "8ec9ffdefbf052aa0ef0c42e61b6f8d691f6d082",
+  "akis_sha": "2da527e6508582c7f3f5b21316a73e111505f865",
+  "profile": "Q96_TARGETED_REFINEMENT",
+  "reason": "Retry Q96 optional refinement after orchestration fix; qualify all-branch cost audit and exact minimum search"
+}
