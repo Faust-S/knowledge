@@ -1,0 +1,16 @@
+{
+  "prepared_sha": "8154515368b0860f8e26f374159e6b89ee60d1fb",
+  "purpose": "PUBLIC_BATCH_REPLICATION",
+  "source_blob": "ff8d0f3b3a88f1e91e5969b5b26257b31a699202",
+  "replication_blob": "26671550b906d5c2a191ab618b46bedb75c1f4fe",
+  "design_blob": "1c398aa42c762f8acf7cad7ef2a4a8a7b6ee4bed",
+  "schedule_blob": "d9009e07acb46385c08e020f89ce7156bd355c03",
+  "modelscope_acquire_blob": "7498f523f3bfd50b1710383beb6aff627bc258e1",
+  "verified_acquire_blob": "bc05dfdafe0840ecb910c3d1ffc0306e1aed0b3f",
+  "checkpoint_manifest_blob": "e8db3f7db44737da907b48b1e12143e26a3edb74",
+  "reload_blob": "a9fe1fad1424e7d6441b5f2b7f30ed32c0e5bf0c",
+  "fresh_blob": "fdee8cfb8c5d8933aa15d56383b4e535ef2cf796",
+  "train_blob": "3b60c023902cccdeb14c6a42caa4107464d463df",
+  "corpus_blob": "15c6086664ab8dad1a9dc22fb5205c4f7229aa21",
+  "acquire_blob": "8d780e0a53c1989718ff4da961414525889ddc84"
+}
