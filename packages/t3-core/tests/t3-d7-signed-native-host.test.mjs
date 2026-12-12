@@ -161,7 +161,10 @@ test("complete public Control D7 and original signed Host facade review composit
   await assert.rejects(d7.commitInOriginalKernel({preview_token:p.handle.preview_token,package_digest:pd,plan:cancelPlan}),
     {code:"T3_D7_NATIVE_PREVIEW_BINDING_INVALID"});
   const malformed=await f.decision(p.handle,"COMMIT",cancelPlan);
-  await assert.rejects(request("commitImport",malformed.effect),{code:"T3_D7_NATIVE_PREVIEW_BINDING_INVALID"});
+  // The browser transport uses a namespaced verb and conservatively reports
+  // UNKNOWN for any denied dispatched write. Check that the server neither
+  // reviews nor executes the disguised cancel, and still admits valid commit.
+  await assert.rejects(request("age.commitImport",malformed.effect),{code:"T3_D7_NATIVE_OUTCOME_UNKNOWN"});
   assert.equal(f.state.kernelCommit,0);assert.equal(f.state.kernelCancel,0);
   assert.equal(f.state.reviewCalls,1);
   const receipt=await d7.commitInOriginalKernel({preview_token:p.handle.preview_token,package_digest:pd,plan:importPlan});
