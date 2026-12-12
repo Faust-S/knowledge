@@ -1,0 +1,160 @@
+name: Public Windows D7 DPAPI and original K036 qualification
+on:
+  push:
+    branches:
+      - 'ci/once/crypto-public-windows-d7-dpapi-k036/*'
+    paths:
+      - '.github/ci-requests/crypto-public-windows-d7-dpapi-k036.json'
+permissions:
+  contents: read
+concurrency:
+  group: crypto-public-windows-d7-dpapi-k036
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: windows-2022
+    timeout-minutes: 12
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      npm_config_registry: https://registry.npmjs.org
+    steps:
+      - name: Preserve exact source bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 4
+          persist-credentials: false
+      - name: Verify exact public-only source and one-shot request
+        id: exact
+        env:
+          BEFORE: ${{ github.event.before }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          @'
+          import json,os,subprocess
+          def git(*args):
+              return subprocess.check_output(['git',*args],text=True).strip()
+          path='.github/ci-requests/crypto-public-windows-d7-dpapi-k036.json'
+          r=json.load(open(path,encoding='utf-8'))
+          expected=json.loads('{"workflow_id":"crypto-public-windows-d7-dpapi-k036","source_sha":"90a0f8a89672c6826c95d30fefc64e4884952f8a","source_tree":"806b51289192e491547b486e4854e6c0c87a2d03","public_candidate":"93b8b6700df822ccf4dcf943c6259cca5775942f","public_candidate_tree":"d2e89f2d3bdcd03d0a6e8e686b0442e42fbf2a88","probe_blob":"ec47fca53c665ed33f6db0048ca7c9090720582b","purpose":"Public-only Windows real age and system DPAPI synthetic D7 composition on exact qualified source. No private code, user data, private repository checkout, or production activation."}')
+          expected['prepared_sha']=os.environ['BEFORE']
+          assert r==expected
+          assert os.environ['BRANCH']=='ci/once/crypto-public-windows-d7-dpapi-k036/'+r['prepared_sha']
+          assert git('rev-list','--parents','-n','1','HEAD').split()[1:]==[r['prepared_sha']]
+          assert git('diff','--name-status',r['prepared_sha'],'HEAD')=='A\t'+path
+          assert git('rev-parse',r['source_sha']+'^{tree}')==r['source_tree']
+          assert git('rev-parse',r['source_sha']+'^')==r['public_candidate']
+          assert git('rev-parse',r['public_candidate']+'^{tree}')==r['public_candidate_tree']
+          assert git('diff','--name-status',r['public_candidate'],r['source_sha'])=='A\tpackages/t3-core/scripts/probe-public-windows-d7-dpapi-k036.mjs'
+          assert git('hash-object','--no-filters','packages/t3-core/scripts/probe-public-windows-d7-dpapi-k036.mjs')==r['probe_blob']
+          assert git('rev-parse','HEAD:packages/t3-core/src')==git('rev-parse',r['public_candidate']+':packages/t3-core/src')
+          assert git('rev-parse','HEAD:packages/t3-core/tests')==git('rev-parse',r['public_candidate']+':packages/t3-core/tests')
+          assert git('hash-object','--no-filters','packages/t3-core/src/t3/access/core.mjs')=='02c43828926ba1c02ed48cba5c4d4fe47c26cc0b'
+          assert git('hash-object','--no-filters','packages/t3-core/qualified-runtime/iwxa-kernel-k036-security-20261204-qualified.1.zip')=='a0b5068344c4ac56da4f72ae374ad206af999a0c'
+          print('EXACT_PUBLIC_WINDOWS_SOURCE=PASS')
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'SOURCE_PIN_FAILED' }
+          node --version
+          node -e "if(process.platform!=='win32'||process.arch!=='x64'||Number(process.versions.node.split('.')[0])<22)process.exit(1)"
+          if ($LASTEXITCODE -ne 0) { throw 'WINDOWS_X64_NODE22_OR_LATER_REQUIRED' }
+      - name: Obtain exact official Windows age binaries
+        id: age
+        if: steps.exact.outcome == 'success' && !cancelled()
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $archive = Join-Path $env:RUNNER_TEMP 'age-v1.4.0-windows-amd64.zip'
+          curl.exe --proto '=https' --tlsv1.2 --fail --silent --show-error --location --max-time 90 'https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-windows-amd64.zip' -o "$archive"
+          if ($LASTEXITCODE -ne 0) { throw 'OFFICIAL_AGE_DOWNLOAD_FAILED' }
+          @'
+          import os,zipfile,hashlib
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])
+          archive=root/'age-v1.4.0-windows-amd64.zip'
+          assert hashlib.sha256(archive.read_bytes()).hexdigest()=='127128b0b996b289f83515cf623665c720260cbfbb3546fbf5954e5f50b7b45f'
+          pins={'age.exe':'9524968f96e3295ff5366c722aa60270e6833f3e4f6886660558fba34fc377a7','age-keygen.exe':'79a2c0a7be8146525a883ce1e2614289f158bc33607e4d5d7f9b4cad6056ef43'}
+          dest=root/'age-windows-fixture'
+          dest.mkdir()
+          with zipfile.ZipFile(archive) as z:
+              for name,pin in pins.items():
+                  rows=[i for i in z.infolist() if i.filename.rsplit('/',1)[-1]==name and not i.is_dir()]
+                  assert len(rows)==1 and rows[0].file_size<=32*1024*1024
+                  data=z.read(rows[0])
+                  assert hashlib.sha256(data).hexdigest()==pin
+                  (dest/name).write_bytes(data)
+          print('EXACT_OFFICIAL_WINDOWS_AGE=PASS')
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'AGE_PIN_FAILED' }
+      - name: Materialize verified public test storage fixture
+        id: fixture
+        if: steps.exact.outcome == 'success' && !cancelled()
+        working-directory: packages/t3-core
+        run: |
+          $ErrorActionPreference = 'Stop'
+          npm.cmd pack --ignore-scripts --pack-destination "$env:RUNNER_TEMP" fake-indexeddb@6.2.5
+          if ($LASTEXITCODE -ne 0) { throw 'FIXTURE_DOWNLOAD_FAILED' }
+          @'
+          import hashlib,base64,os,json
+          from pathlib import Path
+          p=Path(os.environ['RUNNER_TEMP'])/'fake-indexeddb-6.2.5.tgz'
+          lock=json.load(open('qualified-runtime-source/k036-security-20261204/package-lock.json',encoding='utf-8'))['packages']['node_modules/fake-indexeddb']
+          assert lock['version']=='6.2.5'
+          assert 'sha512-'+base64.b64encode(hashlib.sha512(p.read_bytes()).digest()).decode()==lock['integrity']
+          print('EXACT_FIXTURE_INTEGRITY=PASS')
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'FIXTURE_INTEGRITY_FAILED' }
+          New-Item -ItemType Directory -Force node_modules/fake-indexeddb | Out-Null
+          tar.exe -xzf "$env:RUNNER_TEMP/fake-indexeddb-6.2.5.tgz" -C node_modules/fake-indexeddb --strip-components=1
+          if ($LASTEXITCODE -ne 0) { throw 'FIXTURE_EXTRACTION_FAILED' }
+      - name: Real Windows DPAPI and age through original isolated D7 and K036
+        if: steps.age.outcome == 'success' && steps.fixture.outcome == 'success' && !cancelled()
+        working-directory: packages/t3-core
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:IWXA_D7_AGE = Join-Path $env:RUNNER_TEMP 'age-windows-fixture/age.exe'
+          $env:IWXA_D7_KEYGEN = Join-Path $env:RUNNER_TEMP 'age-windows-fixture/age-keygen.exe'
+          node --check scripts/probe-public-windows-d7-dpapi-k036.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'PROBE_SYNTAX_FAILED' }
+          node scripts/probe-public-windows-d7-dpapi-k036.mjs "$env:RUNNER_TEMP/public-windows-observation.json"
+          if ($LASTEXITCODE -ne 0) { throw 'WINDOWS_D7_WITNESS_FAILED' }
+          @'
+          import json,os
+          from pathlib import Path
+          r=json.load(open(Path(os.environ['RUNNER_TEMP'])/'public-windows-observation.json',encoding='utf-8'))
+          assert r['status']=='PASS_SCOPED_PUBLIC_WINDOWS_D7_DPAPI_K036'
+          assert r['actualAge'] is True and r['actualDPAPI'] is True and r['actualPrivateOwner'] is False
+          assert len(r['checks'])==41,len(r['checks'])
+          w=r['observations']['windows']
+          assert w['actualMessageChannel'] is True and w['actualOriginalControlHttp'] is True
+          f=r['observations']['finalRelease']
+          assert f['status']=='DENIED_AFTER_REAL_AGE_AND_SIGNED_REVOCATION'
+          assert f['returnedCiphertext'] is False and f['ownedCiphertextBufferCleared'] is True
+          assert f['providerCalls']==1 and f['additionalHumanReviews']==0
+          print('PUBLIC_WINDOWS_D7_DPAPI_K036_41=PASS')
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'WITNESS_GATE_FAILED' }
+          Remove-Item -LiteralPath "$env:RUNNER_TEMP/public-windows-observation.json" -Force
+      - name: Original public D7 regressions and isolated transport on Windows
+        if: steps.exact.outcome == 'success' && !cancelled()
+        working-directory: packages/t3-core
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # The separate native interop test pins Linux executable hashes.
+          # Its Windows counterpart is the full real-age/DPAPI witness above.
+          node --test --test-reporter=tap tests/t3-d7-signed-native-host.test.mjs tests/t3-d7-protection-binding.test.mjs tests/t3-d7-protected-exchange.test.mjs tests/t3-d7-explicit-profile.test.mjs | Tee-Object -FilePath "$env:RUNNER_TEMP/d7-windows.tap"
+          if ($LASTEXITCODE -ne 0) { throw 'D7_REGRESSION_FAILED' }
+          node --test --test-reporter=tap tests/t3-d1-origin-isolated-kernel.test.mjs tests/t3-d1-origin-isolated-bootstrap.test.mjs | Tee-Object -FilePath "$env:RUNNER_TEMP/d7-isolated-windows.tap"
+          if ($LASTEXITCODE -ne 0) { throw 'ISOLATED_REGRESSION_FAILED' }
+          @'
+          import os,re
+          from pathlib import Path
+          for name,expected in [('d7-windows.tap',92),('d7-isolated-windows.tap',18)]:
+              s=(Path(os.environ['RUNNER_TEMP'])/name).read_text(encoding='utf-8-sig')
+              r={k:int(v) for k,v in re.findall(r'^# (tests|pass|fail|skipped|cancelled|todo) (\d+)\s*$',s,re.M)}
+              assert r==dict(tests=expected,pass_=expected,fail=0,skipped=0,cancelled=0,todo=0) or r=={'tests':expected,'pass':expected,'fail':0,'skipped':0,'cancelled':0,'todo':0},r
+              print('PUBLIC_WINDOWS_TAP '+name+' '+str(r))
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'REGRESSION_COUNT_FAILED' }
