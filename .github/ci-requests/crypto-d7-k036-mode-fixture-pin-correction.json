@@ -1,0 +1,7 @@
+{
+  "workflow_id": "crypto-d7-k036-mode-fixture-pin-correction",
+  "source_sha": "c49579d5f21a247e9cd5f82c55b19dfc30e77769",
+  "source_tree": "f6732368c458d3fb8a462cea199358cfd65cc936",
+  "purpose": "Focused signed Host mode fixture; prior verification run failed before tests due stale Host blob pin; verify actual source blobs and only fixture change",
+  "prepared_sha": "16403cedca3c044b8c3677f4ef9e51dfb6e687c6"
+}
