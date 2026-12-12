@@ -1,0 +1,94 @@
+name: RFC10073 composite signature provider qualification 0.18
+on:
+  push:
+    branches:
+      - 'ci/once/crypto-rfc10073-composite-provider/*'
+    paths:
+      - '.github/ci-requests/crypto-rfc10073-composite-provider.json'
+permissions:
+  contents: read
+concurrency:
+  group: crypto-rfc10073-composite-provider
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify one-shot request and exact test source
+        env:
+          BEFORE: ${{ github.event.before }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import json,os,subprocess
+          path='.github/ci-requests/crypto-rfc10073-composite-provider.json'
+          r=json.load(open(path))
+          expected=json.loads('{"workflow_id":"crypto-rfc10073-composite-provider","source_sha":"3d575c1d9bbbff15cb0da0d935fc03c55ae830fe","source_tree":"3d68283aeaf4bfadcc8262f036f9cce7002af182","probe_blob":"81695fc57a39b9bc89483a2a47fbb0e30d8d9c57","provider":"bcprov-jdk18on:1.87","vector_commit":"f0627ab34acfe1aee0abce4bee91ed2b577eab76","vector_blob":"eac3df25ca915882d3bcb3062835555787b02f5a","purpose":"Public RFC10073 provider interoperability on published test vectors; no private data or runtime change"}')
+          expected['prepared_sha']=os.environ['BEFORE']
+          assert r==expected
+          assert os.environ['BRANCH']=='ci/once/crypto-rfc10073-composite-provider/'+r['prepared_sha']
+          assert subprocess.check_output(['git','rev-list','--parents','-n','1','HEAD'],text=True).split()[1:]==[r['prepared_sha']]
+          assert subprocess.check_output(['git','diff','--name-status',r['prepared_sha'],'HEAD'],text=True).strip()=='A\t'+path
+          assert subprocess.check_output(['git','hash-object','packages/t3-core/scripts/crypto-signature-research/CompositeProbe.java'],text=True).strip()=='81695fc57a39b9bc89483a2a47fbb0e30d8d9c57'
+          print('EXACT_ONE_SHOT_AND_PROBE=PASS')
+          PY
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: lamps-wg/draft-composite-sigs
+          ref: 'f0627ab34acfe1aee0abce4bee91ed2b577eab76'
+          path: rfc-vectors
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: src/testvectors.json
+          sparse-checkout-cone-mode: false
+      - name: Extract exact published RFC 10073 vectors
+        run: |
+          set -euo pipefail
+          test "$(git -C rfc-vectors rev-parse HEAD)" = 'f0627ab34acfe1aee0abce4bee91ed2b577eab76'
+          test "$(git hash-object rfc-vectors/src/testvectors.json)" = 'eac3df25ca915882d3bcb3062835555787b02f5a'
+          python3 - <<'PY'
+          import json,base64,os,hashlib
+          from pathlib import Path
+          source=Path('rfc-vectors/src/testvectors.json')
+          j=json.loads(source.read_bytes())
+          rows=[t for t in j['tests'] if t['tcId']=='id-MLDSA65-Ed25519-SHA512']
+          assert len(rows)==1
+          t=rows[0]; root=Path(os.environ['RUNNER_TEMP'])/'composite-vectors'
+          root.mkdir(mode=0o700)
+          for key in ['m','ctx','pk','s','sWithContext','sk_pkcs8','x5c']:
+              data=base64.b64decode((j if key in ['m','ctx'] else t)[key],validate=True)
+              (root/(key+'.bin')).write_bytes(data)
+          print('EXACT_RFC_VECTOR_SHA256='+hashlib.sha256(source.read_bytes()).hexdigest())
+          PY
+      - name: Obtain official BC 1.87 provider and verify vendor checksum
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location --max-time 90 'https://repo.maven.apache.org/maven2/org/bouncycastle/bcprov-jdk18on/1.87/bcprov-jdk18on-1.87.jar' -o bcprov-jdk18on-1.87.jar
+          curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location --max-time 90 'https://downloads.bouncycastle.org/java/docs/CHECKSUMS-1.87.csv' -o BC-CHECKSUMS.csv
+          python3 - <<'PY'
+          import hashlib,re
+          from pathlib import Path
+          jar=Path('bcprov-jdk18on-1.87.jar')
+          actual=hashlib.sha256(jar.read_bytes()).hexdigest()
+          rows=[l for l in Path('BC-CHECKSUMS.csv').read_text(encoding='utf-8-sig').splitlines() if re.search(r'(?<![\w.-])bcprov-jdk18on-1\.87\.jar(?![\w.-])',l)]
+          values={x.lower() for l in rows for x in re.findall(r'(?<![0-9a-fA-F])[0-9a-fA-F]{64}(?![0-9a-fA-F])',l)}
+          assert values=={actual}, 'Vendor release SHA256 not independently matched'
+          print('BC187_VENDOR_SHA256='+actual)
+          print('BC187_CHECKSUM_MANIFEST_SHA256='+hashlib.sha256(Path('BC-CHECKSUMS.csv').read_bytes()).hexdigest())
+          print('BC187_RELEASE_SIGNATURE_NOT_VERIFIED')
+          PY
+      - name: Actual composite provider against independent RFC vectors
+        run: |
+          set -euo pipefail
+          java -version
+          javac -version
+          mkdir -m 700 "$RUNNER_TEMP/composite-classes"
+          javac -cp "$RUNNER_TEMP/bcprov-jdk18on-1.87.jar" -d "$RUNNER_TEMP/composite-classes" 'packages/t3-core/scripts/crypto-signature-research/CompositeProbe.java'
+          java -cp "$RUNNER_TEMP/bcprov-jdk18on-1.87.jar:$RUNNER_TEMP/composite-classes" CompositeProbe "$RUNNER_TEMP/composite-vectors"
