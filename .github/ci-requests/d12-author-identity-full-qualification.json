@@ -1,0 +1,7 @@
+{
+  "workflow": "d12-author-identity-full-qualification",
+  "prepared_sha": "491137667e31c8ce0f45546e18faaed26f2c4fbf",
+  "site_sha": "918a653461b1ef8bdd5a097700e2853585effe80",
+  "profile": "full-build-static-check",
+  "reason": "Full D12 release qualification after successful targeted author identity qualification, with safe readability diagnostics."
+}
