@@ -12,7 +12,7 @@ jobs:
   paired-cohesion:
     if: ${{ !github.event.created && !github.event.deleted && !github.event.forced }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 60
     env:
       HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
       HF_HUB_DISABLE_TELEMETRY: '1'
