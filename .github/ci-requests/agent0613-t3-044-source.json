@@ -1,0 +1,10 @@
+{
+  "schema": "iwxa.ci.once/1",
+  "preparedSha": "04207bff9eee5f17c398529a0258907924f44901",
+  "source": "cc664c223102a66b5f4eae7128485013c6f3a147",
+  "tree": "9c65561052e2531efca58f168c536f2adf321a65",
+  "profile": "PUBLIC_CORE_SOURCE_ONLY",
+  "activate": false,
+  "publish": false,
+  "productAccepted": false
+}
