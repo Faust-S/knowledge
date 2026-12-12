@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-c20-dependency-fixture-recheck --revision subject=83d23133e3f9c905dcd28287c524b8f12572a06f --revision research=76b57b992691fecb163370457193aa4f1c56495f --reason 'Recheck all eight C20 tests after correcting synthetic dependency request chronology; preserve original model and sealed diagnostics.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-c20-full-cumulative-recheck --revision subject=83d23133e3f9c905dcd28287c524b8f12572a06f --revision research=76b57b992691fecb163370457193aa4f1c56495f --reason 'Qualify complete 1203-check C20 candidate after successful addressed recheck; preserve exact original pins and sealed private diagnostics.'
       - name: Check private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -98,8 +98,8 @@ jobs:
           set -euo pipefail
           umask 077
           rc=0
-          python private-subject/PROGRAM/2026-11-21/OS_SERVICES/verify-w5-akis-native-research.py --c20-diagnostic-only >"$IWXA_NATIVE_REPORT_DIR/ORCHESTRATOR.log" 2>&1 || rc=$?
-          node ci-harness/tools/ci/d03-native-c20-diagnostic-summary.mjs "$IWXA_NATIVE_REPORT_DIR/summary.json"
+          python private-subject/PROGRAM/2026-11-21/OS_SERVICES/verify-w5-akis-native-research.py >"$IWXA_NATIVE_REPORT_DIR/ORCHESTRATOR.log" 2>&1 || rc=$?
+          node ci-harness/tools/ci/d03-native-method-summary.mjs "$IWXA_NATIVE_REPORT_DIR/summary.json"
           if [[ "$rc" != 0 ]]; then echo NATIVE_QUALIFICATION=FAIL; exit 1; fi
           echo NATIVE_QUALIFICATION=PASS
       - name: Seal bounded private diagnostics
