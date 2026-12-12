@@ -4,9 +4,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {createHash,randomBytes} from "node:crypto";
 import {createServer} from "node:http";
+import {MessageChannel} from "node:worker_threads";
+import {bindSignedOriginalKernelPort,createIsolatedKernelClient} from "../src/t3/origin-isolated-kernel-transport.mjs";
+import {createSubjectKernelBinding} from "../src/t3/subject-access-binding.mjs";
 import {createOriginalHybridD7SignedHost} from "../src/t3/d7-signed-native-host.mjs";
 import {createOriginalControlHttpHandler} from "../src/t3/original-control-http-handler.mjs";
-import {createControlLoopbackOwner,createControlHybridAgeOwner} from "../src/t3/control-loopback-owner.mjs";
+import {createControlLoopbackOwner,createControlHybridAgeOwner,createControlHybridAgeBinding,hasControlHybridAge} from "../src/t3/control-loopback-owner.mjs";
 import {createTrustedAgeExchange} from "../src/t3/age-protected-exchange.mjs";
 import {createTemporaryOriginalPersonalAuthority} from "./support/t3-original-personal-authority.mjs";
 import {HYBRID_D7_PROFILE as H,approvalDigest,sameBinding} from "../src/t3/d7-protection-binding.mjs";
@@ -356,4 +359,60 @@ test("native seal final release unchanged authority and plan",async()=>{
   await assert.rejects(f.port.seal(q.effect),{code:"T3_D7_EXACT_HUMAN_CONFIRMATION_REQUIRED"});
   assert.equal(f.state.nativeSeal,1);
   console.log("D7_NATIVE_RELEASE_UNCHANGED_PERMITTED");
+});
+
+test("isolated application hybrid binding requires separate original native review and signed Kernel",{timeout:30000},async t=>{
+  const f=await fixture(),token=randomBytes(32).toString("base64url"),listeners=new Set();
+  let handler;
+  const server=createServer((req,res)=>void handler(req,res));
+  await new Promise(r=>server.listen(0,"127.0.0.1",r));
+  const port=server.address().port,origin="http://127.0.0.1:"+port;
+  handler=createOriginalControlHttpHandler({origin,token,uiOrigin:"http://127.0.0.1:"+(port===65535?port-1:port+1),
+    serviceId:"iwxa.workspace.integration",currentEpoch:()=>f.state.epoch,
+    subscribeInvalidation:listener=>{listeners.add(listener);return ()=>listeners.delete(listener);},
+    ownerFor:()=>null,nativeD7PortFor:async()=>f.owner});
+  const control=createControlLoopbackOwner({origin,token,fetchImpl:(url,q={})=>fetch(url,{...q,headers:{...q.headers,Origin:origin}})});
+  const stop=control.subscribeSignedAccessInvalidation(()=>{});
+  const signed=createSubjectKernelBinding({kernel:f.rawKernel,access:f.access,clock:()=>f.state.time});
+  const ch=new MessageChannel();
+  const receiver=bindSignedOriginalKernelPort({port:ch.port1,isActive:()=>f.state.active,
+    createSignedFacade:()=>signed,selectedWorkspaceContext:async()=>f.access.currentContext(),
+    nativeD7Request:(verb,payload)=>control.nativeD7Request(verb,payload)});
+  const realm=createIsolatedKernelClient({port:ch.port2});
+  t.after(async()=>{realm.close();receiver.close();stop();server.closeAllConnections();await new Promise(r=>server.close(r));});
+  const request=(verb,payload)=>realm.invoke("nativeD7Request",verb,payload);
+  const availability=await request("available",{});
+  assert.equal(hasControlHybridAge(availability),true);
+  assert.equal(hasControlHybridAge({...availability,ageOpen:true}),false);
+  assert.equal(hasControlHybridAge({...availability,hybridAge:null}),false);
+  assert.equal(hasControlHybridAge({...availability,hybridAge:{...availability.hybridAge,readback:false}}),false);
+  let submit=false;const requests=[];
+  const hybrid=createControlHybridAgeBinding({request,availability,
+    trustedSelectedWorkspace:()=>realm.invoke("selectedWorkspaceContext","getWorkspace"),
+    confirmRequest:async q=>{const {approvalDigest:d,...intent}=q;assert.equal(await approvalDigest(intent),d);
+      requests.push(q.operation);return submit;}});
+  const kernel={hasOperation:op=>op==="t1.getWorkspace",getWorkspace:id=>realm.invoke("getWorkspace",id)};
+  const d7=createTrustedAgeExchange({kernel,...hybrid,isHostActive:()=>true});
+  const seal=()=>d7.seal({workspace_id:ws,archiveBytes:archive});
+  await assert.rejects(seal(),{code:"T3_D7_EXACT_HUMAN_CONFIRMATION_REQUIRED"});
+  assert.equal(f.state.reviewCalls,0);assert.equal(f.state.nativeSeal,0);
+  submit=true;f.state.review=q=>({status:"DENIED",approvalDigest:q.approvalDigest,contextEpoch:q.contextEpoch});
+  await assert.rejects(seal());
+  assert.equal(f.state.reviewCalls,1);assert.equal(f.state.nativeSeal,0);
+  f.state.review=ack;
+  const sealed=await seal();assert.equal(sealed.ciphertextSha256,ciphertextSha256);
+  assert.equal(f.state.nativeSeal,1);assert.equal(f.state.reviewCalls,2);
+  const cancelled=await d7.previewInOriginalKernel({ciphertext:sealed.ciphertext});
+  assert.equal(await d7.cancelInOriginalKernel({preview_token:cancelled.handle.preview_token}),true);
+  assert.equal(f.state.kernelCancel,1);assert.equal(f.state.kernelCommit,0);
+  const p=await d7.previewInOriginalKernel({ciphertext:sealed.ciphertext});
+  const receipt=await d7.commitInOriginalKernel({preview_token:p.handle.preview_token,package_digest:pd,plan:importPlan});
+  assert.equal(receipt.package_digest,pd);assert.equal(f.state.kernelCommit,1);
+  assert.equal(f.state.reviewCalls,4);
+  assert.deepEqual(requests,["SEAL","SEAL","SEAL","CANCEL","COMMIT"]);
+  await assert.rejects(request("age.open",{profile:H,ciphertext:sealed.ciphertext}),{code:"T3_D7_NATIVE_PLAINTEXT_PRIVATE"});
+  assert.ok(f.authority.proofCount>0);
+  console.log("D7_ISOLATED_COMPOSITION "+JSON.stringify({scope:"PUBLIC_SIGNED_ORIGINAL_CONTROL_MESSAGEPORT_SYNTHETIC_OWNER",nativeReview:f.state.reviewCalls,
+    preliminaryRequests:requests.length,nativeSeal:f.state.nativeSeal,originalFixtureCommit:f.state.kernelCommit,
+    originalFixtureCancel:f.state.kernelCancel,actualPrivateOwner:false,actualHumanReview:false,actualWindows:false}));
 });

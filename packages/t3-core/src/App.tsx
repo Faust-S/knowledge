@@ -54,6 +54,7 @@ export interface AppProps {
   confirmNativeContinuation?: CreateWorkspaceHostRuntimeInput["confirmNativeContinuation"];
   ageOwner?: CreateWorkspaceHostRuntimeInput["ageOwner"];
   confirmAgeRecipients?: CreateWorkspaceHostRuntimeInput["confirmAgeRecipients"];
+  hybridAge?: CreateWorkspaceHostRuntimeInput["hybridAge"];
   publisherHolder?: CreateWorkspaceHostRuntimeInput["publisherHolder"];
   confirmPublisherHandoff?: CreateWorkspaceHostRuntimeInput["confirmPublisherHandoff"];
   subscribeSignedAccessInvalidation?: SignedAccessInvalidationSubscription;
@@ -76,7 +77,7 @@ export default function App({
   requireSignedOwner = false, signedKernelAccess, signedActivityAccess,
   reconciliationPort,
   nativeContinuationOwner,nativeContinuationPort,confirmNativeContinuation,
-  ageOwner,confirmAgeRecipients,
+  ageOwner,confirmAgeRecipients,hybridAge,
   publisherHolder,confirmPublisherHandoff,
   subscribeSignedAccessInvalidation,
   trustedKernelBootstrap, isolatedKernelRequired = false,
@@ -142,6 +143,7 @@ export default function App({
       confirmNativeContinuation={confirmNativeContinuation}
       ageOwner={ageOwner}
       confirmAgeRecipients={confirmAgeRecipients}
+      hybridAge={hybridAge}
       publisherHolder={publisherHolder}
       confirmPublisherHandoff={confirmPublisherHandoff}
       subscribeSignedAccessInvalidation={subscribeSignedAccessInvalidation}

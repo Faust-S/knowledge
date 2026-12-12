@@ -2,7 +2,7 @@
 // Private Control/AccessRegistry/signers remain in the trusted local process.
 // This is an AppShell owner port, never an issuer, grant cache or new Kernel.
 // Only a trusted, explicitly compiled signed-workspace entry imports it.
-import {HYBRID_D7_PROFILE} from "./d7-protection-binding.mjs";
+import {HYBRID_D7_PROFILE,approvalDigest} from "./d7-protection-binding.mjs";
 const LOCAL=/^https?:\/\/127\.0\.0\.1:[0-9]{1,5}$/;
 const TOKEN=/^[A-Za-z0-9_-]{40,128}$/;
 const KINDS=new Set(["kernel","activity"]);
@@ -492,13 +492,18 @@ export function createControlLoopbackOwner({origin,token,fetchImpl=globalThis.fe
 // Explicit candidate adapter for the existing D7 owner port. It never chooses
 // a profile from a received carrier, downgrades, or manufactures human consent.
 // The installed native Host performs independent exact review on effect.
+export function hasControlHybridAge(availability){
+  const cap=availability?.hybridAge;
+  return Boolean(validObject(availability)&&validObject(cap)&&
+    cap.contract==="IWXA_D7_HYBRID_CONTROL/1"&&
+    cap.profile===HYBRID_D7_PROFILE&&cap.seal===true&&cap.import===true&&cap.readback===true&&
+    Number.isSafeInteger(cap.maxArchiveBytes)&&cap.maxArchiveBytes>=4&&cap.maxArchiveBytes<=32*1024*1024&&
+    availability.ageOpen===false&&availability.ageSeal===false&&
+    availability.ageNativeImport===false&&availability.ageNativeReadback===false);
+}
 export function createControlHybridAgeOwner({request,availability,trustedSelectedWorkspace}={}){
   const cap=availability?.hybridAge,H=HYBRID_D7_PROFILE;
-  check(typeof request==="function"&&cap?.contract==="IWXA_D7_HYBRID_CONTROL/1"&&
-    cap.profile===H&&cap.seal===true&&cap.import===true&&cap.readback===true&&
-    Number.isSafeInteger(cap.maxArchiveBytes)&&cap.maxArchiveBytes>0&&cap.maxArchiveBytes<=32*1024*1024&&
-    availability.ageOpen===false&&availability.ageSeal===false&&
-    availability.ageNativeImport===false&&availability.ageNativeReadback===false,
+  check(typeof request==="function"&&hasControlHybridAge(availability),
     "T3_D7_HYBRID_OWNER_NOT_READY");
   const invoke=(verb,input={})=>{
     check(validObject(input)&&(input.profile===undefined||input.profile===H),"T3_D7_PROTECTION_PROFILE_UNSUPPORTED");
@@ -511,4 +516,30 @@ export function createControlHybridAgeOwner({request,availability,trustedSelecte
     seal:q=>invoke("seal",q),previewInOriginalKernel:q=>invoke("previewImport",q),
     commitInOriginalKernel:q=>invoke("commitImport",q),cancelInOriginalKernel:q=>invoke("cancelImport",q),
     readbackInOriginalKernel:q=>invoke("readbackImport",q)});
+}
+
+/** The existing isolated UI asks for permission to submit the EXACT intent.
+ * This is a preliminary user decision, NOT native authorization. The original
+ * signed Control independently records and verifies native review inside
+ * age.seal / age.commitImport / age.cancelImport before the actual effect.
+ * No review verb, signer, private key, raw open or bypass is exposed here. */
+export function createControlHybridAgeBinding({request,availability,trustedSelectedWorkspace,confirmRequest}={}){
+  check(typeof confirmRequest==="function","T3_D7_HYBRID_OWNER_NOT_READY");
+  const ageOwner=createControlHybridAgeOwner({request,availability,trustedSelectedWorkspace});
+  async function consent(intent,expected){
+    const snapshot=structuredClone(intent);
+    check(typeof expected==="string"&&/^[a-f0-9]{64}$/.test(expected)&&
+      await approvalDigest(snapshot)===expected,"T3_D7_EXACT_HUMAN_CONFIRMATION_REQUIRED");
+    const answer=await confirmRequest({...snapshot,approvalDigest:expected});
+    return answer===true?{status:"CONFIRMED",approvalDigest:expected}:
+      {status:"DENIED",approvalDigest:expected};
+  }
+  return Object.freeze({protectionProfile:HYBRID_D7_PROFILE,ageOwner,
+    confirmRecipients:q=>consent({operation:"SEAL",plan:q.protectionPlan},q.approvalDigest),
+    confirmImport:q=>{
+      const {approvalDigest:expected,...intent}=q;
+      check(intent.operation==="COMMIT"||intent.operation==="CANCEL","T3_D7_HYBRID_REQUEST_INVALID");
+      return consent(intent,expected);
+    },
+  });
 }

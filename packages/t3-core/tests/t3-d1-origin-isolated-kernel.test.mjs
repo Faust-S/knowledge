@@ -237,3 +237,42 @@ test('explicit signed deadline remains bounded and never replays a late write',a
     assert.equal(calls,1);
   }finally{release();client.close();receiver.close();}
 });
+
+for(const [verb,payload,uncertain] of [
+  ['age.seal',{profile:'IWXA_CONF_AGE_HYBRID_C1'},true],
+  ['age.cancelImport',{profile:'IWXA_CONF_AGE_HYBRID_C1'},true],
+  ['age.commitImport',{profile:'IWXA_CONF_AGE_HYBRID_C1'},true],
+  ['age.seal',{},false],
+  ['age.readbackImport',{profile:'IWXA_CONF_AGE_HYBRID_C1'},false],
+]){
+  test('D7 isolated disconnect after '+verb+' '+(uncertain?'effect':'read or legacy')+' never replays',async()=>{
+    const ch=new MessageChannel();let started,release,calls=0;
+    const entered=new Promise(r=>{started=r;}),gate=new Promise(r=>{release=r;});
+    const receiver=bindSignedOriginalKernelPort({port:ch.port1,isActive:()=>true,
+      createSignedFacade:()=>Object.freeze({}),nativeD7Request:async(v,p)=>{
+        assert.equal(v,verb);assert.deepEqual(p,payload);calls++;started();await gate;
+        return {status:'RETURNED'};
+      }});
+    const client=createIsolatedKernelClient({port:ch.port2});
+    try{
+      const pending=client.invoke('nativeD7Request',verb,payload);
+      const rejected=assert.rejects(pending,{code:uncertain?
+        'T3_D7_NATIVE_OUTCOME_UNKNOWN':'T3_D1_ISOLATED_KERNEL_DISCONNECTED'});
+      await entered;client.close();await rejected;release();
+      await assert.rejects(client.invoke('nativeD7Request',verb,payload),
+        {code:'T3_D1_ISOLATED_KERNEL_DISCONNECTED'});
+      assert.equal(calls,1);
+    }finally{release();client.close();receiver.close();}
+  });
+}
+test('D7 isolated raw open never reaches the native owner',async()=>{
+  const ch=new MessageChannel();let calls=0;
+  const receiver=bindSignedOriginalKernelPort({port:ch.port1,isActive:()=>true,
+    createSignedFacade:()=>Object.freeze({}),nativeD7Request:async()=>{calls++;}});
+  const client=createIsolatedKernelClient({port:ch.port2});
+  try{
+    await assert.rejects(client.invoke('nativeD7Request','age.open',{profile:'IWXA_CONF_AGE_HYBRID_C1'}),
+      {code:'T3_D7_NATIVE_PLAINTEXT_PRIVATE'});
+    assert.equal(calls,0);
+  }finally{client.close();receiver.close();}
+});

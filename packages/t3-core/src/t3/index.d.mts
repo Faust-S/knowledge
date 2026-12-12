@@ -300,8 +300,10 @@ export interface T3HybridAgeOwner {
     approvalDigest:string}):unknown|Promise<unknown>;
   readbackInOriginalKernel(input:T3D7HybridTarget & T3D7HybridReadback):unknown|Promise<unknown>;
 }
-/** Immutable trusted Host input. Confirmations must invoke independent native
- * review; returning a browser boolean or echoing the digest is not consent. */
+/** Immutable trusted Host input. Exact submission confirmation never
+ * substitutes for independent original native review before the effect.
+ * The installed Control transport records that review and the native owner
+ * verifies it separately; a browser boolean or digest alone is not authority. */
 export interface T3HybridAgeExchangeBinding {
   readonly protectionProfile:T3D7HybridProfile;
   readonly ageOwner:T3HybridAgeOwner;

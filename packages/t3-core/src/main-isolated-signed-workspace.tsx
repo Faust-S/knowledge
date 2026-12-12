@@ -5,6 +5,7 @@
  */
 import {createIsolatedOriginalKernelBootstrap} from "./t3/origin-isolated-kernel-bootstrap.mjs";
 import {openOriginalKernelRealm} from "./t3/origin-isolated-kernel-transport.mjs";
+import {createControlHybridAgeBinding,hasControlHybridAge} from "./t3/control-loopback-owner.mjs";
 
 const LOCAL=/^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}$/;
 const TOKEN=/^[A-Za-z0-9_-]{40,128}$/;
@@ -151,7 +152,28 @@ async function launch(){
       });
     const requestD7=(verb:string,payload:unknown={})=>
       client.invoke("nativeD7Request",verb,payload);
-    const ageOwner=(nativeD7?.ageNativeImport===true||
+    // A profile is selected only from the authenticated original Control
+    // capability. Never from the file, URL, module configuration or UI.
+    const hybridDeclared=Boolean(nativeD7&&Object.hasOwn(nativeD7,"hybridAge"));
+    if(hybridDeclared&&!hasControlHybridAge(nativeD7)&&
+       (nativeD7.hybridAge!==null||["ageOpen","ageSeal","ageNativeImport","ageNativeReadback"]
+         .some(key=>nativeD7[key]===true)))
+      throw fail("T3_D7_HYBRID_OWNER_NOT_READY");
+    const hybridAge=hasControlHybridAge(nativeD7)?createControlHybridAgeBinding({
+      request:requestD7,availability:nativeD7,
+      trustedSelectedWorkspace:()=>client.invoke("selectedWorkspaceContext","getWorkspace"),
+      confirmRequest:async intent=>{
+        const details=intent.operation==="SEAL"
+          ?"Защитить выбранный экспорт "+intent.plan.sourceExportRef+
+            " для получателей: "+intent.plan.recipientIds.join(", ")+"."
+          :intent.operation==="COMMIT"
+            ?"Применить выбранный защищённый пакет ("+intent.plan.mode+")."
+            :"Отменить выбранный защищённый предпросмотр.";
+        return window.confirm(details+" Передать запрос на отдельное подтверждение "+
+          "в установленном Control? Это ещё не разрешение на выполнение операции.");
+      },
+    }):undefined;
+    const ageOwner=!hybridDeclared&&(nativeD7?.ageNativeImport===true||
       nativeD7?.ageSeal===true)?Object.freeze({
       maxArchiveBytes:nativeD7.maxArchiveBytes??32*1024*1024,
       currentRecipient:()=>requestD7("age.currentRecipient"),
@@ -193,6 +215,7 @@ async function launch(){
       reconciliationPort,
       nativeContinuationPort,
       ageOwner,
+      hybridAge,
       confirmAgeRecipients:ageOwner&&nativeD7?.ageSeal===true?
         async selection=>window.confirm(
           "Защитить .iwxa для получателей: "+selection.recipientIds.join(", ")+

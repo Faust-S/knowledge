@@ -1,4 +1,5 @@
-import type { T3SignedActivityAccess, T3HybridAgeOwner } from "./index.mjs";
+import type { T3SignedActivityAccess, T3HybridAgeOwner, T3HybridAgeExchangeBinding,
+  T3D7HybridSealPlan,T3D7HybridImportReview } from "./index.mjs";
 import type { SignedAccessInvalidationSubscription } from "../workspace-host/runtime/types";
 
 /** Exact browser owner shape. Every access selector is callable and
@@ -31,3 +32,17 @@ export function createControlHybridAgeOwner(options:{
   availability:unknown;
   trustedSelectedWorkspace?:T3HybridAgeOwner["trustedSelectedWorkspace"];
 }):Readonly<T3HybridAgeOwner>;
+
+/** Authenticated native capability, not an authority grant. */
+export function hasControlHybridAge(availability:unknown):boolean;
+export type T3D7ControlRequestReview =
+  Readonly<{operation:"SEAL";plan:T3D7HybridSealPlan;approvalDigest:string}>|
+  T3D7HybridImportReview;
+export function createControlHybridAgeBinding(options:{
+  request:(verb:string,payload?:Record<string,unknown>)=>Promise<any>;
+  availability:unknown;
+  trustedSelectedWorkspace?:T3HybridAgeOwner["trustedSelectedWorkspace"];
+  /** Preliminary UI permission to submit; independent native review is
+   * always performed by the original signed Control before the effect. */
+  confirmRequest:(intent:T3D7ControlRequestReview)=>boolean|Promise<boolean>;
+}):Readonly<T3HybridAgeExchangeBinding>;

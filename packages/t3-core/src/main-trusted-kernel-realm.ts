@@ -7,7 +7,7 @@
 import { connectKernel } from "./kernel-client/connect";
 import {companyExchangeServiceId} from "./t3/company-exchange-profile.mjs";
 import { createKernelFacade } from "./workspace-host/context/create-kernel-facade";
-import { createControlLoopbackOwner } from "./t3/control-loopback-owner.mjs";
+import { createControlLoopbackOwner,hasControlHybridAge } from "./t3/control-loopback-owner.mjs";
 import {
   acceptOriginalKernelRealmChannel,
   ISOLATED_KERNEL_SCHEMA,
@@ -204,7 +204,9 @@ async function attach(event:MessageEvent){
              code==="T3_D7_ORIGINAL_NATIVE_OWNER_UNAVAILABLE")return null;
           throw error;
         });
-        if(native?.ageOpen!==true&&native?.publisher!==true)
+        // A fully advertised hybrid recipient can open the existing restore
+        // surface before Workspace creation. It receives NO new D1 grants.
+        if(native?.ageOpen!==true&&native?.publisher!==true&&!hasControlHybridAge(native))
           throw reject("T3_D1_SIGNED_WORKSPACE_READ_REQUIRED");
       }
     }

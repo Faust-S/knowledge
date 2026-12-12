@@ -2,6 +2,7 @@
 // This module is ONLY a MessagePort carrier. It is not a second Kernel, Store,
 // Access evaluator, issuer or task engine. The trusted realm must supply the
 // existing Host's signed KernelFacade, which enforces JIT before original T2.
+import {HYBRID_D7_PROFILE} from './d7-protection-binding.mjs';
 const SCHEMA='IWXA_T3_ISOLATED_KERNEL_PORT/1';
 const METHODS=new Set([
   'listWorkspaces','getWorkspace','createWorkspace','listObjects','getObject',
@@ -21,6 +22,11 @@ const METHODS=new Set([
 const LOCAL_ORIGIN=/^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}$/;
 const fail=code=>Object.assign(new Error(code),{code});
 const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
+// Once dispatched, these requests may have consumed native review or
+// changed original state even if the reply never reaches the UI. This
+// classification is not authorization and never permits automatic replay.
+const d7MayHaveEffect=args=>['publisher.apply','age.commitImport','age.cancelImport'].includes(args[0])||
+  (args[0]==='age.seal'&&args[1]?.profile===HYBRID_D7_PROFILE);
 const isPort=p=>p&&typeof p.postMessage==='function'&&
   typeof p.addEventListener==='function'&&typeof p.close==='function';
 export const ISOLATED_KERNEL_SCHEMA=SCHEMA;
@@ -120,7 +126,7 @@ export function bindSignedOriginalKernelPort({port,createSignedFacade,isActive,
           deny('T3_D7_ORIGINAL_NATIVE_OWNER_UNAVAILABLE');
         const result=await nativeD7Request(...args);
         if(!valid()||captured!==sequence)
-          deny(args[0]==='publisher.apply'?
+          deny(d7MayHaveEffect(args)?
             'T3_D7_NATIVE_OUTCOME_UNKNOWN':'T3_D1_ORIGINAL_KERNEL_CONTEXT_CHANGED');
         port.postMessage({schema:SCHEMA,kind:'result',id,result});
         return;
@@ -230,8 +236,7 @@ export function createIsolatedKernelClient({port,isActive=()=>true,timeoutMs=120
       // never a definite denial or automatic permission to replay a write.
       const uncertainCode=method==='nativeD6Request'&&args[0]==='continueSelected'
         ?'T3_D6_NATIVE_OUTCOME_UNKNOWN':
-        method==='nativeD7Request'&&
-          ['publisher.apply','age.commitImport'].includes(args[0])
+        method==='nativeD7Request'&&d7MayHaveEffect(args)
           ?'T3_D7_NATIVE_OUTCOME_UNKNOWN':method==='reconciliationRequest'&&
         ['receive','accept','reject','applyAccepted'].includes(args[0])
           ?'T3_D3_OWNER_REQUEST_OUTCOME_UNKNOWN':null;
