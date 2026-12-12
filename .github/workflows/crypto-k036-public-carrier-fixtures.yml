@@ -1,0 +1,65 @@
+name: Exact original K036 public synthetic carriers
+on:
+  push:
+    branches:
+      - 'ci/once/crypto-k036-public-carrier-fixtures/*'
+    paths:
+      - '.github/ci-requests/crypto-k036-public-carrier-fixtures.json'
+permissions:
+  contents: read
+concurrency:
+  group: crypto-k036-public-carrier-fixtures
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Verify exact source and one-shot request
+        env:
+          BEFORE: ${{ github.event.before }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import json,os,subprocess
+          path='.github/ci-requests/crypto-k036-public-carrier-fixtures.json'
+          r=json.load(open(path))
+          expected=json.loads('{"workflow_id":"crypto-k036-public-carrier-fixtures","source_sha":"0d6d731b339575069ac3b1c99abbe25e939fdf08","source_tree":"ae5b0775cc1f645def3b4f1771c2281094e9cb4a","source_pins":{"packages/t3-core/scripts/probe-k036-public-carrier-fixtures.mjs":"f38ae075a94df14f5b7526577f3b9699978095e1","packages/t3-core/qualified-runtime/iwxa-kernel-k036-security-20261204-qualified.1.zip":"a0b5068344c4ac56da4f72ae374ad206af999a0c","packages/t3-core/qualified-runtime-source/k036-security-20261204/package-lock.json":"db3d0647b268f4017b60fbcd5fb101e83e48b4a4","packages/t3-core/scripts/probe-age-key-lifecycle.mjs":"5687c0b740db5fca63f0f4b086bf275072d59c26"},"purpose":"Export exact public synthetic original K036 carrier bytes for independent local format compatibility; no private code, real user data or age/DPAPI reruns"}')
+          expected['prepared_sha']=os.environ['BEFORE']
+          assert r==expected
+          assert os.environ['BRANCH']=='ci/once/crypto-k036-public-carrier-fixtures/'+r['prepared_sha']
+          assert subprocess.check_output(['git','rev-list','--parents','-n','1','HEAD'],text=True).split()[1:]==[r['prepared_sha']]
+          assert subprocess.check_output(['git','diff','--name-status',r['prepared_sha'],'HEAD'],text=True).strip()=='A\t'+path
+          assert subprocess.check_output(['git','rev-parse',r['source_sha']+'^{tree}'],text=True).strip()==r['source_tree']
+          for name,pin in r['source_pins'].items():
+              assert subprocess.check_output(['git','hash-object',name],text=True).strip()==pin,name
+          print('EXACT_PUBLIC_CARRIER_SOURCE=PASS')
+          PY
+      - name: Obtain exact synthetic storage fixture
+        working-directory: packages/t3-core
+        run: |
+          set -euo pipefail
+          npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP" fake-indexeddb@6.2.5
+          python3 - <<'PY'
+          import hashlib,base64,os,json
+          from pathlib import Path
+          p=Path(os.environ['RUNNER_TEMP'])/'fake-indexeddb-6.2.5.tgz'
+          lock=json.load(open('qualified-runtime-source/k036-security-20261204/package-lock.json'))['packages']['node_modules/fake-indexeddb']
+          assert lock['version']=='6.2.5'
+          assert 'sha512-'+base64.b64encode(hashlib.sha512(p.read_bytes()).digest()).decode()==lock['integrity']
+          print('EXACT_FIXTURE_INTEGRITY=PASS')
+          PY
+          mkdir -p node_modules/fake-indexeddb
+          tar -xzf "$RUNNER_TEMP/fake-indexeddb-6.2.5.tgz" -C node_modules/fake-indexeddb --strip-components=1
+      - name: Generate bounded public synthetic carrier bytes using original runtime
+        working-directory: packages/t3-core
+        run: |
+          set -euo pipefail
+          node --version
+          node --check scripts/probe-k036-public-carrier-fixtures.mjs
+          node scripts/probe-k036-public-carrier-fixtures.mjs
