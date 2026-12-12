@@ -1,0 +1,59 @@
+name: Original Access composite signature research 0.19
+on:
+  push:
+    branches:
+      - 'ci/once/crypto-original-access-composite/*'
+    paths:
+      - '.github/ci-requests/crypto-original-access-composite.json'
+permissions:
+  contents: read
+concurrency:
+  group: crypto-original-access-composite
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Verify exact one-shot request and source
+        env:
+          BEFORE: ${{ github.event.before }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import json,os,subprocess
+          path='.github/ci-requests/crypto-original-access-composite.json'
+          r=json.load(open(path))
+          expected=json.loads('{"workflow_id":"crypto-original-access-composite","source_sha":"e6e90d755515a18f47bbf87e9f87fc6760bdc663","source_tree":"71538368c7484aa901f0fd3be32fbe068f8dbc34","provider":"bcprov-jdk18on:1.87","provider_sha256":"12d2d3dd82a9ec15e92ec7c7943ee64f6097c6dc12c07e984f1693b77565b9aa","witness_blob":"a8f2c9b046eef62e383798e9cd240dfb92437983","purpose":"Public original Access record signatures with pinned RFC10073 provider and unchanged original evaluator; synthetic authority; no product change"}')
+          expected['prepared_sha']=os.environ['BEFORE']
+          assert r==expected
+          assert os.environ['BRANCH']=='ci/once/crypto-original-access-composite/'+r['prepared_sha']
+          assert subprocess.check_output(['git','rev-list','--parents','-n','1','HEAD'],text=True).split()[1:]==[r['prepared_sha']]
+          assert subprocess.check_output(['git','diff','--name-status',r['prepared_sha'],'HEAD'],text=True).strip()=='A\t'+path
+          assert subprocess.check_output(['git','rev-parse',r['source_sha']+'^{tree}'],text=True).strip()==r['source_tree']
+          for name,pin in json.loads('{"packages/t3-core/scripts/crypto-signature-research/CompositeProbe.java":"81695fc57a39b9bc89483a2a47fbb0e30d8d9c57","packages/t3-core/scripts/crypto-signature-research/AccessCompositeProbe.java":"8bbac98cfb6a79a8b5060b9c45eed9cba4e43935","packages/t3-core/scripts/crypto-signature-research/probe-original-access-composite.mjs":"a8f2c9b046eef62e383798e9cd240dfb92437983","packages/t3-core/src/t3/access/core.mjs":"02c43828926ba1c02ed48cba5c4d4fe47c26cc0b","packages/t3-core/tests/support/t3-original-personal-authority.mjs":"f29f1b5ed35f07326608ff12060e9c0375cdb710"}').items():
+              assert subprocess.check_output(['git','hash-object',name],text=True).strip()==pin,name
+          print('EXACT_ACCESS_RESEARCH_SOURCE=PASS')
+          PY
+      - name: Obtain previously qualified public provider bytes
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location --max-time 90 'https://repo.maven.apache.org/maven2/org/bouncycastle/bcprov-jdk18on/1.87/bcprov-jdk18on-1.87.jar' -o bcprov-jdk18on-1.87.jar
+          echo '12d2d3dd82a9ec15e92ec7c7943ee64f6097c6dc12c07e984f1693b77565b9aa  bcprov-jdk18on-1.87.jar' | sha256sum -c -
+      - name: Actual RFC provider and original Access evaluator
+        run: |
+          set -euo pipefail
+          umask 077
+          java -version
+          node --version
+          mkdir "$RUNNER_TEMP/composite-classes"
+          javac -cp "$RUNNER_TEMP/bcprov-jdk18on-1.87.jar" -d "$RUNNER_TEMP/composite-classes" 'packages/t3-core/scripts/crypto-signature-research/CompositeProbe.java' 'packages/t3-core/scripts/crypto-signature-research/AccessCompositeProbe.java'
+          export IWXA_COMPOSITE_CLASSPATH="$RUNNER_TEMP/bcprov-jdk18on-1.87.jar:$RUNNER_TEMP/composite-classes"
+          node --check 'packages/t3-core/scripts/crypto-signature-research/probe-original-access-composite.mjs'
+          node 'packages/t3-core/scripts/crypto-signature-research/probe-original-access-composite.mjs'
