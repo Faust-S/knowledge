@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d10-t3-044-browser-complement",
+  "prepared_sha": "75be6312004685ff05dddf4d3018242543fe83b6",
+  "profile": "d10-044-browser-no-publication",
+  "revisions": {
+    "site": "6cbbc5b8006dc3700f1d322d6f7632e5c65b7f3f",
+    "tree": "7d6c4fc46b5f58a0c46350f35d380de25b6daa9a",
+    "domain": "18ef130d6bb137922ea7d61b16df7615eab5230f",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035"
+  }
+}
