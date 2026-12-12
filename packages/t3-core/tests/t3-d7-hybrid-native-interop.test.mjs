@@ -7,22 +7,20 @@ import {createHash} from 'node:crypto';
 import {mkdtempSync,readFileSync,writeFileSync,rmSync,existsSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {tmpdir} from 'node:os';
-import {join,isAbsolute} from 'node:path';
+import {join} from 'node:path';
+import {verifiedPublicAgeFixture} from './support/public-age-release-fixture.mjs';
 import {createTrustedAgeExchange} from '../src/t3/age-protected-exchange.mjs';
 import {createSubjectKernelBinding} from '../src/t3/subject-access-binding.mjs';
 import {createTemporaryOriginalPersonalAuthority} from './support/t3-original-personal-authority.mjs';
 import {HYBRID_D7_PROFILE as H,approvalDigest,sameBinding,requireHybridCarrier} from '../src/t3/d7-protection-binding.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex'),FORMAT='age-encryption.org/v1';
-const agePin='6626cb0c408c915ed7a0142e07a372407b7026acc851ae9850bdfed17f5707af';
-const keygenPin='bcc001aa922dd062ebc8a83385abac101737e3cab7e7efc316097c374fabb7e3';
 const ack=q=>({status:'CONFIRMED',approvalDigest:q.approvalDigest});
 const sourceWs='ws:source',targetWs='ws:recipient';
 const importPlan={mode:'merge',target_workspace:targetWs,include_workspaces:[sourceWs],conflict:'fail'};
 test('original D7 hybrid route with real age and genuine original signed D1, test Kernel boundary',{skip:process.env.IWXA_D7_NATIVE_TEST!=='1',timeout:180000},async t=>{
- const root=mkdtempSync(join(tmpdir(),'iwxa-public-d7-')),age=process.env.IWXA_D7_AGE,keygen=process.env.IWXA_D7_KEYGEN;
+ const root=mkdtempSync(join(tmpdir(),'iwxa-public-d7-'));
  t.after(()=>rmSync(root,{recursive:true,force:true}));
- for(const [binary,pin] of [[age,agePin],[keygen,keygenPin]]){assert.ok(typeof binary==='string'&&isAbsolute(binary));assert.equal(sha(readFileSync(binary)),pin);}
- const env={PATH:'/usr/bin:/bin',HOME:root,LANG:'C',AGE_PQC_REQUIRED:'YES'};
+ const {age,keygen,agePin,env,python}=verifiedPublicAgeFixture(root);
  function run(exe,args,policy='YES'){
    const r=spawnSync(exe,args,{env:{...env,AGE_PQC_REQUIRED:policy},stdio:['ignore','pipe','pipe'],maxBuffer:2*1024*1024,timeout:20000});
    r.stderr?.fill(0);
@@ -40,7 +38,7 @@ test('original D7 hybrid route with real age and genuine original signed D1, tes
  // Synthetic ZIP with a manifest and content, not evidence of original T2 export.
  const archiveFile=join(root,'synthetic.iwxa');
  const zipScript="import zipfile,json,hashlib,sys\nh=lambda b:hashlib.sha256(b).hexdigest()\np='content/objects.ndjson'\nb=(json.dumps({'workspace_id':'ws:source','object_id':'object:one','schema_id':'synthetic.probe','schema_version':'1.0.0','data':{'value':7}})+'\\n').encode()\nm={'format':'iwxa.package','format_version':'1.0','encryption':'none','workspaces':['ws:source'],'workspace_states':[{'workspace_id':'ws:source'}],'files':[{'path':p,'size':len(b),'sha256':h(b)}],'package_digest':h((p+'\\t'+h(b)+'\\n').encode()),'semantic_digest':h(b)}\nwith zipfile.ZipFile(sys.argv[1],'w',compression=zipfile.ZIP_STORED) as z:z.writestr('manifest.json',json.dumps(m));z.writestr(p,b)\nprint(json.dumps(m))";
- const z=spawnSync('python3',['-c',zipScript,archiveFile],{encoding:'utf8',env,timeout:10000});assert.equal(z.status,0);
+ const z=spawnSync(python,['-c',zipScript,archiveFile],{encoding:'utf8',env,timeout:10000});assert.equal(z.status,0);
  const manifest=JSON.parse(z.stdout),archive=new Uint8Array(readFileSync(archiveFile)),archiveSha256=sha(archive);
  const pd=manifest.package_digest,sd=manifest.semantic_digest;
  let counter=0;
