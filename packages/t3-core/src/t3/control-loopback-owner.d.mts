@@ -16,8 +16,8 @@ export declare function createControlLoopbackOwner(input:{
   /** Trusted Kernel-realm only. Original D3 is executed in native Control. */
   reconciliationRequest:(verb:string,payload?:Record<string,unknown>)=>Promise<any>;
   /** Internal trusted Kernel realm transport. Not exposed on UI MessagePort.
-   * The original DPAPI D3 owner is the only caller allowed to enqueue T2
-   * operations, and its signed JIT and separate Human APPLY remain native. */
+   * Only the original trusted native owner can enqueue negotiated T2
+   * operations. D3 APPLY and optional D7 exact import JIT/review remain native. */
   originalKernelRelay:(verb:"attach"|"next"|"result"|"detach",
     payload?:Record<string,unknown>)=>Promise<any>;
   /** Existing D6 signed native Result owner, never raw Object material. */

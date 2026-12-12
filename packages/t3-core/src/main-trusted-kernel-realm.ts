@@ -5,6 +5,7 @@
  * The domain Workspace receives only an explicitly scoped MessagePort.
  */
 import { connectKernel } from "./kernel-client/connect";
+import {decodeOriginalImportArchive} from "./t3/original-kernel-relay-wire.mjs";
 import {companyExchangeServiceId} from "./t3/company-exchange-profile.mjs";
 import { createKernelFacade } from "./workspace-host/context/create-kernel-facade";
 import { createControlLoopbackOwner,hasControlHybridAge } from "./t3/control-loopback-owner.mjs";
@@ -67,7 +68,7 @@ async function attachOriginalNativeKernelRelay(
     // never advertise native APPLY for a grant-only declaration.
     granted_operations:[...plain.grantedOperations],
   };
-  let connected:{sessionId:string;contextEpoch:number}|null=null;
+  let connected:{sessionId:string;contextEpoch:number;nativeD7Import?:boolean}|null=null;
   try{
     connected=await owner.originalKernelRelay("attach",{sessionInfo:info});
   }catch(error){
@@ -77,6 +78,7 @@ async function attachOriginalNativeKernelRelay(
     if(["T3_D3_ORIGINAL_KERNEL_RELAY_NOT_AVAILABLE",
       "T3_D1_CONTROL_ROUTE_DENIED",
       "T3_D3_ORIGINAL_KERNEL_OPERATIONS_REQUIRED",
+      "T3_D7_ORIGINAL_KERNEL_OPERATIONS_REQUIRED",
       "T3_D3_ORIGINAL_KERNEL_OWNER_ATTACH_FAILED",
       "T3_D3_SIGNED_APPLICATION_GRANT_REQUIRED",
       "T3_D3_SIGNED_APPLICATION_STATUS_REQUIRED"].includes(code??""))return;
@@ -84,6 +86,17 @@ async function attachOriginalNativeKernelRelay(
   }
   if(!connected||typeof connected.sessionId!=="string"||
       connected.contextEpoch<0)throw reject("T3_D3_ORIGINAL_KERNEL_RELAY_INVALID");
+  // The authenticated native relay may opt in to D7 import. The original
+  // negotiated facade must actually own all these operations. This never
+  // adds them to the UI-facing signed MessagePort or creates grants.
+  if(connected.nativeD7Import===true){
+    if(!["t1.getWorkspace","t2.importPreview","t2.importCommit","t2.importCancel"].every(
+        op=>plain.grantedOperations.includes(op))){
+      await owner.originalKernelRelay("detach",{sessionId:connected.sessionId}).catch(()=>{});
+      throw reject("T3_D7_ORIGINAL_KERNEL_OPERATIONS_REQUIRED");
+    }
+    for(const method of ["importPreview","importCommit","importCancel"])originalMethods.add(method);
+  }
   // SSE/Host invalidation may have happened while native onAttach was
   // pending. Never leave a late native Apply binding active without its
   // live original T2 realm.
@@ -108,6 +121,12 @@ async function attachOriginalNativeKernelRelay(
     const fn=(plain as unknown as Record<string,unknown>)[method];
     if(typeof fn!=="function")
       throw reject("T3_D3_ORIGINAL_KERNEL_METHOD_DENIED");
+    if(method==="importPreview"){
+      if(args.length!==1)throw reject("T3_D7_ORIGINAL_KERNEL_ARCHIVE_INVALID");
+      const bytes=decodeOriginalImportArchive(args[0]);
+      try{return await plain.importPreview(bytes);}
+      finally{bytes.fill(0);}
+    }
     return (fn as (...args:unknown[])=>Promise<unknown>)(...args);
   };
   void (async()=>{

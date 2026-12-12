@@ -1,16 +1,24 @@
-// D3: ephemeral transport between the ONE installed signed native owner and
+// D3 / explicitly selected D7 import: ephemeral transport between the ONE installed signed native owner and
 // the ORIGINAL T2 KernelFacade in the existing trusted browser realm.
 // It does not implement Kernel/Store, sign, authorize, persist, retry, or
 // create a second Host. Native Reconciliation/SubjectBinding decides what to
 // dispatch; this link carries only the already-authorized exact command.
 import {randomBytes} from "node:crypto";
-const METHODS=Object.freeze({
+import {ORIGINAL_IMPORT_ARCHIVE_LIMIT} from "./original-kernel-relay-wire.mjs";
+const D3_METHODS=Object.freeze({
   getWorkspace:"t1.getWorkspace",
   createWorkspace:"t1.createWorkspace",
   commitObjectGraph:"t1.commitObjectGraph",
   getObject:"t1.getObject",
   listEventsSince:"t1.listEventsSince",
 });
+const D7_METHODS=Object.freeze({
+  getWorkspace:"t1.getWorkspace",
+  importPreview:"t2.importPreview",
+  importCommit:"t2.importCommit",
+  importCancel:"t2.importCancel",
+});
+const D7_EFFECTS=new Set(["importCommit","importCancel"]);
 const CODE=/^[A-Z][A-Z0-9_]{4,99}$/;
 const fail=code=>{throw Object.assign(Error(code),{code});};
 const check=(ok,code)=>{if(!ok)fail(code);};
@@ -24,13 +32,19 @@ const validSession=s=>s&&typeof s==="object"&&!Array.isArray(s)&&
 
 export function createOriginalKernelNativeRelay({
   currentEpoch,onAttach,onDetach=()=>{},timeoutMs=20000,
-  idleLeaseMs=30000,
+  idleLeaseMs=30000,profile="D3",
 }={}){
   check(typeof currentEpoch==="function"&&typeof onAttach==="function"&&
     typeof onDetach==="function"&&Number.isSafeInteger(timeoutMs)&&
     timeoutMs>=1000&&timeoutMs<=60000&&
     Number.isSafeInteger(idleLeaseMs)&&idleLeaseMs>=1000&&idleLeaseMs<=120000,
     "T3_D3_ORIGINAL_KERNEL_RELAY_HOST_REQUIRED");
+  // Only trusted native construction selects the profile. An attach payload,
+  // service passport, caller method or UI cannot enable D7 or remove D3 gates.
+  check(["D3","D7_IMPORT","D3_D7_IMPORT"].includes(profile),
+    "T3_D7_ORIGINAL_KERNEL_RELAY_PROFILE_INVALID");
+  const d3=profile!=="D7_IMPORT",d7=profile!=="D3";
+  const METHODS=Object.freeze({...d3?D3_METHODS:{},...d7?D7_METHODS:{}});
   let live=null,pending=null,closed=false,nextId=1,attaching=null;
   // Exactly one pending HTTP long-poll on the original Control. The signed
   // native owner can wake it immediately instead of waiting for hidden
@@ -50,7 +64,11 @@ export function createOriginalKernelNativeRelay({
     if(pending){
       const call=pending;pending=null;
       clearTimeout(call.timer);
-      call.reject(Object.assign(Error(reason),{code:reason}));
+      // Once a native D7 effect has been issued, loss of the session, ACK
+      // or epoch cannot prove that the original Kernel did not commit.
+      const code=call.issued&&D7_EFFECTS.has(call.method)?
+        "T3_D7_NATIVE_OUTCOME_UNKNOWN":reason;
+      call.reject(Object.assign(Error(code),{code}));
     }
     if(prior){try{onDetach();}catch{/* never restore a stale Host */}}
   };
@@ -81,15 +99,30 @@ export function createOriginalKernelNativeRelay({
     }),
     hasOperation:id=>Object.values(METHODS).includes(id)&&
       grants.granted_operations.includes(id),
-    commitObjectGraph:input=>dispatch("commitObjectGraph",[input],epoch,sessionId),
     getWorkspace:ws=>dispatch("getWorkspace",[ws],epoch,sessionId),
-    createWorkspace:input=>dispatch("createWorkspace",[input],epoch,sessionId),
-    getObject:(ws,obj)=>dispatch("getObject",[ws,obj],epoch,sessionId),
-    listEventsSince:(ws,since)=>dispatch("listEventsSince",[ws,since],epoch,sessionId),
+    ...(d3?{
+      commitObjectGraph:input=>dispatch("commitObjectGraph",[input],epoch,sessionId),
+      createWorkspace:input=>dispatch("createWorkspace",[input],epoch,sessionId),
+      getObject:(ws,obj)=>dispatch("getObject",[ws,obj],epoch,sessionId),
+      listEventsSince:(ws,since)=>dispatch("listEventsSince",[ws,since],epoch,sessionId),
+    }:{}),
+    ...(d7?{
+      importPreview:bytes=>{
+        check(bytes instanceof Uint8Array&&bytes.byteLength>0&&
+          bytes.byteLength<=ORIGINAL_IMPORT_ARCHIVE_LIMIT,"T3_D7_ORIGINAL_KERNEL_ARCHIVE_INVALID");
+        // Snapshot the exact caller-owned range synchronously; HTTP JSON
+        // must never silently serialize a Uint8Array as indexed properties.
+        const copy=Buffer.from(bytes);
+        try{return dispatch("importPreview",[copy.toString("base64url")],epoch,sessionId);}
+        finally{copy.fill(0);}
+      },
+      importCommit:input=>dispatch("importCommit",[input],epoch,sessionId),
+      importCancel:token=>dispatch("importCancel",[token],epoch,sessionId),
+    }:{}),
   });
   const dispatch=(method,args,epoch,sessionId)=>{
     check(!closed&&live&&live.epoch===epoch&&live.sessionId===sessionId&&
-      live.grants.granted_operations.includes(METHODS[method]),
+      Object.hasOwn(METHODS,method)&&live.grants.granted_operations.includes(METHODS[method]),
       "T3_D3_ORIGINAL_KERNEL_NOT_CONNECTED");
     check(pending===null,"T3_D3_ORIGINAL_KERNEL_OPERATION_IN_PROGRESS");
     const id=nextId++;
@@ -130,10 +163,13 @@ export function createOriginalKernelNativeRelay({
         // Read-only Workspace preflight is part of the SAME native D3
         // apply transaction. Never advertise an APPLY-capable binding that
         // cannot prove its target exists before independent Human consent.
-        check(["commitObjectGraph","getWorkspace","getObject",
+        if(d3)check(["commitObjectGraph","getWorkspace","getObject",
           "listEventsSince"].every(
           name=>grants.granted_operations.includes(METHODS[name])),
           "T3_D3_ORIGINAL_KERNEL_OPERATIONS_REQUIRED");
+        if(d7)check(Object.values(D7_METHODS).every(
+          operation=>grants.granted_operations.includes(operation)),
+          "T3_D7_ORIGINAL_KERNEL_OPERATIONS_REQUIRED");
         const epoch=requestEpoch,sessionId=randomBytes(32).toString("base64url");
         const kernel=kernelFor(epoch,grants,sessionId);
         const state={epoch,sessionId,grants,kernel};
@@ -145,7 +181,7 @@ export function createOriginalKernelNativeRelay({
           if(await currentEpoch()!==epoch||live!==state)
             fail("T3_D3_ORIGINAL_KERNEL_SESSION_CHANGED");
           renewIdleLease();
-          return {sessionId,contextEpoch:epoch};
+          return {sessionId,contextEpoch:epoch,...(d7?{nativeD7Import:true}:{})};
         }catch(error){
           if(live===state)detach("T3_D3_ORIGINAL_KERNEL_SESSION_CHANGED");
           else{
@@ -195,6 +231,12 @@ export function createOriginalKernelNativeRelay({
           payload?.id===pending.id&&
           (payload.ok===true||payload.ok===false),
           "T3_D3_ORIGINAL_KERNEL_RESULT_UNEXPECTED");
+        // A failed acknowledgement of an issued D7 import effect is
+        // conservative UNKNOWN, never a reason to reuse this native realm.
+        if(payload.ok===false&&D7_EFFECTS.has(pending.method)){
+          detach("T3_D7_NATIVE_OUTCOME_UNKNOWN");
+          return {accepted:true};
+        }
         const call=pending;pending=null;
         clearTimeout(call.timer);
         if(payload.ok===true){

@@ -11,6 +11,7 @@ import {createControlLoopbackOwner,createControlHybridAgeOwner}
   from "../src/t3/control-loopback-owner.mjs";
 import {createOriginalKernelNativeRelay}
   from "../src/t3/original-kernel-native-relay.mjs";
+import {decodeOriginalImportArchive,ORIGINAL_IMPORT_ARCHIVE_LIMIT} from "../src/t3/original-kernel-relay-wire.mjs";
 import {createSubjectKernelBinding}
   from "../src/t3/subject-access-binding.mjs";
 import {createTemporaryOriginalPersonalAuthority}
@@ -1739,4 +1740,130 @@ test("D7 explicit hybrid Control preserves the exact native protection and revie
    assert.equal(commitCalls,n);
  });
  console.log(JSON.stringify({scope:"ORIGINAL_CONTROL_PUBLIC_D7_SIGNED_D1_SYNTHETIC_NATIVE",sealCalls,previewCalls,commitCalls,cancelCalls,readbacks,reviewCalls,senderProofs:sender.proofCount,actualAge:"NOT_RUN",privateOwner:"NOT_RUN",actualKernelStore:"NOT_RUN",humanReview:"SIMULATED"}));
+});
+
+
+// D7 import uses the same original authenticated Control queue; synthetic
+// native/realm facades here test transport only, never a production grant.
+const d7RelayOperations=["t1.getWorkspace","t2.importPreview","t2.importCommit","t2.importCancel"];
+const d7RelaySession=(operations=d7RelayOperations)=>({contract_version:"1.3.0",
+  runtime_version:"0.3.6",service_id:"iwxa.workspace.relay",mode:"ready",granted_operations:operations});
+const d7Attach=(relay,sessionInfo=d7RelaySession(),epoch=1)=>relay.exchange({verb:"attach",payload:{sessionInfo}},epoch);
+test("D7 relay is a trusted construction option, not an attach-payload grant",async()=>{
+  const legacy=createOriginalKernelNativeRelay({currentEpoch:()=>1,onAttach:()=>true});
+  try{
+    await assert.rejects(legacy.exchange({verb:"attach",payload:{profile:"D7_IMPORT",sessionInfo:d7RelaySession()}},1),
+      {code:"T3_D3_ORIGINAL_KERNEL_OPERATIONS_REQUIRED"});
+    const info=d7RelaySession([...d7RelayOperations,"t1.commitObjectGraph","t1.getObject","t1.listEventsSince"]);
+    const attached=await legacy.exchange({verb:"attach",payload:{profile:"D7_IMPORT",sessionInfo:info}},1);
+    assert.equal(attached.nativeD7Import,undefined);
+    assert.equal(legacy.nativeKernel.importPreview,undefined);
+    assert.equal(legacy.nativeKernel.hasOperation("t2.importPreview"),false);
+  }finally{legacy.close();}
+  assert.throws(()=>createOriginalKernelNativeRelay({currentEpoch:()=>1,onAttach:()=>true,profile:"anything"}),
+    {code:"T3_D7_ORIGINAL_KERNEL_RELAY_PROFILE_INVALID"});
+});
+test("D7 relay requires the entire original recipient grant group",async()=>{
+  for(const missing of d7RelayOperations){
+    let attached=0;
+    const relay=createOriginalKernelNativeRelay({profile:"D7_IMPORT",currentEpoch:()=>1,onAttach:()=>{attached++;return true;}});
+    try{
+      await assert.rejects(d7Attach(relay,d7RelaySession(d7RelayOperations.filter(x=>x!==missing))),
+        {code:"T3_D7_ORIGINAL_KERNEL_OPERATIONS_REQUIRED"});
+      assert.equal(attached,0);assert.equal(relay.nativeKernel,null);
+    }finally{relay.close();}
+  }
+});
+test("D7 relay import-only and combined modes do not silently enable D3 or export",async()=>{
+  const d3=["t1.commitObjectGraph","t1.getObject","t1.listEventsSince"];
+  for(const profile of ["D7_IMPORT","D3_D7_IMPORT"]){
+    const relay=createOriginalKernelNativeRelay({profile,currentEpoch:()=>1,onAttach:()=>true});
+    try{
+      if(profile==="D3_D7_IMPORT")await assert.rejects(d7Attach(relay),{code:"T3_D3_ORIGINAL_KERNEL_OPERATIONS_REQUIRED"});
+      const r=await d7Attach(relay,d7RelaySession([...d7RelayOperations,...d3,"t2.exportPackage","t2.confirmExport"]));
+      assert.equal(r.nativeD7Import,true);
+      assert.equal(relay.nativeKernel.hasOperation("t2.importCommit"),true);
+      assert.equal(relay.nativeKernel.hasOperation("t1.commitObjectGraph"),profile==="D3_D7_IMPORT");
+      assert.equal(typeof relay.nativeKernel.commitObjectGraph,profile==="D3_D7_IMPORT"?"function":"undefined");
+      for(const method of ["exportPackage","confirmExport"])assert.equal(relay.nativeKernel[method],undefined);
+      assert.equal(relay.nativeKernel.hasOperation("t2.exportPackage"),false);
+    }finally{relay.close();}
+  }
+});
+test("D7 original relay preserves exact archive bytes through authenticated HTTP and never reissues commands",{timeout:12000},async()=>{
+  const relay=createOriginalKernelNativeRelay({profile:"D7_IMPORT",currentEpoch:()=>1,onAttach:()=>true});
+  const f=await fixture({originalKernelRelayFor:()=>relay});
+  const stop=f.browser.subscribeSignedAccessInvalidation(()=>{});
+  try{
+    const {sessionId,nativeD7Import}=await f.browser.originalKernelRelay("attach",{sessionInfo:d7RelaySession()});
+    assert.equal(nativeD7Import,true);
+    const backing=new Uint8Array([99,0,255,128,17,99]),slice=backing.subarray(1,5);
+    const pending=relay.nativeKernel.importPreview(slice);backing.fill(42);
+    const command=await f.browser.originalKernelRelay("next",{sessionId});
+    assert.deepEqual(command,{kind:"COMMAND",id:command.id,method:"importPreview",args:["AP-AEQ"]});
+    assert.deepEqual(decodeOriginalImportArchive(command.args[0]),new Uint8Array([0,255,128,17]));
+    assert.deepEqual(await f.browser.originalKernelRelay("next",{sessionId}),{kind:"IDLE"});
+    await assert.rejects(f.browser.originalKernelRelay("result",{sessionId,id:command.id+1,ok:true,result:{}}),
+      {code:"T3_D3_ORIGINAL_KERNEL_RESULT_UNEXPECTED"});
+    const handle={preview_token:"preview:fixture",package_digest:"a".repeat(64)};
+    await f.browser.originalKernelRelay("result",{sessionId,id:command.id,ok:true,result:handle});
+    assert.deepEqual(await pending,handle);
+    const plan={preview_token:handle.preview_token,package_digest:handle.package_digest,plan:{mode:"merge"}};
+    const commit=relay.nativeKernel.importCommit(plan);plan.plan.mode="full";
+    const work=await f.browser.originalKernelRelay("next",{sessionId});
+    assert.equal(work.method,"importCommit");assert.equal(work.args[0].plan.mode,"merge");
+    const receipt={import_id:"import:fixture"};
+    await f.browser.originalKernelRelay("result",{sessionId,id:work.id,ok:true,result:receipt});
+    assert.deepEqual(await commit,receipt);
+    await assert.rejects(f.browser.originalKernelRelay("result",{sessionId,id:work.id,ok:true,result:receipt}),
+      {code:"T3_D3_ORIGINAL_KERNEL_RESULT_UNEXPECTED"});
+    const cancel=relay.nativeKernel.importCancel("preview:other");
+    const next=await f.browser.originalKernelRelay("next",{sessionId});
+    assert.equal(next.method,"importCancel");assert.deepEqual(next.args,["preview:other"]);
+    await f.browser.originalKernelRelay("result",{sessionId,id:next.id,ok:true,result:true});
+    assert.equal(await cancel,true);
+  }finally{stop();relay.close();await f.close();}
+});
+test("D7 native archive wire rejects malformed and out-of-bound encodings",async()=>{
+  for(const input of ["","A","AB","AAB","AA=","AA+","AA/"," AA","AA\n",{},"A".repeat(Math.ceil(ORIGINAL_IMPORT_ARCHIVE_LIMIT*4/3)+1)])
+    assert.throws(()=>decodeOriginalImportArchive(input),{code:"T3_D7_ORIGINAL_KERNEL_ARCHIVE_INVALID"});
+  for(const input of ["AA","AAA","AAAA","-_8"])assert.equal(Buffer.from(decodeOriginalImportArchive(input)).toString("base64url"),input);
+  const relay=createOriginalKernelNativeRelay({profile:"D7_IMPORT",currentEpoch:()=>1,onAttach:()=>true});
+  try{
+    await d7Attach(relay);
+    for(const input of [new Uint8Array(),new Uint8Array(ORIGINAL_IMPORT_ARCHIVE_LIMIT+1),[1,2],{0:1}])
+      assert.throws(()=>relay.nativeKernel.importPreview(input),{code:"T3_D7_ORIGINAL_KERNEL_ARCHIVE_INVALID"});
+  }finally{relay.close();}
+});
+test("D7 relay rejects stale session and reports UNKNOWN for lost issued import effects",async()=>{
+  for(const method of ["importCommit","importCancel"]){
+    const relay=createOriginalKernelNativeRelay({profile:"D7_IMPORT",currentEpoch:()=>1,onAttach:()=>true});
+    try{
+      const {sessionId}=await d7Attach(relay);
+      const prior=relay.nativeKernel;
+      const effect=prior[method](method==="importCommit"?{preview_token:"preview:fixture"}:"preview:fixture");
+      const observed=assert.rejects(effect,{code:"T3_D7_NATIVE_OUTCOME_UNKNOWN"});
+      const command=await relay.exchange({verb:"next",payload:{sessionId}},1);
+      assert.equal(command.method,method);
+      assert.deepEqual(await relay.exchange({verb:"next",payload:{sessionId}},1),{kind:"IDLE"});
+      relay.invalidate();await observed;
+      assert.equal(relay.nativeKernel,null);
+      await assert.rejects(relay.exchange({verb:"result",payload:{sessionId,id:command.id,ok:true,result:true}},1),
+        {code:"T3_D3_ORIGINAL_KERNEL_SESSION_CHANGED"});
+      const newer=await d7Attach(relay);assert.notEqual(newer.sessionId,sessionId);
+      assert.throws(()=>prior[method]("preview:fixture"),{code:"T3_D3_ORIGINAL_KERNEL_NOT_CONNECTED"});
+    }finally{relay.close();}
+  }
+});
+test("D7 relay failed effect acknowledgement closes the realm and cannot be replayed",async()=>{
+  const relay=createOriginalKernelNativeRelay({profile:"D7_IMPORT",currentEpoch:()=>1,onAttach:()=>true});
+  try{
+    const {sessionId}=await d7Attach(relay);const prior=relay.nativeKernel;
+    const call=prior.importCommit({preview_token:"preview:fixture"});
+    const observed=assert.rejects(call,{code:"T3_D7_NATIVE_OUTCOME_UNKNOWN"});
+    const command=await relay.exchange({verb:"next",payload:{sessionId}},1);
+    assert.deepEqual(await relay.exchange({verb:"result",payload:{sessionId,id:command.id,ok:false,code:"FIXTURE_ERROR"}},1),{accepted:true});
+    await observed;assert.equal(relay.attached,false);
+    assert.throws(()=>prior.importCommit({preview_token:"preview:fixture"}),{code:"T3_D3_ORIGINAL_KERNEL_NOT_CONNECTED"});
+  }finally{relay.close();}
 });
