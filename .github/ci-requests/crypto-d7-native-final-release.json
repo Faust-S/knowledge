@@ -1,0 +1,21 @@
+{
+  "workflow_id": "crypto-d7-native-final-release",
+  "source_sha": "dc033130489e0f45e17bc5a8ef7c90ecebc42baa",
+  "source_tree": "204ef13b714950035f3991a2c29fb7d046b24a09",
+  "source_pins": {
+    "packages/t3-core/src/t3/d7-signed-native-host.mjs": "e64a1fa1a4d9e585ee72d861a1e5bf106d0aadb2",
+    "packages/t3-core/tests/t3-d7-signed-native-host.test.mjs": "b0c5e3f4edef17770adda90d10f4e35b99750712"
+  },
+  "donor_sha": "82043d0f4bbd291bc39efab11672a6da21b892b8",
+  "donor_tree": "e49a6a12af8ebd9d53282fd14af7030234523bb8",
+  "donor_pins": {
+    "packages/t3-core/src/t3/d7-signed-native-host.mjs": "6544d547a06852eed9e9d9f909f88d846e8f4eff",
+    "packages/t3-core/tests/t3-d7-signed-native-host.test.mjs": "a4d4dd084c356d1b18e9d281e3b1f504ebb37237",
+    "packages/t3-core/src/t3/access/core.mjs": "02c43828926ba1c02ed48cba5c4d4fe47c26cc0b",
+    "packages/t3-core/src/t3/d7-protection-binding.mjs": "3bb29cb2d2fcc03336ab54740e9a6cff1c7ffead",
+    "packages/t3-core/src/t3/subject-access-binding.mjs": "fdfd0ff1c8d3c5225bf51d795771bc93de5bf71a",
+    "packages/t3-core/tests/support/t3-original-personal-authority.mjs": "f29f1b5ed35f07326608ff12060e9c0375cdb710"
+  },
+  "purpose": "Exact original public D7 signed Host baseline and final ciphertext release correction, excluding subsequent composite signature research. Original Ed25519, synthetic external provider and Kernel.",
+  "prepared_sha": "39574d899dbfe6db2a1bf1fdb323425a0e04f575"
+}
