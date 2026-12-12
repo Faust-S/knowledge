@@ -93,8 +93,9 @@ export async function createOriginalHybridD7SignedHost({kernel,access,createNati
       need(p.workspaceId===selected.workspace_id&&eq(intent,{operation,plan:p}),"T3_D7_PROTECTION_PLAN_MISMATCH");
       const rechecked=snapshotSealPlan(await native.revalidateSeal({plan:p,approvalDigest:digest}),p,now());
       need(eq(rechecked,p),"T3_D7_PROTECTION_PLAN_CHANGED");
-      await bound.getWorkspace(selected.workspace_id);
+      const workspace=await bound.getWorkspace(selected.workspace_id);
       await fresh();
+      need(workspace?.workspace_id===selected.workspace_id&&!workspace.deleted_at,"T3_D7_WORKSPACE_UNAVAILABLE");
       return p.expiresAt;
     }
     const p=preview;
@@ -137,6 +138,7 @@ export async function createOriginalHybridD7SignedHost({kernel,access,createNati
     const request=structuredClone(q);
     // Claim synchronously, before any await. No competing native write.
     a.state="DISPATCHING";
+    let result;
     try{
       await fresh();need(a.expiresAt>now(),"T3_D7_NATIVE_REVIEW_EXPIRED");
       if(operation==="SEAL"){
@@ -153,10 +155,21 @@ export async function createOriginalHybridD7SignedHost({kernel,access,createNati
           (operation==="CANCEL"||request.package_digest===a.intent.package_digest&&eq(request.plan,a.intent.plan)),
           "T3_D7_NATIVE_PREVIEW_BINDING_INVALID");
       }
-      const result=await native[operation==="SEAL"?"seal":operation==="COMMIT"?"commitInOriginalKernel":"cancelInOriginalKernel"](request);
+      result=await native[operation==="SEAL"?"seal":operation==="COMMIT"?"commitInOriginalKernel":"cancelInOriginalKernel"](request);
       await fresh();
       need(a.state==="CONSUMED","T3_D7_NATIVE_OUTCOME_UNKNOWN");
+      if(operation==="SEAL"){
+        // Encryption completion is not permission to release the ciphertext.
+        // Reuse the original signed read, exact plan and context checks after
+        // the provider finishes, including the existing human review deadline.
+        // This protects the direct native Host route as well as the D7 client.
+        await validateIntent(operation,a.intent,a.digest);
+        need(a.expiresAt>now(),"T3_D7_NATIVE_REVIEW_EXPIRED");
+      }
       return result;
+    }catch(e){
+      if(operation==="SEAL"&&result?.ciphertext instanceof Uint8Array)result.ciphertext.fill(0);
+      throw e;
     }finally{
       if(approval===a)approval=null;
       if(operation!=="SEAL")preview=null;
