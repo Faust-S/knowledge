@@ -1,0 +1,8 @@
+{
+  "workflow_id": "crypto-d7-isolated-entry",
+  "source_sha": "5b6f8d0f9abe3d77adc849f543853fd7b1a7e651",
+  "source_tree": "f17f049a1c00c4746678265aa0fd96071ff19621",
+  "baseline_sha": "17e4d01ebaa362e7cad0211652cb0653c4b4c6b1",
+  "purpose": "One public source qualification of original isolated D7 entry, independent native review, uncertain effects and unchanged original K036 witness; no private source or activation",
+  "prepared_sha": "0404194a63bceac2ed5c17e2c8e69a6e0b062b77"
+}
