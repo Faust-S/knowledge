@@ -1,0 +1,14 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d11-native-guides-48-49-capacity2",
+  "prepared_sha": "510ba19dcff69a0c9ed6a666fe195d15e31b2815",
+  "profile": "d11-48-49-chrome155-qwen-light-capacity2",
+  "revisions": {
+    "site": "ae4b2785d9f764995727da2f5c7ca62de873b2de",
+    "tree": "d1d6c39e22c8b6b120173b3f61cce4db9d1f63f6",
+    "platform": "88642c3750ed1dd5f1977635d4378bb7c7a84d98",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "model": "32ff081fe7e4dfe4ffb167b94c66fdf11e02b8ad",
+    "wasm": "5b7251f3bdce957be2a7bf73a6f6c560d9874df4"
+  }
+}
