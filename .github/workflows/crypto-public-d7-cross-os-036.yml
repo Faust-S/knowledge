@@ -1,0 +1,44 @@
+name: Public D7 cross-OS native qualification 0.36
+on:
+  push:
+    branches:
+      - 'ci/once/crypto-public-d7-cross-os-036/*'
+    paths:
+      - '.github/ci-requests/crypto-public-d7-cross-os-036.json'
+permissions:
+  contents: read
+concurrency:
+  group: crypto-public-d7-cross-os-036
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false
+    name: D7 ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-2022
+            platform: win32:x64
+            python: python
+          - runner: ubuntu-24.04
+            platform: linux:x64
+            python: python3
+          - runner: macos-15
+            platform: darwin:arm64
+            python: python3
+    steps:
+      - name: Preserve exact source bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 6
+          persist-credentials: false
+      - name: Exact original public source, pinned age and native tests
+        env:
+          BEFORE: ${{ github.event.before }}
+          BRANCH: ${{ github.ref_name }}
+          EXPECTED_PLATFORM: ${{ matrix.platform }}
+        run: ${{ matrix.python }} .github/scripts/crypto-public-d7-cross-os-036.py
