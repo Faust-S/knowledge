@@ -1,0 +1,96 @@
+name: Public original D7 import relay 0.42
+on:
+  push:
+    branches:
+      - 'ci/once/crypto-public-d7-original-import-relay-042-gate/*'
+    paths:
+      - '.github/ci-requests/crypto-public-d7-original-import-relay-042-gate.json'
+permissions:
+  contents: read
+concurrency:
+  group: crypto-public-d7-original-import-relay-042-gate
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 8
+          persist-credentials: false
+      - name: Verify exact public candidate and immutable baseline
+        env:
+          BEFORE: ${{ github.event.before }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          python - <<'PY'
+          import json,os,subprocess
+          def git(*args):
+              return subprocess.check_output(['git',*args],text=True).strip()
+          r=json.load(open('.github/ci-requests/crypto-public-d7-original-import-relay-042-gate.json',encoding='utf-8'))
+          expected=json.loads('{"workflow_id":"crypto-public-d7-original-import-relay-042-gate","source_sha":"82cb4c12b823601b03c7b6cd3ec9821c7c6bc7ab","source_tree":"3225b652c13dfac62957fa8066fb3836aeba792e","baseline_sha":"757e15fcb5ff259997d5d0e486ee36d19cfa63f3","changed_paths":{"packages/t3-core/src/main-trusted-kernel-realm.ts":"modified","packages/t3-core/src/t3/control-loopback-owner.d.mts":"modified","packages/t3-core/src/t3/original-kernel-native-relay.mjs":"modified","packages/t3-core/src/t3/original-kernel-relay-wire.d.mts":"added","packages/t3-core/src/t3/original-kernel-relay-wire.mjs":"added","packages/t3-core/tests/t3-d1-original-control-http.test.mjs":"modified"},"file_pins":{"packages/t3-core/src/main-trusted-kernel-realm.ts":"b050c01e97b813143581b8fc78606df674a6947f","packages/t3-core/src/t3/control-loopback-owner.d.mts":"061dfbc65f196ed99a3e9cc76191d897dc39241a","packages/t3-core/src/t3/original-kernel-native-relay.mjs":"301b95c3df1ef67c7543fb196fa1dd2643d375ca","packages/t3-core/src/t3/original-kernel-relay-wire.d.mts":"bd73206270bd5bc96c3486ac8246f8d5aa966bbe","packages/t3-core/src/t3/original-kernel-relay-wire.mjs":"694cc62090e2ba8908a1a329870013261296c857","packages/t3-core/tests/t3-d1-original-control-http.test.mjs":"57c3bd209f6a80b3c9277f3e967cda9142ce89d8"},"purpose":"Opt-in original D7 import relay, authenticated Control HTTP exact bytes and unknown effect outcome. Public synthetic transport tests only; no installed private owner or export provenance."}')
+          expected['prepared_sha']=os.environ['BEFORE']
+          assert r==expected
+          assert os.environ['BRANCH']=='ci/once/crypto-public-d7-original-import-relay-042-gate/'+r['prepared_sha']
+          assert git('rev-list','--parents','-n','1','HEAD').split()[1:]==[r['prepared_sha']]
+          assert git('rev-list','--parents','-n','1',r['prepared_sha']).split()[1:]==[r['source_sha']]
+          assert git('diff','--name-status',r['prepared_sha'],'HEAD')=='A\t.github/ci-requests/crypto-public-d7-original-import-relay-042-gate.json'
+          assert git('rev-parse',r['source_sha']+'^{tree}')==r['source_tree']
+          expected_paths={('A' if state=='added' else 'M')+'\t'+p for p,state in r['changed_paths'].items()}
+          assert set(git('diff','--name-status',r['baseline_sha'],r['source_sha']).splitlines())==expected_paths
+          assert git('rev-parse','HEAD:packages/t3-core')==git('rev-parse',r['source_sha']+':packages/t3-core')
+          for p,sha in r['file_pins'].items():
+              assert git('hash-object','--no-filters',p)==sha,p
+          for p in ['qualified-runtime','qualified-runtime-source','package.json','package-lock.json','src/t3/access','src/t3/d7-signed-native-host.mjs','src/t3/subject-access-binding.mjs','src/t3/original-control-http-handler.mjs','src/t3/control-loopback-owner.mjs','src/t3/origin-isolated-kernel-transport.mjs']:
+              name='packages/t3-core/'+p
+              assert git('rev-parse','HEAD:'+name)==git('rev-parse',r['baseline_sha']+':'+name),name
+          print('EXACT_D7_RELAY_SOURCE=PASS')
+          PY
+          node --version
+          node -e "if(process.platform!=='linux'||process.arch!=='x64'||Number(process.versions.node.split('.')[0])<22)process.exit(1)"
+      - name: Reproduce baseline refusal without changing its grants
+        working-directory: packages/t3-core
+        run: |
+          set -euo pipefail
+          relay=src/t3/original-kernel-native-relay.mjs
+          cp "$relay" "$RUNNER_TEMP/d7-relay-fixed.mjs"
+          trap 'cp "$RUNNER_TEMP/d7-relay-fixed.mjs" "$relay"' EXIT
+          git show '757e15fcb5ff259997d5d0e486ee36d19cfa63f3:packages/t3-core/src/t3/original-kernel-native-relay.mjs' > "$relay"
+          set +e
+          node --test --test-name-pattern='D7 original relay preserves exact archive bytes' tests/t3-d1-original-control-http.test.mjs > "$RUNNER_TEMP/d7-relay-red.tap" 2>&1
+          status=$?
+          set -e
+          cat "$RUNNER_TEMP/d7-relay-red.tap"
+          test "$status" -eq 1
+          grep -q 'T3_D3_ORIGINAL_KERNEL_OPERATIONS_REQUIRED' "$RUNNER_TEMP/d7-relay-red.tap"
+          echo ORIGINAL_D7_RELAY_REFUSAL_REPRODUCED=PASS
+      - name: Original Control HTTP and new D7 native relay regression
+        working-directory: packages/t3-core
+        run: |
+          set -euo pipefail
+          node --check src/t3/original-kernel-native-relay.mjs
+          node --check src/t3/original-kernel-relay-wire.mjs
+          node --test --test-reporter=tap tests/t3-d1-original-control-http.test.mjs | tee "$RUNNER_TEMP/d7-relay.tap"
+          python - <<'PY'
+          import json,os,re
+          from pathlib import Path
+          s=(Path(os.environ['RUNNER_TEMP'])/'d7-relay.tap').read_text()
+          r={k:int(v) for k,v in re.findall(r'^# (tests|pass|fail|cancelled|skipped|todo) (\d+)$',s,re.M)}
+          assert r['tests']==r['pass'] and r['tests']>=7 and not any(r[k] for k in ['fail','cancelled','skipped','todo'])
+          assert len(re.findall(r'^ok \d+ - D7 (?:relay|original relay|native archive)',s,re.M))==7
+          print('D7_ORIGINAL_IMPORT_RELAY_OBSERVATION '+json.dumps(r,separators=(',',':')))
+          PY
+      - name: Install locked public dependencies
+        working-directory: packages/t3-core
+        run: npm ci --ignore-scripts --include=dev --no-audit --no-fund
+      - name: Original AppShell typecheck and build
+        working-directory: packages/t3-core
+        run: |
+          npm run typecheck
+          npm run build
+      - name: Verify no normative source changes during qualification
+        run: |
+          git diff --exit-code -- packages/t3-core/src packages/t3-core/tests packages/t3-core/qualified-runtime packages/t3-core/qualified-runtime-source packages/t3-core/package.json packages/t3-core/package-lock.json
+          echo PUBLIC_D7_ORIGINAL_IMPORT_RELAY=PASS
