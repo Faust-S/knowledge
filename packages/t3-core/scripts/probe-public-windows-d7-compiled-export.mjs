@@ -784,7 +784,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
   const exportBefore=await snapshot(exportReader);
   const exportOps=[...authOps,"t2.exportPreview","t2.exportPackage","t2.confirmExport"];
   const exportAuthority=createTemporaryOriginalPersonalAuthority({workspaceId:ws,operations:exportOps});
-  let lateRevoke=false,successSeal=null,withheldSeal=null;
+  let lateRevoke=false,successSeal=null,withheldSeal=null,proofAtRevocation=null;
   const exportHost=await makeHost(exportWriter,exportAuthority,keys[0],true,async (cipher,q)=>{
     const opened=decrypt(cipher,keys[1]);
     try{
@@ -794,7 +794,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     }finally{opened.fill(0);}
     const observed={cipher,archiveSha256:q.archiveSha256,archiveSize:q.archiveSize,ciphertextSha256:hash(cipher),
       cipherBytes:cipher.length,planRef:q.protectionPlan.planRef};
-    if(lateRevoke){withheldSeal=observed;exportAuthority.revoke();}
+    if(lateRevoke){withheldSeal=observed;proofAtRevocation=exportAuthority.proofCount;exportAuthority.revoke();}
     else successSeal=observed;
   },false,true);
   const exportBearer=randomBytes(32).toString("base64url"),exportInvalidations=new Set();
@@ -890,7 +890,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
   check("native Host clears withheld ciphertext before release",
     withheldSeal.cipher instanceof Uint8Array&&withheldSeal.cipher.every(b=>b===0));
   same("selected context unchanged during signed STATUS revocation",await exportAuthority.access.currentContext(),preRevocationContext);
-  check("original signed authority rechecked on late denial",exportAuthority.proofCount>proofBefore&&/T3_[A-Z0-9_]+/.test(errorText));
+  check("original signed authority rechecked on late denial",Number.isSafeInteger(proofAtRevocation)&&proofAtRevocation>proofBefore&&exportAuthority.proofCount>proofAtRevocation&&/T3_[A-Z0-9_]+/.test(errorText));
   check("late denial does not download or mark a successful protected delivery",
     downloads.length===1&&await exportApp.getByTestId("export-age-download-not-backup").count()===0&&
     await exportApp.getByTestId("export-receipt").count()===0&&await exportState()==="package-ready");
@@ -905,7 +905,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     realSealCalls:sealCalls-exportStart.seal,authorizedRecipients:2,unlistedRecipientDenied:true,
     originalKernelParserVerified:true,originalBackupReceipt:false,recipientImport:false,
     lateRevocation:{actualAge:true,actualSignedStatus:true,contextUnchanged:true,bufferCleared:true,
-      additionalDownloads:0,returnedCiphertext:false,providerCalls:1,uiError:errorText},
+      additionalDownloads:0,returnedCiphertext:false,providerCalls:1,freshProofsAfterRevocation:exportAuthority.proofCount-proofAtRevocation,uiError:errorText},
     actualPrivateOwner:false,actualHumanReview:false,actualInstalledExportResolver:false,actualInstalledProduct:false};
   report.status="PASS_SCOPED_PUBLIC_WINDOWS_D7_COMPILED_EXPORT";
 }catch(e){
