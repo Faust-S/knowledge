@@ -1,0 +1,148 @@
+name: D04 guide review Linux
+on:
+  push:
+    branches:
+      - 'ci/once/d04-iwxa-guide-044/2476a832b8dc17e65cd7da258a901a00d91835df'
+    paths:
+      - '.github/ci-requests/d04-iwxa-guide-044.json'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  journey:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    env:
+      SITE_PIN: 2476a832b8dc17e65cd7da258a901a00d91835df
+      SITE_TREE: 384b05ad93ea347a9f277438df93fe57d5ba159f
+      CORE_PIN: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+      ASSISTANT_PIN: c638c055dd45f0ac48020a21eeda657381e88853
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-control
+          fetch-depth: 2
+          persist-credentials: false
+          show-progress: false
+      - name: Verify exact one-time request
+        working-directory: ci-control
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$BEFORE"
+          test "$(git diff --name-status HEAD^ HEAD)" = "$(printf 'A\t.github/ci-requests/d04-iwxa-guide-044.json')"
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          const q=JSON.parse(readFileSync('.github/ci-requests/d04-iwxa-guide-044.json','utf8')),e=process.env;
+          if(q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.core!==e.CORE_PIN||q.assistant!==e.ASSISTANT_PIN||q.profile!=='d04-iwxa-guide-044'||e.GITHUB_REF_NAME!=='ci/once/d04-iwxa-guide-044/2476a832b8dc17e65cd7da258a901a00d91835df')process.exit(1);
+          console.log('ONE_TIME_REQUEST=PASS');
+          JS
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/bazmed.ru
+          ref: 2476a832b8dc17e65cd7da258a901a00d91835df
+          token: ${{ secrets.DOMEN }}
+          path: private-site
+          persist-credentials: false
+          show-progress: false
+          fetch-depth: 1
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+          path: original-t3
+          sparse-checkout: packages/t3-core
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: c638c055dd45f0ac48020a21eeda657381e88853
+          token: ${{ secrets.DOMEN }}
+          path: original-assistant
+          sparse-checkout: browser-local-inference/domain-assistant
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Verify exact source revisions and original portable platform
+        shell: bash
+        env:
+          PLATFORM_ARTIFACT_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d04-verify"
+          mkdir -p "$stage"
+          test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
+          test "$(git -C private-site rev-parse HEAD^{tree})" = "$SITE_TREE"
+          test "$(git -C original-t3 rev-parse HEAD)" = "$CORE_PIN"
+          test "$(git -C original-assistant rev-parse HEAD)" = "$ASSISTANT_PIN"
+          test "$(git -C original-t3 rev-parse HEAD^{tree})" = '6e6ab36a94bfe71fe4104573b7034e85127cc76d'
+          test "$(git -C original-t3 rev-parse HEAD:packages/t3-core/src)" = '553fb6c2878f462a879443c2a6950b33dcea459f'
+          echo EXACT_SOURCE_PINS=PASS
+          curl -fsSL --retry 2 -H "Authorization: Bearer $PLATFORM_ARTIFACT_TOKEN" -H 'Accept: application/vnd.github+json' -o "$stage/release-artifact.zip" https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/16537559858/zip
+          printf '%s  %s\n' 3d452d512611c5f2c50cfac2903cba8dd6f5a8986c4c22753fa1ce36803c5a3a "$stage/release-artifact.zip" | sha256sum --check --status
+          unzip -p "$stage/release-artifact.zip" platform-inputs.zip > "$stage/platform-inputs.zip"
+          printf '%s  %s\n' 9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb "$stage/platform-inputs.zip" | sha256sum --check --status
+          test "$(git -C original-t3 rev-parse HEAD:packages/t3-core)" = 'a1ea4a5939b409572f8c5c6b4410031728e70665'
+          unzip -p "$stage/platform-inputs.zip" t3-platform-inputs.json >"$stage/platform-manifest.json"
+          printf '%s  %s\n' 59960c6aed47a6aebbb55c9958c7282b70a7e13213a86c1ee715ea9ae37097c6 "$stage/platform-manifest.json" | sha256sum --check --status
+          cd private-site
+          if node scripts/bazmed-t3-platform-inputs.mjs import "$stage/platform-inputs.zip" >"$stage/platform.log" 2>&1; then echo ORIGINAL_PLATFORM=PASS; else echo ORIGINAL_PLATFORM=FAIL; exit 1; fi
+      - name: Build
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d04-verify"
+          phase() {
+            local label="$1"; shift
+            if "$@" >"$stage/$label.log" 2>&1; then echo "$label=PASS"; else echo "$label=FAIL"; exit 1; fi
+          }
+          phase SITE_DEPENDENCIES npm ci --no-audit --no-fund --include=dev
+          phase SOURCE_TESTS node --test tests/care-organization.test.mjs tests/care-scope.test.mjs tests/personal-goal-profile.test.mjs tests/bazmed-areas-light-contrast.test.mjs tests/bazmed-exchange-light-contrast.test.mjs
+          phase GUIDES_AND_IMAGES node --test tests/bazmed-instructions.test.mjs
+          phase SITE_TYPES ./node_modules/.bin/tsc --noEmit --pretty false
+          phase ORIGINAL_HOST npm run t3:host:prepare -- "$GITHUB_WORKSPACE/original-t3/packages/t3-core" runtime/t3-platform/0.4.4/prepared-host runtime/t3-platform/0.4.4/platform-inputs.zip "$GITHUB_WORKSPACE/original-assistant/browser-local-inference/domain-assistant"
+          phase ONE_DIST npm run build
+          phase DIST_CHECK npm run release:check-dist -- --manifest "$stage/dist-inventory.json"
+      - name: Verify native activity repeat without screenshots
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d04-verify"
+          command -v firefox >/dev/null
+          command -v geckodriver >/dev/null
+          setsid python3 qualification/bazmed-instruction-local-origin.py --dist dist --proxy-port 18123 >"$stage/server.log" 2>&1 &
+          pid=$!
+          trap 'kill -- "-$pid" 2>/dev/null || true' EXIT
+          ready=0
+          for n in $(seq 1 40); do
+            if curl -fsSk --noproxy "" --proxy http://127.0.0.1:18123 --max-time 3 https://bazmed.ru/zhurnal/instruktsii/ >/dev/null 2>&1; then ready=1; break; fi
+            sleep 1
+          done
+          test "$ready" = 1 || { echo D04_LOCAL_ORIGIN_UNAVAILABLE; exit 1; }
+          denied="$(curl -sk --noproxy "" --proxy http://127.0.0.1:18123 --max-time 3 https://example.invalid/ -o /dev/null -w '%{http_connect}' || true)"
+          test "$denied" = 403 || { echo D04_ORIGIN_ISOLATION_FAILED; exit 1; }
+          rc=0
+          timeout 1200 python3 qualification/capture-bazmed-instruction-fragments.py --verify-activity-repeat-only --assembled-batch activity-study-repeat --origin https://bazmed.ru --local-proxy-port 18123 --revision "$SITE_PIN" --output "$stage/functional" >"$stage/functional.log" 2>&1 || rc=$?
+          grep -E '^D04_CAPTURE_STAGE=activity-study-repeat:[a-z0-9-]+$|^D04_CAPTURE_LOCATION=activity-study-repeat:[0-9]+$|^D04_CAPTURE_ERROR=(D04_[A-Z0-9_-]+|WEBDRIVER_[a-z_]+|[A-Za-z]+Error)$|^D04_CAPTURE_COUNT=0$' "$stage/functional.log" || true
+          test "$rc" = 0 || { echo D04_FUNCTIONAL_RESULT=FAIL; exit 1; }
+          grep -Fxq 'D04_CAPTURE_STAGE=activity-study-repeat:functional-pass' "$stage/functional.log"
+          grep -Fxq 'D04_CAPTURE_COUNT=0' "$stage/functional.log"
+          test -z "$(find "$stage/functional" -type f -print -quit)"
+          echo D04_FUNCTIONAL_RESULT=PASS
+      - name: Clean temporary inputs and outputs
+        if: ${{ always() }}
+        run: rm -rf private-site original-assistant original-t3 "$RUNNER_TEMP/d04-verify"
