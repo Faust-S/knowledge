@@ -1,4 +1,4 @@
-"""Replicate the 0.48 experiment using the unchanged native training function.
+"""Replicate the 0.48 experiment using the original native training procedure.
 Three preregistered paired initializations/schedules on one verified checkpoint.
 No private data. Retain each pair before starting the next.
 """
@@ -78,8 +78,8 @@ def check():
 def run(out):
     check()
     # The pinned training function uses the same source code as 0.48.
-    # Its per-run report has a fixed model_generations field, which is
-    # superseded by the explicit measured row counts in the wrapper.
+    # The sole change to cohesion.py is its generation-count metadata,
+    # derived from the actual evaluation length rather than a constant.
     c.data_rows=rows
     c.groups_summary=summary
     all_pairs=[]
@@ -97,7 +97,7 @@ def run(out):
         r=json.loads(raw)
         require(r["execution"]["seed"]==s["seed"] and r["execution"]["arm_order"]==s["order"],"execution settings")
         require(r["arms"]["grouped"]["initial"]==r["arms"]["dispersed"]["initial"],"paired initialization")
-        require(len(r["baseline"]["rows"])==91 and all(len(a["rows"])==91 for a in r["arms"].values()),"actual eval rows")
+        require(r["execution"]["model_generations"]==273 and len(r["baseline"]["rows"])==91 and all(len(a["rows"])==91 for a in r["arms"].values()),"actual eval rows")
         for mode,a in r["arms"].items():
             require(a["actual_budget"]==c.BUDGET and len(a["history"])==24,"actual budget")
         counts={k:{key:{"n":v["n"],"exact":v["exact"],"groups":v["groups"],"whole_groups":v["whole_groups"]} for key,v in a["summary"].items()} for k,a in {"baseline":r["baseline"],**r["arms"]}.items()}
