@@ -37,7 +37,16 @@ const passport=(id,path,writer)=>({
     packages:{export:writer,import:writer,export_scope:"readable_objects",import_scope:"writable_objects"}
   }
 });
-const passports=[passport(serviceId,"/writer/",true),passport(readerId,"/reader/",false)];
+// An explicitly configured synthetic universal Workspace passport, using
+// the original validator's trusted-workspace requirements. It is used only
+// in this fixture domain, never derived from a received package.
+const workspaceServiceId="qualification.d7.workspace";
+const workspacePassport=passport(workspaceServiceId,"/workspace/",true);
+workspacePassport.permissions={...workspacePassport.permissions,
+  workspace:{...workspacePassport.permissions.workspace,restore:true,purge:true},
+  objects:{read:["*"],write:["*"],delete:["*"]},
+  packages:{export:true,import:true,export_scope:"workspace",import_scope:"workspace"}};
+const passports=[passport(serviceId,"/writer/",true),passport(readerId,"/reader/",false),workspacePassport];
 const domain={config_schema_version:"1.0.0",config_version:"1.1.0",status:"active",domain_id:"qualification.iwxa.test",
   origin,local_store_name:"iwxa-local",workspace_profile:"personal",brand:{name:"Qualification"},
   runtime:{engine:"iwxa-kernel"},modules:passports.map(p=>({service_id:p.service_id,base_path:p.base_path})),
@@ -275,17 +284,24 @@ try{
     history.find(e=>e.event_type==="iwxa.import.applied"&&e.payload?.import_id===receipt.import_id));
   check("two original applied event records available before transfer",
     originalReceiptEvents.every(Boolean)&&originalReceiptEvents[0].event_id!==originalReceiptEvents[1].event_id);
-  const transit=await reopened.t2.exportPackage(exportOptions);
-  const transitDigest=hash(transit.bytes);
-  check("original history export generated a distinct valid archive",
-    transit.bytes instanceof Uint8Array&&hex(transit.package_digest)&&hex(transit.semantic_digest)&&
-    transit.package_digest!==artifact.package_digest);
+  const trustedExporter=await connect(reopenedRuntime,workspaceServiceId);
+  same("trusted synthetic Workspace passport negotiated original full session",trustedExporter.mode,"full");
+  const transitSources=[];
+  for(const [profile,client] of [["ordinary",reopened],["trusted-workspace",trustedExporter]]){
+    const transit=await client.t2.exportPackage(exportOptions);
+    const transitDigest=hash(transit.bytes);
+    check("original history export generated a distinct valid archive, "+profile,
+      transit.bytes instanceof Uint8Array&&hex(transit.package_digest)&&hex(transit.semantic_digest)&&
+      transit.package_digest!==artifact.package_digest);
+    transitSources.push({profile,transit,transitDigest});
+  }
   const transfers=[];
+  for(const {profile,transit,transitDigest} of transitSources)
   for(const includeHistory of [true,false]){
     // Completely separate recipient database; no direct state copy.
     globalThis.indexedDB=new IDBFactory();
-    const rt=await import(originalRuntimeUrl+"?history-"+includeHistory);
-    const dst=await connect(rt),dstReader=await connect(rt,readerId);
+    const rt=await import(originalRuntimeUrl+"?history-"+profile+"-"+includeHistory);
+    const dst=await connect(rt,profile==="trusted-workspace"?workspaceServiceId:serviceId),dstReader=await connect(rt,readerId);
     await dst.t1.createWorkspace({workspace_id:ws,profile:"personal"});
     const empty=await snapshot(dstReader);
     check("new independent recipient before history="+includeHistory,
@@ -319,13 +335,14 @@ try{
     });
     // Record both possible outcomes; distinguish measured transfer behavior
     // from the expectation obtained from the original same-store source.
-    transfers.push({includeHistory,writes,proofs:recipientAuthority.proofCount,
+    transfers.push({profile,includeHistory,writes,proofs:recipientAuthority.proofCount,
       ownEvents:own.length,objectCount:snap.objects.length,copied,
       totalAppliedEvents:snap.events.filter(e=>e.event_type==="iwxa.import.applied").length});
     check("recipient object imported, history="+includeHistory,snap.objects.length===1&&snap.object.object.data.value===17);
     if(!includeHistory)check("history-disabled import did not admit earlier receipt events",copied.every(x=>x.matches===0));
   }
-  report.observations.historyTransfer={sourceEvents:originalReceiptEvents.length,transitArchiveSha256:transitDigest,transfers,
+  report.observations.historyTransfer={sourceEvents:originalReceiptEvents.length,
+    transitArchives:transitSources.map(({profile,transitDigest})=>({profile,sha256:transitDigest})),transfers,
     eventOnlyRecoveryPermitted:false,actualLocalApprovalCorrelation:false};
   report.status="PASS_SCOPED_ORIGINAL_KERNEL_RECOVERY_BOUNDARY";
 }catch(e){

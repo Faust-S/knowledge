@@ -17,3 +17,5 @@ The 0.11 run 48893524586 printed 32 passed checks and a complete scoped report, 
 ## 0.14 — independent original history transfer witness
 
 Extend the exact 0.13 witness with original export of the first recipient's history, then import into two fresh independent fixture databases with include_history=true/false. Compare original earlier applied event IDs, payloads, service and timestamps through signed read-only API; count only the new local import. Never authorize readback from a historical event. No raw write or private source. Tests prepared, not qualified until CI. Original Kernel and stable products unchanged.
+
+The first exact history-origin run 48947801597 SUCCESS (47/47) found zero earlier receipt events in both ordinary-service recipient cases. Original passport source requires a separately configured trusted workspace scope for foreign events. The witness is extended to compare that explicitly configured synthetic profile; no live authority change or package-supplied passport. Results not inferred before new qualification.
