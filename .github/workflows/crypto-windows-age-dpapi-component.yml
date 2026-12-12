@@ -1,0 +1,102 @@
+name: Windows age DPAPI component research 0.23
+on:
+  push:
+    branches:
+      - 'ci/once/crypto-windows-age-dpapi-component/*'
+    paths:
+      - '.github/ci-requests/crypto-windows-age-dpapi-component.json'
+permissions:
+  contents: read
+concurrency:
+  group: crypto-windows-age-dpapi-component
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: windows-2022
+    timeout-minutes: 8
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Verify exact one-shot source and request
+        env:
+          BEFORE: ${{ github.event.before }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          @'
+          import json,os,subprocess
+          path='.github/ci-requests/crypto-windows-age-dpapi-component.json'
+          r=json.load(open(path,encoding='utf-8'))
+          expected=json.loads('{"workflow_id":"crypto-windows-age-dpapi-component","source_sha":"93221753334b239faf1b9172a1916f941d4718ef","source_tree":"96b8c6d04c479327c72fcbb30d2a137332cdd096","age_release":"v1.4.0","official_windows_archive_sha256":"127128b0b996b289f83515cf623665c720260cbfbb3546fbf5954e5f50b7b45f","source_pins":{"packages/t3-core/scripts/probe-windows-age-dpapi-component.mjs":"26026b905215355c0b71f754484436bc2e954c28","packages/t3-core/qualified-runtime/iwxa-kernel-k036-security-20261204-qualified.1.zip":"a0b5068344c4ac56da4f72ae374ad206af999a0c","packages/t3-core/qualified-runtime-source/k036-security-20261204/package-lock.json":"db3d0647b268f4017b60fbcd5fb101e83e48b4a4","packages/t3-core/src/t3/d7-protection-binding.mjs":"3bb29cb2d2fcc03336ab54740e9a6cff1c7ffead","packages/t3-core/scripts/probe-age-key-lifecycle.mjs":"5687c0b740db5fca63f0f4b086bf275072d59c26"},"purpose":"Public synthetic Windows age and DPAPI CurrentUser composition with exact released K036 export; no private code, no installed product"}')
+          expected['prepared_sha']=os.environ['BEFORE']
+          assert r==expected
+          assert os.environ['BRANCH']=='ci/once/crypto-windows-age-dpapi-component/'+r['prepared_sha']
+          assert subprocess.check_output(['git','rev-list','--parents','-n','1','HEAD'],text=True).split()[1:]==[r['prepared_sha']]
+          assert subprocess.check_output(['git','diff','--name-status',r['prepared_sha'],'HEAD'],text=True).strip()=='A\t'+path
+          assert subprocess.check_output(['git','rev-parse',r['source_sha']+'^{tree}'],text=True).strip()==r['source_tree']
+          for name,pin in r['source_pins'].items():
+              assert subprocess.check_output(['git','hash-object',name],text=True).strip()==pin,name
+          print('EXACT_WINDOWS_AGE_DPAPI_SOURCE=PASS')
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'SOURCE_PIN_FAILED' }
+      - name: Materialize exact synthetic IndexedDB fixture
+        working-directory: packages/t3-core
+        run: |
+          $ErrorActionPreference = 'Stop'
+          npm.cmd pack --ignore-scripts --pack-destination "$env:RUNNER_TEMP" fake-indexeddb@6.2.5
+          if ($LASTEXITCODE -ne 0) { throw 'FIXTURE_DOWNLOAD_FAILED' }
+          @'
+          import hashlib,base64,os,json
+          from pathlib import Path
+          p=Path(os.environ['RUNNER_TEMP'])/'fake-indexeddb-6.2.5.tgz'
+          lock=json.load(open('qualified-runtime-source/k036-security-20261204/package-lock.json',encoding='utf-8'))['packages']['node_modules/fake-indexeddb']
+          assert lock['version']=='6.2.5'
+          assert 'sha512-'+base64.b64encode(hashlib.sha512(p.read_bytes()).digest()).decode()==lock['integrity']
+          print('EXACT_FIXTURE_INTEGRITY=PASS')
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'FIXTURE_INTEGRITY_FAILED' }
+          New-Item -ItemType Directory -Force node_modules/fake-indexeddb | Out-Null
+          tar.exe -xzf "$env:RUNNER_TEMP/fake-indexeddb-6.2.5.tgz" -C node_modules/fake-indexeddb --strip-components=1
+          if ($LASTEXITCODE -ne 0) { throw 'FIXTURE_EXTRACTION_FAILED' }
+      - name: Obtain pinned official Windows age archive
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $archive = Join-Path $env:RUNNER_TEMP 'age-v1.4.0-windows-amd64.zip'
+          curl.exe --proto '=https' --tlsv1.2 --fail --silent --show-error --location --max-time 90 'https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-windows-amd64.zip' -o "$archive"
+          if ($LASTEXITCODE -ne 0) { throw 'OFFICIAL_AGE_DOWNLOAD_FAILED' }
+          @'
+          import os,zipfile,hashlib
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])
+          archive=root/'age-v1.4.0-windows-amd64.zip'
+          assert hashlib.sha256(archive.read_bytes()).hexdigest()=='127128b0b996b289f83515cf623665c720260cbfbb3546fbf5954e5f50b7b45f'
+          dest=root/'age-windows-fixture'
+          dest.mkdir()
+          with zipfile.ZipFile(archive) as z:
+              for name in ['age.exe','age-keygen.exe']:
+                  rows=[i for i in z.infolist() if i.filename.rsplit('/',1)[-1]==name and not i.is_dir()]
+                  assert len(rows)==1 and rows[0].file_size<=32*1024*1024
+                  data=z.read(rows[0])
+                  (dest/name).write_bytes(data)
+                  print('EXACT_OFFICIAL_MEMBER_SHA256 '+name+' '+hashlib.sha256(data).hexdigest())
+          print('OFFICIAL_WINDOWS_ARCHIVE_SHA256=PASS')
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'OFFICIAL_AGE_ARCHIVE_PIN_FAILED' }
+      - name: Real Windows age and DPAPI with exact original export
+        working-directory: packages/t3-core
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:IWXA_AGE_ARCHIVE = Join-Path $env:RUNNER_TEMP 'age-v1.4.0-windows-amd64.zip'
+          $env:IWXA_D7_AGE = Join-Path $env:RUNNER_TEMP 'age-windows-fixture/age.exe'
+          $env:IWXA_D7_KEYGEN = Join-Path $env:RUNNER_TEMP 'age-windows-fixture/age-keygen.exe'
+          node --version
+          node --check scripts/probe-windows-age-dpapi-component.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'PROBE_SYNTAX_FAILED' }
+          node scripts/probe-windows-age-dpapi-component.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'WINDOWS_AGE_DPAPI_WITNESS_FAILED' }
