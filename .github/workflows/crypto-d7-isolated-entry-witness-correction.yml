@@ -1,0 +1,143 @@
+name: D7 isolated entry witness correction 0.34
+on:
+  push:
+    branches:
+      - 'ci/once/crypto-d7-isolated-entry-witness-correction/*'
+    paths:
+      - '.github/ci-requests/crypto-d7-isolated-entry-witness-correction.json'
+permissions:
+  contents: read
+concurrency:
+  group: crypto-d7-isolated-entry-witness-correction
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      npm_config_registry: https://registry.npmjs.org
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify exact one-shot request
+        env:
+          BEFORE: ${{ github.event.before }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import json,os,subprocess
+          path='.github/ci-requests/crypto-d7-isolated-entry-witness-correction.json'
+          r=json.load(open(path))
+          expected=json.loads('{"workflow_id":"crypto-d7-isolated-entry-witness-correction","source_sha":"93b8b6700df822ccf4dcf943c6259cca5775942f","source_tree":"d2e89f2d3bdcd03d0a6e8e686b0442e42fbf2a88","prior_sha":"5b6f8d0f9abe3d77adc849f543853fd7b1a7e651","prior_run":49019022471,"donor_sha":"45f2879b056377e9858f20bb240ffcfb988da3cb","donor_tree":"d3359ce75c3a528e2b94affe935542134ddcef3f","donor_blob":"2f0f1828ada7eecfd08aac9c5213d2e73c5a9dc0","purpose":"Correct only DOM fixture and exact 36-check public witness selection; reuse prior native regression and typecheck for identical production source; no private source or activation"}')
+          expected['prepared_sha']=os.environ['BEFORE']
+          assert r==expected
+          assert os.environ['BRANCH']=='ci/once/crypto-d7-isolated-entry-witness-correction/'+r['prepared_sha']
+          assert subprocess.check_output(['git','rev-list','--parents','-n','1','HEAD'],text=True).split()[1:]==[r['prepared_sha']]
+          assert subprocess.check_output(['git','diff','--name-status',r['prepared_sha'],'HEAD'],text=True).strip()=='A\t'+path
+          print('EXACT_ONE_SHOT_REQUEST=PASS')
+          PY
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Faust-S/knowledge
+          ref: '93b8b6700df822ccf4dcf943c6259cca5775942f'
+          path: d7-candidate
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout: packages/t3-core
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Faust-S/knowledge
+          ref: '45f2879b056377e9858f20bb240ffcfb988da3cb'
+          path: witness-donor
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: packages/t3-core/scripts/probe-k036-d7-final-release-real-age.mjs
+          sparse-checkout-cone-mode: false
+      - name: Verify fixture-only delta and exact original donor
+        id: exact
+        run: |
+          set -euo pipefail
+          test "$(git -C d7-candidate rev-parse HEAD)" = '93b8b6700df822ccf4dcf943c6259cca5775942f'
+          test "$(git -C d7-candidate rev-parse 'HEAD^{tree}')" = 'd2e89f2d3bdcd03d0a6e8e686b0442e42fbf2a88'
+          test "$(git -C d7-candidate rev-parse HEAD^)" = '5b6f8d0f9abe3d77adc849f543853fd7b1a7e651'
+          test "$(git -C d7-candidate diff --name-only HEAD^ HEAD)" = 'packages/t3-core/tests/t3-d7-isolated-entry.dom.test.tsx'
+          test "$(git -C d7-candidate rev-parse HEAD:packages/t3-core/src)" = "$(git -C d7-candidate rev-parse HEAD^:packages/t3-core/src)"
+          test "$(git -C d7-candidate rev-parse HEAD:packages/t3-core/src/t3/access/core.mjs)" = '02c43828926ba1c02ed48cba5c4d4fe47c26cc0b'
+          test "$(git -C d7-candidate rev-parse HEAD:packages/t3-core/qualified-runtime/iwxa-kernel-k036-security-20261204-qualified.1.zip)" = 'a0b5068344c4ac56da4f72ae374ad206af999a0c'
+          test "$(git -C witness-donor rev-parse HEAD)" = '45f2879b056377e9858f20bb240ffcfb988da3cb'
+          test "$(git -C witness-donor rev-parse 'HEAD^{tree}')" = 'd3359ce75c3a528e2b94affe935542134ddcef3f'
+          test "$(git -C witness-donor hash-object --no-filters packages/t3-core/scripts/probe-k036-d7-final-release-real-age.mjs)" = '2f0f1828ada7eecfd08aac9c5213d2e73c5a9dc0'
+          echo 'EXACT_FIXTURE_ONLY_AND_WITNESS_DONOR=PASS'
+      - name: Exact final-release witness with actual K036 and age
+        if: steps.exact.outcome == 'success' && !cancelled()
+        working-directory: d7-candidate/packages/t3-core
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location --max-time 90 'https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-linux-amd64.tar.gz' -o age-release.tar.gz
+          echo '63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd  age-release.tar.gz' | sha256sum -c -
+          mkdir -m 700 age-release
+          tar --no-same-owner --no-same-permissions -xzf age-release.tar.gz -C age-release
+          echo '6626cb0c408c915ed7a0142e07a372407b7026acc851ae9850bdfed17f5707af  age-release/age/age' | sha256sum -c -
+          echo 'bcc001aa922dd062ebc8a83385abac101737e3cab7e7efc316097c374fabb7e3  age-release/age/age-keygen' | sha256sum -c -
+          cd "$GITHUB_WORKSPACE/d7-candidate/packages/t3-core"
+          npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP" fake-indexeddb@6.2.5
+          python3 - <<'PY'
+          import hashlib,base64,os,json
+          from pathlib import Path
+          p=Path(os.environ['RUNNER_TEMP'])/'fake-indexeddb-6.2.5.tgz'
+          lock=json.load(open('qualified-runtime-source/k036-security-20261204/package-lock.json'))['packages']['node_modules/fake-indexeddb']
+          assert lock['version']=='6.2.5'
+          assert 'sha512-'+base64.b64encode(hashlib.sha512(p.read_bytes()).digest()).decode()==lock['integrity']
+          print('EXACT_FIXTURE_INTEGRITY=PASS')
+          PY
+          mkdir -p node_modules/fake-indexeddb
+          tar -xzf "$RUNNER_TEMP/fake-indexeddb-6.2.5.tgz" -C node_modules/fake-indexeddb --strip-components=1
+          export IWXA_D7_AGE="$RUNNER_TEMP/age-release/age/age"
+          export IWXA_D7_KEYGEN="$RUNNER_TEMP/age-release/age/age-keygen"
+          cp "$GITHUB_WORKSPACE/witness-donor/packages/t3-core/scripts/probe-k036-d7-final-release-real-age.mjs" scripts/probe-k036-d7-final-release-real-age.mjs
+          test "$(git hash-object --no-filters scripts/probe-k036-d7-final-release-real-age.mjs)" = '2f0f1828ada7eecfd08aac9c5213d2e73c5a9dc0'
+          node --check scripts/probe-k036-d7-final-release-real-age.mjs
+          node scripts/probe-k036-d7-final-release-real-age.mjs "$RUNNER_TEMP/k036-witness.json"
+          python3 - <<'PY'
+          import json,os
+          r=json.load(open(os.path.join(os.environ['RUNNER_TEMP'],'k036-witness.json')))
+          assert r['status']=='PASS_SCOPED_REAL_AGE_PUBLIC_D7_ORIGINAL_KERNEL_FINAL_RELEASE'
+          assert r['actualAge'] is True and r['actualPrivateOwner'] is False and r['actualDPAPI'] is False
+          assert len(r['checks'])==36
+          f=r['observations']['finalRelease']
+          assert f['status']=='DENIED_AFTER_REAL_AGE_AND_SIGNED_REVOCATION'
+          assert f['returnedCiphertext'] is False and f['ownedCiphertextBufferCleared'] is True
+          assert f['providerCalls']==1 and f['additionalHumanReviews']==0
+          print('EXACT_K036_WITNESS_36=PASS')
+          PY
+          rm scripts/probe-k036-d7-final-release-real-age.mjs
+      - name: Install original locked public dependencies
+        id: deps
+        if: steps.exact.outcome == 'success' && !cancelled()
+        working-directory: d7-candidate/packages/t3-core
+        run: npm ci --ignore-scripts --include=dev --no-audit --no-fund
+      - name: Original entry App Host and Exchange application boundary
+        if: steps.deps.outcome == 'success' && !cancelled()
+        working-directory: d7-candidate/packages/t3-core
+        run: |
+          set -euo pipefail
+          node_modules/.bin/vitest run --config vitest.t3-product.config.mjs tests/t3-d7-app-entry-binding.dom.test.tsx tests/t3-d7-isolated-entry.dom.test.tsx tests/t3-d1-compile-time-mount.dom.test.tsx tests/workspace-host-runtime.test.ts tests/t3-d7-pwa-age-file.dom.test.tsx tests/exchange-home-gating.dom.test.tsx tests/exchange-home-blocked.dom.test.tsx tests/exchange/exchange-entry-scope.dom.test.tsx
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          const r=JSON.parse(fs.readFileSync('artifacts/t3-product-test-report.json','utf8'));
+          assert.equal(r.success,true);assert.equal(r.numFailedTests,0);assert.equal(r.numPendingTests,0);
+          const cases=r.testResults.flatMap(t=>t.assertionResults);
+          for(const title of [
+            "original mount and App forward only the supplied explicit hybrid binding to AppShell",
+            "original isolated entry mounts exact hybrid binding only from native Control capability",
+            "original isolated entry refuses mixed hybrid and legacy advertisements",
+            "unready hybrid advertisement never silently activates a legacy owner",
+            "original legacy native capability stays separate and usable"
+          ])assert.ok(cases.some(t=>t.title===title&&t.status==='passed'),title);
+          console.log('D7_ISOLATED_ENTRY_OBSERVATION '+JSON.stringify({tests:r.numTotalTests,pass:r.numPassedTests,fail:r.numFailedTests,skip:r.numPendingTests,newEntryCases:5,actualPrivateOwner:false,actualWindows:false,installedProduct:false,productionActivation:false}));
+          JS
