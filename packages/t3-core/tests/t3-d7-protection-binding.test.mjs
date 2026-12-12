@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {HYBRID_D7_PROFILE as H,snapshotNativeBinding,snapshotSealPlan,approvalDigest,approvalBytes,requireApproval,sameBinding,requireHybridCarrier} from '../src/t3/d7-protection-binding.mjs';
+import {HYBRID_D7_PROFILE as H,snapshotNativeBinding,snapshotSealPlan,approvalDigest,approvalBytes,requireApproval,sameBinding,requireHybridCarrier,isD7CommitMode,isD7PreviewModeList} from '../src/t3/d7-protection-binding.mjs';
 const binding={recipientId:'recipient:A',bindingEpoch:'epoch:1',profile:H,keyVersion:'key:1',keySha256:'a'.repeat(64),policyEpoch:'policy:1',authorityEpoch:'authority:1',providerSha256:'b'.repeat(64)};
 const expected={workspaceId:'ws:one',archiveSha256:'c'.repeat(64),archiveSize:4096};
 const plan={format:'age-encryption.org/v1',status:'READY',profile:H,planRef:'plan:1',sourceExportRef:'export:1',sourceRevisionRef:'revision:1',...expected,policyEpoch:'policy:1',authorityEpoch:'authority:1',providerSha256:'b'.repeat(64),expiresAt:10000,recipients:[{recipientId:'recipient:A',keyVersion:'key:1',keySha256:'a'.repeat(64)},{recipientId:'recipient:B',keyVersion:'key:2',keySha256:'d'.repeat(64)}],recipientIds:['recipient:A','recipient:B']};
@@ -13,3 +13,13 @@ test('approval bounds and rejects non-JSON and sparse structures',()=>{for(const
 const fixture=(n,kind='mlkem768x25519')=>new Uint8Array(Buffer.concat([Buffer.from('age-encryption.org/v1\n'+Array(n).fill('-> '+kind+' '+'A'.repeat(kind==='X25519'?43:1494)+'\n'+'A'.repeat(43)+'\n').join('')+'--- '+'A'.repeat(43)+'\n'),Buffer.alloc(32)]));
 for(let n=1;n<=16;n++)test('bounded hybrid stanza count '+n,()=>{assert.equal(requireHybridCarrier(fixture(n),n),n);assert.throws(()=>requireHybridCarrier(fixture(n),n+1));});
 test('carrier rejects legacy, mixed, malformed and oversize',()=>{for(const x of [fixture(0),fixture(17),fixture(1,'X25519'),fixture(1,'scrypt'),fixture(1).subarray(0,-1)])assert.throws(()=>requireHybridCarrier(x));const f=fixture(1);f[100]=255;assert.throws(()=>requireHybridCarrier(f));const m=fixture(2);m.set(Buffer.from('X25519'),21+1557+3);assert.throws(()=>requireHybridCarrier(m));});
+
+test('original preview advertises cancel without authorizing a cancel commit',()=>{
+  const original=['full','selective','new-workspace','merge','cancel'];
+  assert.equal(isD7PreviewModeList(original),true);
+  assert.deepEqual(original.filter(isD7CommitMode),original.slice(0,4));
+  assert.equal(isD7PreviewModeList(['cancel']),true);
+  assert.equal(isD7CommitMode('cancel'),false);
+  for(const bad of [[],['merge','future'],['merge','merge'],['merge',,'cancel'],null,'merge'])
+    assert.equal(isD7PreviewModeList(bad),false);
+});

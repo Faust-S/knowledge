@@ -38,7 +38,7 @@ async function fixture(options={}){
     async getWorkspace(id){state.reads++;return {workspace_id:id,deleted_at:null};},
     async importPreview(bytes){assert.deepEqual(new Uint8Array(bytes),archive);
       const h={preview_token:"tok:d7:"+(++state.seq),package_digest:pd,semantic_digest:sd,
-        expires_at:new Date(clock()+120000).toISOString(),allowed_modes:["merge"],
+        expires_at:new Date(clock()+120000).toISOString(),allowed_modes:["full","selective","new-workspace","merge","cancel"],
         preview:{manifest:{workspaces:[ws]},package_digest:pd,workspaces:[{workspace_id:ws}],objects:[],conflicts:[]}};
       state.previews.set(h.preview_token,h);return structuredClone(h);},
     async importCommit(q){state.kernelCommit++;assert.ok(state.previews.has(q.preview_token));state.previews.delete(q.preview_token);
@@ -156,6 +156,14 @@ test("complete public Control D7 and original signed Host facade review composit
   const d7=makeD7(),sealed=await d7.seal({workspace_id:ws,archiveBytes:archive});
   assert.equal(sealed.ciphertextSha256,ciphertextSha256);
   const p=await d7.previewInOriginalKernel({ciphertext:sealed.ciphertext});
+  assert.deepEqual(p.handle.allowed_modes,["full","selective","new-workspace","merge","cancel"]);
+  const cancelPlan={...importPlan,mode:"cancel"};
+  await assert.rejects(d7.commitInOriginalKernel({preview_token:p.handle.preview_token,package_digest:pd,plan:cancelPlan}),
+    {code:"T3_D7_NATIVE_PREVIEW_BINDING_INVALID"});
+  const malformed=await f.decision(p.handle,"COMMIT",cancelPlan);
+  await assert.rejects(request("commitImport",malformed.effect),{code:"T3_D7_NATIVE_PREVIEW_BINDING_INVALID"});
+  assert.equal(f.state.kernelCommit,0);assert.equal(f.state.kernelCancel,0);
+  assert.equal(f.state.reviewCalls,1);
   const receipt=await d7.commitInOriginalKernel({preview_token:p.handle.preview_token,package_digest:pd,plan:importPlan});
   assert.equal(receipt.package_digest,pd);assert.equal(f.state.kernelCommit,1);
   const fresh=makeD7(),seen=await fresh.readbackInOriginalKernel({preview_token:p.handle.preview_token,
@@ -163,6 +171,8 @@ test("complete public Control D7 and original signed Host facade review composit
   assert.deepEqual(seen,{status:"OUTCOME_UNKNOWN"});
   assert.equal(f.state.kernelCommit,1);assert.equal(f.state.receiptReadbackCalls,0);
   assert.equal(f.state.nativeReadbackCalls,0);
+  assert.deepEqual(await fresh.readbackInOriginalKernel({preview_token:p.handle.preview_token,
+    package_digest:pd,semantic_digest:sd,mode:"cancel",ciphertextSha256}),{status:"OUTCOME_UNKNOWN"});
   assert.equal(f.state.reviewCalls,2);assert.ok(f.authority.proofCount>=4);
   console.log(JSON.stringify({scope:"ORIGINAL_SIGNED_HOST_CONTROL_D7_SYNTHETIC_NATIVE",signedProofs:f.authority.proofCount,
     nativeSeal:f.state.nativeSeal,originalFixtureKernelCommit:f.state.kernelCommit,nativeReview:f.state.reviewCalls,
@@ -275,4 +285,16 @@ test("unqualified cancellation readback is unknown and never performs a cancella
   assert.deepEqual(await f.port.readbackInOriginalKernel(input),{status:"OUTCOME_UNKNOWN"});
   assert.equal(f.state.kernelCancel,0);assert.equal(f.state.kernelCommit,0);
   assert.equal(f.state.nativeReadbackCalls,0);
+});
+
+test("original cancel advertised as a preview mode never authorizes a signed commit plan",async()=>{
+  const f=await fixture(),p=await f.preview();
+  assert.ok(p.handle.allowed_modes.includes("cancel"));
+  const q=await f.decision(p.handle,"COMMIT",{...importPlan,mode:"cancel"});
+  await assert.rejects(f.owner.authorizeAgeImportCommit(q.review),{code:"T3_D7_NATIVE_PREVIEW_BINDING_INVALID"});
+  assert.equal(f.state.reviewCalls,0);assert.equal(f.state.kernelCommit,0);assert.equal(f.state.kernelCancel,0);
+  const cancellation=await f.decision(p.handle,"CANCEL");
+  await f.owner.authorizeAgeImportCancel(cancellation.review);
+  assert.equal((await f.port.cancelInOriginalKernel(cancellation.effect)).cancelled,true);
+  assert.equal(f.state.kernelCancel,1);assert.equal(f.state.kernelCommit,0);
 });

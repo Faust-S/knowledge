@@ -2,6 +2,15 @@
 export const HYBRID_D7_PROFILE='IWXA_CONF_AGE_HYBRID_C1';
 const ID=/^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,159}$/,HEX=/^[a-f0-9]{64}$/;
 const FORMAT='age-encryption.org/v1';
+// Runtime Contract 1.3.0 includes cancel in allowed_modes. It is not an
+// executable commit plan in signed D7; it has a separately reviewed verb.
+const commitModes=Object.freeze(['full','selective','merge','new-workspace']);
+export const isD7CommitMode=mode=>commitModes.includes(mode);
+export function isD7PreviewModeList(modes){
+  return Array.isArray(modes)&&modes.length>0&&modes.length<=5&&
+    Array.from(modes).every(m=>isD7CommitMode(m)||m==='cancel')&&
+    new Set(modes).size===modes.length;
+}
 const ident=x=>typeof x==='string'&&ID.test(x), hex=x=>typeof x==='string'&&HEX.test(x);
 export function d7Require(ok,code='T3_D7_PROTECTION_BINDING_INVALID'){
   if(!ok)throw Object.assign(new Error(code),{code,outcome:'DENIED'});

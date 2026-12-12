@@ -4,7 +4,7 @@
 // contract. A request digest or a browser-supplied boolean is NOT authorization.
 import {createHash} from "node:crypto";
 import {HYBRID_D7_PROFILE as H,d7Require as need,snapshotNativeBinding,snapshotSealPlan,
-  approvalDigest,requireApproval,sameBinding,requireHybridCarrier} from "./d7-protection-binding.mjs";
+  approvalDigest,requireApproval,sameBinding,requireHybridCarrier,isD7CommitMode,isD7PreviewModeList} from "./d7-protection-binding.mjs";
 export const HYBRID_CONTROL_CONTRACT="IWXA_D7_HYBRID_CONTROL/1";
 const MAX=32*1024*1024,SEALED=33*1024*1024;
 const REF=/^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,159}$/,HEX=/^[a-f0-9]{64}$/;
@@ -15,7 +15,6 @@ const fail=code=>need(false,code);
 const sha=v=>createHash("sha256").update(v).digest("hex");
 const sameIds=(a,b)=>Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((v,i)=>v===b[i]);
 const fields=(v,keys)=>Object.fromEntries(keys.filter(k=>Object.hasOwn(v??{},k)).map(k=>[k,v[k]]));
-const modes=["full","selective","merge","new-workspace"];
 const receiptFields=["import_id","format","format_version","package_digest","semantic_digest","mode",
   "conflict_policy","committed_at","applied","skipped_conflicts","workspace_id_map",
   "excluded_by_permission","cancelled"];
@@ -175,7 +174,7 @@ export function createHybridD7ControlTransport(){
         need(opened?.status==="KERNEL_PREVIEW_READY"&&opened.verified===true&&opened.recipientId===prior.recipientId&&
           hex(opened.archiveSha256)&&ref(h?.preview_token)&&hex(h.package_digest)&&hex(h.semantic_digest)&&
           typeof h.expires_at==="string"&&Date.parse(h.expires_at)>Date.now()&&
-          Array.isArray(h.allowed_modes)&&h.allowed_modes.length>0&&h.allowed_modes.every(m=>modes.includes(m))&&
+          isD7PreviewModeList(h.allowed_modes)&&
           object(h.preview)&&!usedPreviews.has(h.preview_token)&&!claims.has(h.preview_token),
           "T3_D7_ORIGINAL_KERNEL_PREVIEW_INVALID");
         claims.set(h.preview_token,Object.freeze({epoch:contextEpoch,expiresAt:Date.parse(h.expires_at),
@@ -194,7 +193,7 @@ export function createHybridD7ControlTransport(){
       need(ref(token)&&p.recipientId===prior.recipientId&&hex(p.ciphertextSha256),"T3_D7_NATIVE_PREVIEW_BINDING_INVALID");
       prune(contextEpoch);const claim=claims.get(token),key="import:"+token;
       need(claim&&sameBinding(prior,claim.prior)&&claim.ciphertextSha256===p.ciphertextSha256&&
-        (!commit||(p.package_digest===claim.packageDigest&&object(p.plan)&&claim.allowedModes.includes(p.plan.mode))),
+        (!commit||(p.package_digest===claim.packageDigest&&object(p.plan)&&isD7CommitMode(p.plan.mode)&&claim.allowedModes.includes(p.plan.mode))),
         "T3_D7_NATIVE_PREVIEW_BINDING_INVALID");
       need(!inFlight.has(key)&&!usedPreviews.has(token),"T3_D7_NATIVE_OUTCOME_UNKNOWN");bound(usedPreviews);
       inFlight.add(key);let dispatched=false;
@@ -227,11 +226,11 @@ export function createHybridD7ControlTransport(){
       exact(p,["profile","recipientId","protectionBinding","ciphertextSha256","preview_token","package_digest","semantic_digest","mode"]);
       const prior=binding(p.protectionBinding);
       need(p.recipientId===prior.recipientId&&ref(p.preview_token)&&hex(p.package_digest)&&hex(p.semantic_digest)&&
-        hex(p.ciphertextSha256)&&modes.includes(p.mode),"T3_D7_NATIVE_READBACK_REQUEST_INVALID");
+        hex(p.ciphertextSha256)&&(isD7CommitMode(p.mode)||p.mode==="cancel"),"T3_D7_NATIVE_READBACK_REQUEST_INVALID");
       await unchanged(prior);
       const observed=await age.readbackInOriginalKernel({...p,protectionBinding:prior});
       await unchanged(prior);
-      if(observed===null||observed===undefined||observed.status==="OUTCOME_UNKNOWN")return {status:"OUTCOME_UNKNOWN"};
+      if(p.mode==="cancel"||observed===null||observed===undefined||observed.status==="OUTCOME_UNKNOWN")return {status:"OUTCOME_UNKNOWN"};
       evidence(observed,prior,p.ciphertextSha256,"T3_D7_NATIVE_KERNEL_READBACK_INVALID");
       need(observed.status==="OWNER_READBACK_CONFIRMED"&&observed.readbackVerified===true&&
         observed.preview_token===p.preview_token&&observed.recipientId===prior.recipientId,"T3_D7_NATIVE_KERNEL_READBACK_INVALID");

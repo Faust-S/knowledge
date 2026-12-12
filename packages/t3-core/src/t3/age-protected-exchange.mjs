@@ -3,7 +3,7 @@
 // A Publisher product licence does NOT authorize access to workspace data.
 import {createSubjectKernelBinding} from "./subject-access-binding.mjs";
 import {HYBRID_D7_PROFILE,snapshotNativeBinding,snapshotSealPlan,approvalDigest,
-  requireApproval,sameBinding,requireHybridCarrier} from "./d7-protection-binding.mjs";
+  requireApproval,sameBinding,requireHybridCarrier,isD7CommitMode,isD7PreviewModeList} from "./d7-protection-binding.mjs";
 const ID=/^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,159}$/;
 const HEX=/^[a-f0-9]{64}$/;
 const TAG=new TextEncoder().encode("age-encryption.org/v1\n");
@@ -292,7 +292,7 @@ export function createTrustedAgeExchange({kernel,accessForRead,ageOwner,
       typeof h.expires_at==="string"&&
       Number.isFinite(Date.parse(h.expires_at))&&Date.parse(h.expires_at)>Date.now()&&
       Array.isArray(h.allowed_modes)&&h.allowed_modes.length>0&&
-      h.preview&&typeof h.preview==="object"&&!Array.isArray(h.preview),
+      (!hybrid||isD7PreviewModeList(h.allowed_modes))&&h.preview&&typeof h.preview==="object"&&!Array.isArray(h.preview),
       "T3_D7_ORIGINAL_KERNEL_PREVIEW_INVALID");
     for(const [key,claim] of nativePreviewClaims)
       if(claim.expiresAt<=Date.now())nativePreviewClaims.delete(key);
@@ -336,7 +336,7 @@ export function createTrustedAgeExchange({kernel,accessForRead,ageOwner,
     const key=previewKey(recipient,preview_token);
     const claim=claimFor(key);
     ensure(claim&&claim.packageDigest===package_digest&&
-      claim.allowedModes.includes(submittedMode)&&(!hybrid||sameBinding(claim.protectionBinding,recipient)),
+      claim.allowedModes.includes(submittedMode)&&(!hybrid||(isD7CommitMode(submittedMode)&&sameBinding(claim.protectionBinding,recipient))),
       "T3_D7_NATIVE_PREVIEW_BINDING_INVALID");
     ensure(!nativeInFlight.has(key)&&!nativeDispatched.has(key),
       "T3_D7_NATIVE_OUTCOME_UNKNOWN");

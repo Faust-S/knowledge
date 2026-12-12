@@ -19,7 +19,7 @@ function contextOf(c){
     "T3_D7_SIGNED_CONTEXT_REQUIRED");
   return Object.freeze(Object.fromEntries(keys.map(k=>[k,c[k]])));
 }
-const importModes=["full","selective","merge","new-workspace"];
+const {isD7CommitMode,isD7PreviewModeList}=contract;
 export async function createOriginalHybridD7SignedHost({kernel,access,createNativeOwner,
   resolveExportPlan,resolveLocalRecipient,confirmNativeHuman,
   currentEpoch,isHostActive,corporateBusinessExchange=false,clock=Date.now}={}){
@@ -106,7 +106,7 @@ export async function createOriginalHybridD7SignedHost({kernel,access,createNati
       semantic_digest:p.semantic_digest,...(operation==="COMMIT"?{plan:intent.plan}:{}),
       protectionBinding:p.protectionBinding,ciphertextSha256:p.ciphertextSha256};
     need(eq(intent,expected)&&preview===p&&
-      (operation==="CANCEL"||importModes.includes(intent.plan?.mode)&&p.allowedModes.includes(intent.plan.mode)),
+      (operation==="CANCEL"||isD7CommitMode(intent.plan?.mode)&&p.allowedModes.includes(intent.plan.mode)),
       "T3_D7_NATIVE_PREVIEW_BINDING_INVALID");
     await fresh();return p.expiresAt;
   }
@@ -179,8 +179,7 @@ export async function createOriginalHybridD7SignedHost({kernel,access,createNati
           opened.profile===H&&opened.recipientId===b.recipientId&&sameBinding(q.protectionBinding,b)&&
           hex(opened.archiveSha256)&&hex(opened.ciphertextSha256)&&opened.ciphertextSha256===q.ciphertextSha256&&
           id(h?.preview_token)&&hex(h.package_digest)&&hex(h.semantic_digest)&&
-          Date.parse(h.expires_at)>now()&&Array.isArray(h.allowed_modes)&&h.allowed_modes.length>0&&
-          h.allowed_modes.every(m=>importModes.includes(m)),"T3_D7_NATIVE_PREVIEW_BINDING_INVALID");
+          Date.parse(h.expires_at)>now()&&isD7PreviewModeList(h.allowed_modes),"T3_D7_NATIVE_PREVIEW_BINDING_INVALID");
         preview=Object.freeze({preview_token:h.preview_token,package_digest:h.package_digest,
           semantic_digest:h.semantic_digest,archiveSha256:opened.archiveSha256,ciphertextSha256:opened.ciphertextSha256,
           protectionBinding:b,expiresAt:Date.parse(h.expires_at),allowedModes:Object.freeze([...h.allowed_modes])});
@@ -194,7 +193,7 @@ export async function createOriginalHybridD7SignedHost({kernel,access,createNati
       need(input?.profile===H&&input.recipientId===prior.recipientId&&
         sameBinding(input.protectionBinding,prior)&&id(input.preview_token)&&
         hex(input.package_digest)&&hex(input.semantic_digest)&&hex(input.ciphertextSha256)&&
-        [...importModes,"cancel"].includes(input.mode),"T3_D7_NATIVE_READBACK_REQUEST_INVALID");
+        (isD7CommitMode(input.mode)||input.mode==="cancel"),"T3_D7_NATIVE_READBACK_REQUEST_INVALID");
       // Enforce the same boundary outside the native adapter, even if that
       // adapter ignores its supplied read-only port and manufactures a reply.
       const result=await unavailableReceiptReadback();
