@@ -1,0 +1,23 @@
+{
+  "workflow_id": "crypto-proof-rotation-binding",
+  "source_sha": "2e0c43d582912bd421100295740e4cff1fbdc00b",
+  "source_tree": "b2827719be278490432634dd5c7b5c6a41d5c236",
+  "provider": "bcprov-jdk18on:1.87",
+  "provider_sha256": "12d2d3dd82a9ec15e92ec7c7943ee64f6097c6dc12c07e984f1693b77565b9aa",
+  "source_pins": {
+    "packages/t3-core/scripts/crypto-signature-research/CompositeProbe.java": "81695fc57a39b9bc89483a2a47fbb0e30d8d9c57",
+    "packages/t3-core/scripts/crypto-signature-research/AccessCompositeProbe.java": "8bbac98cfb6a79a8b5060b9c45eed9cba4e43935",
+    "packages/t3-core/scripts/crypto-signature-research/probe-crypto-profile-transition.mjs": "0024a5487214bc7cde40a70a27acedcd648c129f",
+    "packages/t3-core/scripts/crypto-signature-research/probe-proof-key-rotation-binding.mjs": "642eb2d45d1ccccf0bcc1c30ca6cfcf009dd1a5c",
+    "packages/t3-core/scripts/crypto-signature-research/probe-original-access-composite-successor.mjs": "1a7cf4773e68391ec0009580fed39b9cdbd48eac",
+    "packages/t3-core/src/t3/access/core.mjs": "8bda5bddc37d835efc69b5457c6931ecf7ef79af",
+    "packages/t3-core/tests/support/t3-original-personal-authority.mjs": "f29f1b5ed35f07326608ff12060e9c0375cdb710",
+    "packages/t3-core/tests/t3-d1-multiagent-delegated-access.test.mjs": "a1247c364d2b2b2be0043a8635e773027a1509e4",
+    "packages/t3-core/tests/t3-signed-access-host-port.test.mjs": "066c7b727bba6023411826c1df75424e0260c42b",
+    "packages/t3-core/tests/t3-corporate-product-license.test.mjs": "f42b293ad4ac54bca6990410ea1b1c4d165de50e",
+    "packages/t3-core/tests/t3-d1-two-corporate-original-access.test.mjs": "f2a7fab014b3a5380ddb563cd9a2e177ba703b2a",
+    "packages/t3-core/tests/t3-d1-corporate-agent-original-access.test.mjs": "a1fb464ef314c56c9a9edb67711f35c3294de38f"
+  },
+  "purpose": "One public scoped qualification of prior explicit profile transition and new proof-only key binding; original legacy and V2 regression; TEST only",
+  "prepared_sha": "68b439a6678bada5f5551c1844bd07ed2586bd38"
+}
