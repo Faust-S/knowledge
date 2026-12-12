@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d10-t3-044-qualification",
+  "prepared_sha": "9672cc0cf802d75f913396245e7d049adfd3bd98",
+  "profile": "d10-044-technical-archive-no-publication",
+  "revisions": {
+    "site": "8eaa75850aae518fb3da7db9ca2305616043e4fb",
+    "tree": "30c78e17f56a34c1475fc3e152d126dfe9762e22",
+    "domain": "18ef130d6bb137922ea7d61b16df7615eab5230f",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035"
+  }
+}
