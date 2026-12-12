@@ -1,0 +1,7 @@
+{
+  "workflow_id": "crypto-d7-k036-mode-fixture-correction",
+  "source_sha": "c49579d5f21a247e9cd5f82c55b19dfc30e77769",
+  "source_tree": "f6732368c458d3fb8a462cea199358cfd65cc936",
+  "purpose": "Focused signed Host tests after namespaced HTTP fixture verb correction; reuse unchanged original Kernel and regression evidence from run 48946479585; no private source",
+  "prepared_sha": "069f029263c3a606dfe05f2ce2312b6467a15dea"
+}
