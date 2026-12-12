@@ -1,0 +1,120 @@
+name: Exact confidentiality-only D7 successor with real age
+on:
+  push:
+    branches:
+      - 'ci/once/crypto-d7-final-release-real-age/*'
+    paths:
+      - '.github/ci-requests/crypto-d7-final-release-real-age.json'
+permissions:
+  contents: read
+concurrency:
+  group: crypto-d7-final-release-real-age
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: request-source
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: d7-candidate
+          ref: '88810ffad6bb78312da41f140a4b33f6dd39dd9e'
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Verify exact request and isolated confidentiality-only source
+        env:
+          BEFORE: ${{ github.event.before }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import json,os,subprocess
+          def git(where,*args):
+              return subprocess.check_output(['git','-C',where,*args],text=True).strip()
+          path='.github/ci-requests/crypto-d7-final-release-real-age.json'
+          r=json.load(open('request-source/'+path))
+          expected=json.loads('{"workflow_id":"crypto-d7-final-release-real-age","source_sha":"45f2879b056377e9858f20bb240ffcfb988da3cb","source_tree":"d3359ce75c3a528e2b94affe935542134ddcef3f","probe_blob":"2f0f1828ada7eecfd08aac9c5213d2e73c5a9dc0","candidate_sha":"88810ffad6bb78312da41f140a4b33f6dd39dd9e","candidate_tree":"b531086fc829b17e9e24dd124e4daa8be8297446","candidate_pins":{"src/t3/d7-signed-native-host.mjs":"e64a1fa1a4d9e585ee72d861a1e5bf106d0aadb2","tests/t3-d7-signed-native-host.test.mjs":"b0c5e3f4edef17770adda90d10f4e35b99750712","src/t3/access/core.mjs":"02c43828926ba1c02ed48cba5c4d4fe47c26cc0b","src/t3/d7-protection-binding.mjs":"3bb29cb2d2fcc03336ab54740e9a6cff1c7ffead","src/t3/age-protected-exchange.mjs":"b26ec8c2e35d7ea2fd7e069d0b05fbb727ffa6e8","src/t3/subject-access-binding.mjs":"fdfd0ff1c8d3c5225bf51d795771bc93de5bf71a","src/t3/original-control-http-handler.mjs":"d1568c8e31afdd3ff8ccd519ff60daef4fbcb19d","src/t3/control-loopback-owner.mjs":"62711e1ff5bd4ee0b5705457694e6b52abd38c9d","src/t3/d7-hybrid-control-transport.mjs":"7ba3288265880c999611c0f3e915d718bcc92874","tests/support/t3-original-personal-authority.mjs":"f29f1b5ed35f07326608ff12060e9c0375cdb710","tests/t3-d7-hybrid-native-interop.test.mjs":"90d2c6022444303d60dd72ac79b369be99937e0d","qualified-runtime/iwxa-kernel-k036-security-20261204-qualified.1.zip":"a0b5068344c4ac56da4f72ae374ad206af999a0c","qualified-runtime-source/k036-security-20261204/package-lock.json":"db3d0647b268f4017b60fbcd5fb101e83e48b4a4"},"age_archive_sha256":"63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd","purpose":"Real pinned age and released original K036 with exact confidentiality-only D7 successor, after-provider signed revocation; enable previously skipped real-age suite. No private source."}')
+          expected['prepared_sha']=os.environ['BEFORE']
+          assert r==expected
+          assert os.environ['BRANCH']=='ci/once/crypto-d7-final-release-real-age/'+r['prepared_sha']
+          assert git('request-source','rev-list','--parents','-n','1','HEAD').split()[1:]==[r['prepared_sha']]
+          assert git('request-source','diff','--name-status',r['prepared_sha'],'HEAD')=='A\t'+path
+          assert git('request-source','rev-parse',r['source_sha']+'^{tree}')==r['source_tree']
+          assert git('request-source','hash-object','--no-filters','packages/t3-core/scripts/probe-k036-d7-final-release-real-age.mjs')==r['probe_blob']
+          assert git('d7-candidate','rev-parse','HEAD')==r['candidate_sha']
+          assert git('d7-candidate','rev-parse','HEAD^{tree}')==r['candidate_tree']
+          assert git('d7-candidate','status','--porcelain','--untracked-files=all')==''
+          for p,h in r['candidate_pins'].items():
+              assert git('d7-candidate','hash-object','--no-filters','packages/t3-core/'+p)==h,p
+          print('EXACT_CONFIDENTIALITY_SUCCESSOR=PASS')
+          PY
+      - name: Materialize pinned public synthetic IndexedDB fixture
+        working-directory: d7-candidate/packages/t3-core
+        run: |
+          set -euo pipefail
+          npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP" fake-indexeddb@6.2.5
+          python3 - <<'PY'
+          import hashlib,base64,os,json
+          from pathlib import Path
+          p=Path(os.environ['RUNNER_TEMP'])/'fake-indexeddb-6.2.5.tgz'
+          lock=json.load(open('qualified-runtime-source/k036-security-20261204/package-lock.json'))['packages']['node_modules/fake-indexeddb']
+          assert lock['version']=='6.2.5'
+          assert 'sha512-'+base64.b64encode(hashlib.sha512(p.read_bytes()).digest()).decode()==lock['integrity']
+          print('EXACT_FIXTURE_INTEGRITY=PASS')
+          PY
+          mkdir -p node_modules/fake-indexeddb
+          tar -xzf "$RUNNER_TEMP/fake-indexeddb-6.2.5.tgz" -C node_modules/fake-indexeddb --strip-components=1
+      - name: Obtain exact previously tested age release
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location --max-time 90 'https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-linux-amd64.tar.gz' -o age-release.tar.gz
+          echo '63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd  age-release.tar.gz' | sha256sum -c -
+          mkdir -m 700 age-release
+          tar --no-same-owner --no-same-permissions -xzf age-release.tar.gz -C age-release
+          echo '6626cb0c408c915ed7a0142e07a372407b7026acc851ae9850bdfed17f5707af  age-release/age/age' | sha256sum -c -
+          echo 'bcc001aa922dd062ebc8a83385abac101737e3cab7e7efc316097c374fabb7e3  age-release/age/age-keygen' | sha256sum -c -
+      - name: Qualify changed public D7 with actual age including formerly skipped test
+        working-directory: d7-candidate/packages/t3-core
+        run: |
+          set -euo pipefail
+          export IWXA_D7_AGE="$RUNNER_TEMP/age-release/age/age"
+          export IWXA_D7_KEYGEN="$RUNNER_TEMP/age-release/age/age-keygen"
+          export IWXA_D7_NATIVE_TEST=1
+          node --version
+          env -u IWXA_D7_OBSERVE_UNCORRECTED_RELEASE node --test --test-reporter=tap tests/t3-d7-signed-native-host.test.mjs tests/t3-d7-hybrid-native-interop.test.mjs tests/t3-d7-protection-binding.test.mjs tests/t3-d7-protected-exchange.test.mjs | tee "$RUNNER_TEMP/d7-actual.tap"
+          python3 - <<'PY'
+          import os,re,json
+          s=open(os.environ['RUNNER_TEMP']+'/d7-actual.tap').read()
+          stats={k:int(v) for k,v in re.findall(r'^# (tests|pass|fail|cancelled|skipped|todo) (\d+)$',s,re.M)}
+          assert stats['tests']==stats['pass'] and stats['tests']>70
+          assert all(stats[k]==0 for k in ['fail','cancelled','skipped','todo'])
+          print('D7_REAL_AGE_REGRESSION='+json.dumps(stats,sort_keys=True))
+          PY
+      - name: Exact original K036 export and import with late signed revocation after real age
+        working-directory: d7-candidate/packages/t3-core
+        run: |
+          set -euo pipefail
+          export IWXA_D7_AGE="$RUNNER_TEMP/age-release/age/age"
+          export IWXA_D7_KEYGEN="$RUNNER_TEMP/age-release/age/age-keygen"
+          cp "$GITHUB_WORKSPACE/request-source/packages/t3-core/scripts/probe-k036-d7-final-release-real-age.mjs" scripts/probe-k036-d7-final-release-real-age.mjs
+          test "$(git hash-object --no-filters scripts/probe-k036-d7-final-release-real-age.mjs)" = '2f0f1828ada7eecfd08aac9c5213d2e73c5a9dc0'
+          node --check scripts/probe-k036-d7-final-release-real-age.mjs
+          node scripts/probe-k036-d7-final-release-real-age.mjs "$RUNNER_TEMP/d7-final-release.json"
+          python3 - <<'PY'
+          import json,os
+          r=json.load(open(os.environ['RUNNER_TEMP']+'/d7-final-release.json'))
+          assert r['status']=='PASS_SCOPED_REAL_AGE_PUBLIC_D7_ORIGINAL_KERNEL_FINAL_RELEASE'
+          assert r['actualAge'] is True and len(r['checks'])==36
+          o=r['observations']['finalRelease']
+          assert o['status']=='DENIED_AFTER_REAL_AGE_AND_SIGNED_REVOCATION'
+          assert o['actualAge'] and o['actualOriginalKernelExport'] and o['actualOriginalSignedAccess']
+          assert o['providerCalls']==1 and o['additionalHumanReviews']==0 and o['originalContextUnchanged']
+          assert not o['returnedCiphertext'] and o['ownedCiphertextBufferCleared']
+          print('IWXA_D7_REAL_AGE_FINAL_RELEASE=PASS_SCOPED_PUBLIC_ORIGINAL_KERNEL')
+          PY
