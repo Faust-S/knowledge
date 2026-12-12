@@ -1,0 +1,10 @@
+{
+  "schema": "iwxa.ci.once/1",
+  "preparedSha": "ea4e6ea82551818ea147e61e7006d596e70e8353",
+  "source": "439c4e5e85269241ffce9b323f76b0aa15d32be2",
+  "tree": "c692609800168f9c01b25695123aecc062b743bf",
+  "profile": "PUBLIC_ORDINARY_KERNEL_PAIR_ONLY",
+  "protected": false,
+  "publish": false,
+  "productAccepted": false
+}
