@@ -1,0 +1,11 @@
+{
+  "workflow_id": "crypto-age-windows-release-proof",
+  "source_sha": "7da9f524ed13b92e8ed91b2ecbef4a6aa890fecd",
+  "source_tree": "9dbe3901ce18bd9c23ea17ba56473348a3db56ee",
+  "source_blob": "1f686abd1f867b1ae72a801885eb3eab96ceeed4",
+  "release": "age-v1.4.0-windows-amd64.zip",
+  "archive_sha256": "127128b0b996b289f83515cf623665c720260cbfbb3546fbf5954e5f50b7b45f",
+  "proof_sha256": "b126e9c46afc129590843203abe6774d81a4e973fc4d46bc835a1b00f6a68737",
+  "purpose": "Verify official public Windows distribution proof with upstream pinned Sigsum verifier and confirm prior Windows component executable hashes; no private source or execution",
+  "prepared_sha": "78509c512b25ac5c7e9045352cba701149d62704"
+}
