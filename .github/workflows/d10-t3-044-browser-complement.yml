@@ -1,0 +1,188 @@
+name: D10 exact 0.4.4 browser engineering complement
+on:
+  push:
+    branches: ['ci/once/d10-t3-044-browser-complement/*']
+    paths: ['.github/ci-requests/d10-t3-044-browser-complement.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: d10-t3-release-qualification
+  cancel-in-progress: false
+jobs:
+  d10-t3:
+    if: ${{ github.event.created == false && github.event.deleted == false && github.event.forced == false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [original-exchange, commercial-native, public-journeys, page-sweep]
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      D10_T3_PRODUCT_HTTPS: '1'
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          path: ci-harness
+      - name: Exact immutable request before private access
+        working-directory: ci-harness
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-t3-044-browser-complement --profile d10-044-browser-no-publication --revision site=5468183a5c67c61f5e301a918b1feceeaa04dd1a --revision tree=d78275a9d1511864996fe46264af50f4e01947c8 --revision domain=18ef130d6bb137922ea7d61b16df7615eab5230f --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+      - name: Checkout exact D10 candidate
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazi.ru
+          ref: 5468183a5c67c61f5e301a918b1feceeaa04dd1a
+          fetch-depth: 12
+          token: ${{ secrets.DOMEN }}
+          path: site
+          persist-credentials: false
+      - name: Checkout exact canonical D10 domain
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazi
+          ref: 18ef130d6bb137922ea7d61b16df7615eab5230f
+          token: ${{ secrets.DOMEN }}
+          path: domain
+          persist-credentials: false
+      - name: Checkout original T3 release source
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+          path: original
+          persist-credentials: false
+      - name: Verify exact site delta and authenticate original owner-approved 0.4.4 archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git -C site rev-parse HEAD)" = '5468183a5c67c61f5e301a918b1feceeaa04dd1a'
+          test "$(git -C site rev-parse HEAD^{tree})" = 'd78275a9d1511864996fe46264af50f4e01947c8'
+          test "$(git -C domain rev-parse HEAD)" = '18ef130d6bb137922ea7d61b16df7615eab5230f'
+          test "$(git -C original rev-parse HEAD)" = '100dcb40bfb95fbdd495a6b91c92dbc379e6e035'
+          test "$(git -C original rev-parse HEAD^{tree})" = '6e6ab36a94bfe71fe4104573b7034e85127cc76d'
+          test "$(git -C original rev-parse HEAD:packages/t3-core)" = 'a1ea4a5939b409572f8c5c6b4410031728e70665'
+          test "$(git -C site diff --name-only 37ea84ed4882d4a2e291095b30e03a2399080f62 HEAD)" = "$(printf '%s\n' '.gitignore' 'runtime/t3-platform/0.4.4/QUALIFICATION_RU.md' 'runtime/t3-platform/0.4.4/assistant-source/device-policy.mjs' 'runtime/t3-platform/0.4.4/assistant-source/field-policy.mjs' 'runtime/t3-platform/0.4.4/assistant-source/main.mjs' 'runtime/t3-platform/0.4.4/assistant-source/skill-runtime.mjs' 'runtime/t3-platform/0.4.4/domain-assistant.json' 'runtime/t3-platform/0.4.4/domain-skills.json' 'runtime/t3-platform/0.4.4/platform-source/scripts/register-t3-local-inference.mjs' 'runtime/t3-platform/0.4.4/platform-source/src/t3/local-inference-draft.mjs' 'runtime/t3-platform/0.4.4/release.json' 'scripts/d10-t3-host-inputs.mjs' 'scripts/pack-d10-hosting.py' 'scripts/prepare-d10-t3-metadata.mjs' 'scripts/tests/d10-materials.test.mjs' 'scripts/tests/d10-product-browser-target.mjs' 'scripts/tests/d10-t3-assistant.test.mjs' 'scripts/tests/d10-t3-metadata.test.mjs' 'scripts/tests/d10-t3-original-browser.mjs' 'scripts/tests/test_pack_d10_hosting.py' 'scripts/tests/workspace-host-route.test.mjs' 'scripts/verify-d10-assistant.mjs' 'scripts/verify-d10-t3-044-preflight.py' 'scripts/verify-d10-t3-inputs.py')"
+          git -C site diff --exit-code 37ea84ed4882d4a2e291095b30e03a2399080f62 HEAD -- runtime/artbazi-module runtime/t2-config runtime/t3-platform/0.4.0 src public package.json bun.lock
+          echo D10_T3_044_ONLY_DELTA=PASS
+          test "$(gh api repos/Faust-S/knowledge/actions/runs/48812869587 --jq .conclusion)" = success
+          test "$(gh api repos/Faust-S/knowledge/actions/runs/48946874066 --jq .conclusion)" = success
+          test "$(gh api repos/Faust-S/knowledge/actions/runs/48946874066 --jq .head_sha)" = 1042ed869354186031bfdbf3f0af79e190953220
+          echo D10_EXACT_PRIOR_ENGINEERING=PASS
+          mkdir -p "$RUNNER_TEMP/d10-portable"
+          outer="$RUNNER_TEMP/d10-portable/owner.zip"
+          curl -fsSL --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/16537559858/zip -o "$outer"
+          printf '%s  %s\n' 3d452d512611c5f2c50cfac2903cba8dd6f5a8986c4c22753fa1ce36803c5a3a "$outer" | sha256sum --check --status
+          unzip -q "$outer" -d "$RUNNER_TEMP/d10-portable"
+          rm -f "$outer"
+          (cd "$RUNNER_TEMP/d10-portable" && sha256sum --check --status SHA256SUMS.txt)
+          node -e 'const r=require(process.argv[1]);if(r.version!=="0.4.4"||r.sourceCommit!=="100dcb40bfb95fbdd495a6b91c92dbc379e6e035"||r.qualificationRun!==48812869587||r.privateDomainIncluded!==false||r.modelWeightsIncluded!==false||r.originalKernelReleaseAccepted!==true||r.archiveSha256!=="9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb"||r.manifestSha256!=="59960c6aed47a6aebbb55c9958c7282b70a7e13213a86c1ee715ea9ae37097c6")process.exit(1)' "$RUNNER_TEMP/d10-portable/candidate-receipt.json"
+          echo D10_T3_044_ORIGINAL_RECEIPT=PASS
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.2"
+      - name: Frozen D10 dependencies
+        working-directory: site
+        shell: bash
+        run: |
+          if bun install --frozen-lockfile > "$RUNNER_TEMP/d10-t3-install.log" 2>&1; then
+            echo "D10_T3_INSTALL=PASS"
+          else
+            echo "::error::D10_T3_INSTALL=FAIL"; exit 1
+          fi
+      - name: Compile original T3 Host with D10 and one original BLI engine
+        working-directory: site
+        shell: bash
+        run: |
+          if npm run prepare:t3:host -- "$GITHUB_WORKSPACE/original" "$RUNNER_TEMP/d10-portable/platform-inputs.zip" "$RUNNER_TEMP/d10-prepared-host" > "$RUNNER_TEMP/d10-t3-prepare.log" 2>&1; then
+            echo "D10_ORIGINAL_T3_HOST_COMPILE=PASS"
+          else
+            echo "::error::D10_ORIGINAL_T3_HOST_COMPILE=FAIL"
+            # Coordinates and diagnostic codes only; never compiler message text.
+            python3 -c 'import re,sys,zlib; p=re.compile(r"([A-Za-z0-9_-]+\.(?:tsx?|mts))\((\d{1,6}),(\d{1,6})\): error (TS\d{4})"); s=open(sys.argv[1],encoding="utf8",errors="replace").read(); print("\n".join("D10_HOST_TYPE_LOCATION="+format(zlib.crc32(m.group(1).encode()),"08x")+":"+m.group(2)+":"+m.group(3)+":"+m.group(4) for m in p.finditer(s)))' "$RUNNER_TEMP/d10-t3-prepare.log" || true
+            grep -oE 'TS[0-9]{4}|D10_T3_INPUT_[A-Z0-9_]+|ERR_[A-Z0-9_]+|MODULE_NOT_FOUND|ENOENT|ERESOLVE' "$RUNNER_TEMP/d10-t3-prepare.log" | sort | uniq -c | head -40 || true
+            exit 1
+          fi
+      - name: Retain verified inputs within temporary D10 checkout
+        working-directory: site
+        shell: bash
+        run: |
+          if python3 scripts/verify-d10-t3-inputs.py "$RUNNER_TEMP/d10-portable/platform-inputs.zip" --retain > "$RUNNER_TEMP/d10-t3-retain.log" 2>&1; then
+            mv "$RUNNER_TEMP/d10-prepared-host" runtime/t3-platform/0.4.4/prepared-host
+            test -z "$(git status --porcelain)"
+            echo "D10_LOCAL_ORIGINAL_INPUTS=PASS"
+          else
+            echo "::error::D10_LOCAL_ORIGINAL_INPUTS=FAIL"; exit 1
+          fi
+      - name: Remove preparation checkout and downloaded archive
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/original" "$RUNNER_TEMP/d10-portable" "$GITHUB_WORKSPACE/domain"
+          test ! -e "$GITHUB_WORKSPACE/original"
+          test ! -e "$RUNNER_TEMP/d10-portable"
+          echo "D10_EXTERNAL_PREPARATION_INPUTS_REMOVED=PASS"
+      - name: Assemble exact original inputs for isolated HTTPS qualification
+        id: production_dist
+        working-directory: site
+        shell: bash
+        run: |
+          if ARTBAZI_LOCAL_HTTPS_ORIGIN=https://127.0.0.1:4342 npm run build > "$RUNNER_TEMP/d10-t3-build.log" 2>&1; then
+            echo "D10_T3_LOOPBACK_DIST=PASS"
+          else
+            echo "::error::D10_T3_ONE_REPO_DIST=FAIL"
+            grep -oE 'MATERIAL_[A-Z_]+|D10_HOME_[A-Z_]+|D10_UX_[A-Z_]+|check-materials-dist\.mjs:[0-9]+:[0-9]+' "$RUNNER_TEMP/d10-t3-build.log" | sort -u | head -20 || true
+            grep -E '^D10_MATERIAL_LINK_(FROM|TO)=/([a-z0-9-]+/)*$' "$RUNNER_TEMP/d10-t3-build.log" || true
+            grep -oE 'D10_T3_(BUILD|ASSEMBLY)_PHASE=[A-Z_]+|\[prerender:ssr-fail\]|\[prerender\] SSR done\. ok=[0-9]+ fail=[0-9]+' "$RUNNER_TEMP/d10-t3-build.log" | tail -30 || true
+            grep -oE 'TS[0-9]{4}|D10_T3_(INPUT|SHELL)_[A-Z0-9_]+|T3_DOMAIN_OFFLINE_[A-Z0-9_]+|T3_PWA_[A-Z0-9_]+|ERR_[A-Z0-9_]+|MODULE_NOT_FOUND|ENOENT|ERESOLVE' "$RUNNER_TEMP/d10-t3-build.log" | sort | uniq -c | head -40 || true
+            grep -E '^D10_(HOME|MATERIALS|UNIFIED_UX)_[A-Z_]+=(PASS|NOT_RUN|[0-9]+)$' "$RUNNER_TEMP/d10-t3-build.log" || true
+            exit 1
+          fi
+      - name: Check exact isolated snapshot and original kernel before browser
+        working-directory: site
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          import {readFileSync} from "node:fs";
+          import {createHash} from "node:crypto";
+          const read=p=>JSON.parse(readFileSync("dist/"+p,"utf8"));
+          const r=read("artbazi-t3-build.json"),d=read("_iwxa/domain.json"),m=read("t3-offline-manifest.json");
+          assert.equal(r.origin,"https://127.0.0.1:4342");
+          assert.equal(r.qualificationOnly,true);
+          assert.equal(r.platformVersion,"0.4.4");
+          assert.equal(r.sourceCommit,"100dcb40bfb95fbdd495a6b91c92dbc379e6e035");
+          assert.equal(r.productionGrantsIssued,false);
+          assert.equal(r.publication,"NOT_ACTIVATED");
+          assert.equal(d.origin,r.origin);
+          assert.equal(d.runtime.artifactId,"iwxa-kernel-k036-security-20261204-qualified.1");
+          assert.equal(m.domain_origin,r.origin);
+          assert.equal(m.complete_static_tree,true);
+          const sha=b=>createHash("sha256").update(b).digest("hex");
+          assert.equal(sha(readFileSync("dist/_iwxa/runtime/0.3.6/runtime.js")),"6faf7e4f8d2b0d986d3113e11a039ffa934d086735524bc59400e2ae387aac75");
+          for(const f of m.files){const b=readFileSync("dist"+(f.source||f.path));assert.equal(b.length,f.bytes);assert.equal(sha(b),f.sha256)}
+          console.log("D10_LOOPBACK_ORIGINAL_SNAPSHOT=PASS");
+          JS
+      - name: Run original browser engineering journeys
+        working-directory: site
+        shell: bash
+        env:
+          D10_BROWSER_LANE: ${{ matrix.lane }}
+        run: bash "$GITHUB_WORKSPACE/ci-harness/tools/ci/d10-browser-complement.sh" "$D10_BROWSER_LANE"
+      - name: Delete all private code, browser profiles and logs
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$RUNNER_TEMP/d10-browser-private" "$RUNNER_TEMP/d10-prepared-host" "$RUNNER_TEMP/d10-portable" "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/domain" "$GITHUB_WORKSPACE/original"
+          rm -f "$RUNNER_TEMP"/d10-t3-*.log
+          echo D10_PRIVATE_UPLOADS=0
+          echo DEPLOYMENT=NOT_RUN
+          echo ARCHIVE_PUBLICATION=NOT_RUN
