@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-t3-044-endpoint-witness",
+  "prepared_sha": "b22ff8622e59df1d2abc7f1ab8eb6b992e88b388",
+  "profile": "exact-failed-host-chunks-read-only",
+  "revisions": {
+    "site": "ecf79b4adc4418f0385e2276f1fb0e48b61d4812",
+    "tree": "7df4400cebdfd562eaa680a288518a216037d311",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
