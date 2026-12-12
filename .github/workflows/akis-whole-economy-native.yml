@@ -1,4 +1,4 @@
-name: AKIS dated cooperation value and addressed assets regression
+name: AKIS observable adaptation value and addressed assets regression
 on:
   push:
     branches: ['ci/once/akis-whole-economy-native/*']
@@ -28,7 +28,7 @@ jobs:
           from pathlib import Path
           path='.github/ci-requests/akis-whole-economy-native.json'
           parent=subprocess.check_output(['git','rev-parse','HEAD^'],text=True).strip()
-          expected={'kind':'AKIS_WHOLE_ECONOMY_NATIVE_ONCE/1','prepared':parent,'source':'e9c8238f4ecc0272ff9c17a371c2490aa0a7a85f','scope':'joint-material-dated-cooperation-value-and-assets-regression-read-only'}
+          expected={'kind':'AKIS_WHOLE_ECONOMY_NATIVE_ONCE/1','prepared':parent,'source':'1545c06ce33fd6440df384301ac1173649cecbca','scope':'joint-material-observable-adaptation-value-and-assets-regression-read-only'}
           assert json.loads(Path(path).read_text(encoding='utf-8'))==expected
           assert os.environ['GITHUB_REF_NAME']=='ci/once/akis-whole-economy-native/'+parent
           assert subprocess.check_output(['git','diff','--name-status','HEAD^','HEAD'],text=True).splitlines()==['A\t'+path]
@@ -39,13 +39,13 @@ jobs:
           GH_TOKEN: ${{ secrets.DOMEN }}
         run: |
           test -n "$GH_TOKEN" || { echo SCIENCE_READ=UNAVAILABLE; exit 1; }
-          actual="$(gh api repos/Faust-S/iwxa/commits/e9c8238f4ecc0272ff9c17a371c2490aa0a7a85f --jq '.sha' 2>/dev/null)" || { echo SCIENCE_READ=UNAVAILABLE; exit 1; }
-          test "$actual" = 'e9c8238f4ecc0272ff9c17a371c2490aa0a7a85f' || { echo SCIENCE_READ=PIN_MISMATCH; exit 1; }
+          actual="$(gh api repos/Faust-S/iwxa/commits/1545c06ce33fd6440df384301ac1173649cecbca --jq '.sha' 2>/dev/null)" || { echo SCIENCE_READ=UNAVAILABLE; exit 1; }
+          test "$actual" = '1545c06ce33fd6440df384301ac1173649cecbca' || { echo SCIENCE_READ=PIN_MISMATCH; exit 1; }
           echo SCIENCE_READ=PASS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa
-          ref: e9c8238f4ecc0272ff9c17a371c2490aa0a7a85f
+          ref: 1545c06ce33fd6440df384301ac1173649cecbca
           token: ${{ secrets.DOMEN }}
           path: private-science
           persist-credentials: false
@@ -132,7 +132,7 @@ jobs:
           if __name__ == '__main__':
               raise SystemExit(main())
           PY
-          python "$RUNNER_TEMP/akis-native/guard.py" before 'e9c8238f4ecc0272ff9c17a371c2490aa0a7a85f' "$RUNNER_TEMP/akis-native/tracked-before.json"
+          python "$RUNNER_TEMP/akis-native/guard.py" before '1545c06ce33fd6440df384301ac1173649cecbca' "$RUNNER_TEMP/akis-native/tracked-before.json"
       - name: Install original dependencies
         working-directory: private-science
         run: |
@@ -146,13 +146,13 @@ jobs:
           import hashlib,os,subprocess,sys,xml.etree.ElementTree as ET
           from pathlib import Path
           temp=Path(os.environ['RUNNER_TEMP'])/'akis-native'
-          assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()=='e9c8238f4ecc0272ff9c17a371c2490aa0a7a85f'
+          assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()=='1545c06ce33fd6440df384301ac1173649cecbca'
           tests=sorted(Path('theory/synthesis').glob('test_whole_economy*.py'))
           print('TEST_FILES='+str(len(tests)),flush=True)
           if len(tests)!=75:raise SystemExit(1)
           tests=[p for p in tests if p.name=='test_whole_economy_addressed_assets.py']
           assert len(tests)==1
-          for i,source in enumerate([Path('theory/synthesis/whole_economy_projection.py'),Path('theory/synthesis/organization_costs.py'),Path('theory/synthesis/organization_boundary.py'),Path('theory/synthesis/organization_cash_envelope.py'),Path('theory/synthesis/organization_cash_regions.py'),Path('theory/synthesis/organization_cash_target.py'),Path('theory/synthesis/organization_start_timing.py'),Path('theory/synthesis/organization_timing_value.py'),*tests]):
+          for i,source in enumerate([Path('theory/synthesis/whole_economy_projection.py'),Path('theory/synthesis/organization_costs.py'),Path('theory/synthesis/organization_boundary.py'),Path('theory/synthesis/organization_cash_envelope.py'),Path('theory/synthesis/organization_cash_regions.py'),Path('theory/synthesis/organization_cash_target.py'),Path('theory/synthesis/organization_start_timing.py'),Path('theory/synthesis/organization_timing_value.py'),Path('theory/synthesis/organization_adaptation_value.py'),*tests]):
               try:compile(source.read_bytes(),str(source),'exec')
               except SyntaxError as exc:
                   print('COMPILE_DIAG='+str(i)+':'+str(exc.lineno),flush=True)
@@ -172,12 +172,12 @@ jobs:
               rows=[]
               for frame in exc.traceback:
                   name=pathlib.Path(str(frame.path)).name
-                  if name in ('whole_economy_projection.py','organization_boundary.py','organization_cash_envelope.py','organization_cash_regions.py','organization_cash_target.py','organization_start_timing.py','organization_timing_value.py') or name.startswith('test_whole_economy'):
-                      rows.append(('MODEL' if name in ('whole_economy_projection.py','organization_boundary.py','organization_cash_envelope.py','organization_cash_regions.py','organization_cash_target.py','organization_start_timing.py','organization_timing_value.py') else 'TEST')+':'+str(frame.lineno+1))
+                  if name in ('whole_economy_projection.py','organization_boundary.py','organization_cash_envelope.py','organization_cash_regions.py','organization_cash_target.py','organization_start_timing.py','organization_timing_value.py','organization_adaptation_value.py') or name.startswith('test_whole_economy'):
+                      rows.append(('MODEL' if name in ('whole_economy_projection.py','organization_boundary.py','organization_cash_envelope.py','organization_cash_regions.py','organization_cash_target.py','organization_start_timing.py','organization_timing_value.py','organization_adaptation_value.py') else 'TEST')+':'+str(frame.lineno+1))
               value=exc.value
               if isinstance(value,SyntaxError) and type(value.lineno) is int:
                   name=pathlib.Path(str(value.filename)).name
-                  rows.append(('MODEL' if name in ('whole_economy_projection.py','organization_boundary.py','organization_cash_envelope.py','organization_cash_regions.py','organization_cash_target.py','organization_start_timing.py','organization_timing_value.py') else 'TEST' if name.startswith('test_whole_economy') else 'OTHER')+':'+str(value.lineno))
+                  rows.append(('MODEL' if name in ('whole_economy_projection.py','organization_boundary.py','organization_cash_envelope.py','organization_cash_regions.py','organization_cash_target.py','organization_start_timing.py','organization_timing_value.py','organization_adaptation_value.py') else 'TEST' if name.startswith('test_whole_economy') else 'OTHER')+':'+str(value.lineno))
               print('COLLECT_DIAG='+typ+' '+','.join(rows[-8:]),flush=True)
           @pytest.hookimpl(hookwrapper=True)
           def pytest_runtest_makereport(item, call):
@@ -192,8 +192,8 @@ jobs:
               for frame in entries:
                   path=pathlib.Path(str(frame.path))
                   name=path.name
-                  if name in ('whole_economy_projection.py','organization_boundary.py','organization_cash_envelope.py','organization_cash_regions.py','organization_cash_target.py','organization_start_timing.py','organization_timing_value.py') or name.startswith('test_whole_economy'):
-                      label='MODEL' if name in ('whole_economy_projection.py','organization_boundary.py','organization_cash_envelope.py','organization_cash_regions.py','organization_cash_target.py','organization_start_timing.py','organization_timing_value.py') else 'TEST'
+                  if name in ('whole_economy_projection.py','organization_boundary.py','organization_cash_envelope.py','organization_cash_regions.py','organization_cash_target.py','organization_start_timing.py','organization_timing_value.py','organization_adaptation_value.py') or name.startswith('test_whole_economy'):
+                      label='MODEL' if name in ('whole_economy_projection.py','organization_boundary.py','organization_cash_envelope.py','organization_cash_regions.py','organization_cash_target.py','organization_start_timing.py','organization_timing_value.py','organization_adaptation_value.py') else 'TEST'
                       lines.append(label+':'+str(frame.lineno+1))
               for frame in entries:
                   b=frame.frame.f_locals.get('b')
@@ -262,9 +262,9 @@ jobs:
                   if test.find(kind) is not None:
                       token=hashlib.sha256((test.attrib.get('classname','')+'::'+test.attrib.get('name','')).encode()).hexdigest()[:16]
                       print('CASE_'+kind.upper()+'='+token,flush=True)
-          unchanged=subprocess.run([sys.executable,str(temp/'guard.py'),'after','e9c8238f4ecc0272ff9c17a371c2490aa0a7a85f',str(temp/'tracked-before.json')]).returncode==0
+          unchanged=subprocess.run([sys.executable,str(temp/'guard.py'),'after','1545c06ce33fd6440df384301ac1173649cecbca',str(temp/'tracked-before.json')]).returncode==0
           print('TRACKED_SOURCE_UNCHANGED='+('PASS' if unchanged else 'FAIL'),flush=True)
-          ok=p.returncode==0 and counts['tests']==205 and not any(counts[k] for k in ('failures','errors','skipped')) and unchanged
+          ok=p.returncode==0 and counts['tests']==213 and not any(counts[k] for k in ('failures','errors','skipped')) and unchanged
           print('TARGETED_REGRESSION='+('PASS' if ok else 'FAIL'),flush=True)
           raise SystemExit(0 if ok else 1)
           PY
@@ -300,7 +300,7 @@ jobs:
           print('PREVIOUS_RESEARCH_MATRIX_IDENTITY='+('PASS' if research_identity else 'NOT_REQUESTED' if result.get('research_previous_matrix_identity')=='NOT_REQUESTED' else 'FAIL'),flush=True)
           bridge_identity=result.get('generator_bridge_identity')=='PASS'
           print('GENERATOR_BRIDGE_IDENTITY='+('PASS' if bridge_identity else 'FAIL'),flush=True)
-          unchanged=subprocess.run([sys.executable,str(temp/'guard.py'),'after','e9c8238f4ecc0272ff9c17a371c2490aa0a7a85f',str(temp/'tracked-before.json')]).returncode==0
+          unchanged=subprocess.run([sys.executable,str(temp/'guard.py'),'after','1545c06ce33fd6440df384301ac1173649cecbca',str(temp/'tracked-before.json')]).returncode==0
           print('TRACKED_SOURCE_UNCHANGED='+('PASS' if unchanged else 'FAIL'),flush=True)
           ok=p.returncode==0 and result.get('status')=='PASS_WHOLE_ECONOMY_CONCORDANCE' and all(
               result.get(k)==v for k,v in dict(sections=94,linked_directions=24,unmapped_directions=16,
