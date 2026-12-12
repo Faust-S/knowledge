@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "095b048c9490767403e37ef840941a53682274a7",
+  "profile": "internal-diag32-c21-owner-forecast-execution-addressed",
+  "revisions": {
+    "subject": "457ebc69dfcea0194808f48262a38e44ab5944ae",
+    "research": "76b57b992691fecb163370457193aa4f1c56495f"
+  },
+  "reason": "Check eight bounded C21 original owner forecast-to-execution cases after full C20 qualification; retain sealed private diagnostics."
+}
