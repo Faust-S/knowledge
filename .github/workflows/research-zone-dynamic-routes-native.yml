@@ -1,0 +1,66 @@
+name: Prepared Work Result and prospective route modules
+on:
+  push:
+    branches: ['ci/once/research-zone-dynamic-routes-native/*']
+    paths: ['.github/ci-requests/research-zone-dynamic-routes-native.json']
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.event_name == 'push' && !github.event.created && !github.event.deleted && !github.event.forced
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          path: request
+      - name: Verify exact isolated request
+        working-directory: request
+        run: |
+          set -euo pipefail
+          parent="$(git rev-parse HEAD^)"
+          test "$(git rev-list --parents -n1 HEAD | wc -w)" -eq 2
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$GITHUB_REF_NAME" = "ci/once/research-zone-dynamic-routes-native/$parent"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/research-zone-dynamic-routes-native.json')"
+          export PREPARED="$parent"
+          node -e 'const fs=require("node:fs"),r=JSON.parse(fs.readFileSync(".github/ci-requests/research-zone-dynamic-routes-native.json","utf8")),e=JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH,"utf8"));if(Object.keys(r).sort().join(",")!=="dynamic_sha,prepared_sha,route_sha,workflow"||r.workflow!=="research-zone-dynamic-routes-native"||r.prepared_sha!==process.env.PREPARED||e.before!==process.env.PREPARED||e.after!==process.env.GITHUB_SHA||r.dynamic_sha!=="ad932d5dd45d2004225031cac2890514ae3c40bd"||r.route_sha!=="cc9ab125d5eead463a9cd4a11b9df11b9cf2fa19")process.exit(1)'
+          echo "PREPARED_MODULE_REQUEST=PASS"
+      - name: Checkout exact dynamic candidate
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-ru-1
+          ref: ad932d5dd45d2004225031cac2890514ae3c40bd
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: dynamic
+      - name: Checkout exact route candidate
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-ru-1
+          ref: cc9ab125d5eead463a9cd4a11b9df11b9cf2fa19
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: routes
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Original dynamic composition and sealed native corpus
+        working-directory: dynamic
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "ad932d5dd45d2004225031cac2890514ae3c40bd"
+          node --test scripts/check-dynamic-work-bridge.test.mjs > "$RUNNER_TEMP/dynamic.log" 2>&1 || { grep -E '^not ok [0-9]+|^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/dynamic.log" || true; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/dynamic.log"
+          echo "DYNAMIC_PREPARED_MODULE=PASS"
+      - name: Original prospective route composition
+        working-directory: routes
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "cc9ab125d5eead463a9cd4a11b9df11b9cf2fa19"
+          node --test scripts/check-prospective-route-bridge.test.mjs > "$RUNNER_TEMP/routes.log" 2>&1 || { grep -E '^not ok [0-9]+|^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/routes.log" || true; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/routes.log"
+          echo "ROUTE_PREPARED_MODULE=PASS"
+      # Only bounded result summaries; no deployment or browser qualification.
