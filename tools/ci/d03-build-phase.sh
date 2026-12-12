@@ -11,6 +11,8 @@ phase() {
     echo "$label=PASS"
     echo "D03_PHASE_SECONDS=$label:$((SECONDS-start))"
   else
+    local code=$?
+    echo "D03_PHASE_EXIT=$label:$code"
     echo "$label=FAIL"
     echo "D03_PHASE_SECONDS=$label:$((SECONDS-start))"
     node --input-type=module - "$stage/$label.log" <<'JS'
