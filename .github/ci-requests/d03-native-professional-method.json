@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "fc9c32db385a5bd3b5debbb48f20b46a8ef909f6",
+  "profile": "internal-diag32-group-causal-two-window-boundary",
+  "revisions": {
+    "subject": "0a429ed3cfbdf4193a935a838b9ff738c48cccff",
+    "research": "76b57b992691fecb163370457193aa4f1c56495f"
+  },
+  "reason": "Qualify C20 source-bound future receipt chronology and dependency ordering with C19 funding; retain all 1195 predecessor checks."
+}
