@@ -8,6 +8,9 @@ on:
 permissions:
   contents: read
   actions: read
+concurrency:
+  group: d03-artbazy-t3-recovery
+  cancel-in-progress: false
 jobs:
   journey:
     if: github.event.created == false && github.event.deleted == false && github.event.forced == false
@@ -192,36 +195,26 @@ jobs:
               server.bind(("127.0.0.1",443))
           PY
           echo FIREFOX_LOOPBACK_PREREQUISITES=PASS
-      - name: Build one original integrated release without publishing
+      - name: D03 locked site dependencies
+        working-directory: private-site
+        shell: bash
+        run: bash "$GITHUB_WORKSPACE/ci-control/tools/ci/d03-build-phase.sh" SITE_DEPENDENCIES 10 bun install --frozen-lockfile --ignore-scripts
+      - name: D03 compile original Host
+        working-directory: private-site
+        shell: bash
+        run: bash "$GITHUB_WORKSPACE/ci-control/tools/ci/d03-build-phase.sh" ORIGINAL_HOST 15 npm run prepare:t3:host -- "$GITHUB_WORKSPACE/original-t3/packages/t3-core" "$RUNNER_TEMP/d03-journey/host" "$RUNNER_TEMP/d03-journey/platform-inputs.zip" "$GITHUB_WORKSPACE/original-assistant"
+      - name: D03 original Kernel support
+        working-directory: private-site
+        shell: bash
+        run: bash "$GITHUB_WORKSPACE/ci-control/tools/ci/d03-build-phase.sh" ORIGINAL_KERNEL_SUPPORT 10 npm run prepare:t3:kernel-support -- "$GITHUB_WORKSPACE/original-t2" "$RUNNER_TEMP/d03-journey/kernel" "$RUNNER_TEMP/d03-journey/platform-inputs.zip"
+      - name: D03 integrated dist and original prerender
         working-directory: private-site
         shell: bash
         run: |
           set -euo pipefail
-          umask 077
-          stage="$RUNNER_TEMP/d03-journey"
-          phase() {
-            local label="$1"; shift
-            if "$@" 2>&1 | tee "$stage/$label.log" | awk '/^PRERENDER_PROGRESS completed=[0-9]+ total=[0-9]+ ok=[0-9]+ fail=[0-9]+ workers=[0-9]+$/ || /^PUBLIC_SHELL_STYLES_PREFLIGHT=PASS$/ || /^ARTBAZY_KERNEL_PREFLIGHT=PASS$/ || /^ARTBAZY_KERNEL_(PREFLIGHT|FINAL)_STAGE=[A-Z0-9_]+$/ {print;fflush()}'; then
-              echo "$label=PASS"
-            else
-              echo "$label=FAIL"
-              node --input-type=module - "$stage/$label.log" <<'JS'
-          import {readFileSync} from 'node:fs';
-          const s=readFileSync(process.argv[2],'utf8');
-          for(const c of [...new Set(s.match(/\b(?:ARTBAZY_[A-Z0-9_]{3,100}|T3_[A-Z0-9_]{3,100}|T2_[A-Z0-9_]{3,100}|TS[0-9]{4}|ERR_[A-Z0-9_]{3,80}|PASSPORT_INVALID|UNKNOWN_SERVICE|ORIGIN_MISMATCH|MISSING_LEVEL|ConnectError|SyntaxError|AssertionError|TypeError|ReferenceError)\b/g)||[])].slice(0,50))console.log('ERROR_CODE='+c);
-          const categories=[['INSTALL',/npm ERR!|npm error|bun install/i],['VITE',/RollupError|Build failed|Could not resolve/i],['PRE_RENDER',/\[prerender:fail\]|TimeoutError|Waiting failed/i],['OOM',/heap out of memory|SIGKILL|Killed/i],['BROWSER_RENDERER',/Failed to launch|Could not find Chrome|browser is not installed/i]];
-          for(const [name,re] of categories)if(re.test(s))console.log('BUILD_CATEGORY='+name);
-          for(const m of s.matchAll(/^PRERENDER_PROGRESS completed=(\d+) total=(\d+) ok=(\d+) fail=(\d+) workers=(\d+)$/gm))console.log('PRERENDER_PROGRESS='+m.slice(1).join('/'));
-          JS
-              return 1
-            fi
-          }
-          phase SITE_DEPENDENCIES bun install --frozen-lockfile --ignore-scripts
-          phase ORIGINAL_HOST npm run prepare:t3:host -- "$GITHUB_WORKSPACE/original-t3/packages/t3-core" "$stage/host" "$stage/platform-inputs.zip" "$GITHUB_WORKSPACE/original-assistant"
-          phase ORIGINAL_KERNEL_SUPPORT npm run prepare:t3:kernel-support -- "$GITHUB_WORKSPACE/original-t2" "$stage/kernel" "$stage/platform-inputs.zip"
           export PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome || command -v google-chrome-stable)"
           test -x "$PUPPETEER_EXECUTABLE_PATH"
-          phase ONE_DIST npm run build:release -- "$stage/host" "$stage/kernel" "$stage/platform-inputs.zip"
+          bash "$GITHUB_WORKSPACE/ci-control/tools/ci/d03-build-phase.sh" ONE_DIST 55 npm run build:release -- "$RUNNER_TEMP/d03-journey/host" "$RUNNER_TEMP/d03-journey/kernel" "$RUNNER_TEMP/d03-journey/platform-inputs.zip"
           echo DEPLOYMENT=NOT_RUN
       - name: Verify every static resource and exact materialized original platform
         working-directory: private-site
