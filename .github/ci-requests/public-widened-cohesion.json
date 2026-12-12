@@ -1,0 +1,18 @@
+{
+  "prepared_sha": "e34986bb380e26f32fdd2c51256635d54df92099",
+  "purpose": "PUBLIC_WIDENED_COHESION",
+  "source_blob": "55d3da0ccf81055fc63971cfd44ad6b0e1c0d142",
+  "portability_blob": "ff5bc1d0e287c755814854c207988bae45880a89",
+  "experiment_blob": "7f673ad9a1ed1e20b85bad77dcac94849292098d",
+  "r1_schedule_blob": "af69bd619c8c73300391b6a5675caa37ca86528a",
+  "extra_blob": "164e769a520a054b51f35e9a918296ca8704e9e7",
+  "schedule_blob": "d9009e07acb46385c08e020f89ce7156bd355c03",
+  "modelscope_acquire_blob": "7498f523f3bfd50b1710383beb6aff627bc258e1",
+  "verified_acquire_blob": "bc05dfdafe0840ecb910c3d1ffc0306e1aed0b3f",
+  "checkpoint_manifest_blob": "e8db3f7db44737da907b48b1e12143e26a3edb74",
+  "reload_blob": "a9fe1fad1424e7d6441b5f2b7f30ed32c0e5bf0c",
+  "fresh_blob": "fdee8cfb8c5d8933aa15d56383b4e535ef2cf796",
+  "train_blob": "3b60c023902cccdeb14c6a42caa4107464d463df",
+  "corpus_blob": "15c6086664ab8dad1a9dc22fb5205c4f7229aa21",
+  "acquire_blob": "8d780e0a53c1989718ff4da961414525889ddc84"
+}
