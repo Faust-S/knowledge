@@ -1,0 +1,9 @@
+{
+  "workflow_id": "crypto-public-windows-browser-d7-037",
+  "source_sha": "0f52196afb952ff9983a417a108afd3bf59850b5",
+  "source_tree": "4e006cfedf67216e1cc82fb47f5d7917382ceba1",
+  "baseline_sha": "5b50bd36870de1f2469fa919f63a2d3ad02981b8",
+  "probe_blob": "8ab2e760f7dfd2faf361666a4be2e63c0ef740f9",
+  "purpose": "Actual persistent Chromium and original K036, actual age and Windows DPAPI, isolated D7 lost acknowledgement. Public synthetic material only; no private owner, installed product or activation.",
+  "prepared_sha": "b07eeefa237b6816cdfd0779baf9af1a6774ba23"
+}
