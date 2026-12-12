@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "7a18daccf765ce9cca8093d4813d530c413f3f2d",
+  "profile": "internal-diag32-c22-b1-package-exclusion-diagnostics",
+  "revisions": {
+    "subject": "12996919570f37ae7ffad510e23da97f017208c3",
+    "research": "76b57b992691fecb163370457193aa4f1c56495f"
+  },
+  "reason": "Locate original package exclusion across five bounded prospective synthetic cases with fixed numeric diagnostics and encrypted reports."
+}
