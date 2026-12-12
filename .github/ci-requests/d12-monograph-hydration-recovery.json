@@ -1,0 +1,7 @@
+{
+  "workflow": "d12-monograph-hydration-recovery",
+  "prepared_sha": "f0532f118910c4d8a8f7f78cae4a224a38158eab",
+  "site_sha": "ed98e438f1836aea3fdfc5f77edf06d019c029e9",
+  "profile": "targeted-svg-hydration-recovery",
+  "reason": "Qualify exact candidate after converting eight SVG titles to single text expressions; rerun the same eleven browser routes and 21 native regressions."
+}
