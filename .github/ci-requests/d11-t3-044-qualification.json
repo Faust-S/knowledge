@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d11-t3-044-qualification",
+  "prepared_sha": "fefaa5156b7424517ac56f0b4ac84134bef40414",
+  "profile": "d11-044-engineering-cold",
+  "revisions": {
+    "site": "f6a3868eafbfb6d8a454905c985c80953a10dd13",
+    "tree": "cb701d85b0f48b9b9fccd6303cc94c76b63b4f61",
+    "platform": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
