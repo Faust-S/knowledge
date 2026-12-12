@@ -1,0 +1,16 @@
+{
+  "workflow_id": "crypto-windows-age-dpapi-component",
+  "source_sha": "93221753334b239faf1b9172a1916f941d4718ef",
+  "source_tree": "96b8c6d04c479327c72fcbb30d2a137332cdd096",
+  "age_release": "v1.4.0",
+  "official_windows_archive_sha256": "127128b0b996b289f83515cf623665c720260cbfbb3546fbf5954e5f50b7b45f",
+  "source_pins": {
+    "packages/t3-core/scripts/probe-windows-age-dpapi-component.mjs": "26026b905215355c0b71f754484436bc2e954c28",
+    "packages/t3-core/qualified-runtime/iwxa-kernel-k036-security-20261204-qualified.1.zip": "a0b5068344c4ac56da4f72ae374ad206af999a0c",
+    "packages/t3-core/qualified-runtime-source/k036-security-20261204/package-lock.json": "db3d0647b268f4017b60fbcd5fb101e83e48b4a4",
+    "packages/t3-core/src/t3/d7-protection-binding.mjs": "3bb29cb2d2fcc03336ab54740e9a6cff1c7ffead",
+    "packages/t3-core/scripts/probe-age-key-lifecycle.mjs": "5687c0b740db5fca63f0f4b086bf275072d59c26"
+  },
+  "purpose": "Public synthetic Windows age and DPAPI CurrentUser composition with exact released K036 export; no private code, no installed product",
+  "prepared_sha": "5541f22cba59b80240092059a3d3a8d15939aa0f"
+}
