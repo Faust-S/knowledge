@@ -90,7 +90,7 @@ async function attachOriginalNativeKernelRelay(
   // negotiated facade must actually own all these operations. This never
   // adds them to the UI-facing signed MessagePort or creates grants.
   if(connected.nativeD7Import===true){
-    if(!["t1.getWorkspace","t2.importPreview","t2.importCommit","t2.importCancel"].every(
+    if(!(["t1.getWorkspace","t2.importPreview","t2.importCommit","t2.importCancel"] as const).every(
         op=>plain.grantedOperations.includes(op))){
       await owner.originalKernelRelay("detach",{sessionId:connected.sessionId}).catch(()=>{});
       throw reject("T3_D7_ORIGINAL_KERNEL_OPERATIONS_REQUIRED");
