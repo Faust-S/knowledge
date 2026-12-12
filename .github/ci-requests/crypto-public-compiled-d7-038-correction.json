@@ -1,0 +1,9 @@
+{
+  "workflow_id": "crypto-public-compiled-d7-038-correction",
+  "source_sha": "beee7aba14520d25743ba4f6106ca9999ace21f9",
+  "source_tree": "d0f7f0c21e95db8331a239c8e74a95b033651724",
+  "baseline_sha": "93b8b6700df822ccf4dcf943c6259cca5775942f",
+  "probe_blob": "eae1b13b714230abc1fd9cd1f2d545f4bc9d2355",
+  "purpose": "Correct first-run native-only D7 visibility, prove baseline refusal and fixed DOM tests, actual compiled desktop Control-only public test owner with no UI raw import grant. No private source or product activation.",
+  "prepared_sha": "c9d2fa2f2d2bf2b36fd8093426c65276f88fa49a"
+}
