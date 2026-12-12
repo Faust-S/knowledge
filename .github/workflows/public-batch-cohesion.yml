@@ -39,7 +39,7 @@ jobs:
           assert git("rev-list","--parents","-n","1","HEAD").split()==[head,prepared]
           assert git("diff-tree","--no-commit-id","--name-status","-r",prepared,head)=="A\t"+path
           req=json.loads(pathlib.Path(path).read_text())
-          assert req=={"prepared_sha":prepared,"purpose":"PUBLIC_BATCH_COHESION","source_blob":git("hash-object","research/public-batch-cohesion/cohesion.py"),"schedule_blob":git("hash-object","research/public-batch-cohesion/schedule.json"),"reload_blob":git("hash-object","research/public-semantic-reload/reload.py"),"fresh_blob":git("hash-object","research/public-semantic-reload/fresh.json"),"train_blob":git("hash-object","research/public-semantic-lora/train.py"),"corpus_blob":git("hash-object","research/public-semantic-lora/corpus.json"),"acquire_blob":git("hash-object","research/public-small-checkpoint/acquire.py")}
+          assert req=={"prepared_sha":prepared,"purpose":"PUBLIC_BATCH_COHESION","source_blob":git("hash-object","research/public-batch-cohesion/cohesion.py"),"schedule_blob":git("hash-object","research/public-batch-cohesion/schedule.json"),"verified_acquire_blob":git("hash-object","research/public-batch-cohesion/acquire_verified.py"),"checkpoint_manifest_blob":git("hash-object","research/public-batch-cohesion/checkpoint-manifest.json"),"reload_blob":git("hash-object","research/public-semantic-reload/reload.py"),"fresh_blob":git("hash-object","research/public-semantic-reload/fresh.json"),"train_blob":git("hash-object","research/public-semantic-lora/train.py"),"corpus_blob":git("hash-object","research/public-semantic-lora/corpus.json"),"acquire_blob":git("hash-object","research/public-small-checkpoint/acquire.py")}
           PY
       - uses: actions/setup-python@v5
         with:
@@ -48,11 +48,14 @@ jobs:
         run: |
           python -m py_compile research/public-batch-cohesion/cohesion.py
           python research/public-batch-cohesion/cohesion.py check
+          python research/public-batch-cohesion/acquire_verified.py check
       - name: Install public acquisition library
         run: |
           python -m pip install --only-binary=:all: 'huggingface-hub==0.36.0'
-      - name: Verify and acquire public checkpoint
-        run: python research/public-small-checkpoint/acquire.py acquire "$RUNNER_TEMP/checkpoint"
+      - name: Verify or officially acquire pinned checkpoint
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python research/public-batch-cohesion/acquire_verified.py authorized "$RUNNER_TEMP/checkpoint"
       - name: Install CPU inference libraries
         run: |
           python -m pip install --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.10.0'
