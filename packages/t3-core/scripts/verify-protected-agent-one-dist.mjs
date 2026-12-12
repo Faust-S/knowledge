@@ -39,6 +39,8 @@ try{
   if(localProtectedReadOnly){
     check('component-only local qualification',domain.status==='development'&&
       receipt.original_qualified_artifact===pin.artifactId&&receipt.original_protected_local_read_only_qualification===true&&
+      receipt.original_runtime_unchanged===true&&receipt.original_agent_d6_schema_registered===true&&
+      receipt.local_inference_registered===false&&
       !['original_kernel_candidate_artifact','original_kernel_candidate_archive_sha256','original_kernel_release_accepted',
         'original_protected_activation_receipt_sha256','original_protected_activation_gate_sha256',
         'original_protected_activation_file_sha256'].some(k=>Object.hasOwn(receipt,k)));

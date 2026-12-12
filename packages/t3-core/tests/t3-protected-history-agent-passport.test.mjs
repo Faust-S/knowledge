@@ -125,13 +125,14 @@ test('local prebinding selects only the actual accepted protected bytes, and can
   const root=mkdtempSync(join(tmpdir(),'t3-local-prebind-refusal-'));
   try{
    assert.throws(()=>assertInstalledOriginalKernelArtifact(root,undefined,null,true),/KERNEL_ARTIFACT_MISMATCH/);
-   const profile=join(root,'profile.json'),out=join(root,'out');
+   const profile=join(root,'profile.json'),out=join(root,'out'),kernel=join(root,'kernel');
+   mkdirSync(kernel);
    writeFileSync(profile,JSON.stringify({schema:'IWXA_AGENT_ORIGINAL_T2_PRODUCT_PROFILE/1',
     productId:'iwxa.personal-agent',serviceId:'iwxa.personal-agent.workspace',configVersion:'0.6.0',
     origin:'http://127.0.0.1:18883',workspaceProfile:'generic',localStoreName:'iwxa-local',
     kernelVersion:'0.3.6',runtimeContract:'1.3.0',qualifiedArtifactId:'iwxa-kernel-k036-security-20261204-qualified.1',
     authorizedNativeOwner:'ORIGINAL_T3_SIGNED_EMPLOYEE',authorizedResultRecipient:null,installedAgentT3Mode:'EXPLICIT_OPT_IN'}));
-   await assert.rejects(()=>materializeOriginalAgentT2Product({qualifiedKernelDist:root,agentProfile:profile,outputRoot:out,localProtectedReadOnly:true}),/KERNEL_ARTIFACT_MISMATCH|PRODUCT_STAGE_MUST_BE_FRESH/);
+   await assert.rejects(()=>materializeOriginalAgentT2Product({qualifiedKernelDist:kernel,agentProfile:profile,outputRoot:out,localProtectedReadOnly:true}),/KERNEL_ARTIFACT_MISMATCH/);
    assert.equal(existsSync(out),false);
    assert.throws(()=>verifyInstalledProtectedAgentDist(root,{original_qualified_artifact:'iwxa-kernel-k036-protected-history-20261204-candidate.3',original_protected_local_read_only_qualification:true,original_protected_history_write_activated:false}),{code:'T3_PROTECTED_RELEASE_RECEIPT_REQUIRED'});
   }finally{rmSync(root,{recursive:true,force:true});}
