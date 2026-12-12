@@ -8,7 +8,8 @@
  *   - starting a second runtime after dispose is possible.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import type { T3HybridAgeExchangeBinding } from "@/t3/index.mjs";
 import type { KernelSession } from "@/kernel-client/types";
 import { createWorkspaceHostRuntime } from "@/workspace-host/runtime";
 import { hostRouteRefs } from "@/workspace-host/router";
@@ -189,4 +190,65 @@ describe("WorkspaceHostRuntime (PROMPT 19)", () => {
     }finally{await runtime.dispose();}
   });
 
+});
+
+describe("D7 explicit hybrid binding in the original Workspace Host",()=>{
+  const H="IWXA_CONF_AGE_HYBRID_C1" as const;
+  const session={...fakeSession(),granted_operations:[]} as unknown as KernelSession;
+  const config={modules:[
+    {module_id:"iwxa.workspace.base",state:"active" as const,dependencies:[]},
+    {module_id:"iwxa.workspace.exchange",state:"active" as const,dependencies:["iwxa.workspace.base"]},
+  ]};
+  const start={session,workspaceConfig:config,termResolver:(k:string)=>k};
+  function fixture():T3HybridAgeExchangeBinding {
+    const never=async()=>{throw Error("NO_EFFECT_AT_HOST_START");};
+    return Object.freeze({protectionProfile:H,ageOwner:Object.freeze({
+      protectionProfile:H,maxArchiveBytes:32*1024*1024,
+      currentRecipient:vi.fn(never),prepareSeal:never,revalidateSeal:never,seal:never,
+      previewInOriginalKernel:never,commitInOriginalKernel:never,
+      cancelInOriginalKernel:never,readbackInOriginalKernel:never,
+    }),confirmRecipients:never,confirmImport:never});
+  }
+  it("selects the exact explicit hybrid port on first restore without inventing grants",async()=>{
+    const hybridAge=fixture();
+    const runtime=await createWorkspaceHostRuntime({...start,hybridAge});
+    try{
+      expect(runtime.grantedOperations).toEqual([]);
+      expect(runtime.currentWorkspaceStore.get()).toBeNull();
+      expect(runtime.publisherHandoff).toBeNull();
+      expect(runtime.router.registry.isActive(hostRouteRefs.exchange.home)).toBe(true);
+      const port=runtime.protectedExchange!;
+      expect(port.protectionProfile).toBe(H);
+      expect(port.canOpen).toBe(true);
+      expect(port.canPlaintextOpen).toBe(false);
+      expect(port.canSeal).toBe(false);
+      expect(port.canNativeKernelReadback).toBe(true);
+      await expect(port.open({ciphertext:new Uint8Array([1])})).rejects.toMatchObject({
+        code:"T3_D7_NATIVE_PLAINTEXT_PRIVATE",
+      });
+      expect(hybridAge.ageOwner.currentRecipient).not.toHaveBeenCalled();
+    }finally{await runtime.dispose();}
+    await expect(runtime.protectedExchange!.previewInOriginalKernel({ciphertext:new Uint8Array([1])}))
+      .rejects.toMatchObject({code:"T3_HOST_DISPOSED"});
+  });
+  it("rejects a hybrid owner accidentally supplied through the legacy input",async()=>{
+    await expect(createWorkspaceHostRuntime({...start,ageOwner:fixture().ageOwner as never}))
+      .rejects.toThrow("T3_D7_HYBRID_PROFILE_SELECTION_REQUIRED");
+  });
+  it("rejects simultaneous legacy and hybrid ownership",async()=>{
+    await expect(createWorkspaceHostRuntime({...start,hybridAge:fixture(),
+      ageOwner:{open:async()=>null}})).rejects.toThrow("T3_D7_MULTIPLE_PROTECTION_OWNERS_FORBIDDEN");
+  });
+  it("rejects missing independent import review",async()=>{
+    await expect(createWorkspaceHostRuntime({...start,hybridAge:{...fixture(),confirmImport:undefined} as never}))
+      .rejects.toThrow("T3_D7_HYBRID_OWNER_NOT_READY");
+  });
+  it("rejects a mismatched profile or incomplete owner",async()=>{
+    const a=fixture();
+    await expect(createWorkspaceHostRuntime({...start,hybridAge:{...a,protectionProfile:"AUTO"} as never}))
+      .rejects.toThrow("T3_D7_HYBRID_OWNER_NOT_READY");
+    await expect(createWorkspaceHostRuntime({...start,hybridAge:{...a,
+      ageOwner:{...a.ageOwner,readbackInOriginalKernel:undefined}} as never}))
+      .rejects.toThrow("T3_D7_HYBRID_OWNER_NOT_READY");
+  });
 });

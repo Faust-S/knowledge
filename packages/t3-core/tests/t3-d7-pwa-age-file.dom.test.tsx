@@ -107,8 +107,10 @@ describe("D7 installed PWA protected .iwxa.age through original Exchange",()=>{
   });
 
 
-  it("recovers native lost-ACK import with original recipient readback and never recommits",async()=>{
+  it.each([false,true])("recovers native lost-ACK import with original recipient readback and never recommits (hybrid=%s)",async(hybrid)=>{
     const k=kernel([]);
+    const binding=hybrid?{profile:"IWXA_CONF_AGE_HYBRID_C1" as const,ciphertextSha256:"e".repeat(64)}:{};
+
     const secure={...preview,allowed_modes:["new-workspace"]};
     const originalReceipt={
       import_id:"import:native:readback",format:"iwxa.import.receipt",
@@ -124,21 +126,26 @@ describe("D7 installed PWA protected .iwxa.age through original Exchange",()=>{
     const nativeCommit=vi.fn(async()=>{throw Error("ORIGINAL_ACK_LOST");});
     const nativeReadback=vi.fn(async()=>({
       status:"OWNER_READBACK_CONFIRMED" as const,
-      recipientId:"recipient:installed",receipt:originalReceipt,
+      recipientId:"recipient:installed",...binding,receipt:originalReceipt,
     })).mockResolvedValueOnce({
       status:"OWNER_READBACK_CONFIRMED",
-      recipientId:"recipient:installed",
+      recipientId:"recipient:installed",...binding,
       receipt:{...originalReceipt,applied:{
         ...originalReceipt.applied,
         objects_inserted:undefined as unknown as number,
       }},
     });
+    if(hybrid)nativeReadback.mockResolvedValueOnce({
+      status:"OWNER_READBACK_CONFIRMED",recipientId:"recipient:installed",
+      ...binding,ciphertextSha256:"f".repeat(64),receipt:originalReceipt,
+    });
     const installed={
       canOpen:true,canNativeKernelPreview:true,canNativeKernelReadback:true,
+      ...(hybrid?{protectionProfile:"IWXA_CONF_AGE_HYBRID_C1"}:{}),
       maxCiphertextBytes:33*1024*1024,
       previewInOriginalKernel:vi.fn(async()=>({
         status:"KERNEL_PREVIEW_READY",recipientId:"recipient:installed",
-        archiveSha256:"a".repeat(64),handle:secure,
+        archiveSha256:"a".repeat(64),...binding,handle:secure,
       })),
       commitInOriginalKernel:nativeCommit,
       cancelInOriginalKernel:vi.fn(async()=>true),
@@ -162,6 +169,12 @@ describe("D7 installed PWA protected .iwxa.age through original Exchange",()=>{
       .toBe("unconfirmed");
     expect(screen.getByTestId("import-native-readback-status").textContent)
       .toContain("неполные или некорректные счётчики");
+    if(hybrid){
+      await act(async()=>{fireEvent.click(button);});
+      expect(screen.getByTestId("import-view").getAttribute("data-import-state")).toBe("unconfirmed");
+      expect(screen.getByTestId("import-native-readback-status").textContent)
+        .toContain("Квитанция получателя не совпадает");
+    }
     // A genuine complete original receipt may be read again. No ZIP or
     // importCommit is sent during either lookup.
     await act(async()=>{fireEvent.click(button);});
@@ -170,10 +183,11 @@ describe("D7 installed PWA protected .iwxa.age through original Exchange",()=>{
     expect(screen.getByTestId("import-receipt")).toBeTruthy();
     expect(screen.getByTestId("import-native-readback-status").textContent)
       .toContain("независимым");
-    expect(nativeReadback).toHaveBeenCalledTimes(2);
+    expect(nativeReadback).toHaveBeenCalledTimes(hybrid?3:2);
     expect(nativeReadback).toHaveBeenLastCalledWith({
       preview_token:"tok:age",package_digest:"original",
       semantic_digest:"original-sem",mode:"new-workspace",
+      ...(hybrid?{ciphertextSha256:"e".repeat(64)}:{}),
     });
     expect(nativeCommit).toHaveBeenCalledTimes(1);
     expect(k.importCommit).not.toHaveBeenCalled();

@@ -22,7 +22,7 @@ import type {
   T3OriginalReconcilerOwner,
   createTrustedReconciliationAdmission, createTrustedReconciliationKernelApply,
   createTrustedNativeContinuation, T3NativeContinuationOwner,
-  createTrustedAgeExchange, T3OriginalAgeOwner,
+  createTrustedAgeExchange, T3OriginalAgeOwner, T3LegacyAgeExchangeOptions, T3HybridAgeExchangeBinding,
   createTrustedPublisherHandoff, T3OriginalPublisherHolder,
 } from "../../t3/index.mjs";
 
@@ -118,7 +118,10 @@ export interface CreateWorkspaceHostRuntimeInput {
   confirmNativeContinuation?: Parameters<typeof createTrustedNativeContinuation>[0]["confirmHuman"];
   /** Compiled Host only, never a webpage or imported archive. */
   ageOwner?: T3OriginalAgeOwner;
-  confirmAgeRecipients?: Parameters<typeof createTrustedAgeExchange>[0]["confirmRecipients"];
+  confirmAgeRecipients?: T3LegacyAgeExchangeOptions["confirmRecipients"];
+  /** Explicit immutable trusted native hybrid binding. Mutually exclusive
+   * with the legacy ageOwner/confirmAgeRecipients route. */
+  hybridAge?: T3HybridAgeExchangeBinding;
   /** Compiled product only: original holder, original durable local licence state. */
   publisherHolder?: T3OriginalPublisherHolder;
   confirmPublisherHandoff?: Parameters<typeof createTrustedPublisherHandoff>[0]["confirmHuman"];

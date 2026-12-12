@@ -27,7 +27,8 @@ import {
 } from "../state/import-machine";
 
 type NativeRecoveryContext = Readonly<{
-  query:{preview_token:string;package_digest:string;semantic_digest:string;mode:ImportMode};
+  query:{preview_token:string;package_digest:string;semantic_digest:string;mode:ImportMode;
+    ciphertextSha256?:string};
   handle:ImportPreviewHandle;
   plan:ImportPlanForm;
   receipt:ImportReceipt|null;
@@ -169,6 +170,9 @@ export function ImportView({ kernel, commands, pwaFileHandle = null,
   const activeTokenRef = useRef<string | null>(null);
   // Native age previews remain owned by the SAME original installed Kernel.
   const nativePreviewTokenRef = useRef<string | null>(null);
+  // Digest returned by the trusted D7 preview, bound to its exact token.
+  // It is metadata only, not plaintext, consent or a new durable journal.
+  const nativePreviewCiphertextRef = useRef<Readonly<{token:string;digest:string}>|null>(null);
   const commitGuardRef = useRef(false); // §13
   const expiryTimerRef = useRef<number | null>(null);
   const operationGenerationRef = useRef(0);
@@ -201,7 +205,10 @@ export function ImportView({ kernel, commands, pwaFileHandle = null,
       const cancelled=await protectedExchange.cancelInOriginalKernel({
         preview_token:token,
       });
-      if(cancelled)nativePreviewTokenRef.current=null;
+      if(cancelled){
+        nativePreviewTokenRef.current=null;
+        nativePreviewCiphertextRef.current=null;
+      }
       return cancelled;
     }
     if(!kernel.hasOperation("t2.importCancel"))return false;
@@ -311,6 +318,7 @@ export function ImportView({ kernel, commands, pwaFileHandle = null,
     protectedRestore?: boolean;
     alreadyCancelled?: boolean;
     expectedGeneration?: number;
+    nativeCiphertextSha256?: string;
   } = {}) => {
     // The protected flow already cancelled the original preview before
     // calling native age.open. Do not cancel it a SECOND time after the
@@ -327,6 +335,7 @@ export function ImportView({ kernel, commands, pwaFileHandle = null,
         options.expectedGeneration !== operationGenerationRef.current) return;
     const generation = ++operationGenerationRef.current;
     nativeRecoveryRef.current = null;
+    nativePreviewCiphertextRef.current = null;
     setNativeReadbackMessage(null);
     dispatch({ type: "preview-started" });
 
@@ -377,6 +386,10 @@ export function ImportView({ kernel, commands, pwaFileHandle = null,
         preview: secure.preview,
       };
       activeTokenRef.current = handle.preview_token;
+      if(alreadyPreviewed&&options.nativeCiphertextSha256)
+        nativePreviewCiphertextRef.current=Object.freeze({
+          token:handle.preview_token,digest:options.nativeCiphertextSha256,
+        });
       commitGuardRef.current = false;
       // The original signed Kernel lists ONLY its selected Workspace.
       // Read it before offering a plan: a foreign-source package would
@@ -452,6 +465,14 @@ export function ImportView({ kernel, commands, pwaFileHandle = null,
     }
     if (validateImportScope(state.handle.preview, state.plan).length > 0 ||
         !canCommitToken(state.handle.preview_token)) return;
+    const nativeCommit=nativePreviewTokenRef.current===state.handle.preview_token;
+    const nativeBinding=nativePreviewCiphertextRef.current;
+    const ciphertextSha256=nativeCommit&&nativeBinding?.token===state.handle.preview_token
+      ? nativeBinding.digest : undefined;
+    if(nativeCommit&&protectedExchange?.protectionProfile&&!ciphertextSha256){
+      setAgeError("IMPORT_HYBRID_PREVIEW_BINDING_INVALID");
+      return;
+    }
     commitGuardRef.current = true;
     // Expiry is now the original Kernel's decision. Stop the UI timer
     // before invoking commit; restart it only after an explicit lock refusal.
@@ -464,11 +485,11 @@ export function ImportView({ kernel, commands, pwaFileHandle = null,
       const request={preview_token:state.handle.preview_token,
         package_digest:state.handle.package_digest,
         plan:toKernelImportPlan(state.plan)};
-      const nativeCommit=nativePreviewTokenRef.current===state.handle.preview_token;
       nativeRecoveryRef.current=nativeCommit
         ? {query:{preview_token:state.handle.preview_token,
             package_digest:state.handle.package_digest,
-            semantic_digest:state.handle.semantic_digest,mode:state.plan.mode},
+            semantic_digest:state.handle.semantic_digest,mode:state.plan.mode,
+            ...(ciphertextSha256?{ciphertextSha256}:{})},
           handle:state.handle,plan:state.plan,receipt:null}
         : null;
       setNativeReadbackMessage(null);
@@ -481,6 +502,7 @@ export function ImportView({ kernel, commands, pwaFileHandle = null,
         nativeRecoveryRef.current={...nativeRecoveryRef.current,receipt};
       activeTokenRef.current = null;
       nativePreviewTokenRef.current = null;
+      nativePreviewCiphertextRef.current = null;
       if (expiryTimerRef.current !== null) {
         clearTimeout(expiryTimerRef.current);
         expiryTimerRef.current = null;
@@ -660,6 +682,7 @@ export function ImportView({ kernel, commands, pwaFileHandle = null,
       // Do not reuse a possibly consumed preview token or claim rollback.
       activeTokenRef.current = null;
       nativePreviewTokenRef.current = null;
+      nativePreviewCiphertextRef.current = null;
       if (expiryTimerRef.current !== null) {
         clearTimeout(expiryTimerRef.current);
         expiryTimerRef.current = null;
@@ -693,7 +716,10 @@ export function ImportView({ kernel, commands, pwaFileHandle = null,
         return;
       }
       const receipt=observed.receipt;
-      const wrongIdentity=receipt.format!=="iwxa.import.receipt"||
+      const wrongIdentity=(snapshot.query.ciphertextSha256!==undefined&&(
+          observed.profile!==protectedExchange.protectionProfile||
+          observed.ciphertextSha256!==snapshot.query.ciphertextSha256))||
+        receipt.format!=="iwxa.import.receipt"||
         receipt.cancelled===true||
         receipt.package_digest!==snapshot.query.package_digest||
         receipt.semantic_digest!==snapshot.query.semantic_digest||
@@ -760,10 +786,22 @@ export function ImportView({ kernel, commands, pwaFileHandle = null,
             setAgeError("IMPORT_STALE_PREVIEW_CANCEL_NOT_CONFIRMED");
           return;
         }
+        const hybrid=protectedExchange.protectionProfile;
+        if(hybrid&&(native.profile!==hybrid||
+            !/^[a-f0-9]{64}$/.test(native.ciphertextSha256??""))){
+          // Never expose an unbound hybrid preview for commit. Any cleanup
+          // stays with the original native owner and its independent review.
+          nativePreviewTokenRef.current=native.handle.preview_token;
+          let cancelled=false;
+          if(canCancel)try{cancelled=await cancelImportToken(native.handle.preview_token);}catch{}
+          throw Error(cancelled?"IMPORT_HYBRID_PREVIEW_BINDING_INVALID":
+            "IMPORT_HYBRID_PREVIEW_BINDING_INVALID_CANCEL_NOT_CONFIRMED");
+        }
         setAgeFile(null);
         await onFile(native.handle,{
           protectedRestore:true,alreadyCancelled:true,
           expectedGeneration:ticket,
+          nativeCiphertextSha256:hybrid?native.ciphertextSha256:undefined,
         });
       }else{
         // Legacy browser-only age owners retain their existing T2 path.

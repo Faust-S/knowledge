@@ -1,4 +1,4 @@
-import type { T3SignedActivityAccess } from "./index.mjs";
+import type { T3SignedActivityAccess, T3HybridAgeOwner } from "./index.mjs";
 import type { SignedAccessInvalidationSubscription } from "../workspace-host/runtime/types";
 
 /** Exact browser owner shape. Every access selector is callable and
@@ -29,17 +29,5 @@ export declare function createControlLoopbackOwner(input:{
 export function createControlHybridAgeOwner(options:{
   request:(verb:string,payload?:Record<string,unknown>)=>Promise<any>;
   availability:unknown;
-  trustedSelectedWorkspace?:()=>Promise<any>;
-}):Readonly<{
-  protectionProfile:"IWXA_CONF_AGE_HYBRID_C1";
-  maxArchiveBytes:number;
-  trustedSelectedWorkspace?:()=>Promise<any>;
-  currentRecipient:()=>Promise<any>;
-  prepareSeal:(input:Record<string,unknown>)=>Promise<any>;
-  revalidateSeal:(input:Record<string,unknown>)=>Promise<any>;
-  seal:(input:Record<string,unknown>)=>Promise<any>;
-  previewInOriginalKernel:(input:Record<string,unknown>)=>Promise<any>;
-  commitInOriginalKernel:(input:Record<string,unknown>)=>Promise<any>;
-  cancelInOriginalKernel:(input:Record<string,unknown>)=>Promise<any>;
-  readbackInOriginalKernel:(input:Record<string,unknown>)=>Promise<any>;
-}>;
+  trustedSelectedWorkspace?:T3HybridAgeOwner["trustedSelectedWorkspace"];
+}):Readonly<T3HybridAgeOwner>;

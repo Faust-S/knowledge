@@ -251,28 +251,97 @@ export interface T3OriginalAgeOwner {
     recipientId:string;
   }):unknown|Promise<unknown>;
 }
+/** Explicit candidate profile. The existing installed owner, not the file or UI,
+ * chooses this binding; no second Exchange or authority is introduced. */
+export type T3D7HybridProfile = "IWXA_CONF_AGE_HYBRID_C1";
+export type T3D7HybridRecipient = Readonly<{
+  recipientId:string;bindingEpoch:string;profile:T3D7HybridProfile;
+  keyVersion:string;keySha256:string;policyEpoch:string;authorityEpoch:string;
+  providerSha256:string;
+}>;
+type T3D7SourceArchive = {workspaceId:string;archiveSha256:string;archiveSize:number};
+export type T3D7HybridSealPlan = Readonly<T3D7SourceArchive & {
+  format:"age-encryption.org/v1";status:"READY";profile:T3D7HybridProfile;
+  planRef:string;sourceExportRef:string;sourceRevisionRef:string;
+  policyEpoch:string;authorityEpoch:string;providerSha256:string;expiresAt:number;
+  recipients:readonly Readonly<{recipientId:string;keyVersion:string;keySha256:string}>[];
+  recipientIds:readonly string[];
+}>;
+type T3D7HybridReadback = {
+  preview_token:string;package_digest:string;semantic_digest:string;
+  mode:"full"|"selective"|"merge"|"new-workspace"|"cancel";
+  ciphertextSha256:string;
+};
+type T3D7HybridTarget = {
+  recipientId:string;profile:T3D7HybridProfile;
+  protectionBinding:T3D7HybridRecipient;ciphertextSha256:string;
+};
+export type T3D7HybridImportReview = Readonly<{
+  preview_token:string;package_digest:string;semantic_digest:string;
+  protectionBinding:T3D7HybridRecipient;ciphertextSha256:string;approvalDigest:string;
+} & ({operation:"COMMIT";plan:Parameters<KernelFacade["importCommit"]>[0]["plan"]}|
+     {operation:"CANCEL"})>;
+export type T3D7ReviewDecision =
+  {status:"CONFIRMED";approvalDigest:string}|
+  {status:"DENIED";approvalDigest?:string}|false|null;
+export interface T3HybridAgeOwner {
+  readonly protectionProfile:T3D7HybridProfile;
+  readonly maxArchiveBytes:number;
+  trustedSelectedWorkspace?:T3OriginalAgeOwner["trustedSelectedWorkspace"];
+  currentRecipient():T3D7HybridRecipient|Promise<T3D7HybridRecipient>;
+  prepareSeal(input:T3D7SourceArchive & {profile:T3D7HybridProfile}):unknown|Promise<unknown>;
+  revalidateSeal(input:{plan:T3D7HybridSealPlan;approvalDigest:string}):unknown|Promise<unknown>;
+  seal(input:T3D7SourceArchive & {archiveBytes:Uint8Array;recipientIds:string[];
+    protectionPlan:T3D7HybridSealPlan;approvalDigest:string}):unknown|Promise<unknown>;
+  previewInOriginalKernel(input:T3D7HybridTarget & {ciphertext:Uint8Array}):unknown|Promise<unknown>;
+  commitInOriginalKernel(input:T3D7HybridTarget & Parameters<KernelFacade["importCommit"]>[0] &
+    {approvalDigest:string}):unknown|Promise<unknown>;
+  cancelInOriginalKernel(input:T3D7HybridTarget & {preview_token:string;
+    approvalDigest:string}):unknown|Promise<unknown>;
+  readbackInOriginalKernel(input:T3D7HybridTarget & T3D7HybridReadback):unknown|Promise<unknown>;
+}
+/** Immutable trusted Host input. Confirmations must invoke independent native
+ * review; returning a browser boolean or echoing the digest is not consent. */
+export interface T3HybridAgeExchangeBinding {
+  readonly protectionProfile:T3D7HybridProfile;
+  readonly ageOwner:T3HybridAgeOwner;
+  readonly confirmRecipients:(input:T3D7SourceArchive & {recipientIds:string[];
+    protectionPlan:T3D7HybridSealPlan;approvalDigest:string})=>
+      T3D7ReviewDecision|Promise<T3D7ReviewDecision>;
+  readonly confirmImport:(input:T3D7HybridImportReview)=>
+      T3D7ReviewDecision|Promise<T3D7ReviewDecision>;
+}
 export interface T3AgeProtectionReceipt {
   status:"AGE_PROTECTED_DOWNLOAD_READY";format:"age-encryption.org/v1";
   archiveSha256:string;recipientIds:readonly string[];ciphertext:Uint8Array;
   savedToDevice:false;recipientImported:false;
+  profile?:T3D7HybridProfile;ciphertextSha256?:string;planRef?:string;approvalDigest?:string;
 }
 export interface T3AgeOpenReceipt {
   status:"AGE_OPENED_NOT_IMPORTED";recipientId:string;archiveSha256:string;
   archiveBytes:Uint8Array;kernelPreviewed:false;accepted:false;
 }
-export function createTrustedAgeExchange(options:{
+type T3AgeExchangeContext = {
   /** Original D1 selected Workspace access, required only for encryption
    * and for legacy age owners without native currentRecipient. */
   kernel?:KernelFacade;
   accessForRead?:(operation:string)=>T3SignedActivityAccess|null|
     Promise<T3SignedActivityAccess|null>;
+  isHostActive:()=>boolean;
+};
+export type T3LegacyAgeExchangeOptions = T3AgeExchangeContext & {
   ageOwner:T3OriginalAgeOwner;
+  protectionProfile?:null;
   confirmRecipients?:(input:{workspaceId:string;recipientIds:string[];
     archiveSha256:string;archiveSize:number})=>boolean|Promise<boolean>;
-  isHostActive:()=>boolean;
-}):Readonly<{
+  confirmImport?:never;
+};
+export function createTrustedAgeExchange(options:T3LegacyAgeExchangeOptions|
+  (T3AgeExchangeContext & T3HybridAgeExchangeBinding)):Readonly<{
   readonly canSeal:boolean;
   readonly canOpen:boolean;
+  readonly canPlaintextOpen:boolean;
+  readonly protectionProfile?:T3D7HybridProfile;
   readonly maxArchiveBytes:number;
   readonly maxCiphertextBytes:number;
   seal(input:{workspace_id:string;archiveBytes:Uint8Array}):
@@ -285,6 +354,7 @@ export function createTrustedAgeExchange(options:{
   readonly canNativeKernelReadback:boolean;
   previewInOriginalKernel(input:{ciphertext:Uint8Array}):Promise<{
     status:"KERNEL_PREVIEW_READY";recipientId:string;archiveSha256:string;
+    profile?:T3D7HybridProfile;ciphertextSha256?:string;
     handle:Awaited<ReturnType<KernelFacade["importPreview"]>>;
   }>;
   commitInOriginalKernel(input:Parameters<KernelFacade["importCommit"]>[0]):
@@ -294,8 +364,10 @@ export function createTrustedAgeExchange(options:{
   readbackInOriginalKernel(input:{
     preview_token:string;package_digest:string;semantic_digest:string;
     mode:"full"|"selective"|"merge"|"new-workspace"|"cancel";
+    ciphertextSha256?:string;
   }):Promise<{
     status:"OUTCOME_UNKNOWN"|"OWNER_READBACK_CONFIRMED";
+    profile?:T3D7HybridProfile;ciphertextSha256?:string;
     recipientId?:string;
     receipt?:Awaited<ReturnType<KernelFacade["importCommit"]>>;
   }>;

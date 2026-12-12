@@ -50,6 +50,7 @@ interface WorkspaceHostRuntimeProviderProps {
   confirmNativeContinuation?: CreateWorkspaceHostRuntimeInput["confirmNativeContinuation"];
   ageOwner?: CreateWorkspaceHostRuntimeInput["ageOwner"];
   confirmAgeRecipients?: CreateWorkspaceHostRuntimeInput["confirmAgeRecipients"];
+  hybridAge?: CreateWorkspaceHostRuntimeInput["hybridAge"];
   publisherHolder?: CreateWorkspaceHostRuntimeInput["publisherHolder"];
   confirmPublisherHandoff?: CreateWorkspaceHostRuntimeInput["confirmPublisherHandoff"];
   /** Reuse the original Control owner's subscribeInvalidation. Context
@@ -85,7 +86,7 @@ export function WorkspaceHostRuntimeProvider(
     activeCapabilities = EMPTY_CAPABILITIES,
     signedKernelAccess, signedActivityAccess, reconciliationOwner, reconciliationPort,
     nativeContinuationOwner, nativeContinuationPort, confirmNativeContinuation,
-    ageOwner, confirmAgeRecipients,
+    ageOwner, confirmAgeRecipients, hybridAge,
     publisherHolder, confirmPublisherHandoff,
     subscribeSignedAccessInvalidation,
     compileTimeModuleLoaders,
@@ -153,7 +154,7 @@ export function WorkspaceHostRuntimeProvider(
   // On the first render of a changed session/config, children see "starting",
   // never a ready handle or an error from the preceding Runtime.
   const inputIdentity = useMemo(() => ({}), [sessionKey, session, workspaceConfig, termResolver, profile, activeCapabilities, signedKernelAccess, signedActivityAccess, reconciliationOwner, reconciliationPort, nativeContinuationOwner, nativeContinuationPort,
-    confirmNativeContinuation, ageOwner, confirmAgeRecipients, publisherHolder, confirmPublisherHandoff, accessEpoch, compileTimeModuleLoaders, preferDomainLanding]);
+    confirmNativeContinuation, ageOwner, confirmAgeRecipients, hybridAge, publisherHolder, confirmPublisherHandoff, accessEpoch, compileTimeModuleLoaders, preferDomainLanding]);
   const [publishedIdentity, setPublishedIdentity] = useState<object | null>(null);
 
   useLayoutEffect(() => {
@@ -226,6 +227,7 @@ export function WorkspaceHostRuntimeProvider(
             confirmNativeContinuation,
             ageOwner,
             confirmAgeRecipients,
+            hybridAge,
             publisherHolder,
             confirmPublisherHandoff,
             compileTimeModuleLoaders,

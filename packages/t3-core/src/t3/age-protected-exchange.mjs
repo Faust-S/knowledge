@@ -49,6 +49,10 @@ export function createTrustedAgeExchange({kernel,accessForRead,ageOwner,
   // Only the trusted Host opts into this candidate. Never derive it from UI or ciphertext.
   ensure(protectionProfile===null||protectionProfile===HYBRID_D7_PROFILE,"T3_D7_PROTECTION_PROFILE_UNSUPPORTED");
   const hybrid=protectionProfile===HYBRID_D7_PROFILE;
+  // A hybrid owner must never enter the legacy route by omission of the
+  // explicit installed Host profile. Nor may an import review be ignored.
+  ensure(hybrid||(ageOwner?.protectionProfile!==HYBRID_D7_PROFILE&&confirmImport===undefined),
+    "T3_D7_HYBRID_PROFILE_SELECTION_REQUIRED");
   // Historical native age accepts 32 MiB, while original plaintext T2
   // Exchange continues to accept 200 MiB. A newer trusted installed owner
   // may explicitly advertise its independently qualified actual capacity.

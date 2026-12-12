@@ -76,6 +76,7 @@ export interface AppShellProps {
   confirmNativeContinuation?: CreateWorkspaceHostRuntimeInput["confirmNativeContinuation"];
   ageOwner?: CreateWorkspaceHostRuntimeInput["ageOwner"];
   confirmAgeRecipients?: CreateWorkspaceHostRuntimeInput["confirmAgeRecipients"];
+  hybridAge?: CreateWorkspaceHostRuntimeInput["hybridAge"];
   publisherHolder?: CreateWorkspaceHostRuntimeInput["publisherHolder"];
   confirmPublisherHandoff?: CreateWorkspaceHostRuntimeInput["confirmPublisherHandoff"];
   subscribeSignedAccessInvalidation?: SignedAccessInvalidationSubscription;
@@ -127,6 +128,7 @@ export function AppShell(props: AppShellProps) {
     confirmNativeContinuation,
     ageOwner,
     confirmAgeRecipients,
+    hybridAge,
     publisherHolder,
     confirmPublisherHandoff,
     subscribeSignedAccessInvalidation,
@@ -187,6 +189,7 @@ export function AppShell(props: AppShellProps) {
         confirmNativeContinuation={confirmNativeContinuation}
         ageOwner={ageOwner}
         confirmAgeRecipients={confirmAgeRecipients}
+        hybridAge={hybridAge}
         publisherHolder={publisherHolder}
         confirmPublisherHandoff={confirmPublisherHandoff}
         subscribeSignedAccessInvalidation={subscribeSignedAccessInvalidation}
@@ -454,6 +457,7 @@ interface RuntimeBridgeProps {
   confirmNativeContinuation?: CreateWorkspaceHostRuntimeInput["confirmNativeContinuation"];
   ageOwner?: CreateWorkspaceHostRuntimeInput["ageOwner"];
   confirmAgeRecipients?: CreateWorkspaceHostRuntimeInput["confirmAgeRecipients"];
+  hybridAge?: CreateWorkspaceHostRuntimeInput["hybridAge"];
   publisherHolder?: CreateWorkspaceHostRuntimeInput["publisherHolder"];
   confirmPublisherHandoff?: CreateWorkspaceHostRuntimeInput["confirmPublisherHandoff"];
   subscribeSignedAccessInvalidation?: SignedAccessInvalidationSubscription;
@@ -463,7 +467,7 @@ interface RuntimeBridgeProps {
 function AppShellRuntimeBridge({
   session, hostWorkspace, profile, signedKernelAccess, signedActivityAccess,
   reconciliationOwner, reconciliationPort, nativeContinuationOwner,
-  nativeContinuationPort, confirmNativeContinuation, ageOwner, confirmAgeRecipients,
+  nativeContinuationPort, confirmNativeContinuation, ageOwner, confirmAgeRecipients, hybridAge,
   publisherHolder, confirmPublisherHandoff,
   subscribeSignedAccessInvalidation, children,
 }: RuntimeBridgeProps) {
@@ -517,6 +521,7 @@ function AppShellRuntimeBridge({
       confirmNativeContinuation={confirmNativeContinuation}
       ageOwner={ageOwner}
       confirmAgeRecipients={confirmAgeRecipients}
+      hybridAge={hybridAge}
       publisherHolder={publisherHolder}
       confirmPublisherHandoff={confirmPublisherHandoff}
       subscribeSignedAccessInvalidation={subscribeSignedAccessInvalidation}

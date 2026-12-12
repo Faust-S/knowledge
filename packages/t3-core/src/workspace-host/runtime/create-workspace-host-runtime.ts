@@ -66,6 +66,24 @@ export async function createWorkspaceHostRuntime(
   if(input.nativeContinuationOwner &&
       (!input.confirmNativeContinuation || !input.signedKernelAccess))
     throw new Error("T3_D6_TRUSTED_SIGNED_NATIVE_OWNER_REQUIRED");
+  // Explicit profile selection only by the trusted embedding Host. Reject
+  // mixed ownership or incomplete review BEFORE inherited modules activate.
+  const hybridAge=input.hybridAge;
+  if(hybridAge!==undefined){
+    if(input.ageOwner!==undefined||input.confirmAgeRecipients!==undefined)
+      throw new Error("T3_D7_MULTIPLE_PROTECTION_OWNERS_FORBIDDEN");
+    const owner=hybridAge?.ageOwner;
+    if(!hybridAge||hybridAge.protectionProfile!=="IWXA_CONF_AGE_HYBRID_C1"||
+       !owner||owner.protectionProfile!==hybridAge.protectionProfile||
+       !Number.isSafeInteger(owner.maxArchiveBytes)||owner.maxArchiveBytes<4||
+       owner.maxArchiveBytes>32*1024*1024||
+       ["currentRecipient","prepareSeal","revalidateSeal","seal","previewInOriginalKernel",
+        "commitInOriginalKernel","cancelInOriginalKernel","readbackInOriginalKernel"]
+         .some(method=>typeof Reflect.get(owner,method)!=="function")||
+       typeof hybridAge.confirmRecipients!=="function"||typeof hybridAge.confirmImport!=="function")
+      throw new Error("T3_D7_HYBRID_OWNER_NOT_READY");
+  }else if(input.ageOwner&&Reflect.get(input.ageOwner,"protectionProfile")==="IWXA_CONF_AGE_HYBRID_C1")
+    throw new Error("T3_D7_HYBRID_PROFILE_SELECTION_REQUIRED");
   // A verified native recipient can decrypt a backup before first Workspace
   // installation. Signed D1 + consent are STILL mandatory for encryption.
   if(input.ageOwner &&
@@ -275,17 +293,22 @@ export async function createWorkspaceHostRuntime(
   // D7 receiver-only native owner is allowed at clean install, even when
   // the installed application has no selected T2 Workspace or D1 grant.
   // Original signed D1 readers are never borrowed for Publisher entitlement.
+  const ageExchangeContext = {
+    kernel:activityT2Kernel,
+    accessForRead:input.signedKernelAccess ? async (operation:string)=>{
+      const source=input.signedKernelAccess;
+      return typeof source==="function" ? await source(operation) : source ?? null;
+    } : undefined,
+    isHostActive:()=>!disposed,
+  };
   const protectedExchange: WorkspaceHostRuntimeHandle["protectedExchange"] =
-    input.ageOwner
-      ? createTrustedAgeExchange({
-        kernel:activityT2Kernel,
-        accessForRead:input.signedKernelAccess ? async operation=>{
-          const source=input.signedKernelAccess;
-          return typeof source==="function" ? await source(operation) : source ?? null;
-        } : undefined,
-        ageOwner:input.ageOwner,
-        confirmRecipients:input.confirmAgeRecipients,
-        isHostActive:()=>!disposed,
+    hybridAge
+      ? createTrustedAgeExchange({...ageExchangeContext,
+        protectionProfile:hybridAge.protectionProfile,ageOwner:hybridAge.ageOwner,
+        confirmRecipients:hybridAge.confirmRecipients,confirmImport:hybridAge.confirmImport,
+      }) : input.ageOwner
+      ? createTrustedAgeExchange({...ageExchangeContext,
+        ageOwner:input.ageOwner,confirmRecipients:input.confirmAgeRecipients,
       }) : null;
   // No licence engine lives in T3 Host. The trusted installed product keeps
   // original Publisher trust, native durable receipts and STATUS floors.
