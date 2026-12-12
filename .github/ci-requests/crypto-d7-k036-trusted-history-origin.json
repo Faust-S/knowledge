@@ -1,0 +1,7 @@
+{
+  "workflow_id": "crypto-d7-k036-trusted-history-origin",
+  "source_sha": "ddf3464bb54a75368d6700704302bc9e9017c834",
+  "source_tree": "9bd422b21b4dcf050778ab4753f9e78cea9b7749",
+  "purpose": "Exact accepted K036 ordinary versus explicitly configured synthetic trusted Workspace history export/import; no private code or live authority changes",
+  "prepared_sha": "8b49a03b1f318b38bf3f0a8f1014acccf8ea9de8"
+}
