@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "9af386a313b13ea88886c424034a49f9e64384d0",
+  "profile": "internal-diag32-c21-identical-checkpoint-recheck",
+  "revisions": {
+    "subject": "ccce3469ac2e4bca30541a964a68b775424c35fe",
+    "research": "76b57b992691fecb163370457193aa4f1c56495f"
+  },
+  "reason": "Recheck all eight C21 cases after using the same original qualitative snapshot interface at both checkpoints; retain sealed diagnostics."
+}
