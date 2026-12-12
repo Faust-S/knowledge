@@ -79,7 +79,7 @@ export const T3_044_PROTECTED_ACTIVATION_SUBJECT=Object.freeze({
 // Original accepted-artifact registry sourceTreeSha256 (not runtime SHA).
 // Reject a different reconstructed Kernel source even when both copies of
 // its digest in a proposed 0.4.4 receipt are changed consistently.
-const T3_044_PROTECTED_KERNEL_SOURCE_SHA256='55d0d23ce6dcaeebc6a08ca7ecf0233d057f25cb75c637a33a59bb6e3afef68e';
+export const T3_044_PROTECTED_KERNEL_SOURCE_SHA256='55d0d23ce6dcaeebc6a08ca7ecf0233d057f25cb75c637a33a59bb6e3afef68e';
 
 export const PROJECT_PROCESS_SOURCE_ACTIVATION = Object.freeze({
   status: 'QUALIFICATION_AND_D4_PENDING',

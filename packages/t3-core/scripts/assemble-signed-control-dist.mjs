@@ -7,7 +7,7 @@ import {cpSync, copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync,
 import {basename, dirname, extname, isAbsolute, join, relative, resolve, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {assertInstalledOriginalKernelArtifact,takeQualificationKernelCandidate,
-  requireProtectedActivationSelection,verifyInstalledProtectedAgentDist}
+  requireProtectedActivationSelection,requireLocalProtectedReadOnlySelection,verifyInstalledProtectedAgentDist}
   from './installed-kernel-selection.mjs';
 import {qualificationKernelCandidateFields,selectQualificationKernelCandidate,PROTECTED_HISTORY_CANDIDATE_ARTIFACT,UNIFIED_PROTECTED_HISTORY_CANDIDATE_ARTIFACT,COMBINED_PROTECTED_SECURITY_CANDIDATE_ARTIFACT}
   from './installed-kernel-candidate.mjs';
@@ -242,7 +242,7 @@ function registerInstalledAgentAcceptedResult({domain,config,passport}){
   enableInstalledBusinessExchange(passport,'iwxa.personal-agent.workspace');
 }
 
-// Only the exact unaccepted protected-history Agent candidate adds this
+// Only an exact protected-history qualification or activated Agent adds this
 // read-only transport ceiling. D1 still selects the independently signed
 // history-read action; normal graph writes cannot use any of these schemas.
 // Existing Result/Company/Access producer rights and the distinct signed
@@ -316,7 +316,7 @@ export function assembleSignedControlDist({
   t2Dist,t3Build,outputDir,testOnlyUnqualifiedFixture=false,
   installedOriginalAdminD3=false,installedOriginalAgentD6=false,
   desktopAgentControlOnly=false,desktopAdminControlOnly=false,qualificationKernelCandidate,
-  androidAgentAssets=false,protectedProjectProcessActivationReceipt=null,
+  androidAgentAssets=false,protectedProjectProcessActivationReceipt=null,localProtectedReadOnly=false,
 }={}){
   // The installed Capacitor asset origin is not an externally deployed
   // website or the desktop signed native owner. Its original T2/T3 Host
@@ -355,11 +355,15 @@ export function assembleSignedControlDist({
   if(writeProtected&&(!installedOriginalAgentD6||!desktopAgentControlOnly||
       installedOriginalAdminD3||androidAgentAssets||testOnlyUnqualifiedFixture))
     fail('PROTECTED_HISTORY_AGENT_ONLY');
+  requireLocalProtectedReadOnlySelection(localProtectedReadOnly,qualificationKernelCandidate,activation);
+  if(localProtectedReadOnly&&(!installedOriginalAgentD6||!desktopAgentControlOnly||
+      installedOriginalAdminD3||desktopAdminControlOnly||androidAgentAssets||testOnlyUnqualifiedFixture))
+    fail('LOCAL_PROTECTED_READ_ONLY_AGENT_ONLY');
   const gate=requireProtectedActivationSelection(qualificationKernelCandidate,activation);
   const candidate=selectQualificationKernelCandidate(qualificationKernelCandidate);
   const unifiedProtected=[UNIFIED_PROTECTED_HISTORY_CANDIDATE_ARTIFACT,
     COMBINED_PROTECTED_SECURITY_CANDIDATE_ARTIFACT].includes(candidate?.artifactId);
-  const protectedHistory=unifiedProtected||candidate?.artifactId===PROTECTED_HISTORY_CANDIDATE_ARTIFACT||writeProtected;
+  const protectedHistory=unifiedProtected||candidate?.artifactId===PROTECTED_HISTORY_CANDIDATE_ARTIFACT||writeProtected||localProtectedReadOnly;
   const agentProtected=protectedHistory&&installedOriginalAgentD6&&desktopAgentControlOnly&&!installedOriginalAdminD3&&!androidAgentAssets;
   const adminUnified=unifiedProtected&&installedOriginalAdminD3&&desktopAdminControlOnly&&!installedOriginalAgentD6&&!androidAgentAssets;
   if(protectedHistory&&!unifiedProtected&&!agentProtected)fail('PROTECTED_HISTORY_AGENT_ONLY');
@@ -381,7 +385,7 @@ export function assembleSignedControlDist({
   // preserves its bytes. Reuse the exact inherited T2 qualified verifier and
   // release pin. The test-only fixture switch is never available from CLI.
   const qualified=testOnlyUnqualifiedFixture ? null :
-    assertInstalledOriginalKernelArtifact(source,qualificationKernelCandidate,activation);
+    assertInstalledOriginalKernelArtifact(source,qualificationKernelCandidate,activation,localProtectedReadOnly);
   const originalLoader=required(source,'_iwxa/loader.js');
   const originalRuntime=required(source,'_iwxa/runtime/0.3.6/runtime.js');
   const domain=JSON.parse(readFileSync(required(source,'_iwxa/domain.json'),'utf8'));
@@ -404,7 +408,7 @@ export function assembleSignedControlDist({
     fail('WEB_DOMAIN_SHELL_ORIGIN_MISMATCH');
   const catalog=JSON.parse(readFileSync(required(source,'_iwxa/service-catalog.json'),'utf8'));
   const config=JSON.parse(readFileSync(required(source,'workspace/workspace.config.json'),'utf8'));
-  if(candidate){
+  if(candidate||localProtectedReadOnly){
     const expected=desktopAgentControlOnly?'iwxa.personal-agent':'iwxa.admin-center';
     if(!loopback||domain.domain_id!==expected||config.domain_id!==expected||
        config.workspace_service_id!==expected+'.workspace'||domain.status==='production')
@@ -601,8 +605,8 @@ export function assembleSignedControlDist({
     // original Kernel/Exchange and one explicit offline T3 switch.
     // No native Agent or Admin signer is staged into a browser domain.
     if(web&&!androidAgentAssets)materializeDomainMode(temp);
-    if(candidate||writeProtected){
-      const readback=assertInstalledOriginalKernelArtifact(temp,qualificationKernelCandidate,activation);
+    if(candidate||writeProtected||localProtectedReadOnly){
+      const readback=assertInstalledOriginalKernelArtifact(temp,qualificationKernelCandidate,activation,localProtectedReadOnly);
       if(readback.artifactSha256!==qualified.artifactSha256)fail('ORIGINAL_KERNEL_CHANGED');
     }
     if(writeProtected)writeFileSync(join(temp,T3_PROTECTED_ACTIVATION_FILE),
@@ -617,6 +621,7 @@ export function assembleSignedControlDist({
       ...qualificationKernelCandidateFields(qualified),
       ...(protectedHistory?{original_protected_history_read_registered:agentProtected,
         original_protected_history_write_activated:writeProtected}:{}),
+      ...(localProtectedReadOnly?{original_protected_local_read_only_qualification:true}:{}),
       ...(writeProtected?{original_protected_activation_receipt_sha256:activation.receiptSha256,
         original_protected_activation_gate_sha256:gate.gateSha256,
         original_protected_activation_file_sha256:hash(join(temp,T3_PROTECTED_ACTIVATION_FILE))}:{}),

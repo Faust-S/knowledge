@@ -41,7 +41,7 @@ test('candidate passport cannot acquire protected producer writes from an arbitr
 });
 
 import {assertInstalledOriginalKernelArtifact,requireProtectedActivationSelection,
-  verifyInstalledProtectedAgentDist,readProtectedActivationReceiptFile} from '../scripts/installed-kernel-selection.mjs';
+  verifyInstalledProtectedAgentDist,readProtectedActivationReceiptFile,requireLocalProtectedReadOnlySelection} from '../scripts/installed-kernel-selection.mjs';
 import {buildOriginalAgentOneDist,buildOriginalAgentOneDistFromQualifiedKernel,
   materializeOriginalAgentT2Product} from '../scripts/build-original-agent-one-dist.mjs';
 import {mkdtempSync,writeFileSync,mkdirSync,rmSync,existsSync} from 'node:fs';
@@ -78,4 +78,62 @@ test('the real package readback refuses a fabricated activated assembly receipt 
   assert.throws(()=>verifyInstalledProtectedAgentDist(root,{original_protected_history_write_activated:true}),
     {code:'PROJECT_PROCESS_SOURCE_WRITE_ACTIVATION_PENDING'});
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+/** Public refusal fixtures only. Temporarily isolate the two CI markers for
+ * policy tests; no protected byte materialization or authority is simulated. */
+async function localPolicy(body){
+ const names=['GITHUB_ACTIONS','RUNNER_ENVIRONMENT'];
+ const before=names.map(name=>[name,process.env[name]]);
+ try{
+  for(const name of names)delete process.env[name];
+  return await body();
+ }finally{for(const [name,value] of before){
+  if(value===undefined)delete process.env[name];else process.env[name]=value;
+ }}
+}
+test('local prebinding selection cannot mix receipts, historical candidates or nonboolean flags',async()=>{
+ await localPolicy(()=>{
+  assert.equal(requireLocalProtectedReadOnlySelection(true,undefined,null),true);
+  assert.equal(requireLocalProtectedReadOnlySelection(false,undefined,null),false);
+  assert.throws(()=>requireLocalProtectedReadOnlySelection('true',undefined,null),{code:'T3_LOCAL_PROTECTED_READ_ONLY_FLAG_INVALID'});
+  assert.throws(()=>requireLocalProtectedReadOnlySelection(true,'iwxa-kernel-k036-protected-history-20261204-candidate.3'),{code:'T3_LOCAL_PROTECTED_READ_ONLY_SELECTION_MIX_FORBIDDEN'});
+  assert.throws(()=>requireLocalProtectedReadOnlySelection(true,undefined,{}),{code:'T3_LOCAL_PROTECTED_READ_ONLY_SELECTION_MIX_FORBIDDEN'});
+  assert.throws(()=>requireProtectedActivationSelection(undefined,{}),{code:'PROJECT_PROCESS_SOURCE_WRITE_ACTIVATION_PENDING'});
+ });
+});
+test('local prebinding admission remains closed in hosted runners',async()=>{
+ await localPolicy(()=>{
+  for(const name of ['GITHUB_ACTIONS','RUNNER_ENVIRONMENT']){
+   process.env[name]='true';
+   try{assert.throws(()=>requireLocalProtectedReadOnlySelection(true,undefined),{code:'T3_LOCAL_PROTECTED_READ_ONLY_LOCAL_OWNER_REQUIRED'});}
+   finally{delete process.env[name];}
+  }
+ });
+});
+test('local read-only selection does not grant access to Android, Admin, web or unqualified fixture builds',async()=>{
+ await localPolicy(async()=>{
+  for(const flags of [{androidAgentAssets:true},{installedOriginalAdminD3:true},{},{installedOriginalAgentD6:true,desktopAgentControlOnly:true,testOnlyUnqualifiedFixture:true}]){
+   assert.throws(()=>assembleSignedControlDist({...flags,localProtectedReadOnly:true}),/PROFILE_INVALID|LOCAL_PROTECTED_READ_ONLY_AGENT_ONLY/);
+  }
+  await assert.rejects(()=>buildOriginalAgentOneDistFromQualifiedKernel({localProtectedReadOnly:true}),/PROTECTED_HISTORY_AGENT_ONLY/);
+  assert.throws(()=>buildOriginalAgentOneDist({localProtectedReadOnly:true}),/PROTECTED_HISTORY_AGENT_ONLY/);
+ });
+});
+test('local prebinding selects only the actual accepted protected bytes, and cannot install an activation-free dist',async()=>{
+ await localPolicy(async()=>{
+  const root=mkdtempSync(join(tmpdir(),'t3-local-prebind-refusal-'));
+  try{
+   assert.throws(()=>assertInstalledOriginalKernelArtifact(root,undefined,null,true),/KERNEL_ARTIFACT_MISMATCH/);
+   const profile=join(root,'profile.json'),out=join(root,'out');
+   writeFileSync(profile,JSON.stringify({schema:'IWXA_AGENT_ORIGINAL_T2_PRODUCT_PROFILE/1',
+    productId:'iwxa.personal-agent',serviceId:'iwxa.personal-agent.workspace',configVersion:'0.6.0',
+    origin:'http://127.0.0.1:18883',workspaceProfile:'generic',localStoreName:'iwxa-local',
+    kernelVersion:'0.3.6',runtimeContract:'1.3.0',qualifiedArtifactId:'iwxa-kernel-k036-security-20261204-qualified.1',
+    authorizedNativeOwner:'ORIGINAL_T3_SIGNED_EMPLOYEE',authorizedResultRecipient:null,installedAgentT3Mode:'EXPLICIT_OPT_IN'}));
+   await assert.rejects(()=>materializeOriginalAgentT2Product({qualifiedKernelDist:root,agentProfile:profile,outputRoot:out,localProtectedReadOnly:true}),/KERNEL_ARTIFACT_MISMATCH|PRODUCT_STAGE_MUST_BE_FRESH/);
+   assert.equal(existsSync(out),false);
+   assert.throws(()=>verifyInstalledProtectedAgentDist(root,{original_qualified_artifact:'iwxa-kernel-k036-protected-history-20261204-candidate.3',original_protected_local_read_only_qualification:true,original_protected_history_write_activated:false}),{code:'T3_PROTECTED_RELEASE_RECEIPT_REQUIRED'});
+  }finally{rmSync(root,{recursive:true,force:true});}
+ });
 });

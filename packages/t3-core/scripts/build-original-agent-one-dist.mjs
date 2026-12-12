@@ -10,7 +10,7 @@ import {dirname,resolve,relative,isAbsolute,join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {assembleSignedControlDist} from './assemble-signed-control-dist.mjs';
 import {assertInstalledOriginalKernelArtifact,takeQualificationKernelCandidate,
-  requireProtectedActivationSelection,readProtectedActivationReceiptFile,PORTABLE_KERNEL_ARTIFACT}
+  requireProtectedActivationSelection,requireLocalProtectedReadOnlySelection,readProtectedActivationReceiptFile,PORTABLE_KERNEL_ARTIFACT}
   from './installed-kernel-selection.mjs';
 import {qualificationKernelCandidateFields}
   from './installed-kernel-candidate.mjs';
@@ -89,9 +89,10 @@ function originalAgentProfile(path,androidAgentAssets=false){
  */
 export async function materializeOriginalAgentT2Product({
   qualifiedKernelDist,agentProfile,outputRoot,qualificationKernelCandidate,androidAgentAssets=false,
-  protectedProjectProcessActivationReceipt=null,
+  protectedProjectProcessActivationReceipt=null,localProtectedReadOnly=false,
 }={}){
-  if(androidAgentAssets&&protectedProjectProcessActivationReceipt!==null)fail('ANDROID_ASSET_PROFILE_INVALID');
+  if(androidAgentAssets&&(protectedProjectProcessActivationReceipt!==null||localProtectedReadOnly))fail('ANDROID_ASSET_PROFILE_INVALID');
+  requireLocalProtectedReadOnlySelection(localProtectedReadOnly,qualificationKernelCandidate,protectedProjectProcessActivationReceipt);
   requireProtectedActivationSelection(qualificationKernelCandidate,protectedProjectProcessActivationReceipt);
   if(![qualifiedKernelDist,agentProfile,outputRoot].every(
       x=>typeof x==='string'&&x.trim()))fail('PRODUCT_STAGE_INPUTS_REQUIRED');
@@ -103,7 +104,7 @@ export async function materializeOriginalAgentT2Product({
   if(existsSync(stage)||[original,resolve(agentProfile),shared,root]
     .some(p=>inside(p,stage)||inside(stage,p)))
     fail('PRODUCT_STAGE_MUST_BE_FRESH_AND_OUTSIDE_SOURCE');
-  const verified=assertInstalledOriginalKernelArtifact(original,qualificationKernelCandidate,protectedProjectProcessActivationReceipt);
+  const verified=assertInstalledOriginalKernelArtifact(original,qualificationKernelCandidate,protectedProjectProcessActivationReceipt,localProtectedReadOnly);
   const templates=resolve(shared,'fixtures/host-configs/generic');
   const domain=readJson(resolve(templates,'domain.json'));
   const shell=readJson(resolve(templates,'domain-shell.json'));
@@ -210,7 +211,7 @@ export async function materializeOriginalAgentT2Product({
     const result=validator.validateDomainConfig(domain,{
       current_origin:profile.origin});
     if(result?.ok!==true)fail('ORIGINAL_T2_DOMAIN_VALIDATION_FAILED');
-    const final=assertInstalledOriginalKernelArtifact(stage,qualificationKernelCandidate,protectedProjectProcessActivationReceipt);
+    const final=assertInstalledOriginalKernelArtifact(stage,qualificationKernelCandidate,protectedProjectProcessActivationReceipt,localProtectedReadOnly);
     if(final.artifactSha256!==verified.artifactSha256)fail('INHERITED_KERNEL_BYTES_CHANGED');
     return Object.freeze({productId:PRODUCT,serviceId:profile.serviceId,
       origin:profile.origin,verifiedKernel:true,
@@ -226,19 +227,20 @@ export async function materializeOriginalAgentT2Product({
 export async function buildOriginalAgentOneDistFromQualifiedKernel({
   qualifiedKernelDist,agentProfile,t3Build,outputDir,receiptPath,
   desktopAgentControlOnly=false,qualificationKernelCandidate,androidAgentAssets=false,
-  protectedProjectProcessActivationReceipt=null,
+  protectedProjectProcessActivationReceipt=null,localProtectedReadOnly=false,
 }={}){
-  if(protectedProjectProcessActivationReceipt!==null&&(!desktopAgentControlOnly||androidAgentAssets))
+  if((protectedProjectProcessActivationReceipt!==null||localProtectedReadOnly)&&(!desktopAgentControlOnly||androidAgentAssets))
     fail('PROTECTED_HISTORY_AGENT_ONLY');
+  requireLocalProtectedReadOnlySelection(localProtectedReadOnly,qualificationKernelCandidate,protectedProjectProcessActivationReceipt);
   requireProtectedActivationSelection(qualificationKernelCandidate,protectedProjectProcessActivationReceipt);
   const staged=mkdtempSync(join(tmpdir(),'iwxa-agent-original-t2-'));
   try{
     const source=resolve(staged,'agent-original-dist');
     const product=await materializeOriginalAgentT2Product({
-      qualifiedKernelDist,agentProfile,outputRoot:source,qualificationKernelCandidate,androidAgentAssets,protectedProjectProcessActivationReceipt});
+      qualifiedKernelDist,agentProfile,outputRoot:source,qualificationKernelCandidate,androidAgentAssets,protectedProjectProcessActivationReceipt,localProtectedReadOnly});
     const built=buildOriginalAgentOneDist({
       t2Dist:source,t3Build,outputDir,receiptPath,
-      desktopAgentControlOnly,qualificationKernelCandidate,androidAgentAssets,protectedProjectProcessActivationReceipt});
+      desktopAgentControlOnly,qualificationKernelCandidate,androidAgentAssets,protectedProjectProcessActivationReceipt,localProtectedReadOnly});
     return Object.freeze({...built,origin:product.origin,
       originalProductId:product.productId,verifiedOriginalT2:true});
   }finally{rmSync(staged,{recursive:true,force:true});}
@@ -249,10 +251,11 @@ export async function buildOriginalAgentOneDistFromQualifiedKernel({
  */
 export function buildOriginalAgentOneDist({
   t2Dist,t3Build,outputDir,receiptPath,desktopAgentControlOnly=false,qualificationKernelCandidate,androidAgentAssets=false,
-  protectedProjectProcessActivationReceipt=null,
+  protectedProjectProcessActivationReceipt=null,localProtectedReadOnly=false,
 }={}){
   const writeProtected=protectedProjectProcessActivationReceipt!==null;
-  if(writeProtected&&(!desktopAgentControlOnly||androidAgentAssets))fail('PROTECTED_HISTORY_AGENT_ONLY');
+  if((writeProtected||localProtectedReadOnly)&&(!desktopAgentControlOnly||androidAgentAssets))fail('PROTECTED_HISTORY_AGENT_ONLY');
+  requireLocalProtectedReadOnlySelection(localProtectedReadOnly,qualificationKernelCandidate,protectedProjectProcessActivationReceipt);
   requireProtectedActivationSelection(qualificationKernelCandidate,protectedProjectProcessActivationReceipt);
   if(typeof androidAgentAssets!=='boolean'||(androidAgentAssets&&(desktopAgentControlOnly||qualificationKernelCandidate)))
     fail('ANDROID_ASSET_PROFILE_INVALID');
@@ -268,14 +271,14 @@ export function buildOriginalAgentOneDist({
      output===receipt||existsSync(output)||existsSync(receipt))
     fail('IMMUTABLE_OUTPUT_OUTSIDE_SOURCE_REQUIRED');
   requireOriginalAgentT2Product(source);
-  const selected=assertInstalledOriginalKernelArtifact(source,qualificationKernelCandidate,protectedProjectProcessActivationReceipt);
+  const selected=assertInstalledOriginalKernelArtifact(source,qualificationKernelCandidate,protectedProjectProcessActivationReceipt,localProtectedReadOnly);
   const candidate=selected.releaseAccepted===false;
   // No testOnlyUnqualifiedFixture. The exact original 0.3.6 Runtime 1.3.0
   // qualified digest, service passport and compiled source are checked by
   // the existing assembler, and the original Agent D6 schema is registered.
   const original=assembleSignedControlDist({t2Dist:source,t3Build:compiled,
     outputDir:output,installedOriginalAgentD6:!androidAgentAssets,
-    desktopAgentControlOnly,qualificationKernelCandidate,androidAgentAssets,protectedProjectProcessActivationReceipt});
+    desktopAgentControlOnly,qualificationKernelCandidate,androidAgentAssets,protectedProjectProcessActivationReceipt,localProtectedReadOnly});
   if(original.original_runtime_unchanged!==true||
      original.original_agent_d6_schema_registered!==!androidAgentAssets||
      (androidAgentAssets&&(original.android_agent_assets_staged!==true||
@@ -287,6 +290,8 @@ export function buildOriginalAgentOneDist({
        original.original_kernel_candidate_archive_sha256!==selected.archiveSha256||
        original.original_kernel_release_accepted!==false):
        original.original_qualified_artifact!==selected.artifactId)||
+     (localProtectedReadOnly&&(original.original_protected_local_read_only_qualification!==true||
+       original.original_protected_history_read_registered!==true||original.original_protected_history_write_activated!==false))||
      (writeProtected&&original.original_protected_history_write_activated!==true)){
     rmSync(output,{recursive:true,force:true});
     fail('ORIGINAL_QUALIFIED_ASSEMBLY_REQUIRED');
@@ -303,6 +308,8 @@ export function buildOriginalAgentOneDist({
     original_qualified_artifact:original.original_qualified_artifact,
     ...qualificationKernelCandidateFields(selected),
     original_agent_d6_schema_registered:!androidAgentAssets,original_runtime_unchanged:true,
+    ...(localProtectedReadOnly?{original_protected_local_read_only_qualification:true,
+      original_protected_history_read_registered:true,original_protected_history_write_activated:false}:{}),
     ...(writeProtected?{original_protected_history_write_activated:true,
       original_protected_activation_receipt_sha256:original.original_protected_activation_receipt_sha256}:{}),
     ...(androidAgentAssets?{android_agent_assets_staged:true}:{}),output,receipt});
@@ -311,6 +318,8 @@ export function buildOriginalAgentOneDist({
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   const args=process.argv.slice(2);
   const qualificationKernelCandidate=takeQualificationKernelCandidate(args);
+  const localProtectedReadOnly=args.at(-1)==='--local-protected-read-only';
+  if(localProtectedReadOnly)args.pop();
   const desktopAgentControlOnly=args.at(-1)==='--desktop-agent-control';
   const androidAgentAssets=args.at(-1)==='--android-agent-assets';
   if(desktopAgentControlOnly||androidAgentAssets)args.pop();
@@ -331,10 +340,11 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   if(androidAgentAssets&&!qualified)fail('ANDROID_ASSET_OWNING_PROFILE_REQUIRED');
   const protectedProjectProcessActivationReceipt=Object.hasOwn(opts,'--protected-project-process-activation-receipt')
     ?readProtectedActivationReceiptFile(opts['--protected-project-process-activation-receipt']):null;
+  requireLocalProtectedReadOnlySelection(localProtectedReadOnly,qualificationKernelCandidate,protectedProjectProcessActivationReceipt);
   requireProtectedActivationSelection(qualificationKernelCandidate,protectedProjectProcessActivationReceipt);
   const argsCommon={t3Build:opts['--t3-build'],
     outputDir:opts['--output'],receiptPath:opts['--receipt'],
-    desktopAgentControlOnly,qualificationKernelCandidate,androidAgentAssets,protectedProjectProcessActivationReceipt};
+    desktopAgentControlOnly,qualificationKernelCandidate,androidAgentAssets,protectedProjectProcessActivationReceipt,localProtectedReadOnly};
   const result=qualified
     ?await buildOriginalAgentOneDistFromQualifiedKernel({
       ...argsCommon,qualifiedKernelDist:opts['--qualified-kernel-dist'],

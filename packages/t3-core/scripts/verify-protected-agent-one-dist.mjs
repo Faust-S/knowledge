@@ -4,7 +4,7 @@
 // not Windows or signed production access/activation.
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {readFileSync,writeFileSync,mkdtempSync,rmSync,readdirSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdtempSync,rmSync,readdirSync,existsSync,lstatSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {resolve,join,relative,isAbsolute} from 'node:path';
 import {tmpdir} from 'node:os';
@@ -13,6 +13,12 @@ import {PROJECT_PROCESS_PROTECTED_SCHEMA_IDS,PROJECT_PROCESS_PROTECTED_DECLARATI
   from '../src/modules/base/owners/project-process-protected-declarations.mjs';
 import {assertQualificationKernelCandidate,PROTECTED_HISTORY_CANDIDATE_ARTIFACT}
   from './installed-kernel-candidate.mjs';
+import {assertInstalledOriginalKernelArtifact} from './installed-kernel-selection.mjs';
+import {T3_PROTECTED_ACTIVATION_FILE} from '../src/modules/base/owners/project-process-source-owner.mjs';
+
+const extra=process.argv.slice(5);
+assert.ok(extra.length===0||(extra.length===1&&extra[0]==='--local-protected-read-only'),'explicit witness mode');
+const localProtectedReadOnly=extra.length===1;
 
 const root=resolve(process.argv[2]),receipt=JSON.parse(readFileSync(process.argv[3],'utf8'));
 const require=createRequire(join(resolve(process.argv[4]),'package.json'));
@@ -23,14 +29,27 @@ function same(label,a,b){assert.deepEqual(a,b,label);checks.push(label);}
 function check(label,ok){assert.ok(ok,label);checks.push(label);}
 let temp;
 try{
-  const pin=assertQualificationKernelCandidate(root,PROTECTED_HISTORY_CANDIDATE_ARTIFACT);
+  const pin=localProtectedReadOnly
+    ?assertInstalledOriginalKernelArtifact(root,undefined,null,true)
+    :assertQualificationKernelCandidate(root,PROTECTED_HISTORY_CANDIDATE_ARTIFACT);
   const service='iwxa.personal-agent.workspace';
   const domain=read('_iwxa/domain.json'),current=read('_iwxa/current.json'),cfg=read('workspace/workspace.config.json');
   const catalog=read('_iwxa/service-catalog.json'),entries=catalog.entries;
   same('actual Agent product identity',[domain.domain_id,cfg.domain_id,cfg.workspace_service_id],['iwxa.personal-agent','iwxa.personal-agent',service]);
-  check('not a production release',domain.status==='development'&&receipt.original_qualified_artifact===null&&receipt.original_kernel_release_accepted===false);
-  same('exact observed original Runtime',[receipt.original_kernel_candidate_artifact,receipt.original_kernel_candidate_archive_sha256,receipt.original_runtime_sha256],
-    [pin.artifactId,pin.archiveSha256,pin.files.find(x=>x.path.endsWith('/runtime.js')).sha256]);
+  if(localProtectedReadOnly){
+    check('component-only local qualification',domain.status==='development'&&
+      receipt.original_qualified_artifact===pin.artifactId&&receipt.original_protected_local_read_only_qualification===true&&
+      !['original_kernel_candidate_artifact','original_kernel_candidate_archive_sha256','original_kernel_release_accepted',
+        'original_protected_activation_receipt_sha256','original_protected_activation_gate_sha256',
+        'original_protected_activation_file_sha256'].some(k=>Object.hasOwn(receipt,k)));
+    same('exact accepted original Runtime',receipt.original_runtime_sha256,pin.files.find(x=>x.path.endsWith('/runtime.js')).sha256);
+    const activationPath=join(root,T3_PROTECTED_ACTIVATION_FILE);
+    check('no embedded activation',!existsSync(activationPath)&&lstatSync(activationPath,{throwIfNoEntry:false})===undefined);
+  }else{
+    check('not a production release',domain.status==='development'&&receipt.original_qualified_artifact===null&&receipt.original_kernel_release_accepted===false);
+    same('exact observed original Runtime',[receipt.original_kernel_candidate_artifact,receipt.original_kernel_candidate_archive_sha256,receipt.original_runtime_sha256],
+      [pin.artifactId,pin.archiveSha256,pin.files.find(x=>x.path.endsWith('/runtime.js')).sha256]);
+  }
   same('actual One Dist history declaration/read only',[receipt.original_protected_history_read_registered,receipt.original_protected_history_write_activated],[true,false]);
   same('existing separate company Exchange service retained',entries.map(x=>x.service_id).sort(),['iwxa.personal-agent.exchange.workspace',service].sort());
   for(const entry of entries)same('actual catalog digest '+entry.service_id,sha(readFileSync(join(root,entry.file))),entry.sha256);

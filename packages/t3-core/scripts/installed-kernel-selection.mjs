@@ -6,6 +6,7 @@ import {lstatSync,readFileSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {projectProcessProtectedActivationGateStatus,T3_044_PROTECTED_ACTIVATION_SUBJECT,
+  T3_044_PROTECTED_KERNEL_SOURCE_SHA256,PROJECT_PROCESS_SOURCE_ACTIVATION,
   T3_PROTECTED_ACTIVATION_FILE} from '../src/modules/base/owners/project-process-source-owner.mjs';
 import {readInstalledProtectedProjectProcessActivation} from '../src/t3/workspace-method-stage-reader.mjs';
 import {assertQualificationKernelCandidate,
@@ -29,21 +30,41 @@ export function readProtectedActivationReceiptFile(path){
   return receipt;
 }
 
-export function assertInstalledOriginalKernelArtifact(root,qualificationKernelCandidate,activationReceipt=null){
+// Explicit local pre-binding assembly of the ALREADY accepted component.
+// This is not the historical unaccepted-candidate selector and never grants
+// writes. In particular no CI environment or activation receipt can select it.
+export function requireLocalProtectedReadOnlySelection(enabled,qualificationKernelCandidate,activationReceipt=null){
+  if(typeof enabled!=='boolean')fail('T3_LOCAL_PROTECTED_READ_ONLY_FLAG_INVALID');
+  if(!enabled)return false;
+  if(qualificationKernelCandidate!==undefined||activationReceipt!==null)
+    fail('T3_LOCAL_PROTECTED_READ_ONLY_SELECTION_MIX_FORBIDDEN');
+  if(process.env.GITHUB_ACTIONS||process.env.RUNNER_ENVIRONMENT)
+    fail('T3_LOCAL_PROTECTED_READ_ONLY_LOCAL_OWNER_REQUIRED');
+  const pending=PROJECT_PROCESS_SOURCE_ACTIVATION;
+  if(pending.status!=='QUALIFICATION_AND_D4_PENDING'||pending.writesAuthorized!==false||
+     pending.expectedActivationReceiptSha256!==null||pending.expectedActivationGateSha256!==null||
+     pending.qualificationHarnessPersistent!==false)
+    fail('T3_LOCAL_PROTECTED_READ_ONLY_PENDING_GATE_REQUIRED');
+  return true;
+}
+
+function assertExactAcceptedProtectedKernel(root,sourceSha256){
+  const subject=T3_044_PROTECTED_ACTIVATION_SUBJECT;
+  const selected=assertQualifiedKernelArtifact(root,{kernel:subject.kernelVersion,
+    contract:subject.runtimeContractVersion,artifactId:subject.kernelArtifactId});
+  if(selected.artifactId!==subject.kernelArtifactId||
+     selected.archiveSha256!==subject.kernelArchiveSha256||
+     selected.sourceSubjectSha256!==sourceSha256||
+     selected.files.find(row=>row.path==='_iwxa/runtime/0.3.6/runtime.js')?.sha256!==subject.kernelRuntimeSha256)
+    fail('T3_PROTECTED_RELEASE_ARTIFACT_MISMATCH');
+  return selected;
+}
+
+export function assertInstalledOriginalKernelArtifact(root,qualificationKernelCandidate,activationReceipt=null,localProtectedReadOnly=false){
+  if(requireLocalProtectedReadOnlySelection(localProtectedReadOnly,qualificationKernelCandidate,activationReceipt))
+    return assertExactAcceptedProtectedKernel(root,T3_044_PROTECTED_KERNEL_SOURCE_SHA256);
   const gate=requireProtectedActivationSelection(qualificationKernelCandidate,activationReceipt);
-  if(gate){
-    // A qualification-only artifact is not accepted by the inherited
-    // release registry. No caller-provided boolean can promote it.
-    const subject=T3_044_PROTECTED_ACTIVATION_SUBJECT;
-    const selected=assertQualifiedKernelArtifact(root,{kernel:subject.kernelVersion,
-      contract:subject.runtimeContractVersion,artifactId:subject.kernelArtifactId});
-    if(selected.artifactId!==subject.kernelArtifactId||
-       selected.archiveSha256!==subject.kernelArchiveSha256||
-       selected.sourceSubjectSha256!==activationReceipt.kernelSourceSha256||
-       selected.files.find(row=>row.path==='_iwxa/runtime/0.3.6/runtime.js')?.sha256!==subject.kernelRuntimeSha256)
-      fail('T3_PROTECTED_RELEASE_ARTIFACT_MISMATCH');
-    return selected;
-  }
+  if(gate)return assertExactAcceptedProtectedKernel(root,activationReceipt.kernelSourceSha256);
   return qualificationKernelCandidate===undefined
     ?assertQualifiedKernelArtifact(root,{kernel:'0.3.6',contract:'1.3.0',artifactId:PORTABLE_KERNEL_ARTIFACT})
     :assertQualificationKernelCandidate(root,qualificationKernelCandidate);
