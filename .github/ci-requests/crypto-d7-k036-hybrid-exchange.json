@@ -1,0 +1,9 @@
+{
+  "workflow_id": "crypto-d7-k036-hybrid-exchange",
+  "source_sha": "82043d0f4bbd291bc39efab11672a6da21b892b8",
+  "source_tree": "e49a6a12af8ebd9d53282fd14af7030234523bb8",
+  "release": "v1.4.0",
+  "archive_sha256": "63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd",
+  "purpose": "Real hybrid age with original public signed D7 and original released K036 in one synthetic exchange; no private source or product activation",
+  "prepared_sha": "e370ed3a0959dd782a1eb61b441bf7f78c5f86bf"
+}
