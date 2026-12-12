@@ -127,15 +127,7 @@ jobs:
               grep -oE 'error TS[0-9]+' "$log" | sort | uniq -c || true
               status=1
             fi
-            grep -E '^# (tests|pass|fail) [0-9]+
-          done
-          echo "AUTHOR_FULL_CHECKS=$passed/$count"
-          test "$count" = "44"
-          test "$status" = 0
-          echo "AUTHOR_FULL_QUALIFICATION=PASS"
-      # Private source, generated site, screenshots and raw logs remain inside the runner.
-      # Qualification only. No archive transfer, deployment, or private repository writes.
- "$log" || true
+            grep -E '^# (tests|pass|fail) [0-9]+$' "$log" || true
             if test "$task" = "check:readability"; then
               node "$RUNNER_TEMP/author-full-report.mjs"
             fi
