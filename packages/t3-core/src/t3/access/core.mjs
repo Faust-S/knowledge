@@ -1,5 +1,5 @@
 // Canonical T3 Access evaluator adopted from the original IWXA T3 research
-// profile, retained byte-for-byte below this header. The ONE executable copy
+// profile. Research branch 0.20: opt-in TEST-only signature successor; legacy remains default. The ONE executable copy
 // now lives in knowledge. This is NOT the T2 Kernel, Store, package format,
 // a second IAM, or an independent issuer. No private keys are checked in.
 // Host-provided signed grant/status/proof state remains authoritative.
@@ -86,9 +86,9 @@ export function keyObjectSigner(keyId, privateKey) {
   insist(privateKey?.type === 'private' && privateKey.asymmetricKeyType === 'ed25519', 'ED25519_PRIVATE_KEY_REQUIRED');
   return Object.freeze({keyId: identifier(keyId), sign: data => sign(null, data, privateKey)});
 }
-export function verifyRecord(envelope, policy, now, expectedKind) {
-  fields(envelope, ['schema','keyId','payload','signature']);
-  insist(envelope.schema === ENVELOPE, 'UNSUPPORTED_ENVELOPE');
+function checkedRecordKey(envelope, policy, now, expectedKind, schema, requiredFields) {
+  fields(envelope, requiredFields);
+  insist(envelope.schema === schema, 'UNSUPPORTED_ENVELOPE');
   identifier(envelope.keyId);
   const key = policy.keys[envelope.keyId];
   insist(key, 'UNKNOWN_KEY', 'UNRESOLVED');
@@ -96,6 +96,10 @@ export function verifyRecord(envelope, policy, now, expectedKind) {
   insist(key.environment === policy.environment && envelope.payload.environment === policy.environment, 'ENVIRONMENT_MISMATCH');
   insist(key.uses.includes(expectedKind) && envelope.payload.kind === expectedKind, 'KEY_USAGE_DENIED');
   insist(timestamp(key.notBefore) <= now && now < timestamp(key.expiresAt), 'KEY_OUTSIDE_VALIDITY');
+  return key;
+}
+export function verifyRecord(envelope, policy, now, expectedKind) {
+  const key = checkedRecordKey(envelope,policy,now,expectedKind,ENVELOPE,['schema','keyId','payload','signature']);
   insist(typeof envelope.signature === 'string' && /^[A-Za-z0-9_-]{86}$/.test(envelope.signature), 'INVALID_SIGNATURE_ENCODING');
   const bytes = Buffer.from(envelope.signature, 'base64url');
   insist(bytes.toString('base64url') === envelope.signature, 'INVALID_SIGNATURE_ENCODING');
@@ -105,19 +109,28 @@ export function verifyRecord(envelope, policy, now, expectedKind) {
   return key;
 }
 export function validatePolicy(p) {
+  return validatePolicyWithProfile(p,false);
+}
+function validatePolicyWithProfile(p,hybrid) {
   fields(p, ['schema','id','version','realmId','environment','statusMode','timeAssurance','proofMaxAgeSeconds','snapshotMaxAgeSeconds','offlineMaxAgeSeconds','keys','authorities','actionCatalog','prohibitions','confirmations']);
-  insist(p.schema === PROFILE && ['TEST','PRODUCTION'].includes(p.environment), 'UNSUPPORTED_POLICY');
+  insist(hybrid ? p.schema === RESEARCH_HYBRID_POLICY && p.environment === 'TEST' :
+    p.schema === PROFILE && ['TEST','PRODUCTION'].includes(p.environment), 'UNSUPPORTED_POLICY');
   identifier(p.id); identifier(p.version); identifier(p.realmId);
   insist(['OFFLINE_BOUNDED','STATUS_SNAPSHOT'].includes(p.statusMode), 'UNSUPPORTED_STATUS_MODE');
   insist(['LOCAL_BEST_EFFORT','TRUSTED'].includes(p.timeAssurance), 'UNSUPPORTED_TIME_ASSURANCE');
   for (const k of ['proofMaxAgeSeconds','snapshotMaxAgeSeconds','offlineMaxAgeSeconds']) insist(Number.isSafeInteger(p[k]) && p[k] > 0 && p[k] <= 315360000, 'INVALID_ASSURANCE_LIMIT');
   for (const [id,k] of Object.entries(p.keys)) {
-    identifier(id); fields(k, ['subjectId','environment','publicKey','status','uses','notBefore','expiresAt']); identifier(k.subjectId);
+    identifier(id); fields(k, ['subjectId','environment','publicKey','status','uses','notBefore','expiresAt',...(hybrid?['signatureProfile']:[])]); identifier(k.subjectId);
     insist(['TEST','PRODUCTION'].includes(k.environment) && ['ACTIVE','SUSPENDED','REVOKED'].includes(k.status), 'INVALID_KEY_METADATA');
     strings(k.uses); insist(subset(k.uses,['GRANT','STATUS','PROOF','CONFIRMATION','LIVE_STATUS','LICENSE','LICENSE_STATUS']), 'INVALID_KEY_USAGE');
     insist(timestamp(k.notBefore) < timestamp(k.expiresAt), 'INVALID_KEY_INTERVAL');
-    insist(typeof k.publicKey === 'string' && createPublicKey(k.publicKey).asymmetricKeyType === 'ed25519', 'INVALID_PUBLIC_KEY');
+    if (hybrid) {
+      insist(k.environment === 'TEST' && k.signatureProfile === RESEARCH_HYBRID_PROFILE &&
+        exactBase64url(k.publicKey,1984), 'INVALID_RESEARCH_COMPOSITE_KEY');
+    } else insist(typeof k.publicKey === 'string' && createPublicKey(k.publicKey).asymmetricKeyType === 'ed25519', 'INVALID_PUBLIC_KEY');
   }
+  if(hybrid) insist(new Set(Object.values(p.keys).map(k=>k.publicKey)).size === Object.keys(p.keys).length,
+    'RESEARCH_COMPOSITE_KEY_REUSED');
   for (const [id,a] of Object.entries(p.authorities)) {
     identifier(id); fields(a,['principalId','issuerKeys','statusKeys','audiences','resources','actions','purposes','roles','rightClasses','membershipEpoch','maxTtlSeconds','maxDelegationDepth']);
     identifier(a.principalId);
@@ -160,12 +173,15 @@ export function assertRenewal(next,old) {
   insist(timestamp(next.issuedAt) >= timestamp(old.issuedAt), 'RENEWAL_TIME_INVALID');
 }
 export function verifiedChain(grantId, state, now, options = {}) {
+  return verifiedChainWithVerifier(grantId,state,now,options,verifyRecord);
+}
+function verifiedChainWithVerifier(grantId,state,now,options,verifySignedRecord) {
   const {policy,grants} = state; const visited = new Set(); const path = [];
   function walk(id) {
     insist(!visited.has(id) && visited.size < 16,'DELEGATION_CYCLE_OR_LIMIT'); visited.add(id);
     const env = grants[id]; insist(env,'GRANT_NOT_FOUND','UNRESOLVED');
     const g = validateGrant(env.payload); insist(g.id === id,'GRANT_ID_MISMATCH');
-    const key = verifyRecord(env,policy,now,'GRANT');
+    const key = verifySignedRecord(env,policy,now,'GRANT');
     const a = policy.authorities[g.authorityId]; insist(a,'AUTHORITY_NOT_BOUND','UNRESOLVED'); checkCeiling(g,a,policy);
     insist(timestamp(g.issuedAt) <= now && timestamp(g.notBefore) <= now,'GRANT_NOT_YET_VALID');
     if (!options.allowExpired) insist(now < timestamp(g.expiresAt),'GRANT_EXPIRED');
@@ -185,7 +201,7 @@ export function verifiedChain(grantId, state, now, options = {}) {
       const old=validateGrant(oldEnv.payload);
       insist(old.id===predecessor && old.authorityId===g.authorityId,
         'RENEWAL_HISTORY_MISMATCH');
-      verifyRecord(oldEnv,policy,now,'GRANT');
+      verifySignedRecord(oldEnv,policy,now,'GRANT');
       insist(a.issuerKeys.includes(oldEnv.keyId),'PREDECESSOR_ISSUER_DENIED');
       assertRenewal(newer,old);
       insist(!hasRecordedTombstone(state,old.id),'REVOKED_PREDECESSOR');
@@ -221,9 +237,12 @@ export function requireKnownRenewalPredecessors(grant,state,verifiedStatus) {
   }
 }
 export function validateStatusSnapshot(authorityId,state,now) {
+  return validateStatusWithVerifier(authorityId,state,now,verifyRecord);
+}
+function validateStatusWithVerifier(authorityId,state,now,verifySignedRecord) {
   const {policy} = state; const a = policy.authorities[authorityId];
   const env = state.statuses[authorityId]; insist(env,'STATUS_UNAVAILABLE','REQUIRES_FRESH_STATUS');
-  verifyRecord(env,policy,now,'STATUS'); insist(a.statusKeys.includes(env.keyId),'STATUS_AUTHORITY_DENIED');
+  verifySignedRecord(env,policy,now,'STATUS'); insist(a.statusKeys.includes(env.keyId),'STATUS_AUTHORITY_DENIED');
   const s = env.payload;
   fields(s,['kind','id','environment','realmId','authorityId','sequence','membershipEpoch','issuedAt','validUntil','entries']);
   insist(s.authorityId === authorityId && s.realmId === policy.realmId,'STATUS_SCOPE_MISMATCH');
@@ -261,35 +280,37 @@ export function assertStatusTransitionHistory(previous,next,prefix='STATUS_DELIV
         prefix+'_EVENT_ROLLBACK');
   }
 }
-const statusFor=validateStatusSnapshot;
 const REQUEST_FIELDS = ['id','actorId','principalId','roleId','grantId','audience','resource','action','purpose','realmId','operationDigest'];
 export function validateRequest(r) { fields(r,REQUEST_FIELDS); for (const k of REQUEST_FIELDS) identifier(r[k]); return r; }
 export function makeProof(request,challenge,now,provider,environment='TEST',kind='PROOF') {
   return signRecord({kind,environment,requestDigest:digest(request),challenge,issuedAt:iso(now),expiresAt:iso(now+60000)},provider);
 }
-function proofSubject(proof,policy,now,kind,hash,challenge) {
+function proofSubject(proof,policy,now,kind,hash,challenge,verifySignedRecord) {
   insist(proof,'IDENTITY_PROOF_REQUIRED','REQUIRES_PROOF');
-  const key = verifyRecord(proof,policy,now,kind); const p = proof.payload;
+  const key = verifySignedRecord(proof,policy,now,kind); const p = proof.payload;
   fields(p,['kind','environment','requestDigest','challenge','issuedAt','expiresAt']);
   insist(p.requestDigest === hash && p.challenge === challenge,'PROOF_BINDING_MISMATCH');
   insist(timestamp(p.issuedAt) <= now && now < timestamp(p.expiresAt) && now-timestamp(p.issuedAt) < policy.proofMaxAgeSeconds*1000 && timestamp(p.expiresAt)-timestamp(p.issuedAt) <= policy.proofMaxAgeSeconds*1000,'PROOF_EXPIRED','REQUIRES_PROOF');
   return key.subjectId;
 }
 export function evaluate(requestInput,stateInput,context) {
+  return evaluateWithVerifier(requestInput,stateInput,context,validatePolicy,verifyRecord);
+}
+function evaluateWithVerifier(requestInput,stateInput,context,validateSelectedPolicy,verifySignedRecord) {
   let requestHash=null,policyHash=null; const trace=[]; let now=null;
   try {
-    const request=validateRequest(snapshot(requestInput)); const state=snapshot(stateInput); const policy=validatePolicy(state.policy);
+    const request=validateRequest(snapshot(requestInput)); const state=snapshot(stateInput); const policy=validateSelectedPolicy(state.policy);
     now=timestamp(context.now); requestHash=digest(request); policyHash=digest(policy);
     insist(typeof context.challenge==='string' && context.challenge.length>=16,'BROKER_CHALLENGE_REQUIRED','REQUIRES_PROOF');
     insist(!state.lastObservedAt || now >= timestamp(state.lastObservedAt),'CLOCK_ROLLBACK','REQUIRES_PROOF');
     insist(policy.timeAssurance!=='TRUSTED' || context.timeAssurance==='TRUSTED','TRUSTED_TIME_REQUIRED','REQUIRES_PROOF');
-    const actor=proofSubject(context.proof,policy,now,'PROOF',requestHash,context.challenge);
+    const actor=proofSubject(context.proof,policy,now,'PROOF',requestHash,context.challenge,verifySignedRecord);
     insist(actor===request.actorId,'ACTOR_PROOF_MISMATCH');
-    const chain=verifiedChain(request.grantId,state,now); const grant=chain.at(-1);
+    const chain=verifiedChainWithVerifier(request.grantId,state,now,{},verifySignedRecord); const grant=chain.at(-1);
     insist(request.realmId===policy.realmId && grant.holderId===actor && grant.principalId===request.principalId && grant.roleId===request.roleId,'SUBJECT_OR_ROLE_MISMATCH');
     insist(grant.audience===request.audience && grant.resources.includes(request.resource) && grant.actions.includes(request.action) && grant.purposes.includes(request.purpose),'REQUEST_OUTSIDE_GRANT');
     insist(policy.actionCatalog[request.action]===grant.rightClass,'RIGHT_CLASS_MISMATCH');
-    const status=statusFor(grant.authorityId,state,now,requestHash,context.challenge);
+    const status=validateStatusWithVerifier(grant.authorityId,state,now,verifySignedRecord);
     for (const g of chain) {
       insist(!hasRecordedTombstone(state,g.id),'GRANT_REVOKED');
       const entry=status.entries.find(e=>e.grantId===g.id);
@@ -302,7 +323,7 @@ export function evaluate(requestInput,stateInput,context) {
     const confirmations=policy.confirmations.filter(r=>r.authorityId===grant.authorityId && r.action===request.action && r.resource===request.resource);
     for (const rule of confirmations) {
       const voters=new Set();
-      for (const proof of context.confirmations??[]) voters.add(proofSubject(proof,policy,now,'CONFIRMATION',requestHash,context.challenge));
+      for (const proof of context.confirmations??[]) voters.add(proofSubject(proof,policy,now,'CONFIRMATION',requestHash,context.challenge,verifySignedRecord));
       insist(rule.principals.filter(p=>voters.has(p)).length>=rule.minimum,'DISTINCT_PRINCIPAL_CONFIRMATION_REQUIRED','REQUIRES_CONFIRMATION');
     }
     const usedKeys=new Set([...chain.map(g=>state.grants[g.id].keyId),context.proof.keyId,state.statuses[grant.authorityId].keyId,...(context.confirmations??[]).map(e=>e.keyId)]);
@@ -313,6 +334,68 @@ export function evaluate(requestInput,stateInput,context) {
     return {schema:'IWXA_T3_AUTHORIZATION_DECISION/1',outcome:known?error.outcome:'DENIED',allowed:false,requestDigest:requestHash,policyDigest:policyHash,evaluatedAt:now===null?null:iso(now),validUntil:null,authorityPath:trace,reasons:[known?error.code:'MALFORMED_INPUT'],evidenceOnly:true};
   }
 }
+
+// Explicit opt-in source candidate. This is not a normative profile, a
+// product port or an authority issuer. Public legacy entry points never
+// receive a provider from the state, request or context.
+export const RESEARCH_HYBRID_PROFILE='IWXA_SIG_HYBRID_C1';
+export const RESEARCH_HYBRID_POLICY='IWXA_T3_ACCESS_RESEARCH_HYBRID/1';
+export const RESEARCH_HYBRID_ENVELOPE='IWXA_T3_ACCESS_RESEARCH_SIGNED/2';
+const RESEARCH_HYBRID_FIELDS=['schema','profile','keyId','payload','signature'];
+function exactBase64url(s,n) {
+  if(typeof s!=='string'||s.length!==Math.ceil(n*8/6)||!/^[A-Za-z0-9_-]+$/.test(s))return false;
+  const b=Buffer.from(s,'base64url');
+  return b.length===n&&b.toString('base64url')===s;
+}
+export function createResearchHybridAccess({trustedPolicy,verifyComposite}={}) {
+  insist(typeof verifyComposite==='function','RESEARCH_COMPOSITE_PROVIDER_REQUIRED');
+  const selected=validatePolicyWithProfile(snapshot(trustedPolicy),true);
+  const policyDigest=digest(selected);
+  function selectedPolicy(p) {
+    // The authenticated policy is supplied by the trusted TEST host, not
+    // inferred from the envelope. A stale or substituted policy cannot pick
+    // Ed25519 or another key/provider.
+    insist(digest(p)===policyDigest,'RESEARCH_TRUSTED_POLICY_MISMATCH');
+    return validatePolicyWithProfile(p,true);
+  }
+  function signedInput(env,key,kind) {
+    const bytes=Buffer.from('IWXA-T3-ACCESS-RESEARCH-SIGNED-V2\0'+canonical({
+      schema:env.schema,profile:env.profile,keyId:env.keyId,purpose:kind,
+      subjectId:key.subjectId,keySha256:createHash('sha256').update(Buffer.from(key.publicKey,'base64url')).digest('hex'),
+      policyDigest,payload:env.payload
+    }));
+    insist(bytes.length>0&&bytes.length<=262144,'RESEARCH_SIGNED_INPUT_LIMIT');
+    return {bytes,context:'IWXA-T3-ACCESS-RESEARCH/2:'+kind};
+  }
+  function verifyResearchRecord(env,p,now,kind) {
+    const key=checkedRecordKey(env,p,now,kind,RESEARCH_HYBRID_ENVELOPE,RESEARCH_HYBRID_FIELDS);
+    insist(env.profile===RESEARCH_HYBRID_PROFILE&&key.signatureProfile===RESEARCH_HYBRID_PROFILE,'RESEARCH_PROFILE_MISMATCH');
+    insist(exactBase64url(env.signature,3373),'INVALID_SIGNATURE_ENCODING');
+    const {bytes,context}=signedInput(env,key,kind);
+    insist(verifyComposite({publicKey:key.publicKey,bytes,context,signature:env.signature})===true,'SIGNATURE_INVALID');
+    return key;
+  }
+  return Object.freeze({
+    // For constructing synthetic test records with the exact candidate input.
+    // No original signer, key vault or product issuance route is replaced.
+    signRecord(payload,keyId,signComposite) {
+      insist(typeof signComposite==='function','RESEARCH_SIGNER_REQUIRED');
+      const env={schema:RESEARCH_HYBRID_ENVELOPE,profile:RESEARCH_HYBRID_PROFILE,keyId:identifier(keyId),payload:copy(payload)};
+      const key=selected.keys[env.keyId];
+      insist(key&&key.environment==='TEST'&&key.status==='ACTIVE'&&env.payload.environment==='TEST'&&key.uses.includes(env.payload.kind),'RESEARCH_SIGNING_KEY_DENIED');
+      const {bytes,context}=signedInput(env,key,env.payload.kind);
+      env.signature=signComposite({keyId,bytes,context});
+      insist(exactBase64url(env.signature,3373),'INVALID_SIGNATURE_ENCODING');
+      return env;
+    },
+    evaluate(request,state,context) {
+      const result=evaluateWithVerifier(request,state,context,selectedPolicy,verifyResearchRecord);
+      // Cannot be mistaken for an original product authorization decision.
+      return {...result,schema:'IWXA_T3_RESEARCH_HYBRID_DECISION/1',researchOnly:true,productionActivation:false};
+    }
+  });
+}
+
 export function affectedGrants(grants,rootId) {
   const seen=new Set([rootId]); let changed=true;
   while(changed) { changed=false; for(const e of Object.values(grants)) if(!seen.has(e.payload.id) && (seen.has(e.payload.parentGrantId)||seen.has(e.payload.renewalOf))) { seen.add(e.payload.id); changed=true; } }
