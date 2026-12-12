@@ -1,4 +1,4 @@
-name: D11 Q94 owned transport capital - three-cycle reproduction
+name: D11 Q94 bounded completion - expanded original search
 on:
   push:
     branches: ['ci/once/d11-research-native/**']
@@ -12,7 +12,7 @@ jobs:
   native:
     if: github.event.created == false && github.event.deleted == false && github.event.forced == false
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 120
     env:
       PYTHONHASHSEED: '0'
       OPENBLAS_NUM_THREADS: '1'
@@ -37,7 +37,7 @@ jobs:
           chain=git('rev-list','--parents','-n','1','HEAD').split()
           assert len(chain)==2 and chain[0]==sha
           parent=chain[1]
-          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='1ab1f6d44039a1d46a3263d6c314504f7a530d86',projection_sha='4952aee468b5b0038b2a9259221c7f024f12bd8d',akis_sha='2da527e6508582c7f3f5b21316a73e111505f865',profile='Q94_OWNED_CAPITAL_CONTEXTS',reason='Evaluate three-cycle owned transport capital with original causal physics, strict contracts and replayed terminal witnesses; aggregate evidence only')
+          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='1ab1f6d44039a1d46a3263d6c314504f7a530d86',projection_sha='5547ebce53b7128c0a44e7a6fa8e0dca2c17ac9e',akis_sha='2da527e6508582c7f3f5b21316a73e111505f865',profile='Q94_BUDGET_REFINEMENT',reason='Refine Q94 unresolved criteria by expanding only the original contract-call budget; verify prior aggregate identity and export aggregate evidence only')
           assert os.environ['GITHUB_REF']=='refs/heads/ci/once/d11-research-native/'+parent
           event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
           assert event['before']==parent and event['after']==sha
@@ -54,8 +54,8 @@ jobs:
           test -n "$GH_TOKEN" || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
           got=$(gh api "repos/Faust-S/advice-logistics/commits/1ab1f6d44039a1d46a3263d6c314504f7a530d86" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
           test "$got" = "1ab1f6d44039a1d46a3263d6c314504f7a530d86"
-          got=$(gh api "repos/Faust-S/advice-logistics/commits/4952aee468b5b0038b2a9259221c7f024f12bd8d" --jq '.sha' 2>/dev/null) || { echo PROJECTION_READ=UNAVAILABLE; exit 1; }
-          test "$got" = "4952aee468b5b0038b2a9259221c7f024f12bd8d"
+          got=$(gh api "repos/Faust-S/advice-logistics/commits/5547ebce53b7128c0a44e7a6fa8e0dca2c17ac9e" --jq '.sha' 2>/dev/null) || { echo PROJECTION_READ=UNAVAILABLE; exit 1; }
+          test "$got" = "5547ebce53b7128c0a44e7a6fa8e0dca2c17ac9e"
           got=$(gh api "repos/Faust-S/iwxa/commits/2da527e6508582c7f3f5b21316a73e111505f865" --jq '.sha' 2>/dev/null) || { echo AKIS_READ=UNAVAILABLE; exit 1; }
           test "$got" = "2da527e6508582c7f3f5b21316a73e111505f865"
           echo PRIVATE_READ=PASS
@@ -69,7 +69,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics
-          ref: 4952aee468b5b0038b2a9259221c7f024f12bd8d
+          ref: 5547ebce53b7128c0a44e7a6fa8e0dca2c17ac9e
           token: ${{ secrets.DOMEN }}
           path: private-projection
           persist-credentials: false
@@ -120,6 +120,8 @@ jobs:
             research/agentic-logistics/l2/q93_capability_contexts.py
             research/agentic-logistics/l2/q94_owned_capital.py
             research/agentic-logistics/l2/q94_owned_capital_contexts.py
+            research/agentic-logistics/l2/q94_budget_completion.py
+            research/agentic-logistics/Q94_OWNED_CAPITAL_EVIDENCE.json
           sparse-checkout-cone-mode: false
       - uses: actions/checkout@v4
         with:
@@ -184,7 +186,7 @@ jobs:
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/q87_economic_envelope.py)" = "71384b9450fcdc686d8b13e6fa4cb5335240f5eb"
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/test_q87_solver.py)" = "5864a21fd2a8392ade0c08f22347104a5c9bae81"
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q86_NATIVE_QUALIFICATION.json)" = "070ec0141efb941e4bcc61275f70d3a829e3c35f"
-          test "$(git -C private-projection rev-parse HEAD)" = "4952aee468b5b0038b2a9259221c7f024f12bd8d"
+          test "$(git -C private-projection rev-parse HEAD)" = "5547ebce53b7128c0a44e7a6fa8e0dca2c17ac9e"
           for pair in q87_event_projection.py:f3eb3600516b3bd975bc8ed1340fce6bcc3a9734 test_q87_event_projection.py:e3bfa142895ac8c7b26bda85b6b1e6036a2dfc5a q87_prefunded_contract.py:90bd967f86757ca7616ec49bd48dc3e2bbc46d45 test_q87_prefunded_contract.py:568d948a1e64185d86232bd63b9dbf4f59f2719c q87_route_settlement.py:19e707c2d34996092fd63a8fd1d176ccffda4498 test_q87_route_settlement.py:30ebe718f9bfb8d7ffe702bd91c68223a3d23aa2 q87_route_cuts.py:26d14c612bef4f11fc9e1a61be15c8598bd8aa26 test_q87_route_cuts.py:0552fcd66fd0d7915285f6fd9b314292183cc7a0 q87_network_contract.py:a36998c1d6e4355e42901fa3f408a9e39a0fe1fc test_q87_network_contract.py:4852bc734f9663bf2866650799bcd37b8f8ae958 q87_constructive_cash.py:b6561717303386917f8bda45b430f678b2d6c283 test_q87_constructive_cash.py:7c400fcbf8f797bf9d6e6162f4d514df36423947 q87_fee_units.py:d740766c7f9da3a60c5bc7601c7f77d0f4157e8e q87_dated_contract.py:871bb427841d265d016a81ad7b566925b0cd4e01 test_q87_dated_contract.py:bf15ed8b30b7695676292825c71dba491091efd6 q87_bridge_capital.py:e359ae6eb70ca541410071518ac205a534768bda test_q87_bridge_capital.py:bf108d0a4dbe7fa448fab9ca82561fb2e8d942f4 q87_paid_finance.py:d34c6ce217c71f319902157c7c6c9188764e4939 test_q87_paid_finance.py:45f9deb5500dbacb6d4c23e89d115a610a631861 q87_lender_finance.py:78c8c9e525dd586a121e35de56c50dbc35f74fa1 test_q87_lender_finance.py:1b97bdb570b61209ac602690fefd613403f7fafc q87_package_finance.py:2527d71a4dfb691bd5c901df5b39540e4e5d5569 test_q87_package_finance.py:3e45269980f742276b43d3b0bc9bba02f2a4c0d3 q87_finance_compare.py:4123b38632b6a01b733768a670479b6955608372 q87_borrower_only_finance.py:9ca607fbbc612c957c3d0f91a6b4444d54ddd246 test_q87_borrower_only_finance.py:772b2d275edd669d3757ccc762d3e32ac70f93e9 q87_supplier_cash.py:f4a6dd1ebfa7ecb3cc998cb08c7ed010ff98521f test_q87_supplier_cash.py:bcd86ff8bcbefdd8239a952f1e944e68b8b318ac q87_supplier_reward.py:373d09cf5489820e4b27a3f33df9f2cc917d414c test_q87_supplier_reward.py:0ed11c70b1a65ebe0c322692352662556b05792c q87_supplier_reward_joint.py:ce821039c1c588588a356c3610de48ef6bb5d604 test_q87_supplier_reward_joint.py:1fd22b039b09f0b4cf963df74cfe91ff9bb9a4d3 q87_case.py:e14d31336cf1023af2e1bf23149c4541a1304c74 test_q87_case.py:3301beabac9258e92c2383d75cc618a17cb389cd; do
             name="${pair%:*}"; hash="${pair#*:}"
             relative="research/agentic-logistics/l2/$name"
@@ -234,21 +236,21 @@ jobs:
           fi
           test "$(sha256sum "$root/q87-result.json" | cut -d' ' -f1)" = "11fe5d1435437032130334772e8a0b35bd7c9e3a8896b6e81e602e2e1dfff6b6"
           echo Q87_EXACT_ARCHIVE=PASS
-      - name: Evaluate Q94 three-cycle owned transport capital
+      - name: Refine Q94 bounded results with original executor
         working-directory: private-domain/research/agentic-logistics/l2
         shell: bash
         run: |
           set -euo pipefail
           umask 077
           root="$RUNNER_TEMP/q82-recovered"
-          for pair in q91_policy_search.py:d0ab9df6ae7241d44824d379331413ef33bbbdfb q92_reproduction.py:bb4b6e5abb1ad3ea80dd7f4d41e2d58123438c91 q93_transport_capability.py:47cca3f867f631c15e01eaba6f43a40c43c36b11 q93_capability_contexts.py:f34a02ccfb0d46e01ae0ba22d93402da8d6a70c9 q94_owned_capital.py:1c8b61cc508017ec41485c98ac6f000d510a5d65 q94_owned_capital_contexts.py:9768dd35ae259e94b66e88f53765aa9640877e73; do
+          for pair in q91_policy_search.py:d0ab9df6ae7241d44824d379331413ef33bbbdfb q92_reproduction.py:bb4b6e5abb1ad3ea80dd7f4d41e2d58123438c91 q93_transport_capability.py:47cca3f867f631c15e01eaba6f43a40c43c36b11 q93_capability_contexts.py:f34a02ccfb0d46e01ae0ba22d93402da8d6a70c9 q94_owned_capital.py:1c8b61cc508017ec41485c98ac6f000d510a5d65 q94_owned_capital_contexts.py:9768dd35ae259e94b66e88f53765aa9640877e73 q94_budget_completion.py:743479a6071df1e5d1348f362399c6b9de3b622c; do
             name="${pair%:*}"; hash="${pair#*:}"
             rel="research/agentic-logistics/l2/$name"
             test "$(git -C "$GITHUB_WORKSPACE/private-projection" rev-parse HEAD:$rel)" = "$hash"
             test "$(git hash-object "$GITHUB_WORKSPACE/private-projection/$rel")" = "$hash"
             cp "$GITHUB_WORKSPACE/private-projection/$rel" "$name"
           done
-          if ! python q94_owned_capital_contexts.py "$root/q78-result.json" "$root/q81-result.json" ../originals/Q85_NATIVE_QUALIFICATION.json "$root/q86-result.json" "$root/q87-result.json" "$GITHUB_WORKSPACE/private-akis/theory/synthesis/build_concordance.py" > "$root/q94.json" 2> "$root/q94.log"; then
+          if ! python q94_budget_completion.py "$root/q78-result.json" "$root/q81-result.json" ../originals/Q85_NATIVE_QUALIFICATION.json "$root/q86-result.json" "$root/q87-result.json" "$GITHUB_WORKSPACE/private-akis/theory/synthesis/build_concordance.py" "$GITHUB_WORKSPACE/private-projection/research/agentic-logistics/Q94_OWNED_CAPITAL_EVIDENCE.json" > "$root/q94.json" 2> "$root/q94.log"; then
             echo Q94_CONTEXTS=FAIL
             python - "$root/q94.log" <<'PY'
           import re,sys
@@ -263,11 +265,16 @@ jobs:
           python - "$root/q94.json" <<'PY'
           import json,sys,hashlib
           from pathlib import Path
-          raw=Path(sys.argv[1]).read_bytes();d=json.loads(raw)
+          raw=Path(sys.argv[1]).read_bytes();result=json.loads(raw)
+          assert result['scope']=='Q94_IDENTICAL_MENU_BUDGET_REFINEMENT'
+          assert result['priorRun']==48894083528 and result['priorAggregateSha256']=='449a86a24df569a1e716fbaf193eda32002a3ec19d880705c159a1e1c4f99aa7'
+          assert (result['priorBudget'],result['expandedBudget'])==(320,2400)
+          assert result['caseIdentityClaim']=='AGGREGATE_CONSISTENCY_ONLY_PRIOR_CASE_EXPORT_ABSENT'
+          d=result['study']
           assert d['scope']=='Q94_OWNED_TRANSPORT_THREE_CYCLE_CONTINUATION'
           assert d['sourceQ87Sha256']=='11fe5d1435437032130334772e8a0b35bd7c9e3a8896b6e81e602e2e1dfff6b6'
           assert (d['contextCount'],d['branchesPerCycle'],d['horizonCycles'])==(4,8,3)
-          assert (d['priceKopeck'],d['leadCycles'],d['lifeDuties'],d['repairKopeck'],d['contractBudgetPerContext'])==(1000,1,1,500,320)
+          assert (d['priceKopeck'],d['leadCycles'],d['lifeDuties'],d['repairKopeck'],d['contractBudgetPerContext'])==(1000,1,1,500,2400)
           assert d['lenderTermsKopeck']==[45000,10000,1000,500] and d['supplierTerms']==[6000,10000,100,'both']
           assert d['authority']=='NOT_ESTABLISHED' and d['empiricalValidation']=='NOT_RUN'
           modes={'baseline','purchase','repair','flexible'}
@@ -290,7 +297,7 @@ jobs:
               assert not any(v.get(c+':VIABLE:'+s,0) for c in criteria for s in states-{'VIABLE'})
           a=d['diagnostics']
           assert all(type(x) is int and x>=0 for x in a.values())
-          assert a['contexts']==4 and a['archivedPhysicalPolicies']==8 and a['contractCalls']<=1280
+          assert a['contexts']==4 and a['archivedPhysicalPolicies']==8 and a['contractCalls']<=9600
           assert a['verifiedCalendars']==32*a['acceptedContracts']
           assert a['verifiedBranchTransitions']==8*a['acceptedContracts']
           assert a['oracleCalls']==sum(d['oracleStatuses'].values())
@@ -302,7 +309,7 @@ jobs:
           assert d['witnessDiagnostics'].keys()<={'readyAllPaths','usedAllPaths','withRepair','withPurchase'}
           assert all(type(x) is int and 0<=x<=a['auditedWitnesses'] for x in d['witnessDiagnostics'].values())
           print('Q94_AGGREGATE_SHA256='+hashlib.sha256(raw).hexdigest())
-          print('Q94_AGGREGATE='+json.dumps(d,sort_keys=True,separators=(',',':')))
+          print('Q94_AGGREGATE='+json.dumps(result,sort_keys=True,separators=(',',':')))
           print('Q94_CONTEXTS=PASS')
           PY
       - name: Remove private outputs
