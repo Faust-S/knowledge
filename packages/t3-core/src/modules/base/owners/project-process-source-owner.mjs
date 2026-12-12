@@ -63,6 +63,19 @@ export const T3_041_PROTECTED_ACTIVATION_SUBJECT=Object.freeze({
   kernelRuntimeSha256:'0428bdfeade544f3c962cb2913f3c48c98f1069b4928130a2bd225afa80c823e',
 });
 
+// Agent's separate 0.4.4 pre-binding composition. The portable 0.4.4
+// release retains its ordinary security Kernel; candidate.3 is the exact
+// previously observed protected qualification target, NOT a new accepted
+// Kernel, an approved composition or a permission to write. New D4,
+// original registry acceptance and exact owner binding remain required.
+export const T3_044_PROTECTED_ACTIVATION_SUBJECT=Object.freeze({
+  ...T3_041_PROTECTED_ACTIVATION_SUBJECT,
+  platformVersion:'0.4.4',
+  platformSourceCommit:'100dcb40bfb95fbdd495a6b91c92dbc379e6e035',
+  platformArchiveSha256:'9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb',
+  platformManifestSha256:'59960c6aed47a6aebbb55c9958c7282b70a7e13213a86c1ee715ea9ae37097c6',
+});
+
 export const PROJECT_PROCESS_SOURCE_ACTIVATION = Object.freeze({
   status: 'QUALIFICATION_AND_D4_PENDING',
   writesAuthorized: false,
@@ -257,7 +270,8 @@ export function assertProjectProcessSourceActivationReceipt(
 // receipt parser. This is non-authorizing and usable for release preparation.
 export function assertT3ProtectedProjectProcessActivationSubject(receipt){
   const s=receipt?.currentT3Subject;
-  const fixed=s?.platformVersion==='0.4.1'?T3_041_PROTECTED_ACTIVATION_SUBJECT:T3_040_PROTECTED_ACTIVATION_SUBJECT;
+  const fixed=s?.platformVersion==='0.4.4'?T3_044_PROTECTED_ACTIVATION_SUBJECT
+    :s?.platformVersion==='0.4.1'?T3_041_PROTECTED_ACTIVATION_SUBJECT:T3_040_PROTECTED_ACTIVATION_SUBJECT;
   const exact=s&&typeof s==='object'&&!Array.isArray(s)&&
     Object.keys(fixed).every(key=>s[key]===fixed[key])&&
     Object.keys(s).length===Object.keys(fixed).length+8&&
@@ -280,10 +294,10 @@ export function assertT3ProtectedProjectProcessActivationSubject(receipt){
 export function projectProcessProtectedActivationGateStatus({activationReceipt}={}){
   const gate=projectProcessSourceActivationGateStatus({activationReceipt});
   assertT3ProtectedProjectProcessActivationSubject(activationReceipt);
-  // The 0.4.1 installed owner must not activate a 0.4.0 subject, even if
-  // a historical record was valid in its own old release.
-  if(activationReceipt.currentT3Subject.platformVersion!==T3_041_PROTECTED_ACTIVATION_SUBJECT.platformVersion)
-    throw new ProjectProcessSourceOwnerError('Current T3 0.4.1 protected subject required',
+  // This new native composition cannot consume any earlier platform receipt.
+  // Exact binding and original accepted-artifact gates still precede writes.
+  if(activationReceipt.currentT3Subject.platformVersion!==T3_044_PROTECTED_ACTIVATION_SUBJECT.platformVersion)
+    throw new ProjectProcessSourceOwnerError('Current T3 0.4.4 protected subject required',
       'PROJECT_PROCESS_T3_CURRENT_SUBJECT_MISMATCH');
   return gate;
 }
