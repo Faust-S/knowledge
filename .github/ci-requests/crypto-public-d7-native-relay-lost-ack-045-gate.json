@@ -1,0 +1,21 @@
+{
+  "workflow_id": "crypto-public-d7-native-relay-lost-ack-045-gate",
+  "source_sha": "a24f539ceff74cb9ee6eaf4e62473ec927ab1c71",
+  "source_tree": "368613863545b41729da8096ad071bdc87b6d8af",
+  "baseline_sha": "a494899116b8ec914089865dd8dd6c810eedc9c3",
+  "file_pins": {
+    "packages/t3-core/scripts/probe-public-windows-d7-native-relay-lost-ack.mjs": "ab7f210104eb6ce14c5ad062006a023246cb4a83",
+    "packages/t3-core/scripts/probe-public-windows-d7-native-startup.mjs": "70ae52b5607122b2aaa02d4b2ebe7a8652eff4f6",
+    "packages/t3-core/src/main-isolated-signed-workspace.tsx": "161448939f9bdc5b0f55d671dacc56e2fe3841c5",
+    "packages/t3-core/src/main-trusted-kernel-realm.ts": "a77f4ec152812d43d643e3d7d04bed16484a613c",
+    "packages/t3-core/src/t3/control-loopback-owner.d.mts": "1507db256c93a208ef32acdf45956c55cc2887a0",
+    "packages/t3-core/src/t3/control-loopback-owner.mjs": "82cba3afd9e78a600ead759232debc92435917e7",
+    "packages/t3-core/src/t3/original-control-http-handler.mjs": "41ba0a0b2d09826690f0c7ba0e6970fde20fa67c",
+    "packages/t3-core/src/t3/original-kernel-native-relay.mjs": "84b49cc24e73bd2dfca2e4c1a5a69bed2bc0a7d5",
+    "packages/t3-core/tests/t3-d1-original-control-http.test.mjs": "25e297d1453f9f9d4c537c03771ac8926163faf4",
+    "packages/t3-core/src/t3/d7-signed-native-host.mjs": "e64a1fa1a4d9e585ee72d861a1e5bf106d0aadb2",
+    "packages/t3-core/src/t3/age-protected-exchange.mjs": "7b16d598fd0b749f5bac49e67c6d39102f48286f"
+  },
+  "purpose": "Public synthetic actual native D7 relay lost original commit ACK, cold independent signed original Store readback and fresh relay no replay. No private source or authority.",
+  "prepared_sha": "ca54e3e543776408dfaaf68d9e2ff62c1cdc6f75"
+}
