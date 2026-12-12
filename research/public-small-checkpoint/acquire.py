@@ -17,27 +17,12 @@ def acquire(out):
     snapshot_download(MODEL,revision=REV,local_dir=model,allow_patterns=list(FILES),token=False,max_workers=2)
     require("Apache License" in (model/"LICENSE").read_text(),"LICENSE")
     require((model/"model.safetensors").stat().st_size==988097824 and sha(model/"model.safetensors")==WEIGHT,"weights")
-    meta = out/"metadata"; meta.mkdir()
-    import shutil
-    manifest={"model":MODEL,"revision":REV,"license":"apache-2.0","files":{},"parts":[]}
+    manifest={"model":MODEL,"revision":REV,"license":"apache-2.0","files":{}}
     for name in FILES:
         p=model/name
         require(p.is_file() and not p.is_symlink(),"file:"+name)
         manifest["files"][name]={"bytes":p.stat().st_size,"sha256":sha(p)}
-        if name!="model.safetensors": shutil.copyfile(p,meta/name)
-    with (model/"model.safetensors").open("rb") as f:
-        for i in range(4):
-            d=out/("part-"+str(i)); d.mkdir()
-            p=d/("weights-"+str(i)+".bin")
-            left=247024456
-            with p.open("wb") as g:
-                while left:
-                    b=f.read(min(left,8*1024*1024))
-                    require(bool(b),"short weights")
-                    g.write(b); left-=len(b)
-            manifest["parts"].append({"file":p.name,"bytes":p.stat().st_size,"sha256":sha(p)})
-        require(not f.read(1),"extra weights")
-    (meta/"manifest.json").write_text(json.dumps(manifest,indent=2)+"\n")
+    (out/"manifest.json").write_text(json.dumps(manifest,indent=2)+"\n")
     print("PUBLIC_SNAPSHOT_VERIFIED",json.dumps(manifest),flush=True)
 def smoke(out):
     import torch, transformers, resource
@@ -52,6 +37,14 @@ def smoke(out):
     model.eval(); model.requires_grad_(False)
     load=time.perf_counter()-t
     prompts=[("Верни только число: 7 плюс 5.","12"),("Верни только слово: цвет ясного дневного неба.","голубой"),("Переведи на русский одним словом: apple","яблоко"),("Верни только число: сколько букв в слове кот?","3"),("Запиши только результат: 9 минус 4.","5"),("Верни только слово да или нет: 8 больше 10?","нет")]
+    prompts += [
+        ("Верни только код Д, Н или У. Д: утверждение о событии, Н: отрицание события, У: неизвестно. Сообщение: автобус прибыл.","д"),
+        ("Верни только код Д, Н или У. Д: утверждение о событии, Н: отрицание события, У: неизвестно. Сообщение: автобус не прибыл.","н"),
+        ("Верни только код Д, Н или У. Д: утверждение о событии, Н: отрицание события, У: неизвестно. Сообщение: неизвестно, прибыл ли автобус.","у"),
+        ("Верни только код Д, Н или У. Д: утверждение о событии, Н: отрицание события, У: неизвестно. Сообщение: не исключено, что автобус прибыл.","у"),
+        ("Верни только имя говорящего, который утверждает, что лампа горит. Анна говорит: лампа горит. Борис говорит: лампа не горит.","анна"),
+        ("Верни только имя говорящего, который утверждает, что лампа горит. Анна говорит: лампа не горит. Борис говорит: лампа горит.","борис"),
+    ]
     rows=[]
     with torch.inference_mode():
         for prompt,gold in prompts:
@@ -62,7 +55,7 @@ def smoke(out):
             answer=tok.decode(generated,skip_special_tokens=True)
             row={"prompt":prompt,"expected":gold,"answer":answer,"exact":answer.strip().lower().rstrip(".")==gold,"input_tokens":ids["input_ids"].shape[1],"output_tokens":len(generated),"seconds":time.perf_counter()-start,"hit_limit":len(generated)==32}
             rows.append(row); print(json.dumps(row,ensure_ascii=False),flush=True)
-    report={"model":MODEL,"revision":REV,"weight_sha256":WEIGHT,"torch":torch.__version__,"transformers":transformers.__version__,"device":"cpu","dtype":"bfloat16","parameters":sum(p.numel() for p in model.parameters()),"frozen":all(not p.requires_grad for p in model.parameters()),"load_seconds":load,"peak_rss_kib":resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,"rows":rows,"exact":sum(r["exact"] for r in rows),"n":len(rows),"training":"NOT_RUN","scope":"public neutral smoke only"}
+    report={"model":MODEL,"revision":REV,"weight_sha256":WEIGHT,"torch":torch.__version__,"transformers":transformers.__version__,"device":"cpu","dtype":"bfloat16","parameters":sum(p.numel() for p in model.parameters()),"frozen":all(not p.requires_grad for p in model.parameters()),"load_seconds":load,"peak_rss_kib":resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,"rows":rows,"exact":sum(r["exact"] for r in rows),"n":len(rows),"training":"NOT_RUN","scope":"public neutral smoke only","acquisition_manifest":json.loads((out/"manifest.json").read_text())}
     (out/"smoke.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n")
     print("PUBLIC_CPU_SMOKE",json.dumps(report,ensure_ascii=False),flush=True)
 if __name__=="__main__":

@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   acquire-and-smoke:
-    if: "!github.event.created && !github.event.deleted && !github.event.forced"
+    if: ${{ !github.event.created && !github.event.deleted && !github.event.forced }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
@@ -48,40 +48,6 @@ jobs:
         run: python -m pip install --only-binary=:all: 'huggingface-hub==0.36.0'
       - name: Verify and acquire public checkpoint
         run: python research/public-small-checkpoint/acquire.py acquire "$RUNNER_TEMP/checkpoint"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: public-checkpoint-metadata
-          path: ${{ runner.temp }}/checkpoint/metadata
-          retention-days: 7
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        with:
-          name: public-checkpoint-part-0
-          path: ${{ runner.temp }}/checkpoint/part-0
-          compression-level: 0
-          retention-days: 7
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        with:
-          name: public-checkpoint-part-1
-          path: ${{ runner.temp }}/checkpoint/part-1
-          compression-level: 0
-          retention-days: 7
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        with:
-          name: public-checkpoint-part-2
-          path: ${{ runner.temp }}/checkpoint/part-2
-          compression-level: 0
-          retention-days: 7
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        with:
-          name: public-checkpoint-part-3
-          path: ${{ runner.temp }}/checkpoint/part-3
-          compression-level: 0
-          retention-days: 7
-          if-no-files-found: error
       - name: Install CPU inference libraries
         run: |
           python -m pip install --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.10.0'
@@ -95,5 +61,5 @@ jobs:
         with:
           name: public-checkpoint-smoke
           path: ${{ runner.temp }}/checkpoint/smoke.json
-          retention-days: 7
+          retention-days: 1
           if-no-files-found: error
