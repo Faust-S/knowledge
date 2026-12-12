@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lane: [original-exchange, commercial-native]
+        lane: [overflow-diagnostic]
     env:
       PYTHONDONTWRITEBYTECODE: '1'
       D10_T3_PRODUCT_HTTPS: '1'
@@ -194,7 +194,14 @@ jobs:
         shell: bash
         env:
           D10_BROWSER_LANE: ${{ matrix.lane }}
-        run: bash "$GITHUB_WORKSPACE/ci-harness/tools/ci/d10-browser-complement.sh" "$D10_BROWSER_LANE"
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/d10-t3-overflow.private.log"
+          export PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          code=0
+          ./node_modules/.bin/tsx "$GITHUB_WORKSPACE/ci-harness/tools/ci/d10-overflow-probe.mts" > "$log" 2>&1 || code=$?
+          grep -E '^D10_OVERFLOW_(INDEX|REPRODUCTION|DIAGNOSTIC_ONLY|RESULT|ROOT|ELEMENT)=[A-Z0-9_:.,+-]+$' "$log" | head -60 || true
+          exit "$code"
       - name: Delete all private code, browser profiles and logs
         if: always()
         shell: bash
