@@ -24,12 +24,12 @@ jobs:
           path: ci-harness
       - name: Exact immutable request before private access
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-t3-044-qualification --profile d10-044-technical-archive-no-publication --revision site=df107a7504eda7f3b15a7ac4ac631044ca052ba8 --revision tree=063f15c5242ec275dd8d7a182b3d2189b6a938f0 --revision domain=18ef130d6bb137922ea7d61b16df7615eab5230f --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-t3-044-qualification --profile d10-044-technical-archive-no-publication --revision site=5468183a5c67c61f5e301a918b1feceeaa04dd1a --revision tree=d78275a9d1511864996fe46264af50f4e01947c8 --revision domain=18ef130d6bb137922ea7d61b16df7615eab5230f --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035
       - name: Checkout exact D10 candidate
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: df107a7504eda7f3b15a7ac4ac631044ca052ba8
+          ref: 5468183a5c67c61f5e301a918b1feceeaa04dd1a
           fetch-depth: 12
           token: ${{ secrets.DOMEN }}
           path: site
@@ -56,8 +56,8 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          test "$(git -C site rev-parse HEAD)" = 'df107a7504eda7f3b15a7ac4ac631044ca052ba8'
-          test "$(git -C site rev-parse HEAD^{tree})" = '063f15c5242ec275dd8d7a182b3d2189b6a938f0'
+          test "$(git -C site rev-parse HEAD)" = '5468183a5c67c61f5e301a918b1feceeaa04dd1a'
+          test "$(git -C site rev-parse HEAD^{tree})" = 'd78275a9d1511864996fe46264af50f4e01947c8'
           test "$(git -C domain rev-parse HEAD)" = '18ef130d6bb137922ea7d61b16df7615eab5230f'
           test "$(git -C original rev-parse HEAD)" = '100dcb40bfb95fbdd495a6b91c92dbc379e6e035'
           test "$(git -C original rev-parse HEAD^{tree})" = '6e6ab36a94bfe71fe4104573b7034e85127cc76d'
