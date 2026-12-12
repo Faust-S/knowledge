@@ -1,0 +1,161 @@
+name: Exact public Workspace and ordinary Agent One Dist pair
+on:
+  push:
+    branches: ['ci/once/agent0613-public-one-dist-pair/**']
+    paths: ['.github/ci-requests/agent0613-public-one-dist-pair.json']
+permissions:
+  contents: read
+jobs:
+  pair:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+          path: request
+      - name: Admit exact public-only request
+        working-directory: request
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = Faust-S/knowledge
+          test "$GITHUB_REF_NAME" = "ci/once/agent0613-public-one-dist-pair/$BEFORE"
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $BEFORE"
+          test "$(git rev-parse "$BEFORE^")" = 'f887dfcedc3b2740381cecf3a4fab45733049b9f'
+          test "$(git diff-tree --no-commit-id --name-status -r "$BEFORE")" = "$(printf 'A\t.github/workflows/agent0613-public-one-dist-pair.yml')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/agent0613-public-one-dist-pair.json')"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          assert json.loads(Path('.github/ci-requests/agent0613-public-one-dist-pair.json').read_text()) == dict(schema='iwxa.ci.once/1',preparedSha=os.environ['BEFORE'],source='f887dfcedc3b2740381cecf3a4fab45733049b9f',tree='f8456f5012a45f68c37b5904e63e8ff9374ac0b6',profile='PUBLIC_ORDINARY_KERNEL_PAIR_ONLY',protected=False,publish=False,productAccepted=False)
+          PY
+      - uses: actions/checkout@v4
+        with:
+          ref: 'f887dfcedc3b2740381cecf3a4fab45733049b9f'
+          persist-credentials: false
+          path: first
+      - uses: actions/checkout@v4
+        with:
+          ref: 'f887dfcedc3b2740381cecf3a4fab45733049b9f'
+          persist-credentials: false
+          path: second
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Admit two clean exact source checkouts
+        run: |
+          set -euo pipefail
+          for root in first second; do
+            test "$(git -C "$root" rev-parse HEAD)" = 'f887dfcedc3b2740381cecf3a4fab45733049b9f'
+            test "$(git -C "$root" rev-parse HEAD^{tree})" = 'f8456f5012a45f68c37b5904e63e8ff9374ac0b6'
+            test -z "$(git -C "$root" status --porcelain)"
+          done
+          test "$(realpath first)" != "$(realpath second)"
+      - name: First independent dependency install and build
+        working-directory: first/packages/t3-core
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund
+          node --experimental-strip-types --test tests/c3-current-stage-d-materialization.test.mjs tests/current-build-reproducibility.test.mjs tests/c3-current-t3-readiness-review.test.mjs tests/t3-current-protected-activation.test.mjs tests/t3-protected-history-agent-passport.test.mjs tests/t3-current-activation-binding-plan.test.mjs
+          npm run typecheck
+          npm run build
+          node scripts/verify-dist.mjs
+      - name: Second independent dependency install and build
+        working-directory: second/packages/t3-core
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run typecheck
+          npm run build
+          node scripts/verify-dist.mjs
+      - name: Original ordinary Kernel archive and public product witness profile
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/ordinary-pair"
+          python3 - <<'PY'
+          import hashlib,json,os,zipfile
+          from pathlib import Path
+          core=Path('first/packages/t3-core')
+          out=Path(os.environ['RUNNER_TEMP'])/'ordinary-pair'
+          registry=json.loads((core/'src/factory2/products/domain-completion/qualified-kernel-artifact.json').read_text())
+          ident='iwxa-kernel-k036-security-20261204-qualified.1'
+          rows=[r for r in registry['artifacts'] if r.get('artifactId')==ident]
+          assert len(rows)==1
+          row=rows[0]
+          assert row['releaseAccepted'] is True and row['productionActivation'] is False
+          archive=core/'qualified-runtime'/f'{ident}.zip'
+          sha=lambda data:hashlib.sha256(data).hexdigest()
+          assert sha(archive.read_bytes())==row['archiveSha256']=='3c7dbbb0fe4d2ee4ac24d4f90b9eccf3fd069ee2b8e708791bb92c94181f07cd'
+          # Only the immutable original public file inventory is extracted.
+          expected={'_iwxa/loader.js','_iwxa/validator.js','_iwxa/current.json','_iwxa/runtime/0.3.6/runtime.js'}
+          assert len(row['files'])==4 and {f['path'] for f in row['files']}==expected
+          with zipfile.ZipFile(archive) as z:
+              assert len(z.namelist())==len(set(z.namelist()))
+              for f in row['files']:
+                  data=z.read(f['path'])
+                  assert sha(data)==f['sha256']
+                  dest=out/'kernel'/f['path']
+                  dest.parent.mkdir(parents=True,exist_ok=True)
+                  dest.write_bytes(data)
+          # The existing PUBLIC t3-d6-original-agent-product-materialization
+          # witness profile, with its obsolete artifact pin updated to the
+          # current portable accepted Kernel. No private Agent checkout.
+          profile=dict(schema='IWXA_AGENT_ORIGINAL_T2_PRODUCT_PROFILE/1',productId='iwxa.personal-agent',serviceId='iwxa.personal-agent.workspace',configVersion='0.6.0',origin='http://127.0.0.1:18883',workspaceProfile='generic',localStoreName='iwxa-local',kernelVersion='0.3.6',runtimeContract='1.3.0',qualifiedArtifactId=ident,authorizedNativeOwner='ORIGINAL_T3_SIGNED_EMPLOYEE',authorizedResultRecipient=None,installedAgentT3Mode='EXPLICIT_OPT_IN')
+          (out/'profile.json').write_text(json.dumps(profile))
+          print('PUBLIC_ORDINARY_KERNEL_ARCHIVE=PASS')
+          PY
+      - name: Assemble each original public product witness from its own Workspace build
+        run: |
+          set -euo pipefail
+          pair="$RUNNER_TEMP/ordinary-pair"
+          for root in first second; do
+            core="$GITHUB_WORKSPACE/$root/packages/t3-core"
+            node "$core/scripts/build-original-agent-one-dist.mjs" --qualified-kernel-dist "$pair/kernel" --agent-profile "$pair/profile.json" --t3-build "$core/dist" --output "$pair/$root" --receipt "$pair/$root.json" --desktop-agent-control
+            git -C "$root" diff --exit-code
+          done
+      - name: Observe exact reproducible Workspace and One Dist bytes with original D4 codec
+        working-directory: first/packages/t3-core
+        run: |
+          set -euo pipefail
+          node --input-type=module - <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFileSync,existsSync} from 'node:fs';
+          import {join} from 'node:path';
+          import {measureCurrentD4DirectoryPair} from './scripts/verify-c3-current-stage-d-materialization.mjs';
+          import {assertInstalledOriginalKernelArtifact,PORTABLE_KERNEL_ARTIFACT} from './scripts/installed-kernel-selection.mjs';
+          const pair=join(process.env.RUNNER_TEMP,'ordinary-pair'),base=process.env.GITHUB_WORKSPACE;
+          const workspace=measureCurrentD4DirectoryPair(join(base,'first/packages/t3-core/dist'),join(base,'second/packages/t3-core/dist'));
+          const oneDist=measureCurrentD4DirectoryPair(join(pair,'first'),join(pair,'second'));
+          const receipts=[];
+          for(const name of ['first','second']){
+           const root=join(pair,name),receipt=JSON.parse(readFileSync(root+'.json','utf8'));
+           const verified=assertInstalledOriginalKernelArtifact(root,undefined);
+           assert.equal(verified.artifactId,PORTABLE_KERNEL_ARTIFACT);
+           assert.equal(receipt.original_qualified_artifact,PORTABLE_KERNEL_ARTIFACT);
+           assert.equal(receipt.original_runtime_unchanged,true);
+           assert.equal(receipt.original_agent_d6_schema_registered,true);
+           assert.equal(receipt.local_inference_registered,false);
+           assert.equal(receipt.output,root);
+           assert.ok(!receipt.original_protected_history_read_registered&&!receipt.original_protected_history_write_activated);
+           assert.equal(existsSync(join(root,'_iwxa/protected-project-process-activation.json')),false);
+           const {output,...rest}=receipt;receipts.push(rest);
+          }
+          assert.deepEqual(receipts[0],receipts[1]);
+          console.log('PUBLIC_WORKSPACE_PAIR='+JSON.stringify(workspace));
+          console.log('PUBLIC_ORDINARY_ONE_DIST_PAIR='+JSON.stringify(oneDist));
+          console.log('PUBLIC_ORDINARY_ASSEMBLY_RECEIPTS=PASS');
+          console.log('PUBLIC_ORDINARY_INDEPENDENT_BUILD_EXECUTION=PASS');
+          JS
+      - name: Bound scope and clean temporary output
+        if: always()
+        run: |
+          rm -rf "$RUNNER_TEMP/ordinary-pair"
+          echo PROTECTED_PAIR_EXECUTED=false
+          echo D4=NOT_ACCEPTED
+          echo PRIVATE_SIGNER_USED=false
+          echo INSTALLED_QUALIFICATION=NOT_RUN
+          echo PRODUCT_ACCEPTED=false
