@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      SUBJECT_PIN: 457ebc69dfcea0194808f48262a38e44ab5944ae
-      SUBJECT_TREE: 0ba0dee08dff3046407fb4796d4dd6a532b28be7
+      SUBJECT_PIN: ccce3469ac2e4bca30541a964a68b775424c35fe
+      SUBJECT_TREE: f3039b84c1ec4073472238719e39bb4e19a896be
       RESEARCH_PIN: 76b57b992691fecb163370457193aa4f1c56495f
       RESEARCH_TREE: 1e6689e6d0ceb1fa9c53690a042cce6a48af3e72
     steps:
@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-c21-bounded-addressed-diagnostics --revision subject=457ebc69dfcea0194808f48262a38e44ab5944ae --revision research=76b57b992691fecb163370457193aa4f1c56495f --reason 'Repeat unchanged eight C21 synthetic checks with fixed bounded diagnostic statuses; retain sealed private logs.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-c21-identical-checkpoint-recheck --revision subject=ccce3469ac2e4bca30541a964a68b775424c35fe --revision research=76b57b992691fecb163370457193aa4f1c56495f --reason 'Recheck all eight C21 cases after using the same original qualitative snapshot interface at both checkpoints; retain sealed diagnostics.'
       - name: Check private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -48,7 +48,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 457ebc69dfcea0194808f48262a38e44ab5944ae
+          ref: ccce3469ac2e4bca30541a964a68b775424c35fe
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false

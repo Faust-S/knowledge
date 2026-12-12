@@ -34,6 +34,9 @@ if(phase===1){
     const found=reasons.flatMap((v,j)=>block.includes("'reason': '"+v+"'")||block.includes('"reason": "'+v+'"')||block.includes('ValueError: '+v)?[j+1]:[]);
     console.log('C21_TEST_'+(i+1)+'_EXCEPTION_KIND='+excKind(block));
     console.log('C21_TEST_'+(i+1)+'_HOLD_CODE='+(found.length===1?found[0]:0));
+    const mismatch=block.match(/'checkpoint_mismatch_mask': (\d{1,4})\b/g)||[];
+    const masks=mismatch.map(v=>Number(v.split(': ')[1])).filter(n=>n>=0&&n<=2047);
+    if(masks.length===1)console.log('C21_TEST_'+(i+1)+'_CHECKPOINT_MASK='+masks[0]);
   }
   const passed=states.filter(v=>v==='ok').length;
   const ok=mask===0&&r?.status==='PASS'&&r.passed===8&&r.total===8;
