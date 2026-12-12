@@ -23,6 +23,10 @@ const PERSONAL_ACTIONS=Object.freeze({
   "t1.putObject":"object.write",
   // D4: permissions for the ORIGINAL T2 recipient Exchange operations.
   // Only the test issuer grants these; no runtime IAM or new importer.
+  // Explicit TEST export actions; never a production grant.
+  "t2.exportPreview":"package.export.preview",
+  "t2.exportPackage":"package.export.create",
+  "t2.confirmExport":"package.export.confirm",
   "t2.importPreview":"package.import.preview",
   "t2.importCommit":"package.import.commit",
   "t2.importCancel":"package.import.cancel",
