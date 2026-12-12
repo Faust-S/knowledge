@@ -1,0 +1,10 @@
+{
+  "workflow_id": "crypto-public-windows-d7-dpapi-k036",
+  "source_sha": "90a0f8a89672c6826c95d30fefc64e4884952f8a",
+  "source_tree": "806b51289192e491547b486e4854e6c0c87a2d03",
+  "public_candidate": "93b8b6700df822ccf4dcf943c6259cca5775942f",
+  "public_candidate_tree": "d2e89f2d3bdcd03d0a6e8e686b0442e42fbf2a88",
+  "probe_blob": "ec47fca53c665ed33f6db0048ca7c9090720582b",
+  "purpose": "Public-only Windows real age and system DPAPI synthetic D7 composition on exact qualified source. No private code, user data, private repository checkout, or production activation.",
+  "prepared_sha": "9f4dd12b2995a7d9af27b5332b186ec8a4805c74"
+}
