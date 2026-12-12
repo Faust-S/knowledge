@@ -473,3 +473,47 @@ it("first-run diagnostic never exposes untyped private exception detail or treat
   expect(createWorkspace).not.toHaveBeenCalled();
   expect(screen.queryByTestId("t3-d1-create-selected-workspace")).toBeNull();
 });
+
+describeNativeD7FirstRun();
+function describeNativeD7FirstRun(){
+  it("D7 native first-run recovery does not require a UI raw-import grant",async()=>{
+    const raw=vi.fn(),native=vi.fn(),open=vi.fn();
+    const k={listWorkspaces:vi.fn(async()=>[]),importPreview:raw,
+      importCommit:raw,importCancel:raw,hasOperation:()=>false} as unknown as KernelFacade;
+    const commands={has:()=>false,invoke:async()=>undefined} as CommandsFacade;
+    const port={protectionProfile:"IWXA_CONF_AGE_HYBRID_C1",canOpen:true,canSeal:false,
+      canPlaintextOpen:false,canNativeKernelPreview:true,canNativeKernelReadback:true,
+      maxArchiveBytes:32*1024*1024,maxCiphertextBytes:33*1024*1024,
+      previewInOriginalKernel:native,commitInOriginalKernel:native,cancelInOriginalKernel:native,open} as unknown as
+      ReturnType<typeof createTrustedAgeExchange>;
+    render(<SignedSelectedWorkspaceGate required kernel={k}
+      firstRunExchange={{kernel:k,commands,publisherHandoff:null,protectedExchange:port}}>
+      <p data-testid="unauthorized-workspace">Protected</p>
+    </SignedSelectedWorkspaceGate>);
+    await screen.findByTestId("t3-d1-selected-workspace-message");
+    expect(screen.getByTestId("t3-d7-first-run-exchange")).toBeTruthy();
+    expect((screen.getByTestId("import-age-file") as HTMLInputElement).disabled).toBe(false);
+    expect((screen.getByTestId("import-file") as HTMLInputElement).disabled).toBe(true);
+    expect(screen.queryByTestId("unauthorized-workspace")).toBeNull();
+    expect(k.hasOperation("t2.importPreview")).toBe(false);
+    expect(raw).not.toHaveBeenCalled();expect(native).not.toHaveBeenCalled();expect(open).not.toHaveBeenCalled();
+  });
+  it.each([{canOpen:true,canNativeKernelPreview:false},{canOpen:false,canNativeKernelPreview:true}])(
+    "D7 first-run does not expose raw or unready owner without UI grant (%j)",async flags=>{
+      const raw=vi.fn(),native=vi.fn(),open=vi.fn();
+      const k={listWorkspaces:vi.fn(async()=>[]),importPreview:raw,hasOperation:()=>false} as unknown as KernelFacade;
+      const commands={has:()=>false,invoke:async()=>undefined} as CommandsFacade;
+      const port={...flags,canSeal:false,maxArchiveBytes:32*1024*1024,
+        maxCiphertextBytes:33*1024*1024,open,previewInOriginalKernel:native} as unknown as
+        ReturnType<typeof createTrustedAgeExchange>;
+      render(<SignedSelectedWorkspaceGate required kernel={k}
+        firstRunExchange={{kernel:k,commands,publisherHandoff:null,protectedExchange:port}}>
+        <p data-testid="unauthorized-workspace">Protected</p>
+      </SignedSelectedWorkspaceGate>);
+      await screen.findByTestId("t3-d1-selected-workspace-message");
+      expect(screen.queryByTestId("t3-d7-first-run-exchange")).toBeNull();
+      expect(screen.queryByTestId("import-view")).toBeNull();
+      expect(screen.queryByTestId("unauthorized-workspace")).toBeNull();
+      expect(raw).not.toHaveBeenCalled();expect(native).not.toHaveBeenCalled();expect(open).not.toHaveBeenCalled();
+    });
+}

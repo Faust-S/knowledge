@@ -219,6 +219,13 @@ export function SignedSelectedWorkspaceGate({
 
   if(!required)return <>{children}</>;
   if(phase==="ready")return <>{children}</>;
+  // Native D7 performs preview, commit and cancel inside the ORIGINAL
+  // independently authorized recipient. The browser Kernel's raw import
+  // grant is required only for the legacy plaintext-opening route.
+  // This is visibility, never a new Kernel operation or signed grant.
+  const canFirstRunAgeRestore=firstRunExchange?.protectedExchange?.canOpen===true&&
+    (firstRunExchange.protectedExchange.canNativeKernelPreview===true||
+      firstRunExchange.kernel.hasOperation("t2.importPreview"));
   return (
     <section aria-live="polite" data-testid="t3-d1-selected-workspace-gate"
       className="mx-auto max-w-xl p-6 space-y-3">
@@ -249,8 +256,7 @@ export function SignedSelectedWorkspaceGate({
             Проверить повторно
           </button>
           {firstRunExchange && (firstRunExchange.publisherHandoff ||
-            (firstRunExchange.protectedExchange?.canOpen === true &&
-              firstRunExchange.kernel.hasOperation("t2.importPreview"))) && (
+            canFirstRunAgeRestore) && (
             <section data-testid="t3-d7-first-run-exchange"
               aria-label="Лицензия и восстановление"
               className="space-y-3 border border-slate-700 rounded p-3">
@@ -263,8 +269,7 @@ export function SignedSelectedWorkspaceGate({
               {firstRunExchange.publisherHandoff && (
                 <PublisherLicensePanel handoff={firstRunExchange.publisherHandoff}/>
               )}
-              {firstRunExchange.protectedExchange?.canOpen === true &&
-                firstRunExchange.kernel.hasOperation("t2.importPreview") && (
+              {canFirstRunAgeRestore && (
                   <ImportView kernel={firstRunExchange.kernel}
                     commands={firstRunExchange.commands}
                     protectedExchange={firstRunExchange.protectedExchange}/>
