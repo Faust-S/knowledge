@@ -111,9 +111,9 @@ export function verifyRecord(envelope, policy, now, expectedKind) {
 export function validatePolicy(p) {
   return validatePolicyWithProfile(p,false);
 }
-function validatePolicyWithProfile(p,hybrid) {
+function validatePolicyWithProfile(p,hybrid,researchSchema=RESEARCH_HYBRID_POLICY) {
   fields(p, ['schema','id','version','realmId','environment','statusMode','timeAssurance','proofMaxAgeSeconds','snapshotMaxAgeSeconds','offlineMaxAgeSeconds','keys','authorities','actionCatalog','prohibitions','confirmations']);
-  insist(hybrid ? p.schema === RESEARCH_HYBRID_POLICY && p.environment === 'TEST' :
+  insist(hybrid ? p.schema === researchSchema && p.environment === 'TEST' :
     p.schema === PROFILE && ['TEST','PRODUCTION'].includes(p.environment), 'UNSUPPORTED_POLICY');
   identifier(p.id); identifier(p.version); identifier(p.realmId);
   insist(['OFFLINE_BOUNDED','STATUS_SNAPSHOT'].includes(p.statusMode), 'UNSUPPORTED_STATUS_MODE');
@@ -341,34 +341,55 @@ function evaluateWithVerifier(requestInput,stateInput,context,validateSelectedPo
 export const RESEARCH_HYBRID_PROFILE='IWXA_SIG_HYBRID_C1';
 export const RESEARCH_HYBRID_POLICY='IWXA_T3_ACCESS_RESEARCH_HYBRID/1';
 export const RESEARCH_HYBRID_ENVELOPE='IWXA_T3_ACCESS_RESEARCH_SIGNED/2';
+// Separate TEST-only format. No reinterpretation of prior V2 signatures.
+export const RESEARCH_ROTATION_POLICY='IWXA_T3_ACCESS_RESEARCH_HYBRID_PROOF_ROTATION/1';
+export const RESEARCH_ROTATION_ENVELOPE='IWXA_T3_ACCESS_RESEARCH_SIGNED/3';
 const RESEARCH_HYBRID_FIELDS=['schema','profile','keyId','payload','signature'];
+function proofRotationBinding(policy) {
+  const stable=copy(policy);
+  const authorityKeyIds=new Set(Object.values(stable.authorities).flatMap(a=>[...a.issuerKeys,...a.statusKeys]));
+  // Only proof-only keys not referenced as issuer/status keys can vary.
+  // Everything else, including authority ceilings, prohibitions, confirmations,
+  // issuer metadata, environment, realm, policy id/version, remains committed.
+  for(const [id,key] of Object.entries(stable.keys))
+    if(key.uses.length===1&&key.uses[0]==='PROOF'&&!authorityKeyIds.has(id))delete stable.keys[id];
+  return digest(stable);
+}
 function exactBase64url(s,n) {
   if(typeof s!=='string'||s.length!==Math.ceil(n*8/6)||!/^[A-Za-z0-9_-]+$/.test(s))return false;
   const b=Buffer.from(s,'base64url');
   return b.length===n&&b.toString('base64url')===s;
 }
-export function createResearchHybridAccess({trustedPolicy,verifyComposite}={}) {
+export function createResearchHybridAccess({trustedPolicy,verifyComposite,bindingMode='FULL_POLICY'}={}) {
   insist(typeof verifyComposite==='function','RESEARCH_COMPOSITE_PROVIDER_REQUIRED');
-  const selected=validatePolicyWithProfile(snapshot(trustedPolicy),true);
+  insist(['FULL_POLICY','PROOF_KEY_ROTATION_ONLY'].includes(bindingMode),'RESEARCH_BINDING_MODE_INVALID');
+  const rotation=bindingMode==='PROOF_KEY_ROTATION_ONLY';
+  const selectedSchema=rotation?RESEARCH_ROTATION_POLICY:RESEARCH_HYBRID_POLICY;
+  const envelopeSchema=rotation?RESEARCH_ROTATION_ENVELOPE:RESEARCH_HYBRID_ENVELOPE;
+  const selected=validatePolicyWithProfile(snapshot(trustedPolicy),true,selectedSchema);
   const policyDigest=digest(selected);
+  const stableDigest=rotation?proofRotationBinding(selected):policyDigest;
   function selectedPolicy(p) {
     // The authenticated policy is supplied by the trusted TEST host, not
     // inferred from the envelope. A stale or substituted policy cannot pick
     // Ed25519 or another key/provider.
     insist(digest(p)===policyDigest,'RESEARCH_TRUSTED_POLICY_MISMATCH');
-    return validatePolicyWithProfile(p,true);
+    return validatePolicyWithProfile(p,true,selectedSchema);
   }
   function signedInput(env,key,kind) {
-    const bytes=Buffer.from('IWXA-T3-ACCESS-RESEARCH-SIGNED-V2\0'+canonical({
+    const stableKind=rotation&&(kind==='GRANT'||kind==='STATUS');
+    const binding=stableKind?stableDigest:policyDigest;
+    const version=rotation?'3':'2';
+    const bytes=Buffer.from('IWXA-T3-ACCESS-RESEARCH-SIGNED-V'+version+'\0'+canonical({
       schema:env.schema,profile:env.profile,keyId:env.keyId,purpose:kind,
       subjectId:key.subjectId,keySha256:createHash('sha256').update(Buffer.from(key.publicKey,'base64url')).digest('hex'),
-      policyDigest,payload:env.payload
+      policyDigest:binding,payload:env.payload
     }));
     insist(bytes.length>0&&bytes.length<=262144,'RESEARCH_SIGNED_INPUT_LIMIT');
-    return {bytes,context:'IWXA-T3-ACCESS-RESEARCH/2:'+kind};
+    return {bytes,context:'IWXA-T3-ACCESS-RESEARCH/'+version+':'+kind};
   }
   function verifyResearchRecord(env,p,now,kind) {
-    const key=checkedRecordKey(env,p,now,kind,RESEARCH_HYBRID_ENVELOPE,RESEARCH_HYBRID_FIELDS);
+    const key=checkedRecordKey(env,p,now,kind,envelopeSchema,RESEARCH_HYBRID_FIELDS);
     insist(env.profile===RESEARCH_HYBRID_PROFILE&&key.signatureProfile===RESEARCH_HYBRID_PROFILE,'RESEARCH_PROFILE_MISMATCH');
     insist(exactBase64url(env.signature,3373),'INVALID_SIGNATURE_ENCODING');
     const {bytes,context}=signedInput(env,key,kind);
@@ -380,7 +401,7 @@ export function createResearchHybridAccess({trustedPolicy,verifyComposite}={}) {
     // No original signer, key vault or product issuance route is replaced.
     signRecord(payload,keyId,signComposite) {
       insist(typeof signComposite==='function','RESEARCH_SIGNER_REQUIRED');
-      const env={schema:RESEARCH_HYBRID_ENVELOPE,profile:RESEARCH_HYBRID_PROFILE,keyId:identifier(keyId),payload:copy(payload)};
+      const env={schema:envelopeSchema,profile:RESEARCH_HYBRID_PROFILE,keyId:identifier(keyId),payload:copy(payload)};
       const key=selected.keys[env.keyId];
       insist(key&&key.environment==='TEST'&&key.status==='ACTIVE'&&env.payload.environment==='TEST'&&key.uses.includes(env.payload.kind),'RESEARCH_SIGNING_KEY_DENIED');
       const {bytes,context}=signedInput(env,key,env.payload.kind);
