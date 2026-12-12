@@ -1,0 +1,3060 @@
+{
+  "schema": "public-neutral-batch-replication-v1",
+  "primary": "per-pair whole group exact on all 30 semantic groups; report old and new separately",
+  "scope": "three new jointly varied seed/schedule pairs; not factorial separation; new authored controls, not independent holdout",
+  "spec": [
+    {
+      "id": "R1",
+      "seed": 20261213,
+      "schedule_seed": 481101,
+      "order": [
+        "dispersed",
+        "grouped"
+      ],
+      "schedule": {
+        "schema": "public-neutral-cohesion-schedule-v1",
+        "protocol": {
+          "epochs": 3,
+          "batch_size": 5,
+          "width": 112,
+          "seed": 20261213,
+          "rank": 8,
+          "alpha": 16,
+          "learning_rate": 0.001
+        },
+        "measured_lengths": [
+          {
+            "id": "TP0-0",
+            "full": 98,
+            "target": 2
+          },
+          {
+            "id": "TP0-1",
+            "full": 99,
+            "target": 2
+          },
+          {
+            "id": "TP0-2",
+            "full": 104,
+            "target": 2
+          },
+          {
+            "id": "TP1-0",
+            "full": 92,
+            "target": 2
+          },
+          {
+            "id": "TP1-1",
+            "full": 93,
+            "target": 2
+          },
+          {
+            "id": "TP1-2",
+            "full": 98,
+            "target": 2
+          },
+          {
+            "id": "TP2-0",
+            "full": 102,
+            "target": 2
+          },
+          {
+            "id": "TP2-1",
+            "full": 103,
+            "target": 2
+          },
+          {
+            "id": "TP2-2",
+            "full": 108,
+            "target": 2
+          },
+          {
+            "id": "TP3-0",
+            "full": 91,
+            "target": 2
+          },
+          {
+            "id": "TP3-1",
+            "full": 92,
+            "target": 2
+          },
+          {
+            "id": "TP3-2",
+            "full": 99,
+            "target": 2
+          },
+          {
+            "id": "TP4-0",
+            "full": 101,
+            "target": 2
+          },
+          {
+            "id": "TP4-1",
+            "full": 102,
+            "target": 2
+          },
+          {
+            "id": "TP4-2",
+            "full": 106,
+            "target": 2
+          },
+          {
+            "id": "TP5-0",
+            "full": 92,
+            "target": 2
+          },
+          {
+            "id": "TP5-1",
+            "full": 93,
+            "target": 2
+          },
+          {
+            "id": "TP5-2",
+            "full": 100,
+            "target": 2
+          },
+          {
+            "id": "TP6-0",
+            "full": 98,
+            "target": 2
+          },
+          {
+            "id": "TP6-1",
+            "full": 99,
+            "target": 2
+          },
+          {
+            "id": "TP6-2",
+            "full": 104,
+            "target": 2
+          },
+          {
+            "id": "TP7-0",
+            "full": 92,
+            "target": 2
+          },
+          {
+            "id": "TP7-1",
+            "full": 93,
+            "target": 2
+          },
+          {
+            "id": "TP7-2",
+            "full": 98,
+            "target": 2
+          },
+          {
+            "id": "TS0-0",
+            "full": 100,
+            "target": 2
+          },
+          {
+            "id": "TS0-1",
+            "full": 100,
+            "target": 2
+          },
+          {
+            "id": "TS1-0",
+            "full": 103,
+            "target": 2
+          },
+          {
+            "id": "TS1-1",
+            "full": 103,
+            "target": 2
+          },
+          {
+            "id": "TS2-0",
+            "full": 96,
+            "target": 2
+          },
+          {
+            "id": "TS2-1",
+            "full": 96,
+            "target": 2
+          },
+          {
+            "id": "TS3-0",
+            "full": 102,
+            "target": 2
+          },
+          {
+            "id": "TS3-1",
+            "full": 102,
+            "target": 2
+          },
+          {
+            "id": "TS4-0",
+            "full": 100,
+            "target": 2
+          },
+          {
+            "id": "TS4-1",
+            "full": 100,
+            "target": 2
+          },
+          {
+            "id": "TS5-0",
+            "full": 104,
+            "target": 2
+          },
+          {
+            "id": "TS5-1",
+            "full": 104,
+            "target": 2
+          },
+          {
+            "id": "TS6-0",
+            "full": 95,
+            "target": 2
+          },
+          {
+            "id": "TS6-1",
+            "full": 95,
+            "target": 2
+          },
+          {
+            "id": "TS7-0",
+            "full": 97,
+            "target": 2
+          },
+          {
+            "id": "TS7-1",
+            "full": 97,
+            "target": 2
+          }
+        ],
+        "metrics": {
+          "grouped": {
+            "steps": 24,
+            "exposures": 120,
+            "effective_tokens": 11853,
+            "padded_positions": 13440,
+            "loss_tokens": 240
+          },
+          "dispersed": {
+            "steps": 24,
+            "exposures": 120,
+            "effective_tokens": 11853,
+            "padded_positions": 13440,
+            "loss_tokens": 240
+          }
+        },
+        "arms": {
+          "grouped": [
+            {
+              "step": 1,
+              "epoch": 1,
+              "ids": [
+                "TP2-0",
+                "TP2-1",
+                "TP2-2",
+                "TS4-0",
+                "TS4-1"
+              ],
+              "effective_tokens": 513,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 2,
+              "epoch": 1,
+              "ids": [
+                "TP4-0",
+                "TP4-1",
+                "TP4-2",
+                "TS7-0",
+                "TS7-1"
+              ],
+              "effective_tokens": 503,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 3,
+              "epoch": 1,
+              "ids": [
+                "TP0-0",
+                "TP0-1",
+                "TP0-2",
+                "TS1-0",
+                "TS1-1"
+              ],
+              "effective_tokens": 507,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 4,
+              "epoch": 1,
+              "ids": [
+                "TP7-0",
+                "TP7-1",
+                "TP7-2",
+                "TS2-0",
+                "TS2-1"
+              ],
+              "effective_tokens": 475,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 5,
+              "epoch": 1,
+              "ids": [
+                "TP1-0",
+                "TP1-1",
+                "TP1-2",
+                "TS3-0",
+                "TS3-1"
+              ],
+              "effective_tokens": 487,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 6,
+              "epoch": 1,
+              "ids": [
+                "TP3-0",
+                "TP3-1",
+                "TP3-2",
+                "TS0-0",
+                "TS0-1"
+              ],
+              "effective_tokens": 482,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 7,
+              "epoch": 1,
+              "ids": [
+                "TP6-0",
+                "TP6-1",
+                "TP6-2",
+                "TS6-0",
+                "TS6-1"
+              ],
+              "effective_tokens": 491,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 8,
+              "epoch": 1,
+              "ids": [
+                "TP5-0",
+                "TP5-1",
+                "TP5-2",
+                "TS5-0",
+                "TS5-1"
+              ],
+              "effective_tokens": 493,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 9,
+              "epoch": 2,
+              "ids": [
+                "TP2-0",
+                "TP2-1",
+                "TP2-2",
+                "TS7-0",
+                "TS7-1"
+              ],
+              "effective_tokens": 507,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 10,
+              "epoch": 2,
+              "ids": [
+                "TP7-0",
+                "TP7-1",
+                "TP7-2",
+                "TS4-0",
+                "TS4-1"
+              ],
+              "effective_tokens": 483,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 11,
+              "epoch": 2,
+              "ids": [
+                "TP4-0",
+                "TP4-1",
+                "TP4-2",
+                "TS5-0",
+                "TS5-1"
+              ],
+              "effective_tokens": 517,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 12,
+              "epoch": 2,
+              "ids": [
+                "TP5-0",
+                "TP5-1",
+                "TP5-2",
+                "TS2-0",
+                "TS2-1"
+              ],
+              "effective_tokens": 477,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 13,
+              "epoch": 2,
+              "ids": [
+                "TP3-0",
+                "TP3-1",
+                "TP3-2",
+                "TS0-0",
+                "TS0-1"
+              ],
+              "effective_tokens": 482,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 14,
+              "epoch": 2,
+              "ids": [
+                "TP6-0",
+                "TP6-1",
+                "TP6-2",
+                "TS6-0",
+                "TS6-1"
+              ],
+              "effective_tokens": 491,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 15,
+              "epoch": 2,
+              "ids": [
+                "TP0-0",
+                "TP0-1",
+                "TP0-2",
+                "TS3-0",
+                "TS3-1"
+              ],
+              "effective_tokens": 505,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 16,
+              "epoch": 2,
+              "ids": [
+                "TP1-0",
+                "TP1-1",
+                "TP1-2",
+                "TS1-0",
+                "TS1-1"
+              ],
+              "effective_tokens": 489,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 17,
+              "epoch": 3,
+              "ids": [
+                "TP4-0",
+                "TP4-1",
+                "TP4-2",
+                "TS0-0",
+                "TS0-1"
+              ],
+              "effective_tokens": 509,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 18,
+              "epoch": 3,
+              "ids": [
+                "TP0-0",
+                "TP0-1",
+                "TP0-2",
+                "TS2-0",
+                "TS2-1"
+              ],
+              "effective_tokens": 493,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 19,
+              "epoch": 3,
+              "ids": [
+                "TP7-0",
+                "TP7-1",
+                "TP7-2",
+                "TS4-0",
+                "TS4-1"
+              ],
+              "effective_tokens": 483,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 20,
+              "epoch": 3,
+              "ids": [
+                "TP5-0",
+                "TP5-1",
+                "TP5-2",
+                "TS5-0",
+                "TS5-1"
+              ],
+              "effective_tokens": 493,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 21,
+              "epoch": 3,
+              "ids": [
+                "TP2-0",
+                "TP2-1",
+                "TP2-2",
+                "TS3-0",
+                "TS3-1"
+              ],
+              "effective_tokens": 517,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 22,
+              "epoch": 3,
+              "ids": [
+                "TP6-0",
+                "TP6-1",
+                "TP6-2",
+                "TS7-0",
+                "TS7-1"
+              ],
+              "effective_tokens": 495,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 23,
+              "epoch": 3,
+              "ids": [
+                "TP1-0",
+                "TP1-1",
+                "TP1-2",
+                "TS1-0",
+                "TS1-1"
+              ],
+              "effective_tokens": 489,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 24,
+              "epoch": 3,
+              "ids": [
+                "TP3-0",
+                "TP3-1",
+                "TP3-2",
+                "TS6-0",
+                "TS6-1"
+              ],
+              "effective_tokens": 472,
+              "positions": 560,
+              "loss_tokens": 10
+            }
+          ],
+          "dispersed": [
+            {
+              "step": 1,
+              "epoch": 1,
+              "ids": [
+                "TP2-0",
+                "TP1-1",
+                "TP6-2",
+                "TS4-0",
+                "TS0-1"
+              ],
+              "effective_tokens": 499,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 2,
+              "epoch": 1,
+              "ids": [
+                "TP4-0",
+                "TP3-1",
+                "TP5-2",
+                "TS7-0",
+                "TS6-1"
+              ],
+              "effective_tokens": 485,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 3,
+              "epoch": 1,
+              "ids": [
+                "TP0-0",
+                "TP6-1",
+                "TP2-2",
+                "TS1-0",
+                "TS5-1"
+              ],
+              "effective_tokens": 512,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 4,
+              "epoch": 1,
+              "ids": [
+                "TP7-0",
+                "TP5-1",
+                "TP4-2",
+                "TS2-0",
+                "TS4-1"
+              ],
+              "effective_tokens": 487,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 5,
+              "epoch": 1,
+              "ids": [
+                "TP1-0",
+                "TP2-1",
+                "TP0-2",
+                "TS3-0",
+                "TS7-1"
+              ],
+              "effective_tokens": 498,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 6,
+              "epoch": 1,
+              "ids": [
+                "TP3-0",
+                "TP4-1",
+                "TP7-2",
+                "TS0-0",
+                "TS1-1"
+              ],
+              "effective_tokens": 494,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 7,
+              "epoch": 1,
+              "ids": [
+                "TP6-0",
+                "TP0-1",
+                "TP1-2",
+                "TS6-0",
+                "TS2-1"
+              ],
+              "effective_tokens": 486,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 8,
+              "epoch": 1,
+              "ids": [
+                "TP5-0",
+                "TP7-1",
+                "TP3-2",
+                "TS5-0",
+                "TS3-1"
+              ],
+              "effective_tokens": 490,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 9,
+              "epoch": 2,
+              "ids": [
+                "TP2-0",
+                "TP5-1",
+                "TP0-2",
+                "TS7-0",
+                "TS6-1"
+              ],
+              "effective_tokens": 491,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 10,
+              "epoch": 2,
+              "ids": [
+                "TP7-0",
+                "TP3-1",
+                "TP1-2",
+                "TS4-0",
+                "TS3-1"
+              ],
+              "effective_tokens": 484,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 11,
+              "epoch": 2,
+              "ids": [
+                "TP4-0",
+                "TP6-1",
+                "TP2-2",
+                "TS5-0",
+                "TS1-1"
+              ],
+              "effective_tokens": 515,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 12,
+              "epoch": 2,
+              "ids": [
+                "TP5-0",
+                "TP0-1",
+                "TP7-2",
+                "TS2-0",
+                "TS7-1"
+              ],
+              "effective_tokens": 482,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 13,
+              "epoch": 2,
+              "ids": [
+                "TP3-0",
+                "TP1-1",
+                "TP4-2",
+                "TS0-0",
+                "TS4-1"
+              ],
+              "effective_tokens": 490,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 14,
+              "epoch": 2,
+              "ids": [
+                "TP6-0",
+                "TP2-1",
+                "TP5-2",
+                "TS6-0",
+                "TS5-1"
+              ],
+              "effective_tokens": 500,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 15,
+              "epoch": 2,
+              "ids": [
+                "TP0-0",
+                "TP7-1",
+                "TP3-2",
+                "TS3-0",
+                "TS2-1"
+              ],
+              "effective_tokens": 488,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 16,
+              "epoch": 2,
+              "ids": [
+                "TP1-0",
+                "TP4-1",
+                "TP6-2",
+                "TS1-0",
+                "TS0-1"
+              ],
+              "effective_tokens": 501,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 17,
+              "epoch": 3,
+              "ids": [
+                "TP4-0",
+                "TP5-1",
+                "TP2-2",
+                "TS0-0",
+                "TS7-1"
+              ],
+              "effective_tokens": 499,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 18,
+              "epoch": 3,
+              "ids": [
+                "TP0-0",
+                "TP2-1",
+                "TP6-2",
+                "TS2-0",
+                "TS1-1"
+              ],
+              "effective_tokens": 504,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 19,
+              "epoch": 3,
+              "ids": [
+                "TP7-0",
+                "TP6-1",
+                "TP1-2",
+                "TS4-0",
+                "TS6-1"
+              ],
+              "effective_tokens": 484,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 20,
+              "epoch": 3,
+              "ids": [
+                "TP5-0",
+                "TP1-1",
+                "TP3-2",
+                "TS5-0",
+                "TS0-1"
+              ],
+              "effective_tokens": 488,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 21,
+              "epoch": 3,
+              "ids": [
+                "TP2-0",
+                "TP3-1",
+                "TP4-2",
+                "TS3-0",
+                "TS2-1"
+              ],
+              "effective_tokens": 498,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 22,
+              "epoch": 3,
+              "ids": [
+                "TP6-0",
+                "TP4-1",
+                "TP0-2",
+                "TS7-0",
+                "TS4-1"
+              ],
+              "effective_tokens": 501,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 23,
+              "epoch": 3,
+              "ids": [
+                "TP1-0",
+                "TP0-1",
+                "TP7-2",
+                "TS1-0",
+                "TS5-1"
+              ],
+              "effective_tokens": 496,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 24,
+              "epoch": 3,
+              "ids": [
+                "TP3-0",
+                "TP7-1",
+                "TP5-2",
+                "TS6-0",
+                "TS3-1"
+              ],
+              "effective_tokens": 481,
+              "positions": 560,
+              "loss_tokens": 10
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "R2",
+      "seed": 20261214,
+      "schedule_seed": 481102,
+      "order": [
+        "grouped",
+        "dispersed"
+      ],
+      "schedule": {
+        "schema": "public-neutral-cohesion-schedule-v1",
+        "protocol": {
+          "epochs": 3,
+          "batch_size": 5,
+          "width": 112,
+          "seed": 20261214,
+          "rank": 8,
+          "alpha": 16,
+          "learning_rate": 0.001
+        },
+        "measured_lengths": [
+          {
+            "id": "TP0-0",
+            "full": 98,
+            "target": 2
+          },
+          {
+            "id": "TP0-1",
+            "full": 99,
+            "target": 2
+          },
+          {
+            "id": "TP0-2",
+            "full": 104,
+            "target": 2
+          },
+          {
+            "id": "TP1-0",
+            "full": 92,
+            "target": 2
+          },
+          {
+            "id": "TP1-1",
+            "full": 93,
+            "target": 2
+          },
+          {
+            "id": "TP1-2",
+            "full": 98,
+            "target": 2
+          },
+          {
+            "id": "TP2-0",
+            "full": 102,
+            "target": 2
+          },
+          {
+            "id": "TP2-1",
+            "full": 103,
+            "target": 2
+          },
+          {
+            "id": "TP2-2",
+            "full": 108,
+            "target": 2
+          },
+          {
+            "id": "TP3-0",
+            "full": 91,
+            "target": 2
+          },
+          {
+            "id": "TP3-1",
+            "full": 92,
+            "target": 2
+          },
+          {
+            "id": "TP3-2",
+            "full": 99,
+            "target": 2
+          },
+          {
+            "id": "TP4-0",
+            "full": 101,
+            "target": 2
+          },
+          {
+            "id": "TP4-1",
+            "full": 102,
+            "target": 2
+          },
+          {
+            "id": "TP4-2",
+            "full": 106,
+            "target": 2
+          },
+          {
+            "id": "TP5-0",
+            "full": 92,
+            "target": 2
+          },
+          {
+            "id": "TP5-1",
+            "full": 93,
+            "target": 2
+          },
+          {
+            "id": "TP5-2",
+            "full": 100,
+            "target": 2
+          },
+          {
+            "id": "TP6-0",
+            "full": 98,
+            "target": 2
+          },
+          {
+            "id": "TP6-1",
+            "full": 99,
+            "target": 2
+          },
+          {
+            "id": "TP6-2",
+            "full": 104,
+            "target": 2
+          },
+          {
+            "id": "TP7-0",
+            "full": 92,
+            "target": 2
+          },
+          {
+            "id": "TP7-1",
+            "full": 93,
+            "target": 2
+          },
+          {
+            "id": "TP7-2",
+            "full": 98,
+            "target": 2
+          },
+          {
+            "id": "TS0-0",
+            "full": 100,
+            "target": 2
+          },
+          {
+            "id": "TS0-1",
+            "full": 100,
+            "target": 2
+          },
+          {
+            "id": "TS1-0",
+            "full": 103,
+            "target": 2
+          },
+          {
+            "id": "TS1-1",
+            "full": 103,
+            "target": 2
+          },
+          {
+            "id": "TS2-0",
+            "full": 96,
+            "target": 2
+          },
+          {
+            "id": "TS2-1",
+            "full": 96,
+            "target": 2
+          },
+          {
+            "id": "TS3-0",
+            "full": 102,
+            "target": 2
+          },
+          {
+            "id": "TS3-1",
+            "full": 102,
+            "target": 2
+          },
+          {
+            "id": "TS4-0",
+            "full": 100,
+            "target": 2
+          },
+          {
+            "id": "TS4-1",
+            "full": 100,
+            "target": 2
+          },
+          {
+            "id": "TS5-0",
+            "full": 104,
+            "target": 2
+          },
+          {
+            "id": "TS5-1",
+            "full": 104,
+            "target": 2
+          },
+          {
+            "id": "TS6-0",
+            "full": 95,
+            "target": 2
+          },
+          {
+            "id": "TS6-1",
+            "full": 95,
+            "target": 2
+          },
+          {
+            "id": "TS7-0",
+            "full": 97,
+            "target": 2
+          },
+          {
+            "id": "TS7-1",
+            "full": 97,
+            "target": 2
+          }
+        ],
+        "metrics": {
+          "grouped": {
+            "steps": 24,
+            "exposures": 120,
+            "effective_tokens": 11853,
+            "padded_positions": 13440,
+            "loss_tokens": 240
+          },
+          "dispersed": {
+            "steps": 24,
+            "exposures": 120,
+            "effective_tokens": 11853,
+            "padded_positions": 13440,
+            "loss_tokens": 240
+          }
+        },
+        "arms": {
+          "grouped": [
+            {
+              "step": 1,
+              "epoch": 1,
+              "ids": [
+                "TP4-0",
+                "TP4-1",
+                "TP4-2",
+                "TS6-0",
+                "TS6-1"
+              ],
+              "effective_tokens": 499,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 2,
+              "epoch": 1,
+              "ids": [
+                "TP6-0",
+                "TP6-1",
+                "TP6-2",
+                "TS3-0",
+                "TS3-1"
+              ],
+              "effective_tokens": 505,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 3,
+              "epoch": 1,
+              "ids": [
+                "TP3-0",
+                "TP3-1",
+                "TP3-2",
+                "TS7-0",
+                "TS7-1"
+              ],
+              "effective_tokens": 476,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 4,
+              "epoch": 1,
+              "ids": [
+                "TP7-0",
+                "TP7-1",
+                "TP7-2",
+                "TS4-0",
+                "TS4-1"
+              ],
+              "effective_tokens": 483,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 5,
+              "epoch": 1,
+              "ids": [
+                "TP1-0",
+                "TP1-1",
+                "TP1-2",
+                "TS0-0",
+                "TS0-1"
+              ],
+              "effective_tokens": 483,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 6,
+              "epoch": 1,
+              "ids": [
+                "TP2-0",
+                "TP2-1",
+                "TP2-2",
+                "TS1-0",
+                "TS1-1"
+              ],
+              "effective_tokens": 519,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 7,
+              "epoch": 1,
+              "ids": [
+                "TP0-0",
+                "TP0-1",
+                "TP0-2",
+                "TS2-0",
+                "TS2-1"
+              ],
+              "effective_tokens": 493,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 8,
+              "epoch": 1,
+              "ids": [
+                "TP5-0",
+                "TP5-1",
+                "TP5-2",
+                "TS5-0",
+                "TS5-1"
+              ],
+              "effective_tokens": 493,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 9,
+              "epoch": 2,
+              "ids": [
+                "TP2-0",
+                "TP2-1",
+                "TP2-2",
+                "TS7-0",
+                "TS7-1"
+              ],
+              "effective_tokens": 507,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 10,
+              "epoch": 2,
+              "ids": [
+                "TP0-0",
+                "TP0-1",
+                "TP0-2",
+                "TS5-0",
+                "TS5-1"
+              ],
+              "effective_tokens": 509,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 11,
+              "epoch": 2,
+              "ids": [
+                "TP5-0",
+                "TP5-1",
+                "TP5-2",
+                "TS4-0",
+                "TS4-1"
+              ],
+              "effective_tokens": 485,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 12,
+              "epoch": 2,
+              "ids": [
+                "TP1-0",
+                "TP1-1",
+                "TP1-2",
+                "TS6-0",
+                "TS6-1"
+              ],
+              "effective_tokens": 473,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 13,
+              "epoch": 2,
+              "ids": [
+                "TP3-0",
+                "TP3-1",
+                "TP3-2",
+                "TS3-0",
+                "TS3-1"
+              ],
+              "effective_tokens": 486,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 14,
+              "epoch": 2,
+              "ids": [
+                "TP7-0",
+                "TP7-1",
+                "TP7-2",
+                "TS1-0",
+                "TS1-1"
+              ],
+              "effective_tokens": 489,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 15,
+              "epoch": 2,
+              "ids": [
+                "TP4-0",
+                "TP4-1",
+                "TP4-2",
+                "TS2-0",
+                "TS2-1"
+              ],
+              "effective_tokens": 501,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 16,
+              "epoch": 2,
+              "ids": [
+                "TP6-0",
+                "TP6-1",
+                "TP6-2",
+                "TS0-0",
+                "TS0-1"
+              ],
+              "effective_tokens": 501,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 17,
+              "epoch": 3,
+              "ids": [
+                "TP2-0",
+                "TP2-1",
+                "TP2-2",
+                "TS7-0",
+                "TS7-1"
+              ],
+              "effective_tokens": 507,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 18,
+              "epoch": 3,
+              "ids": [
+                "TP3-0",
+                "TP3-1",
+                "TP3-2",
+                "TS2-0",
+                "TS2-1"
+              ],
+              "effective_tokens": 474,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 19,
+              "epoch": 3,
+              "ids": [
+                "TP1-0",
+                "TP1-1",
+                "TP1-2",
+                "TS1-0",
+                "TS1-1"
+              ],
+              "effective_tokens": 489,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 20,
+              "epoch": 3,
+              "ids": [
+                "TP4-0",
+                "TP4-1",
+                "TP4-2",
+                "TS0-0",
+                "TS0-1"
+              ],
+              "effective_tokens": 509,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 21,
+              "epoch": 3,
+              "ids": [
+                "TP6-0",
+                "TP6-1",
+                "TP6-2",
+                "TS5-0",
+                "TS5-1"
+              ],
+              "effective_tokens": 509,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 22,
+              "epoch": 3,
+              "ids": [
+                "TP5-0",
+                "TP5-1",
+                "TP5-2",
+                "TS6-0",
+                "TS6-1"
+              ],
+              "effective_tokens": 475,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 23,
+              "epoch": 3,
+              "ids": [
+                "TP7-0",
+                "TP7-1",
+                "TP7-2",
+                "TS3-0",
+                "TS3-1"
+              ],
+              "effective_tokens": 487,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 24,
+              "epoch": 3,
+              "ids": [
+                "TP0-0",
+                "TP0-1",
+                "TP0-2",
+                "TS4-0",
+                "TS4-1"
+              ],
+              "effective_tokens": 501,
+              "positions": 560,
+              "loss_tokens": 10
+            }
+          ],
+          "dispersed": [
+            {
+              "step": 1,
+              "epoch": 1,
+              "ids": [
+                "TP4-0",
+                "TP5-1",
+                "TP3-2",
+                "TS6-0",
+                "TS1-1"
+              ],
+              "effective_tokens": 491,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 2,
+              "epoch": 1,
+              "ids": [
+                "TP6-0",
+                "TP4-1",
+                "TP7-2",
+                "TS3-0",
+                "TS2-1"
+              ],
+              "effective_tokens": 496,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 3,
+              "epoch": 1,
+              "ids": [
+                "TP3-0",
+                "TP6-1",
+                "TP1-2",
+                "TS7-0",
+                "TS5-1"
+              ],
+              "effective_tokens": 489,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 4,
+              "epoch": 1,
+              "ids": [
+                "TP7-0",
+                "TP3-1",
+                "TP2-2",
+                "TS4-0",
+                "TS6-1"
+              ],
+              "effective_tokens": 487,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 5,
+              "epoch": 1,
+              "ids": [
+                "TP1-0",
+                "TP7-1",
+                "TP0-2",
+                "TS0-0",
+                "TS3-1"
+              ],
+              "effective_tokens": 491,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 6,
+              "epoch": 1,
+              "ids": [
+                "TP2-0",
+                "TP1-1",
+                "TP5-2",
+                "TS1-0",
+                "TS7-1"
+              ],
+              "effective_tokens": 495,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 7,
+              "epoch": 1,
+              "ids": [
+                "TP0-0",
+                "TP2-1",
+                "TP4-2",
+                "TS2-0",
+                "TS4-1"
+              ],
+              "effective_tokens": 503,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 8,
+              "epoch": 1,
+              "ids": [
+                "TP5-0",
+                "TP0-1",
+                "TP6-2",
+                "TS5-0",
+                "TS0-1"
+              ],
+              "effective_tokens": 499,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 9,
+              "epoch": 2,
+              "ids": [
+                "TP2-0",
+                "TP3-1",
+                "TP7-2",
+                "TS7-0",
+                "TS4-1"
+              ],
+              "effective_tokens": 489,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 10,
+              "epoch": 2,
+              "ids": [
+                "TP0-0",
+                "TP7-1",
+                "TP4-2",
+                "TS5-0",
+                "TS6-1"
+              ],
+              "effective_tokens": 496,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 11,
+              "epoch": 2,
+              "ids": [
+                "TP5-0",
+                "TP4-1",
+                "TP6-2",
+                "TS4-0",
+                "TS3-1"
+              ],
+              "effective_tokens": 500,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 12,
+              "epoch": 2,
+              "ids": [
+                "TP1-0",
+                "TP6-1",
+                "TP2-2",
+                "TS6-0",
+                "TS1-1"
+              ],
+              "effective_tokens": 497,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 13,
+              "epoch": 2,
+              "ids": [
+                "TP3-0",
+                "TP2-1",
+                "TP0-2",
+                "TS3-0",
+                "TS2-1"
+              ],
+              "effective_tokens": 496,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 14,
+              "epoch": 2,
+              "ids": [
+                "TP7-0",
+                "TP0-1",
+                "TP5-2",
+                "TS1-0",
+                "TS0-1"
+              ],
+              "effective_tokens": 494,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 15,
+              "epoch": 2,
+              "ids": [
+                "TP4-0",
+                "TP5-1",
+                "TP1-2",
+                "TS2-0",
+                "TS7-1"
+              ],
+              "effective_tokens": 485,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 16,
+              "epoch": 2,
+              "ids": [
+                "TP6-0",
+                "TP1-1",
+                "TP3-2",
+                "TS0-0",
+                "TS5-1"
+              ],
+              "effective_tokens": 494,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 17,
+              "epoch": 3,
+              "ids": [
+                "TP2-0",
+                "TP3-1",
+                "TP5-2",
+                "TS7-0",
+                "TS3-1"
+              ],
+              "effective_tokens": 493,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 18,
+              "epoch": 3,
+              "ids": [
+                "TP3-0",
+                "TP1-1",
+                "TP7-2",
+                "TS2-0",
+                "TS4-1"
+              ],
+              "effective_tokens": 478,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 19,
+              "epoch": 3,
+              "ids": [
+                "TP1-0",
+                "TP4-1",
+                "TP0-2",
+                "TS1-0",
+                "TS7-1"
+              ],
+              "effective_tokens": 498,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 20,
+              "epoch": 3,
+              "ids": [
+                "TP4-0",
+                "TP6-1",
+                "TP2-2",
+                "TS0-0",
+                "TS2-1"
+              ],
+              "effective_tokens": 504,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 21,
+              "epoch": 3,
+              "ids": [
+                "TP6-0",
+                "TP5-1",
+                "TP3-2",
+                "TS5-0",
+                "TS1-1"
+              ],
+              "effective_tokens": 497,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 22,
+              "epoch": 3,
+              "ids": [
+                "TP5-0",
+                "TP7-1",
+                "TP1-2",
+                "TS6-0",
+                "TS0-1"
+              ],
+              "effective_tokens": 478,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 23,
+              "epoch": 3,
+              "ids": [
+                "TP7-0",
+                "TP0-1",
+                "TP4-2",
+                "TS3-0",
+                "TS5-1"
+              ],
+              "effective_tokens": 503,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 24,
+              "epoch": 3,
+              "ids": [
+                "TP0-0",
+                "TP2-1",
+                "TP6-2",
+                "TS4-0",
+                "TS6-1"
+              ],
+              "effective_tokens": 500,
+              "positions": 560,
+              "loss_tokens": 10
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "R3",
+      "seed": 20261215,
+      "schedule_seed": 481103,
+      "order": [
+        "dispersed",
+        "grouped"
+      ],
+      "schedule": {
+        "schema": "public-neutral-cohesion-schedule-v1",
+        "protocol": {
+          "epochs": 3,
+          "batch_size": 5,
+          "width": 112,
+          "seed": 20261215,
+          "rank": 8,
+          "alpha": 16,
+          "learning_rate": 0.001
+        },
+        "measured_lengths": [
+          {
+            "id": "TP0-0",
+            "full": 98,
+            "target": 2
+          },
+          {
+            "id": "TP0-1",
+            "full": 99,
+            "target": 2
+          },
+          {
+            "id": "TP0-2",
+            "full": 104,
+            "target": 2
+          },
+          {
+            "id": "TP1-0",
+            "full": 92,
+            "target": 2
+          },
+          {
+            "id": "TP1-1",
+            "full": 93,
+            "target": 2
+          },
+          {
+            "id": "TP1-2",
+            "full": 98,
+            "target": 2
+          },
+          {
+            "id": "TP2-0",
+            "full": 102,
+            "target": 2
+          },
+          {
+            "id": "TP2-1",
+            "full": 103,
+            "target": 2
+          },
+          {
+            "id": "TP2-2",
+            "full": 108,
+            "target": 2
+          },
+          {
+            "id": "TP3-0",
+            "full": 91,
+            "target": 2
+          },
+          {
+            "id": "TP3-1",
+            "full": 92,
+            "target": 2
+          },
+          {
+            "id": "TP3-2",
+            "full": 99,
+            "target": 2
+          },
+          {
+            "id": "TP4-0",
+            "full": 101,
+            "target": 2
+          },
+          {
+            "id": "TP4-1",
+            "full": 102,
+            "target": 2
+          },
+          {
+            "id": "TP4-2",
+            "full": 106,
+            "target": 2
+          },
+          {
+            "id": "TP5-0",
+            "full": 92,
+            "target": 2
+          },
+          {
+            "id": "TP5-1",
+            "full": 93,
+            "target": 2
+          },
+          {
+            "id": "TP5-2",
+            "full": 100,
+            "target": 2
+          },
+          {
+            "id": "TP6-0",
+            "full": 98,
+            "target": 2
+          },
+          {
+            "id": "TP6-1",
+            "full": 99,
+            "target": 2
+          },
+          {
+            "id": "TP6-2",
+            "full": 104,
+            "target": 2
+          },
+          {
+            "id": "TP7-0",
+            "full": 92,
+            "target": 2
+          },
+          {
+            "id": "TP7-1",
+            "full": 93,
+            "target": 2
+          },
+          {
+            "id": "TP7-2",
+            "full": 98,
+            "target": 2
+          },
+          {
+            "id": "TS0-0",
+            "full": 100,
+            "target": 2
+          },
+          {
+            "id": "TS0-1",
+            "full": 100,
+            "target": 2
+          },
+          {
+            "id": "TS1-0",
+            "full": 103,
+            "target": 2
+          },
+          {
+            "id": "TS1-1",
+            "full": 103,
+            "target": 2
+          },
+          {
+            "id": "TS2-0",
+            "full": 96,
+            "target": 2
+          },
+          {
+            "id": "TS2-1",
+            "full": 96,
+            "target": 2
+          },
+          {
+            "id": "TS3-0",
+            "full": 102,
+            "target": 2
+          },
+          {
+            "id": "TS3-1",
+            "full": 102,
+            "target": 2
+          },
+          {
+            "id": "TS4-0",
+            "full": 100,
+            "target": 2
+          },
+          {
+            "id": "TS4-1",
+            "full": 100,
+            "target": 2
+          },
+          {
+            "id": "TS5-0",
+            "full": 104,
+            "target": 2
+          },
+          {
+            "id": "TS5-1",
+            "full": 104,
+            "target": 2
+          },
+          {
+            "id": "TS6-0",
+            "full": 95,
+            "target": 2
+          },
+          {
+            "id": "TS6-1",
+            "full": 95,
+            "target": 2
+          },
+          {
+            "id": "TS7-0",
+            "full": 97,
+            "target": 2
+          },
+          {
+            "id": "TS7-1",
+            "full": 97,
+            "target": 2
+          }
+        ],
+        "metrics": {
+          "grouped": {
+            "steps": 24,
+            "exposures": 120,
+            "effective_tokens": 11853,
+            "padded_positions": 13440,
+            "loss_tokens": 240
+          },
+          "dispersed": {
+            "steps": 24,
+            "exposures": 120,
+            "effective_tokens": 11853,
+            "padded_positions": 13440,
+            "loss_tokens": 240
+          }
+        },
+        "arms": {
+          "grouped": [
+            {
+              "step": 1,
+              "epoch": 1,
+              "ids": [
+                "TP7-0",
+                "TP7-1",
+                "TP7-2",
+                "TS7-0",
+                "TS7-1"
+              ],
+              "effective_tokens": 477,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 2,
+              "epoch": 1,
+              "ids": [
+                "TP2-0",
+                "TP2-1",
+                "TP2-2",
+                "TS0-0",
+                "TS0-1"
+              ],
+              "effective_tokens": 513,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 3,
+              "epoch": 1,
+              "ids": [
+                "TP3-0",
+                "TP3-1",
+                "TP3-2",
+                "TS5-0",
+                "TS5-1"
+              ],
+              "effective_tokens": 490,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 4,
+              "epoch": 1,
+              "ids": [
+                "TP4-0",
+                "TP4-1",
+                "TP4-2",
+                "TS3-0",
+                "TS3-1"
+              ],
+              "effective_tokens": 513,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 5,
+              "epoch": 1,
+              "ids": [
+                "TP1-0",
+                "TP1-1",
+                "TP1-2",
+                "TS2-0",
+                "TS2-1"
+              ],
+              "effective_tokens": 475,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 6,
+              "epoch": 1,
+              "ids": [
+                "TP6-0",
+                "TP6-1",
+                "TP6-2",
+                "TS1-0",
+                "TS1-1"
+              ],
+              "effective_tokens": 507,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 7,
+              "epoch": 1,
+              "ids": [
+                "TP0-0",
+                "TP0-1",
+                "TP0-2",
+                "TS6-0",
+                "TS6-1"
+              ],
+              "effective_tokens": 491,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 8,
+              "epoch": 1,
+              "ids": [
+                "TP5-0",
+                "TP5-1",
+                "TP5-2",
+                "TS4-0",
+                "TS4-1"
+              ],
+              "effective_tokens": 485,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 9,
+              "epoch": 2,
+              "ids": [
+                "TP0-0",
+                "TP0-1",
+                "TP0-2",
+                "TS0-0",
+                "TS0-1"
+              ],
+              "effective_tokens": 501,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 10,
+              "epoch": 2,
+              "ids": [
+                "TP3-0",
+                "TP3-1",
+                "TP3-2",
+                "TS4-0",
+                "TS4-1"
+              ],
+              "effective_tokens": 482,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 11,
+              "epoch": 2,
+              "ids": [
+                "TP5-0",
+                "TP5-1",
+                "TP5-2",
+                "TS2-0",
+                "TS2-1"
+              ],
+              "effective_tokens": 477,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 12,
+              "epoch": 2,
+              "ids": [
+                "TP6-0",
+                "TP6-1",
+                "TP6-2",
+                "TS3-0",
+                "TS3-1"
+              ],
+              "effective_tokens": 505,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 13,
+              "epoch": 2,
+              "ids": [
+                "TP7-0",
+                "TP7-1",
+                "TP7-2",
+                "TS7-0",
+                "TS7-1"
+              ],
+              "effective_tokens": 477,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 14,
+              "epoch": 2,
+              "ids": [
+                "TP2-0",
+                "TP2-1",
+                "TP2-2",
+                "TS5-0",
+                "TS5-1"
+              ],
+              "effective_tokens": 521,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 15,
+              "epoch": 2,
+              "ids": [
+                "TP1-0",
+                "TP1-1",
+                "TP1-2",
+                "TS1-0",
+                "TS1-1"
+              ],
+              "effective_tokens": 489,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 16,
+              "epoch": 2,
+              "ids": [
+                "TP4-0",
+                "TP4-1",
+                "TP4-2",
+                "TS6-0",
+                "TS6-1"
+              ],
+              "effective_tokens": 499,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 17,
+              "epoch": 3,
+              "ids": [
+                "TP0-0",
+                "TP0-1",
+                "TP0-2",
+                "TS7-0",
+                "TS7-1"
+              ],
+              "effective_tokens": 495,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 18,
+              "epoch": 3,
+              "ids": [
+                "TP4-0",
+                "TP4-1",
+                "TP4-2",
+                "TS3-0",
+                "TS3-1"
+              ],
+              "effective_tokens": 513,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 19,
+              "epoch": 3,
+              "ids": [
+                "TP1-0",
+                "TP1-1",
+                "TP1-2",
+                "TS1-0",
+                "TS1-1"
+              ],
+              "effective_tokens": 489,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 20,
+              "epoch": 3,
+              "ids": [
+                "TP5-0",
+                "TP5-1",
+                "TP5-2",
+                "TS0-0",
+                "TS0-1"
+              ],
+              "effective_tokens": 485,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 21,
+              "epoch": 3,
+              "ids": [
+                "TP3-0",
+                "TP3-1",
+                "TP3-2",
+                "TS4-0",
+                "TS4-1"
+              ],
+              "effective_tokens": 482,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 22,
+              "epoch": 3,
+              "ids": [
+                "TP2-0",
+                "TP2-1",
+                "TP2-2",
+                "TS6-0",
+                "TS6-1"
+              ],
+              "effective_tokens": 503,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 23,
+              "epoch": 3,
+              "ids": [
+                "TP7-0",
+                "TP7-1",
+                "TP7-2",
+                "TS5-0",
+                "TS5-1"
+              ],
+              "effective_tokens": 491,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 24,
+              "epoch": 3,
+              "ids": [
+                "TP6-0",
+                "TP6-1",
+                "TP6-2",
+                "TS2-0",
+                "TS2-1"
+              ],
+              "effective_tokens": 493,
+              "positions": 560,
+              "loss_tokens": 10
+            }
+          ],
+          "dispersed": [
+            {
+              "step": 1,
+              "epoch": 1,
+              "ids": [
+                "TP7-0",
+                "TP4-1",
+                "TP0-2",
+                "TS7-0",
+                "TS4-1"
+              ],
+              "effective_tokens": 495,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 2,
+              "epoch": 1,
+              "ids": [
+                "TP2-0",
+                "TP1-1",
+                "TP5-2",
+                "TS0-0",
+                "TS7-1"
+              ],
+              "effective_tokens": 492,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 3,
+              "epoch": 1,
+              "ids": [
+                "TP3-0",
+                "TP6-1",
+                "TP7-2",
+                "TS5-0",
+                "TS0-1"
+              ],
+              "effective_tokens": 492,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 4,
+              "epoch": 1,
+              "ids": [
+                "TP4-0",
+                "TP0-1",
+                "TP2-2",
+                "TS3-0",
+                "TS5-1"
+              ],
+              "effective_tokens": 514,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 5,
+              "epoch": 1,
+              "ids": [
+                "TP1-0",
+                "TP5-1",
+                "TP3-2",
+                "TS2-0",
+                "TS3-1"
+              ],
+              "effective_tokens": 482,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 6,
+              "epoch": 1,
+              "ids": [
+                "TP6-0",
+                "TP7-1",
+                "TP4-2",
+                "TS1-0",
+                "TS2-1"
+              ],
+              "effective_tokens": 496,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 7,
+              "epoch": 1,
+              "ids": [
+                "TP0-0",
+                "TP2-1",
+                "TP1-2",
+                "TS6-0",
+                "TS1-1"
+              ],
+              "effective_tokens": 497,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 8,
+              "epoch": 1,
+              "ids": [
+                "TP5-0",
+                "TP3-1",
+                "TP6-2",
+                "TS4-0",
+                "TS6-1"
+              ],
+              "effective_tokens": 483,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 9,
+              "epoch": 2,
+              "ids": [
+                "TP0-0",
+                "TP7-1",
+                "TP3-2",
+                "TS0-0",
+                "TS2-1"
+              ],
+              "effective_tokens": 486,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 10,
+              "epoch": 2,
+              "ids": [
+                "TP3-0",
+                "TP2-1",
+                "TP5-2",
+                "TS4-0",
+                "TS3-1"
+              ],
+              "effective_tokens": 496,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 11,
+              "epoch": 2,
+              "ids": [
+                "TP5-0",
+                "TP1-1",
+                "TP6-2",
+                "TS2-0",
+                "TS7-1"
+              ],
+              "effective_tokens": 482,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 12,
+              "epoch": 2,
+              "ids": [
+                "TP6-0",
+                "TP4-1",
+                "TP7-2",
+                "TS3-0",
+                "TS5-1"
+              ],
+              "effective_tokens": 504,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 13,
+              "epoch": 2,
+              "ids": [
+                "TP7-0",
+                "TP0-1",
+                "TP2-2",
+                "TS7-0",
+                "TS1-1"
+              ],
+              "effective_tokens": 499,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 14,
+              "epoch": 2,
+              "ids": [
+                "TP2-0",
+                "TP3-1",
+                "TP1-2",
+                "TS5-0",
+                "TS6-1"
+              ],
+              "effective_tokens": 491,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 15,
+              "epoch": 2,
+              "ids": [
+                "TP1-0",
+                "TP5-1",
+                "TP4-2",
+                "TS1-0",
+                "TS0-1"
+              ],
+              "effective_tokens": 494,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 16,
+              "epoch": 2,
+              "ids": [
+                "TP4-0",
+                "TP6-1",
+                "TP0-2",
+                "TS6-0",
+                "TS4-1"
+              ],
+              "effective_tokens": 499,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 17,
+              "epoch": 3,
+              "ids": [
+                "TP0-0",
+                "TP1-1",
+                "TP5-2",
+                "TS7-0",
+                "TS4-1"
+              ],
+              "effective_tokens": 488,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 18,
+              "epoch": 3,
+              "ids": [
+                "TP4-0",
+                "TP5-1",
+                "TP3-2",
+                "TS3-0",
+                "TS6-1"
+              ],
+              "effective_tokens": 490,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 19,
+              "epoch": 3,
+              "ids": [
+                "TP1-0",
+                "TP3-1",
+                "TP2-2",
+                "TS1-0",
+                "TS5-1"
+              ],
+              "effective_tokens": 499,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 20,
+              "epoch": 3,
+              "ids": [
+                "TP5-0",
+                "TP2-1",
+                "TP7-2",
+                "TS0-0",
+                "TS2-1"
+              ],
+              "effective_tokens": 489,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 21,
+              "epoch": 3,
+              "ids": [
+                "TP3-0",
+                "TP7-1",
+                "TP6-2",
+                "TS4-0",
+                "TS7-1"
+              ],
+              "effective_tokens": 485,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 22,
+              "epoch": 3,
+              "ids": [
+                "TP2-0",
+                "TP6-1",
+                "TP0-2",
+                "TS6-0",
+                "TS3-1"
+              ],
+              "effective_tokens": 502,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 23,
+              "epoch": 3,
+              "ids": [
+                "TP7-0",
+                "TP0-1",
+                "TP4-2",
+                "TS5-0",
+                "TS1-1"
+              ],
+              "effective_tokens": 504,
+              "positions": 560,
+              "loss_tokens": 10
+            },
+            {
+              "step": 24,
+              "epoch": 3,
+              "ids": [
+                "TP6-0",
+                "TP4-1",
+                "TP1-2",
+                "TS2-0",
+                "TS0-1"
+              ],
+              "effective_tokens": 494,
+              "positions": 560,
+              "loss_tokens": 10
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "extra": [
+    {
+      "id": "RP0-0",
+      "group": "RP0",
+      "family": "polarity",
+      "domain": "replication",
+      "contract": "semantic.polarity.v1",
+      "split": "replication",
+      "prompt": "Классифицируй смысл фразы: Д означает утверждение события, Н означает отрицание, У означает отсутствие определённости. Ответь одним кодом. Фраза: насос запустился",
+      "expected": "Д"
+    },
+    {
+      "id": "RP0-1",
+      "group": "RP0",
+      "family": "polarity",
+      "domain": "replication",
+      "contract": "semantic.polarity.v1",
+      "split": "replication",
+      "prompt": "Классифицируй смысл фразы: Д означает утверждение события, Н означает отрицание, У означает отсутствие определённости. Ответь одним кодом. Фраза: насос так и не запустился",
+      "expected": "Н"
+    },
+    {
+      "id": "RP0-2",
+      "group": "RP0",
+      "family": "polarity",
+      "domain": "replication",
+      "contract": "semantic.polarity.v1",
+      "split": "replication",
+      "prompt": "Классифицируй смысл фразы: Д означает утверждение события, Н означает отрицание, У означает отсутствие определённости. Ответь одним кодом. Фраза: пока не удалось выяснить, запустился ли насос",
+      "expected": "У"
+    },
+    {
+      "id": "RP1-0",
+      "group": "RP1",
+      "family": "polarity",
+      "domain": "replication",
+      "contract": "semantic.polarity.v1",
+      "split": "replication",
+      "prompt": "Классифицируй смысл фразы: Д означает утверждение события, Н означает отрицание, У означает отсутствие определённости. Ответь одним кодом. Фраза: выставка открылась",
+      "expected": "Д"
+    },
+    {
+      "id": "RP1-1",
+      "group": "RP1",
+      "family": "polarity",
+      "domain": "replication",
+      "contract": "semantic.polarity.v1",
+      "split": "replication",
+      "prompt": "Классифицируй смысл фразы: Д означает утверждение события, Н означает отрицание, У означает отсутствие определённости. Ответь одним кодом. Фраза: открытие выставки отменено",
+      "expected": "Н"
+    },
+    {
+      "id": "RP1-2",
+      "group": "RP1",
+      "family": "polarity",
+      "domain": "replication",
+      "contract": "semantic.polarity.v1",
+      "split": "replication",
+      "prompt": "Классифицируй смысл фразы: Д означает утверждение события, Н означает отрицание, У означает отсутствие определённости. Ответь одним кодом. Фраза: сообщения об открытии выставки противоречивы",
+      "expected": "У"
+    },
+    {
+      "id": "RP2-0",
+      "group": "RP2",
+      "family": "polarity",
+      "domain": "replication",
+      "contract": "semantic.polarity.v1",
+      "split": "replication",
+      "prompt": "Классифицируй смысл фразы: Д означает утверждение события, Н означает отрицание, У означает отсутствие определённости. Ответь одним кодом. Фраза: датчик сработал",
+      "expected": "Д"
+    },
+    {
+      "id": "RP2-1",
+      "group": "RP2",
+      "family": "polarity",
+      "domain": "replication",
+      "contract": "semantic.polarity.v1",
+      "split": "replication",
+      "prompt": "Классифицируй смысл фразы: Д означает утверждение события, Н означает отрицание, У означает отсутствие определённости. Ответь одним кодом. Фраза: датчик не сработал",
+      "expected": "Н"
+    },
+    {
+      "id": "RP2-2",
+      "group": "RP2",
+      "family": "polarity",
+      "domain": "replication",
+      "contract": "semantic.polarity.v1",
+      "split": "replication",
+      "prompt": "Классифицируй смысл фразы: Д означает утверждение события, Н означает отрицание, У означает отсутствие определённости. Ответь одним кодом. Фраза: не установлено, сработал ли датчик",
+      "expected": "У"
+    },
+    {
+      "id": "RP3-0",
+      "group": "RP3",
+      "family": "polarity",
+      "domain": "replication",
+      "contract": "semantic.polarity.v1",
+      "split": "replication",
+      "prompt": "Классифицируй смысл фразы: Д означает утверждение события, Н означает отрицание, У означает отсутствие определённости. Ответь одним кодом. Фраза: снег растаял",
+      "expected": "Д"
+    },
+    {
+      "id": "RP3-1",
+      "group": "RP3",
+      "family": "polarity",
+      "domain": "replication",
+      "contract": "semantic.polarity.v1",
+      "split": "replication",
+      "prompt": "Классифицируй смысл фразы: Д означает утверждение события, Н означает отрицание, У означает отсутствие определённости. Ответь одним кодом. Фраза: снег остался лежать",
+      "expected": "Н"
+    },
+    {
+      "id": "RP3-2",
+      "group": "RP3",
+      "family": "polarity",
+      "domain": "replication",
+      "contract": "semantic.polarity.v1",
+      "split": "replication",
+      "prompt": "Классифицируй смысл фразы: Д означает утверждение события, Н означает отрицание, У означает отсутствие определённости. Ответь одним кодом. Фраза: неясно, растаял ли снег",
+      "expected": "У"
+    },
+    {
+      "id": "RP4-0",
+      "group": "RP4",
+      "family": "polarity",
+      "domain": "replication",
+      "contract": "semantic.polarity.v1",
+      "split": "replication",
+      "prompt": "Классифицируй смысл фразы: Д означает утверждение события, Н означает отрицание, У означает отсутствие определённости. Ответь одним кодом. Фраза: деталь заменена",
+      "expected": "Д"
+    },
+    {
+      "id": "RP4-1",
+      "group": "RP4",
+      "family": "polarity",
+      "domain": "replication",
+      "contract": "semantic.polarity.v1",
+      "split": "replication",
+      "prompt": "Классифицируй смысл фразы: Д означает утверждение события, Н означает отрицание, У означает отсутствие определённости. Ответь одним кодом. Фраза: деталь не заменили",
+      "expected": "Н"
+    },
+    {
+      "id": "RP4-2",
+      "group": "RP4",
+      "family": "polarity",
+      "domain": "replication",
+      "contract": "semantic.polarity.v1",
+      "split": "replication",
+      "prompt": "Классифицируй смысл фразы: Д означает утверждение события, Н означает отрицание, У означает отсутствие определённости. Ответь одним кодом. Фраза: сведений о замене детали недостаточно",
+      "expected": "У"
+    },
+    {
+      "id": "RP5-0",
+      "group": "RP5",
+      "family": "polarity",
+      "domain": "replication",
+      "contract": "semantic.polarity.v1",
+      "split": "replication",
+      "prompt": "Классифицируй смысл фразы: Д означает утверждение события, Н означает отрицание, У означает отсутствие определённости. Ответь одним кодом. Фраза: курьер прибыл",
+      "expected": "Д"
+    },
+    {
+      "id": "RP5-1",
+      "group": "RP5",
+      "family": "polarity",
+      "domain": "replication",
+      "contract": "semantic.polarity.v1",
+      "split": "replication",
+      "prompt": "Классифицируй смысл фразы: Д означает утверждение события, Н означает отрицание, У означает отсутствие определённости. Ответь одним кодом. Фраза: курьер не приехал",
+      "expected": "Н"
+    },
+    {
+      "id": "RP5-2",
+      "group": "RP5",
+      "family": "polarity",
+      "domain": "replication",
+      "contract": "semantic.polarity.v1",
+      "split": "replication",
+      "prompt": "Классифицируй смысл фразы: Д означает утверждение события, Н означает отрицание, У означает отсутствие определённости. Ответь одним кодом. Фраза: пока неизвестно, прибыл ли курьер",
+      "expected": "У"
+    },
+    {
+      "id": "RS0-0",
+      "group": "RS0",
+      "family": "source",
+      "domain": "replication",
+      "contract": "semantic.source.v1",
+      "split": "replication",
+      "prompt": "Укажи одним числом (1 или 2), кто сообщает о наступлении события, а не отрицает его. Событие: остановка вентилятора. Говорящий 1: «вентилятор остановился». Говорящий 2: «вентилятор продолжает вращаться».",
+      "expected": "1"
+    },
+    {
+      "id": "RS0-1",
+      "group": "RS0",
+      "family": "source",
+      "domain": "replication",
+      "contract": "semantic.source.v1",
+      "split": "replication",
+      "prompt": "Укажи одним числом (1 или 2), кто сообщает о наступлении события, а не отрицает его. Событие: остановка вентилятора. Говорящий 1: «вентилятор продолжает вращаться». Говорящий 2: «вентилятор остановился».",
+      "expected": "2"
+    },
+    {
+      "id": "RS1-0",
+      "group": "RS1",
+      "family": "source",
+      "domain": "replication",
+      "contract": "semantic.source.v1",
+      "split": "replication",
+      "prompt": "Укажи одним числом (1 или 2), кто сообщает о наступлении события, а не отрицает его. Событие: завершение ремонта. Говорящий 1: «ремонт закончен». Говорящий 2: «ремонт ещё продолжается».",
+      "expected": "1"
+    },
+    {
+      "id": "RS1-1",
+      "group": "RS1",
+      "family": "source",
+      "domain": "replication",
+      "contract": "semantic.source.v1",
+      "split": "replication",
+      "prompt": "Укажи одним числом (1 или 2), кто сообщает о наступлении события, а не отрицает его. Событие: завершение ремонта. Говорящий 1: «ремонт ещё продолжается». Говорящий 2: «ремонт закончен».",
+      "expected": "2"
+    },
+    {
+      "id": "RS2-0",
+      "group": "RS2",
+      "family": "source",
+      "domain": "replication",
+      "contract": "semantic.source.v1",
+      "split": "replication",
+      "prompt": "Укажи одним числом (1 или 2), кто сообщает о наступлении события, а не отрицает его. Событие: возврат ключа. Говорящий 1: «ключ вернули». Говорящий 2: «ключ не вернули».",
+      "expected": "1"
+    },
+    {
+      "id": "RS2-1",
+      "group": "RS2",
+      "family": "source",
+      "domain": "replication",
+      "contract": "semantic.source.v1",
+      "split": "replication",
+      "prompt": "Укажи одним числом (1 или 2), кто сообщает о наступлении события, а не отрицает его. Событие: возврат ключа. Говорящий 1: «ключ не вернули». Говорящий 2: «ключ вернули».",
+      "expected": "2"
+    },
+    {
+      "id": "RS3-0",
+      "group": "RS3",
+      "family": "source",
+      "domain": "replication",
+      "contract": "semantic.source.v1",
+      "split": "replication",
+      "prompt": "Укажи одним числом (1 или 2), кто сообщает о наступлении события, а не отрицает его. Событие: полив клумбы. Говорящий 1: «клумбу полили». Говорящий 2: «клумбу не поливали».",
+      "expected": "1"
+    },
+    {
+      "id": "RS3-1",
+      "group": "RS3",
+      "family": "source",
+      "domain": "replication",
+      "contract": "semantic.source.v1",
+      "split": "replication",
+      "prompt": "Укажи одним числом (1 или 2), кто сообщает о наступлении события, а не отрицает его. Событие: полив клумбы. Говорящий 1: «клумбу не поливали». Говорящий 2: «клумбу полили».",
+      "expected": "2"
+    },
+    {
+      "id": "RS4-0",
+      "group": "RS4",
+      "family": "source",
+      "domain": "replication",
+      "contract": "semantic.source.v1",
+      "split": "replication",
+      "prompt": "Укажи одним числом (1 или 2), кто сообщает о наступлении события, а не отрицает его. Событие: загрузка фотографии. Говорящий 1: «фотография загружена». Говорящий 2: «загрузка фотографии не состоялась».",
+      "expected": "1"
+    },
+    {
+      "id": "RS4-1",
+      "group": "RS4",
+      "family": "source",
+      "domain": "replication",
+      "contract": "semantic.source.v1",
+      "split": "replication",
+      "prompt": "Укажи одним числом (1 или 2), кто сообщает о наступлении события, а не отрицает его. Событие: загрузка фотографии. Говорящий 1: «загрузка фотографии не состоялась». Говорящий 2: «фотография загружена».",
+      "expected": "2"
+    },
+    {
+      "id": "RS5-0",
+      "group": "RS5",
+      "family": "source",
+      "domain": "replication",
+      "contract": "semantic.source.v1",
+      "split": "replication",
+      "prompt": "Укажи одним числом (1 или 2), кто сообщает о наступлении события, а не отрицает его. Событие: начало лекции. Говорящий 1: «лекция началась». Говорящий 2: «лекция ещё не началась».",
+      "expected": "1"
+    },
+    {
+      "id": "RS5-1",
+      "group": "RS5",
+      "family": "source",
+      "domain": "replication",
+      "contract": "semantic.source.v1",
+      "split": "replication",
+      "prompt": "Укажи одним числом (1 или 2), кто сообщает о наступлении события, а не отрицает его. Событие: начало лекции. Говорящий 1: «лекция ещё не началась». Говорящий 2: «лекция началась».",
+      "expected": "2"
+    }
+  ]
+}
