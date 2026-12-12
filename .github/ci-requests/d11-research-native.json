@@ -1,0 +1,9 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "e665d32b6365374a13a2a11a5cc3b677e16764db",
+  "domain_sha": "1ab1f6d44039a1d46a3263d6c314504f7a530d86",
+  "projection_sha": "2f85092045d664d022c8e72d1d90ca307c0d9253",
+  "akis_sha": "2da527e6508582c7f3f5b21316a73e111505f865",
+  "profile": "Q95_PRODUCTIVE_CONTEXTS",
+  "reason": "Evaluate Q95 four-cycle productive reproduction across fixed lifetimes with original causal physics and strict contracts; verify resource balance and export aggregate evidence only"
+}
