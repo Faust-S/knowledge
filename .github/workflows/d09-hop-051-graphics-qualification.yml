@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 85
     env:
-      SITE_PIN: baac994af6bc2e1d43ce8d6a1030e136d521164f
-      SUBJECT_PIN: b40c87e17c1a6529e4208d3b3ef5f1fdd28befb0
+      SITE_PIN: 73a65a25105c3ceec5a52a42602cbb93e6245d3c
+      SUBJECT_PIN: ddb22c33a71cd3abe10d268b1c2ca569a4476242
       D09_HOP_051_RASTER_WITNESS: '1'
       D09_HOP_051_RGBA_WITNESS: '1'
       D09_HOP_051_COMPRESSED_WITNESS: '1'
@@ -51,7 +51,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: baac994af6bc2e1d43ce8d6a1030e136d521164f
+          ref: 73a65a25105c3ceec5a52a42602cbb93e6245d3c
           token: ${{ secrets.DOMEN }}
           path: private-site
           fetch-depth: 2
@@ -93,7 +93,7 @@ jobs:
           set -euo pipefail
           umask 077
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = aeb4bc7b0588cca97cefa17788af906ca74de5f5
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = b69375e353d72901b3d34422f258ef6cde5bdbec
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ad4927ca6a70e7c227a5b09d1ee645313d46d366
           test "$(git -C original-platform rev-parse 'HEAD^{tree}')" = 6e6ab36a94bfe71fe4104573b7034e85127cc76d
           test "$(git -C original-platform rev-parse HEAD)" = "$T3_PIN"
@@ -228,17 +228,18 @@ jobs:
               print("D09_REGRESSION_COUNTS="+json.dumps({k:r.get(k) for k in ("numTotalTests","numPassedTests","numFailedTests","numPendingTests","numTotalTestSuites","numPassedTestSuites")}))
               from collections import Counter
               failures=Counter(Path(t.get("name","unknown")).name for t in r.get("testResults",[]) if t.get("status")=="failed")
-              allowed={"pixel-full-hd-artwork.test.ts","pixel-high-resolution-character.test.ts","pixel-index-codec.test.ts","pixel-artwork-rgba-equality.test.ts","PixelLayerStudio.test.tsx","PixelAvatarEditor.test.tsx","pixel-alpha-artwork.test.ts","pixel-direct-rgba.test.ts","pixel-rgba-zlib.test.ts","pixel-compact-rgba.test.ts","pixel-png.test.ts","pixel-detailed-figure-pose.test.ts","pixel-detailed-playback.test.ts","pixel-figure-pose-edit.test.ts","pixel-detailed-motion-document.test.ts","SceneRenderer.motion.test.tsx","pixel-figure-motion-bank.test.ts","pixel-figure-motion-cue.test.ts","pixel-actor-motion-profile.test.ts","workspace-runtime.test.ts","ActionsInspector.pixel-reaction.test.tsx","ProjectPlayer.pixel-reaction.test.tsx","stage-dialogue-project.test.ts","stage-author-overview.test.ts","stage-travel-project.test.ts","project-validator.test.ts","ProjectPlayer.stage-dialogue.test.tsx","pixel-figure-expression.test.ts","pixel-figure-reaction.test.ts","pixel-actor-control-contract.test.ts","pixel-actor-interoperability.test.ts","stage-dialogue-speech.test.ts","DialogueSpeech.test.tsx","ProjectPlayer.local-dialogue-speech.test.tsx","pixel-figure-viseme.test.ts","pixel-articulation-timeline.test.ts","pixel-articulation-playback.test.ts","ArticulationTimelinePreview.test.tsx","speech-articulation.test.ts","SpeechArticulationRehearsal.test.tsx","stage-speech-channel.test.ts","ProjectPlayer.stage-speech-articulation.test.tsx","StageDialogueStudio.test.tsx","stage-speaker-binding.test.ts","stage-speaker-fragment.test.ts"}
+              allowed={"pixel-full-hd-artwork.test.ts","pixel-high-resolution-character.test.ts","pixel-index-codec.test.ts","pixel-artwork-rgba-equality.test.ts","PixelLayerStudio.test.tsx","PixelAvatarEditor.test.tsx","pixel-alpha-artwork.test.ts","pixel-direct-rgba.test.ts","pixel-rgba-zlib.test.ts","pixel-compact-rgba.test.ts","pixel-png.test.ts","pixel-detailed-figure-pose.test.ts","pixel-detailed-playback.test.ts","pixel-figure-pose-edit.test.ts","pixel-detailed-motion-document.test.ts","SceneRenderer.motion.test.tsx","pixel-figure-motion-bank.test.ts","pixel-figure-motion-cue.test.ts","pixel-actor-motion-profile.test.ts","workspace-runtime.test.ts","ActionsInspector.pixel-reaction.test.tsx","ProjectPlayer.pixel-reaction.test.tsx","stage-dialogue-project.test.ts","stage-author-overview.test.ts","stage-travel-project.test.ts","project-validator.test.ts","ProjectPlayer.stage-dialogue.test.tsx","pixel-figure-expression.test.ts","pixel-figure-reaction.test.ts","pixel-actor-control-contract.test.ts","pixel-actor-interoperability.test.ts","stage-dialogue-speech.test.ts","DialogueSpeech.test.tsx","ProjectPlayer.local-dialogue-speech.test.tsx","pixel-figure-viseme.test.ts","pixel-articulation-timeline.test.ts","pixel-articulation-playback.test.ts","ArticulationTimelinePreview.test.tsx","speech-articulation.test.ts","SpeechArticulationRehearsal.test.tsx","stage-speech-channel.test.ts","ProjectPlayer.stage-speech-articulation.test.tsx","StageDialogueStudio.test.tsx","stage-speaker-binding.test.ts","stage-speaker-fragment.test.ts","stage-audio-clip.test.ts","stage-audio-wav.test.ts"}
               print("D09_RASTER_TEST_FAILURE_COUNTS="+json.dumps({name:failures[name] for name in sorted(allowed) if failures[name]}))
               # Only fixed categories and numeric test ordinals/durations, not raw messages or private paths.
               for suite in r.get("testResults",[]):
-                  if Path(suite.get("name","unknown")).name!="pixel-direct-rgba.test.ts": continue
+                  name=Path(suite.get("name","unknown")).name
+                  if name not in {"pixel-direct-rgba.test.ts","StageDialogueStudio.test.tsx","stage-dialogue-project.test.ts","stage-audio-wav.test.ts","stage-audio-clip.test.ts"}: continue
                   for index,entry in enumerate(suite.get("assertionResults",[]),1):
                       if entry.get("status")!="failed": continue
                       msg=json.dumps([entry.get("failureMessages",[]),entry.get("failureDetails",[])]).lower()
                       kind="timeout" if "timed out" in msg or "timeout" in msg else "assertion" if "assertionerror" in msg or "expected" in msg else "other"
                       duration=entry.get("duration")
-                      print("D09_RGBA_FAILURE_DETAIL="+json.dumps({"ordinal":index,"category":kind,"duration_ms":round(duration) if isinstance(duration,(int,float)) else None}))
+                      print(("D09_RGBA_FAILURE_DETAIL=" if name=="pixel-direct-rgba.test.ts" else "D09_TARGET_FAILURE_DETAIL=")+json.dumps({"suite":name,"ordinal":index,"category":kind,"duration_ms":round(duration) if isinstance(duration,(int,float)) else None}))
           PY
           # Independent single-file run, never substitutes for or resets full regression failure.
           if ./node_modules/.bin/vitest run src/lib/__tests__/pixel-direct-rgba.test.ts --reporter=verbose >"$RUNNER_TEMP/hop-rgba-isolated.log" 2>&1; then echo D09_RGBA_ISOLATED=PASS; else echo D09_RGBA_ISOLATED=FAIL; failed=1; fi
@@ -250,6 +251,28 @@ jobs:
               s=re.sub(r"\x1b\[[0-9;]*m","",Path(path).read_text(encoding="utf-8",errors="replace"))
               for phase,elapsed,result in re.findall(r"(?m)^D09_RGBA_TEST_PHASE=("+phases+r"):(\d{1,8}):(PASS|FAIL)\s*$",s):
                   print("D09_RGBA_PHASE="+mode+":"+phase+":"+elapsed+":"+result)
+          PY
+          # Repeat the exact failing suite independently; full regression remains mandatory.
+          if ./node_modules/.bin/vitest run src/components/workspace/inspector/__tests__/StageDialogueStudio.test.tsx --reporter=json --outputFile="$RUNNER_TEMP/hop-dialogue-isolated.json" >"$RUNNER_TEMP/hop-dialogue-isolated.log" 2>&1; then echo D09_DIALOGUE_ISOLATED=PASS; else echo D09_DIALOGUE_ISOLATED=FAIL; failed=1; fi
+          python3 - "$RUNNER_TEMP/hop-tests.log" "$RUNNER_TEMP/hop-dialogue-isolated.log" "$RUNNER_TEMP/hop-dialogue-isolated.json" <<'PY'
+          import re,sys,json
+          from pathlib import Path
+          phases="SETUP|ASSET_COMMITTED|DIALOGUE_CREATED|CHOOSER_READY|DRAFT_SELECTED|SPEAKER_SAVED|THOUGHT_SELECTED|COMPLETE"
+          for mode,path in zip(("full","isolated"),sys.argv[1:3]):
+              s=re.sub(r"\x1b\[[0-9;]*m","",Path(path).read_text(encoding="utf-8",errors="replace"))
+              for phase in re.findall(r"(?m)^D09_STAGE_SPEAKER_PHASE=("+phases+r")\s*$",s):
+                  print("D09_STAGE_SPEAKER_PHASE="+mode+":"+phase)
+          p=Path(sys.argv[3])
+          if p.exists():
+              r=json.loads(p.read_text())
+              print("D09_DIALOGUE_ISOLATED_COUNTS="+json.dumps({k:r.get(k) for k in ("numTotalTests","numPassedTests","numFailedTests","numPendingTests")}))
+              for suite in r.get("testResults",[]):
+                  if Path(suite.get("name","unknown")).name!="StageDialogueStudio.test.tsx": continue
+                  for index,entry in enumerate(suite.get("assertionResults",[]),1):
+                      if entry.get("status")!="failed": continue
+                      msg=json.dumps([entry.get("failureMessages",[]),entry.get("failureDetails",[])]).lower()
+                      kind="timeout" if "timed out" in msg or "timeout" in msg else "assertion" if "assertionerror" in msg or "expected" in msg else "other"
+                      print("D09_DIALOGUE_ISOLATED_FAILURE="+json.dumps({"ordinal":index,"category":kind}))
           PY
           if npm run test:d09 >"$RUNNER_TEMP/hop-native.log" 2>&1; then echo D09_NATIVE_CONTRACT=PASS; else echo D09_NATIVE_CONTRACT=FAIL; failed=1; fi
           python3 - "$RUNNER_TEMP/hop-native.log" <<'PY'
