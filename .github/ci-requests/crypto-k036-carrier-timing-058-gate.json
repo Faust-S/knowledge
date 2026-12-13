@@ -1,0 +1,17 @@
+{
+  "workflow_id": "crypto-k036-carrier-timing-058-gate",
+  "source_sha": "7a34b797f5bcf83ead8060592cee6c3726f586a4",
+  "source_tree": "417dbd47f7c9bccb95d82af3f792a15af58dc2e3",
+  "baseline_sha": "0b1c77d062162ae82373e6f5ee485bc57db7cbe2",
+  "original_t2_sha": "9c64951cd78411283e8a416641c36d71e169fc1d",
+  "file_pins": {
+    "tools/ci/probe-k036-schema-snapshot-054.test.ts": "9ed345966cf8f3039d0bbe8f6b263a6b406e084f",
+    "tools/ci/qualify-k036-original-source-048.mjs": "8d6336257cedc7a3e0df937cf20600815b37152d",
+    "packages/t3-core/qualified-runtime-source/k036-security-20261204/KERNEL_RELEASE.json": "408e223b65afdb3d7b73a68ceca94d33fa16a633",
+    "tools/ci/probe-k036-security-migration-056.test.ts": "8fb59d97b005521d268d8bbc7962b0868d86988f",
+    "tools/ci/probe-k036-carrier-provenance-057.test.ts": "f2089c7e1448beced46fd13ca5f47a719e51f22d",
+    "tools/ci/probe-k036-carrier-timing-058.test.ts": "50a37c94ed9d3c137af68572c1d7f697e79f7cf4"
+  },
+  "purpose": "Determine exact legacy DB-version assertion and original capability provider timing, preserving original regression failure, source and authority. Only aggregate metadata.",
+  "prepared_sha": "c897fd4b4cef9f17c2f1ed02abaa766c40117bba"
+}
