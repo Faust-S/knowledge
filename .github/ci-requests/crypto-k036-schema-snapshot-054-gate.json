@@ -1,0 +1,14 @@
+{
+  "workflow_id": "crypto-k036-schema-snapshot-054-gate",
+  "source_sha": "1f4080d2acc5304051d63f9ce50f6b6dde8a478d",
+  "source_tree": "a61b957e5754c96e093a3a822007bf3d21d1ba17",
+  "baseline_sha": "5760c6cf05bc86aa8e7a52389ddb0b3f673fac1c",
+  "original_t2_sha": "9c64951cd78411283e8a416641c36d71e169fc1d",
+  "file_pins": {
+    "tools/ci/probe-k036-schema-snapshot-054.test.ts": "9a58088ee3116d42dd9f47474a433ac3c28f4397",
+    "tools/ci/qualify-k036-original-source-048.mjs": "8d6336257cedc7a3e0df937cf20600815b37152d",
+    "packages/t3-core/qualified-runtime-source/k036-security-20261204/KERNEL_RELEASE.json": "408e223b65afdb3d7b73a68ceca94d33fa16a633"
+  },
+  "purpose": "Exact original source reconstruction and synthetic independently admitted schema registry comparison, canonical package identity and original import preview. Only aggregate booleans/counts; no private artifacts or source modifications.",
+  "prepared_sha": "d2102b075f70c1cc9b41120d1a4f724ae8f48629"
+}
