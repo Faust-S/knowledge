@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 85
     env:
-      SITE_PIN: 40890338771a8ee2fb2aeb53b9a321d0d8f48f21
-      SUBJECT_PIN: 94f78d109abaa78a8c96c539536551fde2fe5b86
+      SITE_PIN: 87ecf69decffd3ae9f62f64c3db1d36f8440d113
+      SUBJECT_PIN: bc7a79b7322f226933c3c139c5a056a56cd7df97
       D09_HOP_051_RASTER_WITNESS: '1'
       D09_HOP_051_RGBA_WITNESS: '1'
       D09_HOP_051_COMPRESSED_WITNESS: '1'
@@ -46,7 +46,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 40890338771a8ee2fb2aeb53b9a321d0d8f48f21
+          ref: 87ecf69decffd3ae9f62f64c3db1d36f8440d113
           token: ${{ secrets.DOMEN }}
           path: private-site
           fetch-depth: 2
@@ -88,7 +88,7 @@ jobs:
           set -euo pipefail
           umask 077
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = ea0a577d710c0f6c0ddc8ad117fc8f4e8d70682e
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = e5ee7576ec55dc3b423fd315e13fe37ed950fbad
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ad4927ca6a70e7c227a5b09d1ee645313d46d366
           test "$(git -C original-platform rev-parse 'HEAD^{tree}')" = 6e6ab36a94bfe71fe4104573b7034e85127cc76d
           test "$(git -C original-platform rev-parse HEAD)" = "$T3_PIN"
@@ -221,7 +221,7 @@ jobs:
               print("D09_REGRESSION_COUNTS="+json.dumps({k:r.get(k) for k in ("numTotalTests","numPassedTests","numFailedTests","numPendingTests","numTotalTestSuites","numPassedTestSuites")}))
               from collections import Counter
               failures=Counter(Path(t.get("name","unknown")).name for t in r.get("testResults",[]) if t.get("status")=="failed")
-              allowed={"pixel-full-hd-artwork.test.ts","pixel-high-resolution-character.test.ts","pixel-index-codec.test.ts","pixel-artwork-rgba-equality.test.ts","PixelLayerStudio.test.tsx","PixelAvatarEditor.test.tsx","pixel-alpha-artwork.test.ts","pixel-direct-rgba.test.ts","pixel-rgba-zlib.test.ts","pixel-compact-rgba.test.ts","pixel-png.test.ts","pixel-detailed-figure-pose.test.ts","pixel-detailed-playback.test.ts","pixel-figure-pose-edit.test.ts","pixel-detailed-motion-document.test.ts","SceneRenderer.motion.test.tsx","pixel-figure-motion-bank.test.ts"}
+              allowed={"pixel-full-hd-artwork.test.ts","pixel-high-resolution-character.test.ts","pixel-index-codec.test.ts","pixel-artwork-rgba-equality.test.ts","PixelLayerStudio.test.tsx","PixelAvatarEditor.test.tsx","pixel-alpha-artwork.test.ts","pixel-direct-rgba.test.ts","pixel-rgba-zlib.test.ts","pixel-compact-rgba.test.ts","pixel-png.test.ts","pixel-detailed-figure-pose.test.ts","pixel-detailed-playback.test.ts","pixel-figure-pose-edit.test.ts","pixel-detailed-motion-document.test.ts","SceneRenderer.motion.test.tsx","pixel-figure-motion-bank.test.ts","pixel-figure-motion-cue.test.ts","pixel-actor-motion-profile.test.ts","workspace-runtime.test.ts","ActionsInspector.pixel-reaction.test.tsx","ProjectPlayer.pixel-reaction.test.tsx","stage-dialogue-project.test.ts","stage-author-overview.test.ts","stage-travel-project.test.ts","project-validator.test.ts","ProjectPlayer.stage-dialogue.test.tsx"}
               print("D09_RASTER_TEST_FAILURE_COUNTS="+json.dumps({name:failures[name] for name in sorted(allowed) if failures[name]}))
               # Only fixed categories and numeric test ordinals/durations, not raw messages or private paths.
               for suite in r.get("testResults",[]):
