@@ -1,0 +1,256 @@
+name: Original K036 security migration 0.56
+on:
+  push:
+    branches: ['ci/once/crypto-k036-security-migration-056-gate/*']
+    paths: ['.github/ci-requests/crypto-k036-security-migration-056-gate.json']
+permissions:
+  contents: read
+concurrency:
+  group: crypto-k036-security-migration-056-gate
+  cancel-in-progress: false
+jobs:
+  source:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      npm_config_registry: https://registry.npmjs.org
+      npm_config_omit_lockfile_registry_resolved: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 8
+      - name: Verify one-shot request and exact research source
+        env:
+          BEFORE: ${{ github.event.before }}
+          BRANCH: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,os,subprocess
+          def git(*args):
+              return subprocess.check_output(['git',*args],text=True).strip()
+          r=json.load(open('.github/ci-requests/crypto-k036-security-migration-056-gate.json',encoding='utf-8'))
+          expected=json.loads('{"workflow_id":"crypto-k036-security-migration-056-gate","source_sha":"9216cc257117b1133bf83bd09f5d40726b3cf1e2","source_tree":"d8e2301f263e98f1f520ac7e50dfdd074eb796a9","baseline_sha":"8b4e40d998355277841be6dcc267bd75dfd27f19","original_t2_sha":"9c64951cd78411283e8a416641c36d71e169fc1d","file_pins":{"tools/ci/probe-k036-schema-snapshot-054.test.ts":"9ed345966cf8f3039d0bbe8f6b263a6b406e084f","tools/ci/qualify-k036-original-source-048.mjs":"8d6336257cedc7a3e0df937cf20600815b37152d","packages/t3-core/qualified-runtime-source/k036-security-20261204/KERNEL_RELEASE.json":"408e223b65afdb3d7b73a68ceca94d33fa16a633","tools/ci/probe-k036-security-migration-056.test.ts":"8fb59d97b005521d268d8bbc7962b0868d86988f"},"purpose":"Isolate original DB6 migration failure, test physical preservation through staged DB5-6-7-8 and direct DB5-8 original migrations. Retain original failure and independent schema qualification; aggregate evidence only."}')
+          expected['prepared_sha']=os.environ['BEFORE']
+          assert r==expected
+          assert os.environ['BRANCH']=='ci/once/crypto-k036-security-migration-056-gate/'+r['prepared_sha']
+          assert git('rev-list','--parents','-n','1','HEAD').split()[1:]==[r['prepared_sha']]
+          assert git('diff','--name-status',r['prepared_sha'],'HEAD')=='A\t.github/ci-requests/crypto-k036-security-migration-056-gate.json'
+          assert git('rev-parse',r['source_sha']+'^{tree}')==r['source_tree']
+          assert set(git('diff','--name-status',r['baseline_sha'],r['source_sha']).splitlines())=={'A\ttools/ci/probe-k036-security-migration-056.test.ts'}
+          assert git('rev-parse','HEAD:packages/t3-core')==git('rev-parse',r['source_sha']+':packages/t3-core')
+          for p,sha in r['file_pins'].items():
+              assert git('hash-object','--no-filters',p)==sha,p
+          print('EXACT_056_SOURCE_REQUEST=PASS')
+          PY
+      - name: Read-only exact original T2 source input
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Faust-S/T2
+          ref: '9c64951cd78411283e8a416641c36d71e169fc1d'
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          fetch-depth: 1
+          path: original-t2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Original immutable materialization only
+        working-directory: original-t2/t2/current/final-successor/canonical-source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '9c64951cd78411283e8a416641c36d71e169fc1d'
+          {
+            npm run materialize:k035:atomic-successor -- ../canonical-source-inputs/k035-rc20/SOURCE_AUTHORITY.json ../../../.. "$RUNNER_TEMP/k035"
+            node scripts/materialize-k036-atomic-graph-qualified.mjs "$RUNNER_TEMP/k035" "$RUNNER_TEMP/k036"
+            node scripts/create-k036-import-time-candidate.mjs "$RUNNER_TEMP/k036" "$RUNNER_TEMP/k036-time"
+            node scripts/create-k036-same-store-history-candidate.mjs "$RUNNER_TEMP/k036-time" "$RUNNER_TEMP/k036-issue3"
+          } > "$RUNNER_TEMP/k036-materialize.log" 2>&1 || { echo K036_EXACT_SOURCE_MATERIALIZATION=FAIL; exit 1; }
+          node --input-type=module - <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const r=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/k036/SUCCESSOR_SOURCE_SUBJECT.json','utf8'));
+          assert.equal(r.inventory.length,437);
+          const s=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/k036-issue3/SAME_STORE_HISTORY_CANDIDATE.json','utf8'));
+          assert.equal(s.changedFiles.length,6);
+          console.log('K036_EXACT_SOURCE_MATERIALIZATION=PASS');
+          console.log('K036_RECONSTRUCTION_COUNTS='+JSON.stringify({verifiedInventory:r.inventory.length,historyChangedFiles:s.changedFiles.length}));
+          JS
+      - name: Rebuild original released Kernel with its exact dependency input
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/k036-issue3"
+          script="$GITHUB_WORKSPACE/tools/ci/qualify-k036-original-source-048.mjs"
+          node "$script" prepare "$root" "$GITHUB_WORKSPACE/packages/t3-core/qualified-runtime-source/k036-security-20261204"
+          cd "$root"
+          npm ci --ignore-scripts --include=dev --no-audit --no-fund > "$RUNNER_TEMP/k036-install.log" 2>&1 || { echo K036_INSTALL=FAIL; exit 1; }
+          npm run typecheck > "$RUNNER_TEMP/k036-typecheck.log" 2>&1 || { echo K036_TYPECHECK=FAIL; exit 1; }
+          npm run build > "$RUNNER_TEMP/k036-build.log" 2>&1 || { echo K036_BUILD=FAIL; exit 1; }
+          node "$script" verify "$root"
+          node --input-type=module - <<'JS'
+          import fs from 'node:fs';import path from 'node:path';import crypto from 'node:crypto';import assert from 'node:assert/strict';
+          const r=JSON.parse(fs.readFileSync(path.join(process.env.GITHUB_WORKSPACE,'packages/t3-core/qualified-runtime-source/k036-security-20261204/KERNEL_RELEASE.json'),'utf8'));
+          assert.equal(r.artifactId,'iwxa-kernel-k036-security-20261204-qualified.1');
+          assert.equal(r.files.length,4);
+          for(const f of r.files){const bytes=fs.readFileSync(path.join('dist',f.path));assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),f.sha256);assert.equal(bytes.length,f.bytes);}
+          console.log('K036_EXACT_ACCEPTED_RELEASE_RESOURCES=4/4');
+          JS
+      - name: Original transaction, graph and history regressions
+        id: original_regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/k036-issue3"
+          report="$RUNNER_TEMP/k036-original-regressions.json"
+          set +e
+          node node_modules/vitest/vitest.mjs run --config vitest.config.ts --fileParallelism=false --reporter=json --outputFile="$report" tests/same-store-event-history.test.ts tests/import-commit-atomicity.test.ts tests/atomic-object-graph.test.ts tests/domain-schema-registry.test.ts tests/export-schema-and-assets.test.ts tests/t2/import.schemas.test.ts tests/t2/import.embedded-schemas.test.ts > "$RUNNER_TEMP/k036-tests.log" 2>&1
+          code=$?
+          set -e
+          test -s "$report"
+          node "$GITHUB_WORKSPACE/tools/ci/qualify-k036-original-source-048.mjs" tests "$report"
+          test "$code" -eq 0
+          echo K036_ORIGINAL_TRANSACTION_REGRESSION=PASS
+      - name: Original capability carrier and authorization regression baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/k036-issue3"
+          report="$RUNNER_TEMP/k036-capability-regressions.json"
+          set +e
+          node node_modules/vitest/vitest.mjs run --config vitest.config.ts --fileParallelism=false --reporter=json --outputFile="$report" tests/capability-package11.test.ts tests/capability-import-authorization.test.ts tests/capability-authorization.test.ts tests/capability-authorization04-unguarded.test.ts tests/capability-control-plane-origin.test.ts tests/capability-grant04-validation.test.ts tests/capability-install-concurrency.test.ts tests/capability-lifetime.test.ts tests/capability-negative-boundaries.test.ts tests/capability-router04.test.ts tests/capability-acceptance-schema.test.ts tests/local-store-migration-6-security.test.ts tests/security-trust04.test.ts > "$RUNNER_TEMP/k036-capability-regressions.log" 2>&1
+          code=$?
+          set -e
+          test -s "$report"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          r=json.loads((Path(os.environ['RUNNER_TEMP'])/'k036-capability-regressions.json').read_text())
+          print('K036_CAPABILITY_BASELINE_COUNTS='+json.dumps({k:r.get(k) for k in ['numTotalTests','numPassedTests','numFailedTests','numPendingTests','success']}))
+          allowed={'capability-package11.test.ts','capability-import-authorization.test.ts','capability-authorization.test.ts','capability-authorization04-unguarded.test.ts','capability-control-plane-origin.test.ts','capability-grant04-validation.test.ts','capability-install-concurrency.test.ts','capability-lifetime.test.ts','capability-negative-boundaries.test.ts','capability-router04.test.ts','capability-acceptance-schema.test.ts','local-store-migration-6-security.test.ts','security-trust04.test.ts'}
+          for suite in r.get('testResults',[]):
+              name=Path(suite.get('name','')).name
+              failed=[i for i,t in enumerate(suite.get('assertionResults',[])) if t.get('status')=='failed']
+              if failed or suite.get('status')=='failed':
+                  print('K036_CAPABILITY_FAILED_SUITE='+json.dumps({'suite':name if name in allowed else 'OTHER','failedOrdinals':failed,'assertions':len(suite.get('assertionResults',[]))}))
+                  if name=='local-store-migration-6-security.test.ts':
+                      import re,hashlib
+                      msgs='\n'.join(str(m) for a in suite.get('assertionResults',[]) if a.get('status')=='failed' for m in a.get('failureMessages',[]))
+                      msgs=re.sub(r'\x1b\[[0-9;]*m','',msgs)
+                      old=Path('tests/local-store-migration-6-security.test.ts').read_text()
+                      print('K036_LEGACY_MIGRATION_DIAGNOSTIC='+json.dumps({'assertionExpected6Actual8':bool(re.search(r'expected\s+8\s+to\s+(?:be|equal)\s+6\b',msgs,re.I)),'expectedSixActualEightDiff':bool(re.search(r'Expected:\s*6\b',msgs,re.I) and re.search(r'Received:\s*8\b',msgs,re.I)),'containsLiteralToBe6':bool(re.search(r'\.toBe\(\s*6\s*\)',old)),'containsDbVersionReference':'DB_VERSION' in old,'originalTestSha256':hashlib.sha256(old.encode()).hexdigest()}))
+
+
+          PY
+          test "$code" -eq 0
+          echo K036_CAPABILITY_BASELINE=PASS
+      - name: Observe original schema identity and portable interpretation (synthetic Store only)
+        if: ${{ !cancelled() && steps.original_regression.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/k036-issue3"
+          cd "$root"
+          cp "$GITHUB_WORKSPACE/tools/ci/probe-k036-schema-snapshot-054.test.ts" tests/qualification-schema-snapshot-054.test.ts
+          trap 'rm -f tests/qualification-schema-snapshot-054.test.ts' EXIT
+          set +e
+          node node_modules/vitest/vitest.mjs run --config vitest.config.ts --fileParallelism=false --reporter=json --outputFile="$RUNNER_TEMP/k036-schema-snapshot-test.json" tests/qualification-schema-snapshot-054.test.ts > "$RUNNER_TEMP/k036-schema-snapshot.log" 2>&1
+          code=$?
+          set -e
+          python3 - <<'PY'
+          import json,os,hashlib
+          from pathlib import Path
+          t=Path(os.environ['RUNNER_TEMP'])
+          report=t/'k036-schema-snapshot-test.json'
+          if report.exists():
+              r=json.loads(report.read_text())
+              print('K036_SCHEMA_SNAPSHOT_TEST_COUNTS='+json.dumps({k:r.get(k) for k in ['numTotalTests','numPassedTests','numFailedTests','success']}))
+          p=t/'k036-schema-snapshot-observation.json'
+          if p.exists():
+              o=json.loads(p.read_text())
+              flags={'sameSchemaIdAndVersion','equivalentKeyOrderCanonicalEqual','changedDefinitionCanonicalDifferent','equivalentKeyOrderSemanticEqual','changedDefinitionSemanticDifferent','equalBusinessFileInventory','excludedSchemaSemanticEqual','combinedRegistryAccepted','allFixtureStoreRecordsUnchanged','actualCapabilityCarrierTested','actualNativeBrowser','installedProduct','newRuntimeApi','originalAuthorityChanged'}
+              assert set(o)==flags|{'schema','substrate','businessFiles','excludedSchemaCounts','samePreview','differentPreview','reversePreview','phases'}
+              assert o['schema']=='IWXA_K036_SCHEMA_SNAPSHOT_PROBE/1'
+              assert o['substrate']=='EXACT_RECONSTRUCTED_ORIGINAL_SOURCE_FAKE_INDEXEDDB'
+              assert all(type(o[k])==bool for k in flags)
+              assert type(o['businessFiles'])==int
+              assert len(o['excludedSchemaCounts'])==2 and all(type(x)==int for x in o['excludedSchemaCounts'])
+              for k in ['samePreview','differentPreview','reversePreview']:
+                  v=o[k]
+                  assert set(v)=={'returned','statusCode','conflicts','validation','cancelled','errorCode','errorClass'}
+                  assert all(type(v[x])==bool for x in ['returned','cancelled'])
+                  assert all(type(v[x])==int for x in ['statusCode','conflicts','validation','errorCode','errorClass'])
+                  assert -1<=v['statusCode']<=6
+              assert len(o['phases'])==3
+              for v in o['phases']:
+                  assert set(v)=={'readonly','readwrite','schemasInRead'}
+                  assert type(v['readonly'])==int and type(v['readwrite'])==int and type(v['schemasInRead'])==bool
+              print('K036_SCHEMA_SNAPSHOT_OBSERVATION='+json.dumps(o,separators=(',',':')))
+          for name in ['src/package/export/PackageBuilder.ts','src/schemas/SchemaRegistry.ts','src/schemas/DomainSchemaRegistry.ts','src/package/canonicalize.ts']:
+              print('K036_PINNED_SOURCE_FINGERPRINT='+json.dumps({'file':Path(name).name,'sha256':hashlib.sha256(Path(name).read_bytes()).hexdigest()}))
+          PY
+          test "$code" -eq 0
+          test -s "$RUNNER_TEMP/k036-schema-snapshot-observation.json"
+          rm -f tests/qualification-schema-snapshot-054.test.ts
+          trap - EXIT
+          node "$GITHUB_WORKSPACE/tools/ci/qualify-k036-original-source-048.mjs" verify "$root"
+          echo K036_SCHEMA_SNAPSHOT_SOURCE_WITNESS=PASS
+      - name: Independent original physical security migration witness
+        if: ${{ !cancelled() && steps.original_regression.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/k036-issue3"
+          cd "$root"
+          cp "$GITHUB_WORKSPACE/tools/ci/probe-k036-security-migration-056.test.ts" tests/qualification-security-migration-056.test.ts
+          trap 'rm -f tests/qualification-security-migration-056.test.ts' EXIT
+          set +e
+          node node_modules/vitest/vitest.mjs run --config vitest.config.ts --fileParallelism=false --reporter=json --outputFile="$RUNNER_TEMP/k036-security-migration-test.json" tests/qualification-security-migration-056.test.ts > "$RUNNER_TEMP/k036-security-migration.log" 2>&1
+          code=$?
+          set -e
+          python3 - <<'PY'
+          import json,os,re
+          from pathlib import Path
+          t=Path(os.environ['RUNNER_TEMP'])
+          p=t/'k036-security-migration-test.json'
+          if p.exists():
+              r=json.loads(p.read_text())
+              print('K036_SECURITY_MIGRATION_TEST_COUNTS='+json.dumps({k:r.get(k) for k in ['numTotalTests','numPassedTests','numFailedTests','success']}))
+              for suite in r.get('testResults',[]):
+                  for a in suite.get('assertionResults',[]):
+                      if a.get('status')=='failed':
+                          msg=' '.join(map(str,a.get('failureMessages',[])))
+                          # Only the test-owned source line is exposed.
+                          lines=re.findall(r'qualification-security-migration-056\.test\.ts:(\d+):\d+',msg)
+                          print('K036_SECURITY_MIGRATION_FAILED_LINE='+json.dumps([int(x) for x in lines][:4]))
+          p=t/'k036-security-migration-observation.json'
+          if p.exists():
+              o=json.loads(p.read_text())
+              flags={'securityIndexesPreserved','compoundHistoryKeys','coldReopenExact','directUpgradeExact','syntheticLegacyShape','physicalRecordsOnly','actualCapabilityActivation','actualNativeBrowser','originalSourceModified'}
+              nums={'preservedRows','capabilityRows','securityRows','graphRows','directUpgradePreservedRows'}
+              arrays={'versions','storeCounts','migrationMarkers'}
+              assert set(o)==flags|nums|arrays|{'schema'}
+              assert o['schema']=='IWXA_K036_SECURITY_MIGRATION_WITNESS/1'
+              assert all(type(o[k])==bool for k in flags)
+              assert all(type(o[k])==int for k in nums)
+              assert all(all(type(v)==int for v in o[k]) for k in arrays)
+              print('K036_SECURITY_MIGRATION_OBSERVATION='+json.dumps(o,separators=(',',':')))
+          PY
+          test "$code" -eq 0
+          test -s "$RUNNER_TEMP/k036-security-migration-observation.json"
+          rm -f tests/qualification-security-migration-056.test.ts
+          trap - EXIT
+          node "$GITHUB_WORKSPACE/tools/ci/qualify-k036-original-source-048.mjs" verify "$root"
+          echo K036_SECURITY_MIGRATION_WITNESS=PASS
+      - name: Remove temporary original source and logs (no uploads)
+        if: always()
+        shell: bash
+        run: |
+          rm -rf -- "$GITHUB_WORKSPACE/original-t2" "$RUNNER_TEMP/k035" "$RUNNER_TEMP/k036" "$RUNNER_TEMP/k036-time" "$RUNNER_TEMP/k036-issue3"
+          rm -f -- "$RUNNER_TEMP"/k036-*.log "$RUNNER_TEMP"/k036-*.json
+          echo PRIVATE_SOURCE_ARTIFACTS_UPLOADED=0
