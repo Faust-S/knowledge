@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d02-club-research-native",
+  "prepared_sha": "74b9d023e51c98f1fca807c7d1db64b09ca1fb1c",
+  "profile": "fitness-lineage-091020",
+  "revisions": {
+    "club": "8bfceadb5d8a5b4fbd01640ec90cb9651bff66d8",
+    "akis": "198dc49e9e39a2e7b76d54c159285ea59e036856"
+  },
+  "reason": "NATIVE_PRIVATE_SOURCE_EXECUTION_UNAVAILABLE_LOCALLY"
+}
