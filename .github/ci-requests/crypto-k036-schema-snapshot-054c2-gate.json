@@ -1,0 +1,14 @@
+{
+  "workflow_id": "crypto-k036-schema-snapshot-054c2-gate",
+  "source_sha": "8b4e40d998355277841be6dcc267bd75dfd27f19",
+  "source_tree": "d96162f18cc76b2b6b409ae36705d453fc778810",
+  "baseline_sha": "5760c6cf05bc86aa8e7a52389ddb0b3f673fac1c",
+  "original_t2_sha": "9c64951cd78411283e8a416641c36d71e169fc1d",
+  "file_pins": {
+    "tools/ci/probe-k036-schema-snapshot-054.test.ts": "9ed345966cf8f3039d0bbe8f6b263a6b406e084f",
+    "tools/ci/qualify-k036-original-source-048.mjs": "8d6336257cedc7a3e0df937cf20600815b37152d",
+    "packages/t3-core/qualified-runtime-source/k036-security-20261204/KERNEL_RELEASE.json": "408e223b65afdb3d7b73a68ceca94d33fa16a633"
+  },
+  "purpose": "Correct missing mandatory synthetic event payload; require original archive record, exact schema invariants and baseline/conflicting import preview. Independently execute original capability regression suites, only aggregate counts and hashes.",
+  "prepared_sha": "785f8f72158942394526262aca5782266adc706e"
+}
