@@ -413,10 +413,13 @@ try{
   await target.t1.createWorkspace({workspace_id:ws,profile:"personal"});
   const receiveAuthority=createTemporaryOriginalPersonalAuthority({workspaceId:ws,
     operations:["t1.getWorkspace","t2.importPreview","t2.importCommit","t2.importCancel"]});
-  const readAuthority=createTemporaryOriginalPersonalAuthority({workspaceId:ws,
+  // The independent reader must issue proofs at the actual operation time.
+  // The support helper defaults to a frozen fixture clock; a long browser
+  // witness otherwise produces expired 60-second proofs.
+  const readAuthority=createTemporaryOriginalPersonalAuthority({workspaceId:ws,clock:Date.now,
     operations:["t1.getWorkspace","t1.getObject","t1.listObjects","t1.listEventsSince"]});
-  const snapshot=async c=>{
-    const signed=createSubjectKernelBinding({kernel:publicFacade(c),access:readAuthority.access,clock:Date.now});
+  const snapshot=async (c,authority=readAuthority)=>{
+    const signed=createSubjectKernelBinding({kernel:publicFacade(c),access:authority.access,clock:Date.now});
     return {objects:await signed.listObjects({workspace_id:ws,include_deleted:true}),events:await signed.listEventsSince(ws),
       object:await signed.getObject(ws,objectId)};
   };
@@ -1346,6 +1349,13 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     check("independent signed reader sees exactly one actual restored object after lost relay ACK",
       lossAfter.objects.length===1&&lossAfter.object.object.data.value===17&&
       !lossReader.granted_operations.includes("t2.importCommit"));
+    // Deliberately reproduce the expired proof failure without waiting or
+    // weakening the real original Access evaluator or proof lifetime.
+    const staleReadAuthority=createTemporaryOriginalPersonalAuthority({workspaceId:ws,now:Date.now()-61000,
+      operations:["t1.getWorkspace","t1.getObject","t1.listObjects","t1.listEventsSince"]});
+    await assert.rejects(snapshot(lossReader,staleReadAuthority),{code:"T3_ACCESS_STATUS_NOT_CURRENT"});
+    check("expired signed reader proof is rejected by original subject binding",staleReadAuthority.proofCount>0);
+    same("fresh proof restores authorized read only; stale rejection changes no Store data",await snapshot(lossReader),lossAfter);
     first.relay.close();await closeProfile(lossRuntime);
     const cold=await launch("original-native-relay-lost-ack-profile");
     const coldReader=await connect(cold,readerId);
@@ -1367,6 +1377,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
       actualNativeRelay:true,actualK036:true,actualChromium:true,actualDPAPI:true,actualAge:true,
       originalCommitCommands:1,acknowledgedCommitCommands:0,exactReceiptObservedOnlyByHarness:true,
       oldRelayDetached:true,independentSignedReadback:true,coldBrowserRestart:true,
+      expiredReaderProofDenied:true,freshReaderProofCurrent:true,
       freshRelayRecovery:"OUTCOME_UNKNOWN",replayed:false,additionalImportCommands:0,
       additionalHumanReviews:0,actualPrivateOwner:false,actualIndependentHumanReview:false,actualInstalledProduct:false};
   }
