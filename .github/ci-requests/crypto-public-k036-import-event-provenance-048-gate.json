@@ -1,0 +1,14 @@
+{
+  "workflow_id": "crypto-public-k036-import-event-provenance-048-gate",
+  "source_sha": "2abf3eda27d58d536346be484f73de9b4ba9b987",
+  "source_tree": "16144c3f1ca75c028e5f52d4408e14080f2de900",
+  "baseline_sha": "adfdd38943f1bc2b9dd937a91e60e0c8a3e37522",
+  "original_t2_sha": "9c64951cd78411283e8a416641c36d71e169fc1d",
+  "file_pins": {
+    "packages/t3-core/scripts/probe-public-k036-import-event-provenance.mjs": "a1630bf7891f50982454e335945fdbd719499934",
+    "tools/ci/qualify-k036-original-source-048.mjs": "8d6336257cedc7a3e0df937cf20600815b37152d",
+    "packages/t3-core/qualified-runtime-source/k036-security-20261204/KERNEL_RELEASE.json": "408e223b65afdb3d7b73a68ceca94d33fa16a633"
+  },
+  "purpose": "Read-only original source reconstruction and independent public synthetic import event provenance; no private code or source artifacts published.",
+  "prepared_sha": "c633fba777240b94a2cd1cd0a4e8d2a9b60f415e"
+}
