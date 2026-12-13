@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      SUBJECT_PIN: 12996919570f37ae7ffad510e23da97f017208c3
-      SUBJECT_TREE: 898c51248c446096850256b15998079bd2aeda10
+      SUBJECT_PIN: 1b597ffe27689aaf872962cd85b53bcec31978ce
+      SUBJECT_TREE: be10df62b394caa0c4461a40958d8c48ad5842fd
       RESEARCH_PIN: 76b57b992691fecb163370457193aa4f1c56495f
       RESEARCH_TREE: 1e6689e6d0ceb1fa9c53690a042cce6a48af3e72
     steps:
@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-c22-b1-package-exclusion-diagnostics --revision subject=12996919570f37ae7ffad510e23da97f017208c3 --revision research=76b57b992691fecb163370457193aa4f1c56495f --reason 'Locate original package exclusion across five bounded prospective synthetic cases with fixed numeric diagnostics and encrypted reports.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-c22-b1-feasibility-boundary --revision subject=1b597ffe27689aaf872962cd85b53bcec31978ce --revision research=76b57b992691fecb163370457193aa4f1c56495f --reason 'Measure eight prospective synthetic feasibility boundary cases using original model and bounded numeric reports.'
       - name: Check private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -48,7 +48,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 12996919570f37ae7ffad510e23da97f017208c3
+          ref: 1b597ffe27689aaf872962cd85b53bcec31978ce
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -98,8 +98,8 @@ jobs:
           set -euo pipefail
           umask 077
           rc=0
-          PYTHONPATH="$IWXA_AKIS_ROOT" python private-subject/PROGRAM/2026-11-21/OS_SERVICES/w5_akis_c22_b1_package_exclusion_diag.py >"$IWXA_NATIVE_REPORT_DIR/ORCHESTRATOR.log" 2>&1 || rc=$?
-          node ci-harness/tools/ci/d03-native-c22-b1-package-exclusion-summary.mjs "$IWXA_NATIVE_REPORT_DIR/C22_B1_PACKAGE_EXCLUSION_DIAG.json"
+          PYTHONPATH="$IWXA_AKIS_ROOT" python private-subject/PROGRAM/2026-11-21/OS_SERVICES/w5_akis_c22_b1_feasibility_boundary.py >"$IWXA_NATIVE_REPORT_DIR/ORCHESTRATOR.log" 2>&1 || rc=$?
+          node ci-harness/tools/ci/d03-native-c22-b1-feasibility-summary.mjs "$IWXA_NATIVE_REPORT_DIR/C22_B1_FEASIBILITY_BOUNDARY.json"
           if [[ "$rc" != 0 ]]; then echo NATIVE_QUALIFICATION=FAIL; exit 1; fi
           echo NATIVE_QUALIFICATION=PASS
       - name: Seal bounded private diagnostics
