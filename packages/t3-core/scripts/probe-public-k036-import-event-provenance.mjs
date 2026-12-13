@@ -1,0 +1,276 @@
+#!/usr/bin/env node
+// Public, synthetic original Kernel history witness. No private code or owner.
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {execFileSync,spawnSync} from "node:child_process";
+import {createServer} from "node:http";
+import {mkdtempSync,readFileSync,writeFileSync,rmSync,mkdirSync,existsSync,cpSync,statSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join,resolve,isAbsolute,extname,sep} from "node:path";
+import {chromium} from "playwright";
+import {createSubjectKernelBinding} from "../src/t3/subject-access-binding.mjs";
+import {createTemporaryOriginalPersonalAuthority} from "../tests/support/t3-original-personal-authority.mjs";
+const root=resolve(import.meta.dirname,"..");
+const artifactId="iwxa-kernel-k036-security-20261204-qualified.1";
+const archive=join(root,"qualified-runtime",artifactId+".zip");
+const archiveSha256="3c7dbbb0fe4d2ee4ac24d4f90b9eccf3fd069ee2b8e708791bb92c94181f07cd";
+const runtimeSha256="6faf7e4f8d2b0d986d3113e11a039ffa934d086735524bc59400e2ae387aac75";
+const hash=b=>createHash("sha256").update(b).digest("hex");
+const hex=x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x);
+const ws="qualification-d7-recovery",objectId="qualification-recovery-object",schema="qualification.d7.note";
+const serviceId="qualification.d7.writer",readerId="qualification.d7.reader";
+let origin="";const version="1.0.0";
+const declaration={schema_version:version,preserve_unknown:true,json_schema:{type:"object"},embedded:{}};
+const passport=(id,path,writer)=>({
+  service_id:id,service_version:version,base_path:path,supported_levels:["T0","T1","T2"],
+  input_object_types:[schema],output_object_types:writer?[schema]:[],
+  schemas:writer?{[schema]:declaration}:{},
+  permissions:{
+    ...(writer?{operations:["t1.commitObjectGraph"]}:{}),
+    workspace:{list:true,read:true,create:writer,soft_delete:false,restore:false,purge:false},
+    objects:{read:[schema],write:writer?[schema]:[],delete:[]},
+    events:{read_scope:"workspace"},
+    packages:{export:writer,import:writer,export_scope:"readable_objects",import_scope:"writable_objects"}
+  }
+});
+// An explicitly configured synthetic universal Workspace passport, using
+// the original validator's trusted-workspace requirements. It is used only
+// in this fixture domain, never derived from a received package.
+const workspaceServiceId="qualification.d7.workspace";
+const workspacePassport=passport(workspaceServiceId,"/workspace/",true);
+workspacePassport.permissions={...workspacePassport.permissions,
+  workspace:{...workspacePassport.permissions.workspace,restore:true,purge:true},
+  objects:{read:["*"],write:["*"],delete:["*"]},
+  packages:{export:true,import:true,export_scope:"workspace",import_scope:"workspace"}};
+const passports=[passport(serviceId,"/writer/",true),passport(readerId,"/reader/",false),workspacePassport];
+let domain={config_schema_version:"1.0.0",config_version:"1.1.0",status:"active",domain_id:"qualification.iwxa.test",
+  origin,local_store_name:"iwxa-local",workspace_profile:"personal",brand:{name:"Qualification"},
+  runtime:{engine:"iwxa-kernel"},modules:passports.map(p=>({service_id:p.service_id,base_path:p.base_path})),
+  enabled_profiles:["production"],enabled_capabilities:["T0","T1","T2"],
+  handoff:{enabled:false,receive_path:"/iwxa/handoff/receive",allowed_origins:[],require_preview:true,default_expiry_seconds:3600},
+  service_worker:{mode:"disabled",future_path:"/iwxa-sw.js",future_scope:"/"},
+  diagnostics:{enabled:true},security:{},release:{}};
+let plane={schema_version:"0.3.1",snapshot_id:"qualification-d7-recovery",resolver_id:"iwxa.test.control-plane",
+  trusted_issuers:[],issuance_policies:[],services:passports.map(p=>({schema_version:"0.3.1",service_id:p.service_id,
+    capability_control:"NONE",capability_ceiling:[],activation_any_of:[],operation_guards:[]}))};
+const report={schema:"IWXA_PUBLIC_K036_IMPORT_EVENT_PROVENANCE/1",status:"RUNNING",
+  artifactId,archiveSha256,runtimeSha256,substrate:"EXACT_RELEASED_KERNEL_CHROMIUM_PERSISTENT_INDEXEDDB",
+  actualAge:false,actualPrivateOwner:false,actualHumanReview:false,actualDPAPI:false,
+  physicalBrowser:false,physicalDiskRestart:false,coldBrowserRestart:false,actualChromium:false,actualBrowserIndexedDB:false,compiledAppShell:false,productionActivation:false,checks:[],observations:{}};
+const check=(name,ok)=>{assert.ok(ok,name);report.checks.push(name);console.log("PASS",name);};
+const same=(name,a,b)=>{assert.deepEqual(a,b,name);check(name,true);};
+function publicFacade(client){
+  const operation=(name,args)=>{const [level,method]=name.split(".");return client[level][method](...args);};
+  return Object.freeze({
+    sessionInfo:{contract_version:client.contract_version,runtime_version:client.runtime_version,service_id:client.service_id},
+    hasOperation:op=>client.granted_operations.includes(op),
+    getWorkspace:(...a)=>operation("t1.getWorkspace",a),
+    getObject:(...a)=>operation("t1.getObject",a),
+    listObjects:(...a)=>operation("t1.listObjects",a),
+    listEventsSince:(w,s)=>operation("t1.listEventsSince",[w,s??""]),
+    importPreview:(...a)=>operation("t2.importPreview",a),
+    importCommit:(...a)=>operation("t2.importCommit",a),
+    importCancel:(...a)=>operation("t2.importCancel",a),
+  });
+}
+const exportOptions={workspaces:[ws],include_history:true,include_relations:true,include_assets:true,include_schemas:true};
+const plan={mode:"merge",target_workspace:ws,include_workspaces:[ws],include_history:true,
+  include_relations:true,include_assets:true,conflict:"fail"};
+const realFetch=globalThis.fetch.bind(globalThis);
+const servers=new Set(),subscriptions=new Set(),ports=new Set(),browserContexts=new Set();
+function zipMember(path,member){
+  return execFileSync("python3",["-c","import sys,zipfile;sys.stdout.buffer.write(zipfile.ZipFile(sys.argv[1]).read(sys.argv[2]))",path,member],{maxBuffer:16*1024*1024});
+}
+let temp;
+try{
+  check('actual Linux qualification runner',process.platform==='linux'&&process.arch==='x64');
+  check("exact accepted kernel ZIP",hash(readFileSync(archive))===archiveSha256);
+  const members=execFileSync('python3',['-c','import zipfile,sys;print("\\n".join(zipfile.ZipFile(sys.argv[1]).namelist()))',archive],{encoding:'utf8',maxBuffer:1024*1024}).trim().split(/\r?\n/);
+  const candidates=members.filter(p=>/(^|\/)_iwxa\/runtime\/0\.3\.6\/runtime\.js$/.test(p));
+  same("one original runtime member",candidates.length,1);
+  const bytes=zipMember(archive,candidates[0]);
+  check("exact accepted original runtime bytes",hash(bytes)===runtimeSha256);
+  const current=JSON.parse(zipMember(archive,candidates[0].replace(/runtime\/0\.3\.6\/runtime\.js$/,"current.json")).toString("utf8"));
+  same("original active pointer",[current.runtime_version,current.contract_version],["0.3.6","1.3.0"]);
+  temp=mkdtempSync(join(tmpdir(),"iwxa-d7-hybrid-exchange-"));
+  // Test-only trusted local pages, serving exact original Kernel bytes.
+  // Browser-native fetch, Web Locks, IndexedDB and crypto remain unmodified.
+  // No fixture DB, fake timers, injected signer or private product code.
+  let compiledOutput=null,compiledControl=null;
+  const kernelServer=createServer(async(req,res)=>{
+    const pathname=new URL(req.url,origin).pathname;
+    const send=(status,type,body)=>{res.writeHead(status,{"Content-Type":type,"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"});res.end(body);};
+    if(req.headers.host!==new URL(origin).host)return send(403,"text/plain","DENIED");
+    if(compiledControl&&await compiledControl(req,res))return;
+    if(req.method!=="GET")return send(403,"text/plain","DENIED");
+    if(compiledOutput&&(/^(?:\/_iwxa\/|\/workspace\/assets\/)/.test(pathname)||pathname==="/workspace/favicon.ico")){
+      const file=resolve(compiledOutput,"."+pathname);
+      if(file.startsWith(compiledOutput+sep)&&!pathname.includes("..")&&!pathname.endsWith(".map")&&existsSync(file)&&statSync(file).isFile()){
+        const types={".js":"text/javascript",".mjs":"text/javascript",".json":"application/json",".css":"text/css",".svg":"image/svg+xml",".wasm":"application/wasm",".ico":"image/x-icon",".png":"image/png",".woff2":"font/woff2"};
+        return send(200,types[extname(file)]??"application/octet-stream",readFileSync(file));
+      }
+    }
+    if(pathname==="/_iwxa/runtime/0.3.6/runtime.js")return send(200,"text/javascript",bytes);
+    if(pathname==="/_iwxa/current.json")return send(200,"application/json",JSON.stringify(current));
+    if(pathname==="/_iwxa/domain.json")return send(200,"application/json",JSON.stringify(domain));
+    if(pathname==="/_iwxa/security/capability-control-plane.json")return send(200,"application/json",JSON.stringify(plane));
+    const p=passports.find(row=>pathname==="/_iwxa/services/"+row.service_id+".json");
+    if(p)return send(200,"application/json",JSON.stringify(p));
+    if(passports.some(p=>pathname===p.base_path))return send(200,"text/html; charset=utf-8","<!doctype html><meta charset=utf-8><title>Public K036 browser qualification</title>");
+    return send(404,"text/plain","NOT_FOUND");
+  });
+  servers.add(kernelServer);
+  await new Promise((resolve,reject)=>{kernelServer.once("error",reject);kernelServer.listen(0,"127.0.0.1",resolve);});
+  origin="http://127.0.0.1:"+kernelServer.address().port;
+  domain.origin=origin;
+  const launch=async (profile,acceptDownloads=false)=>{
+    const context=await chromium.launchPersistentContext(join(temp,profile),{
+      headless:true,serviceWorkers:"block",acceptDownloads,
+    });
+    browserContexts.add(context);
+    const page=context.pages()[0]||await context.newPage();
+    await page.goto(origin+"/writer/",{waitUntil:"domcontentloaded"});
+    const native=await page.evaluate(async()=>{
+      const response=await fetch("/_iwxa/runtime/0.3.6/runtime.js");
+      if(!response.ok)throw Error("RUNTIME_HTTP_FAILED");
+      const digest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",await response.arrayBuffer())),v=>v.toString(16).padStart(2,"0")).join("");
+      return {secure:isSecureContext,locks:typeof navigator.locks?.request==="function",idb:typeof indexedDB?.open==="function",digest};
+    });
+    assert.deepEqual(native,{secure:true,locks:true,idb:true,digest:runtimeSha256});
+    return {context,page};
+  };
+  const closeProfile=async holder=>{await holder.context.close();browserContexts.delete(holder.context);};
+  let sessionSeq=0;
+  const connect=async(holder,id=serviceId)=>{
+    // Each service has its original passport path. Separate pages are used
+    // even within a persistent profile; no shared fake client/session map.
+    const page=await holder.context.newPage();
+    await page.goto(origin+passports.find(p=>p.service_id===id).base_path,{waitUntil:"domcontentloaded"});
+    const name="qualification-session-"+(++sessionSeq);
+    const info=await page.evaluate(async({name,id,domain,current,origin})=>{
+      const runtime=await import("/_iwxa/runtime/0.3.6/runtime.js");
+      const k=await runtime.connect({service_id:id,required_levels:["T1","T2"]},{domain,current,origin});
+      globalThis[name]=k;
+      return {runtime_version:k.runtime_version,contract_version:k.contract_version,service_id:k.service_id,
+        mode:k.mode,granted_operations:k.granted_operations};
+    },{name,id,domain,current,origin});
+    async function invoke(level,method,args){
+      const values=method==="importPreview"?[Array.from(args[0]),...args.slice(1)]:args;
+      const r=await page.evaluate(async({name,level,method,values})=>{
+        const k=globalThis[name];
+        if(method==="importPreview")values[0]=new Uint8Array(values[0]);
+        const value=await k[level][method](...values);
+        return method==="exportPackage"?{...value,bytes:Array.from(value.bytes)}:value;
+      },{name,level,method,values});
+      return method==="exportPackage"?{...r,bytes:new Uint8Array(r.bytes)}:r;
+    }
+    const methods=(level,names)=>Object.fromEntries(names.map(method=>[method,(...args)=>invoke(level,method,args)]));
+    return {...info,t1:methods("t1",["createWorkspace","commitObjectGraph","getWorkspace","getObject","listObjects","listEventsSince"]),
+      t2:methods("t2",["exportPackage","importPreview","importCommit","importCancel"])};
+  };
+  const sourceRuntime=await launch("source-profile");
+  report.actualChromium=true;report.actualBrowserIndexedDB=true;report.physicalBrowser=true;
+  check("actual Chromium secure context uses original runtime and native Web Locks and IndexedDB",true);
+  const writer=await connect(sourceRuntime);
+  same("original source runtime session",[writer.runtime_version,writer.contract_version,writer.mode],["0.3.6","1.3.0","full"]);
+  await writer.t1.createWorkspace({workspace_id:ws,profile:"personal"});
+  await writer.t1.commitObjectGraph({workspace_id:ws,idempotency_key:"qualification-recovery-write",
+    object:{object_id:objectId,schema_id:schema,schema_version:version,base_revision:0,data:{value:17}},
+    event:{event_type:"qualification.d7.source-created",payload:{value:17}}});
+  const artifact=await writer.t2.exportPackage(exportOptions);
+  const archiveDigest=hash(artifact.bytes);
+  check("actual original export ZIP",artifact.bytes instanceof Uint8Array&&artifact.bytes[0]===80&&artifact.bytes[1]===75&&
+    hex(artifact.package_digest)&&hex(artifact.semantic_digest)&&artifact.manifest.workspaces.length===1&&artifact.manifest.workspaces[0]===ws);
+  report.observations.originalExport={archiveBytes:artifact.bytes.length,archiveDigest,
+    packageDigest:artifact.package_digest,semanticDigest:artifact.semantic_digest};
+
+
+  // Direct original T2 fixture operations, not a D7/installed product gate.
+  // The same immutable ZIP is deliberately admitted by two NEW previews.
+  const target=await launch("receipt-provenance-target"),targetWriter=await connect(target),targetReader=await connect(target,readerId);
+  await targetWriter.t1.createWorkspace({workspace_id:ws,profile:"personal"});
+  const readAuthority=createTemporaryOriginalPersonalAuthority({workspaceId:ws,clock:Date.now,
+    operations:["t1.getWorkspace","t1.getObject","t1.listObjects","t1.listEventsSince"]});
+  async function read(client){
+    const signed=createSubjectKernelBinding({kernel:publicFacade(client),access:readAuthority.access,clock:Date.now});
+    return {objects:await signed.listObjects({workspace_id:ws,include_deleted:true}),
+      events:await signed.listEventsSince(ws),object:await signed.getObject(ws,objectId)};
+  }
+  const initial=await read(targetReader);
+  same("first recipient initially empty",initial.objects.length,0);
+  check("independent reader lacks original import grant",!targetReader.granted_operations.includes("t2.importCommit"));
+  async function apply(client,zip,selectedPlan){
+    const preview=await client.t2.importPreview(zip.bytes);
+    assert.equal(preview.package_digest,zip.package_digest);
+    assert.equal(preview.semantic_digest,zip.semantic_digest);
+    const receipt=await client.t2.importCommit({preview_token:preview.preview_token,
+      package_digest:preview.package_digest,plan:selectedPlan});
+    assert.equal(receipt.package_digest,preview.package_digest);
+    assert.equal(receipt.semantic_digest,preview.semantic_digest);
+    return {preview,receipt};
+  }
+  const p={...plan,conflict:"skip"};
+  const first=await apply(targetWriter,artifact,p);
+  check("first original import creates one object",first.receipt.applied.objects_inserted===1&&
+    typeof first.receipt.import_id==="string"&&first.receipt.format==="iwxa.import.receipt");
+  const state1=await read(targetReader);
+  same("original independent reader sees first restored object",state1.object.object.data,{value:17});
+  const second=await apply(targetWriter,artifact,p);
+  check("two separately admitted original imports use distinct previews and import identities",
+    first.preview.preview_token!==second.preview.preview_token&&first.receipt.import_id!==second.receipt.import_id);
+  check("package and semantic digests do not identify an exact attempt within one Store and Workspace",
+    first.receipt.package_digest===second.receipt.package_digest&&first.receipt.semantic_digest===second.receipt.semantic_digest&&
+    first.receipt.mode===second.receipt.mode&&first.receipt.conflict_policy===second.receipt.conflict_policy);
+  const state2=await read(targetReader);
+  same("repeated identical package leaves one restored object",state2.objects.length,1);
+  const eventRows=state2.events.filter(e=>e.event_type==="iwxa.import.applied");
+  check("two original imports leave distinct applied-event identities",eventRows.length>=2&&
+    new Set(eventRows.map(e=>e.event_id)).size===eventRows.length);
+  const fullExporter=await connect(target,workspaceServiceId);
+  check("existing trusted fixture Workspace passport owns full export",
+    fullExporter.granted_operations.includes("t2.exportPackage"));
+  const historical=await fullExporter.t2.exportPackage(exportOptions);
+  check("actual full original export of recipient includes history",historical.bytes[0]===80&&historical.bytes[1]===75&&
+    historical.manifest.workspaces.length===1&&historical.manifest.workspaces[0]===ws);
+  const copy=await launch("receipt-provenance-copy"),copyWriter=await connect(copy),copyReader=await connect(copy,readerId);
+  await copyWriter.t1.createWorkspace({workspace_id:ws,profile:"personal"});
+  const copyBefore=await read(copyReader);
+  same("independent second Store begins with no historical import events",
+    copyBefore.events.filter(e=>e.event_type==="iwxa.import.applied").length,0);
+  const fullRecipient=await connect(copy,workspaceServiceId);
+  check("existing trusted fixture recipient owns original full import",fullRecipient.granted_operations.includes("t2.importCommit"));
+  const copied=await apply(fullRecipient,historical,p);
+  const copyAfter=await read(copyReader);
+  const copiedEvents=copyAfter.events.filter(e=>e.event_type==="iwxa.import.applied");
+  for(const e of eventRows)assert.deepEqual(copiedEvents.find(x=>x.event_id===e.event_id),e);
+  check("original historical import events cross Store boundary with original IDs and payload",
+    eventRows.length>0&&copiedEvents.length>eventRows.length);
+  check("copied historical event is not the new local original import receipt",
+    copied.receipt.import_id!==first.receipt.import_id&&copied.receipt.import_id!==second.receipt.import_id&&
+    copied.receipt.package_digest===historical.package_digest);
+  same("independent reader sees copied object",copyAfter.object.object.data,{value:17});
+  await closeProfile(copy);
+  const reopened=await launch("receipt-provenance-copy"),coldReader=await connect(reopened,readerId);
+  same("cold browser read preserves both imported history and new local effect",await read(coldReader),copyAfter);
+  same("historical export leaves original recipient Store unchanged",await read(targetReader),state2);
+  report.coldBrowserRestart=true;
+  report.observations.eventProvenance={originalImportAttempts:2,distinctPreviewTokens:true,distinctImportIds:true,
+    samePackageDigest:true,sameSemanticDigest:true,sameTargetWorkspace:true,
+    firstApplied: first.receipt.applied,secondApplied:second.receipt.applied,originalHistoricalImportEvents:eventRows.length,
+    copiedHistoricalImportEvents:eventRows.length,copyStoreAppliedEvents:copiedEvents.length,
+    historicalEventsExact:true,newLocalReceiptDistinct:true,sourceUnchanged:true,independentSignedRead:true,
+    actualPrivateOwner:false,actualInstalledProduct:false,exactRecoveryContract:false};
+  report.status="PASS_SCOPED_PUBLIC_K036_IMPORT_EVENT_PROVENANCE";
+}catch(e){
+  report.status="FAIL";report.error={code:e.code??null,message:String(e.message).slice(0,500)};
+  console.log("PUBLIC_K036_PROVENANCE_FAILED",report.error.code??"ERROR",report.error.message);
+}finally{
+  for(const stop of subscriptions)stop();for(const close of ports)close();
+  for(const context of browserContexts)await context.close();
+  for(const server of servers){server.closeAllConnections();await new Promise(r=>server.close(r));}
+  if(temp)rmSync(temp,{recursive:true,force:true});
+  console.log("PUBLIC_K036_IMPORT_EVENT_PROVENANCE_OBSERVATION "+JSON.stringify(report));
+  if(process.argv[2])writeFileSync(process.argv[2],JSON.stringify(report,null,2)+"\n");
+  await new Promise((resolve,reject)=>process.stdout.write("",err=>err?reject(err):resolve()));
+  process.exit(report.status==="PASS_SCOPED_PUBLIC_K036_IMPORT_EVENT_PROVENANCE"?0:1);
+}
