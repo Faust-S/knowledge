@@ -1,0 +1,85 @@
+name: Public K036 snapshot freshness 0.49
+on:
+  push:
+    branches: ['ci/once/crypto-public-k036-snapshot-freshness-049-gate/*']
+    paths: ['.github/ci-requests/crypto-public-k036-snapshot-freshness-049-gate.json']
+permissions:
+  contents: read
+concurrency:
+  group: crypto-public-k036-snapshot-freshness-049-gate
+  cancel-in-progress: false
+jobs:
+  browser:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      npm_config_registry: https://registry.npmjs.org
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 5
+      - name: Verify one-shot request and exact research source
+        env:
+          BEFORE: ${{ github.event.before }}
+          BRANCH: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,os,subprocess
+          def git(*args):
+              return subprocess.check_output(['git',*args],text=True).strip()
+          r=json.load(open('.github/ci-requests/crypto-public-k036-snapshot-freshness-049-gate.json',encoding='utf-8'))
+          expected=json.loads('{"workflow_id":"crypto-public-k036-snapshot-freshness-049-gate","source_sha":"4010bc30f92cd4b10558142a1bfbb07e3a170489","source_tree":"0a7ca9ef94b1e72da9a2d59264d71eebda5986b3","baseline_sha":"2abf3eda27d58d536346be484f73de9b4ba9b987","file_pins":{"packages/t3-core/scripts/probe-public-k036-snapshot-freshness.mjs":"d40a1b24168992cbfb91801f148ce08b9ed3e75e","packages/t3-core/qualified-runtime-source/k036-security-20261204/KERNEL_RELEASE.json":"408e223b65afdb3d7b73a68ceca94d33fa16a633"},"purpose":"Public synthetic closed profile snapshot restoration, distinguish current state freshness from original import receipt; no private data or source."}')
+          expected['prepared_sha']=os.environ['BEFORE']
+          assert r==expected
+          assert os.environ['BRANCH']=='ci/once/crypto-public-k036-snapshot-freshness-049-gate/'+r['prepared_sha']
+          assert git('rev-list','--parents','-n','1','HEAD').split()[1:]==[r['prepared_sha']]
+          assert git('diff','--name-status',r['prepared_sha'],'HEAD')=='A\t.github/ci-requests/crypto-public-k036-snapshot-freshness-049-gate.json'
+          assert git('rev-parse',r['source_sha']+'^{tree}')==r['source_tree']
+          assert set(git('diff','--name-status',r['baseline_sha'],r['source_sha']).splitlines())=={'A\tpackages/t3-core/scripts/probe-public-k036-snapshot-freshness.mjs'}
+          assert git('rev-parse','HEAD:packages/t3-core')==git('rev-parse',r['source_sha']+':packages/t3-core')
+          for p,sha in r['file_pins'].items():
+              assert git('hash-object','--no-filters',p)==sha,p
+          print('EXACT_049_SOURCE_REQUEST=PASS')
+          PY
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Install locked public browser test tooling
+        working-directory: packages/t3-core
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --include=dev --no-audit --no-fund
+          node node_modules/playwright/cli.js install --with-deps chromium
+      - name: Exact released Kernel provenance and synthetic snapshot freshness
+        working-directory: packages/t3-core
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check scripts/probe-public-k036-snapshot-freshness.mjs
+          node scripts/probe-public-k036-snapshot-freshness.mjs "$RUNNER_TEMP/provenance.json"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          r=json.load(open(Path(os.environ['RUNNER_TEMP'])/'provenance.json'))
+          assert r['status']=='PASS_SCOPED_PUBLIC_K036_SNAPSHOT_FRESHNESS'
+          assert len(r['checks'])==36,len(r['checks'])
+          assert r['actualChromium'] and r['actualBrowserIndexedDB'] and r['coldBrowserRestart']
+          a=r['observations']['eventProvenance']
+          assert a['originalImportAttempts']==2 and a['distinctPreviewTokens'] and a['distinctImportIds']
+          assert a['samePackageDigest'] and a['sameSemanticDigest'] and a['sameTargetWorkspace']
+          assert a['historicalEventsExact'] and a['copiedHistoricalImportEvents']>=2 and a['newLocalReceiptDistinct']
+          assert a['sourceUnchanged'] and a['independentSignedRead']
+          assert not a['actualPrivateOwner'] and not a['actualInstalledProduct'] and not a['exactRecoveryContract']
+          f=r['observations']['snapshotFreshness']
+          assert f['firstReceiptObserved'] and f['secondReceiptObserved'] and f['distinctImportIds']
+          assert f['preRestoreImportEvents']==2 and f['postRestoreImportEvents']==1
+          assert all(f[k] for k in ['freshSignedReadAccepted','restoredEqualsEarlierState','objectDataUnchanged','restoredStatePersists','externalObserverDetectsDifference','syntheticClosedProfileOnly','originalRuntimeUnchanged'])
+          assert not f['installedAntiRollbackClaim'] and not f['exactRecoveryContract']
+          print('PUBLIC_K036_SNAPSHOT_FRESHNESS_36=PASS')
+          PY
+          rm -f "$RUNNER_TEMP/provenance.json"
