@@ -43,14 +43,14 @@ jobs:
             test "$GITHUB_REF_NAME" = "ci/once/d12-cryptography-publications-review/$parent"
             test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d12-cryptography-publications-review.json')"
             export PREPARED="$parent"
-            node -e 'const fs=require("node:fs"),r=JSON.parse(fs.readFileSync(".github/ci-requests/d12-cryptography-publications-review.json","utf8")),e=JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH,"utf8"));if(Object.keys(r).sort().join(",")!=="prepared_sha,profile,reason,site_sha,workflow"||r.workflow!=="d12-cryptography-publications-review"||r.prepared_sha!==process.env.PREPARED||e.before!==process.env.PREPARED||e.after!==process.env.GITHUB_SHA||r.site_sha!=="f25ce4b67442e5c64fb75a934f4e3a365a95f95d"||r.profile!=="six-route-ssr-and-browser-review"||typeof r.reason!=="string"||!r.reason.length||r.reason.length>300)process.exit(1)'
+            node -e 'const fs=require("node:fs"),r=JSON.parse(fs.readFileSync(".github/ci-requests/d12-cryptography-publications-review.json","utf8")),e=JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH,"utf8"));if(Object.keys(r).sort().join(",")!=="prepared_sha,profile,reason,site_sha,workflow"||r.workflow!=="d12-cryptography-publications-review"||r.prepared_sha!==process.env.PREPARED||e.before!==process.env.PREPARED||e.after!==process.env.GITHUB_SHA||r.site_sha!=="7ccf3961d92b434f1ded8c3af8b54f880ebd8053"||r.profile!=="six-route-ssr-and-browser-review"||typeof r.reason!=="string"||!r.reason.length||r.reason.length>300)process.exit(1)'
             echo "CRYPTO_ONE_TIME_REQUEST=PASS"
           fi
       - name: Checkout exact D12 source inside authorized runner
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-ru-1
-          ref: f25ce4b67442e5c64fb75a934f4e3a365a95f95d
+          ref: 7ccf3961d92b434f1ded8c3af8b54f880ebd8053
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -64,7 +64,7 @@ jobs:
         working-directory: site
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "f25ce4b67442e5c64fb75a934f4e3a365a95f95d"
+          test "$(git rev-parse HEAD)" = "7ccf3961d92b434f1ded8c3af8b54f880ebd8053"
           bun install --frozen-lockfile > "$RUNNER_TEMP/crypto-install.log" 2>&1 || { echo "CRYPTO_INSTALL=FAIL"; exit 1; }
           echo "CRYPTO_INSTALL=PASS"
       - name: Original technology and publication source tests
@@ -73,7 +73,7 @@ jobs:
           set -euo pipefail
           npm run check:technologies > "$RUNNER_TEMP/crypto-tech.log" 2>&1 || { echo "CRYPTO_TECHNOLOGY_SOURCE=FAIL"; exit 1; }
           echo "CRYPTO_TECHNOLOGY_SOURCE=PASS"
-          node --import tsx --test scripts/check-publication-catalogue.test.ts > "$RUNNER_TEMP/crypto-catalogue.log" 2>&1 || { echo "CRYPTO_PUBLICATION_CATALOGUE=FAIL"; exit 1; }
+          node scripts/check-integration-historical.mjs publications > "$RUNNER_TEMP/crypto-catalogue.log" 2>&1 || { echo "CRYPTO_PUBLICATION_CATALOGUE=FAIL"; exit 1; }
           echo "CRYPTO_PUBLICATION_CATALOGUE=PASS"
           npm run check:llms > "$RUNNER_TEMP/crypto-llms.log" 2>&1 || { echo "CRYPTO_LLMS=FAIL"; exit 1; }
           echo "CRYPTO_LLMS=PASS"
