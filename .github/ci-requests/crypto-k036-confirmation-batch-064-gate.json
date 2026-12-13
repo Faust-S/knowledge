@@ -1,0 +1,23 @@
+{
+  "workflow_id": "crypto-k036-confirmation-batch-064-gate",
+  "source_sha": "f2a45512877fb3c2ab79090d9341aa901b77e1ff",
+  "source_tree": "48f41e5b0d36b4a0dc04535d96ee1fdda80de1f9",
+  "baseline_sha": "5e76d3a68b6689ac5d455588807e9d5ee817c929",
+  "original_t2_sha": "9c64951cd78411283e8a416641c36d71e169fc1d",
+  "file_pins": {
+    "tools/ci/probe-k036-schema-snapshot-054.test.ts": "9ed345966cf8f3039d0bbe8f6b263a6b406e084f",
+    "tools/ci/qualify-k036-original-source-048.mjs": "8d6336257cedc7a3e0df937cf20600815b37152d",
+    "packages/t3-core/qualified-runtime-source/k036-security-20261204/KERNEL_RELEASE.json": "408e223b65afdb3d7b73a68ceca94d33fa16a633",
+    "tools/ci/probe-k036-security-migration-056.test.ts": "8fb59d97b005521d268d8bbc7962b0868d86988f",
+    "tools/ci/probe-k036-carrier-provenance-057.test.ts": "f2089c7e1448beced46fd13ca5f47a719e51f22d",
+    "tools/ci/probe-k036-carrier-timing-058.test.ts": "50a37c94ed9d3c137af68572c1d7f697e79f7cf4",
+    "tools/ci/probe-k036-original-authority-export-059.test.ts": "6b064f11d3053186c4092afb8467d584e936a8be",
+    "tools/ci/probe-k036-authority-handler-integration-060.test.ts": "36daad85eef48609ce43bc3553d0a935a9d55f76",
+    "tools/ci/probe-k036-authority-revocation-boundaries-061.test.ts": "02e2a58c0111af3dcc955ad2be4cc5f4ba5e4d97",
+    "tools/ci/probe-k036-export-release-confirmation-062.test.ts": "7f35aef82e8b5725db4d2bd7bc950ddf8eb99c47",
+    "tools/ci/probe-k036-confirmation-recovery-063.test.ts": "b359ac73416b0cbd1196e3dd885332b8336d52a3",
+    "tools/ci/probe-k036-confirmation-batch-064.test.ts": "73cd39a74e5e47608bc286098b6d01f4c1b808ce"
+  },
+  "purpose": "Original multi-workspace confirmation, atomic preflight and full repeated preparation of an identical artifact. Controlled equal-timestamp tie with unique test UUIDs only within the internal writer. No private artifacts, source changes or new permissions.",
+  "prepared_sha": "118ecce45cb67fd3882dca472e39ff3513f0d60e"
+}
