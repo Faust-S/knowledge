@@ -1,0 +1,187 @@
+name: Public Windows D7 native relay lost ACK 0.45b
+on:
+  push:
+    branches:
+      - 'ci/once/crypto-public-d7-native-relay-lost-ack-045b-gate/*'
+    paths:
+      - '.github/ci-requests/crypto-public-d7-native-relay-lost-ack-045b-gate.json'
+permissions:
+  contents: read
+concurrency:
+  group: crypto-public-d7-native-relay-lost-ack-045b-gate
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: windows-2022
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      npm_config_registry: https://registry.npmjs.org
+    steps:
+      - name: Preserve exact source bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 8
+          persist-credentials: false
+      - name: Verify exact original source and request
+        env:
+          BEFORE: ${{ github.event.before }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          @'
+          import json,os,subprocess
+          def git(*args):
+              return subprocess.check_output(['git',*args],text=True).strip()
+          r=json.load(open('.github/ci-requests/crypto-public-d7-native-relay-lost-ack-045b-gate.json',encoding='utf-8'))
+          expected=json.loads('{"workflow_id":"crypto-public-d7-native-relay-lost-ack-045b-gate","source_sha":"670f8a9b22ca9f49885d7fbe44ce87a21189df01","source_tree":"5ac7662e0cefa6ba3ee03476c666d463c42bf3cc","baseline_sha":"a494899116b8ec914089865dd8dd6c810eedc9c3","file_pins":{"packages/t3-core/scripts/probe-public-windows-d7-native-relay-lost-ack.mjs":"ab65427784f8ae2e7c13c7bf6d52e4592e31dd0c","packages/t3-core/scripts/probe-public-windows-d7-native-startup.mjs":"70ae52b5607122b2aaa02d4b2ebe7a8652eff4f6","packages/t3-core/src/main-isolated-signed-workspace.tsx":"161448939f9bdc5b0f55d671dacc56e2fe3841c5","packages/t3-core/src/main-trusted-kernel-realm.ts":"a77f4ec152812d43d643e3d7d04bed16484a613c","packages/t3-core/src/t3/control-loopback-owner.d.mts":"1507db256c93a208ef32acdf45956c55cc2887a0","packages/t3-core/src/t3/control-loopback-owner.mjs":"82cba3afd9e78a600ead759232debc92435917e7","packages/t3-core/src/t3/original-control-http-handler.mjs":"41ba0a0b2d09826690f0c7ba0e6970fde20fa67c","packages/t3-core/src/t3/original-kernel-native-relay.mjs":"84b49cc24e73bd2dfca2e4c1a5a69bed2bc0a7d5","packages/t3-core/tests/t3-d1-original-control-http.test.mjs":"25e297d1453f9f9d4c537c03771ac8926163faf4","packages/t3-core/src/t3/d7-signed-native-host.mjs":"e64a1fa1a4d9e585ee72d861a1e5bf106d0aadb2","packages/t3-core/src/t3/age-protected-exchange.mjs":"7b16d598fd0b749f5bac49e67c6d39102f48286f"},"purpose":"Public synthetic actual native D7 relay lost original commit ACK, cold independent signed original Store readback and fresh relay no replay. No private source or authority."}')
+          expected['prepared_sha']=os.environ['BEFORE']
+          assert r==expected
+          assert os.environ['BRANCH']=='ci/once/crypto-public-d7-native-relay-lost-ack-045b-gate/'+r['prepared_sha']
+          assert git('rev-list','--parents','-n','1','HEAD').split()[1:]==[r['prepared_sha']]
+          assert git('diff','--name-status',r['prepared_sha'],'HEAD')=='A\t.github/ci-requests/crypto-public-d7-native-relay-lost-ack-045b-gate.json'
+          assert git('rev-parse',r['source_sha']+'^{tree}')==r['source_tree']
+          expected_paths={'A\tpackages/t3-core/scripts/probe-public-windows-d7-native-relay-lost-ack.mjs'}
+          assert set(git('diff','--name-status',r['baseline_sha'],r['source_sha']).splitlines())==expected_paths
+          assert git('rev-parse','HEAD:packages/t3-core')==git('rev-parse',r['source_sha']+':packages/t3-core')
+          for p,sha in r['file_pins'].items():
+              assert git('hash-object','--no-filters',p)==sha,p
+          for p in ['src/t3/access','src/t3/d7-signed-native-host.mjs','src/t3/subject-access-binding.mjs','src/t3/d7-hybrid-control-transport.mjs','src/t3/origin-isolated-kernel-transport.mjs','src/workspace-host/context/create-original-native-relay-facade.ts','qualified-runtime','qualified-runtime-source','package.json','package-lock.json','integration-sources']:
+              name='packages/t3-core/'+p
+              assert git('rev-parse','HEAD:'+name)==git('rev-parse',r['baseline_sha']+':'+name),name
+          print('EXACT_PUBLIC_BROWSER_SOURCE=PASS')
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'SOURCE_PIN_FAILED' }
+          node --version
+          node -e "if(process.platform!=='win32'||process.arch!=='x64'||Number(process.versions.node.split('.')[0])<22)process.exit(1)"
+          if ($LASTEXITCODE -ne 0) { throw 'WINDOWS_X64_NODE22_OR_LATER_REQUIRED' }
+      - name: Obtain exact official Windows age
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $archive = Join-Path $env:RUNNER_TEMP 'age-v1.4.0-windows-amd64.zip'
+          curl.exe --proto '=https' --tlsv1.2 --fail --silent --show-error --location --max-time 90 'https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-windows-amd64.zip' -o "$archive"
+          if ($LASTEXITCODE -ne 0) { throw 'AGE_DOWNLOAD_FAILED' }
+          @'
+          import os,zipfile,hashlib
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])
+          archive=root/'age-v1.4.0-windows-amd64.zip'
+          assert hashlib.sha256(archive.read_bytes()).hexdigest()=='127128b0b996b289f83515cf623665c720260cbfbb3546fbf5954e5f50b7b45f'
+          pins={'age.exe':'9524968f96e3295ff5366c722aa60270e6833f3e4f6886660558fba34fc377a7','age-keygen.exe':'79a2c0a7be8146525a883ce1e2614289f158bc33607e4d5d7f9b4cad6056ef43'}
+          dest=root/'age-windows-fixture';dest.mkdir()
+          with zipfile.ZipFile(archive) as z:
+              for name,pin in pins.items():
+                  rows=[i for i in z.infolist() if i.filename.rsplit('/',1)[-1]==name and not i.is_dir()]
+                  assert len(rows)==1 and rows[0].file_size<=32*1024*1024
+                  data=z.read(rows[0]);assert hashlib.sha256(data).hexdigest()==pin
+                  (dest/name).write_bytes(data)
+          print('EXACT_OFFICIAL_WINDOWS_AGE=PASS')
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'AGE_PIN_FAILED' }
+      - name: Install locked public browser tooling
+        working-directory: packages/t3-core
+        run: |
+          $ErrorActionPreference = 'Stop'
+          npm.cmd ci --ignore-scripts --include=dev --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { throw 'LOCKED_DEPS_FAILED' }
+          node node_modules/playwright/cli.js install chromium
+          if ($LASTEXITCODE -ne 0) { throw 'CHROMIUM_INSTALL_FAILED' }
+      - name: Original authenticated relay regression
+        working-directory: packages/t3-core
+        run: |
+          $ErrorActionPreference = 'Stop'
+          node --test --test-reporter=tap tests/t3-d1-original-control-http.test.mjs *> "$env:RUNNER_TEMP/startup-relay.tap"
+          $status = $LASTEXITCODE
+          Get-Content "$env:RUNNER_TEMP/startup-relay.tap"
+          if ($status -ne 0) { throw 'ORIGINAL_RELAY_REGRESSION_FAILED' }
+          @'
+          import os,re,json
+          from pathlib import Path
+          s=(Path(os.environ['RUNNER_TEMP'])/'startup-relay.tap').read_text(encoding='utf-8-sig')
+          r={k:int(v) for k,v in re.findall(r'^# (tests|pass|fail|cancelled|skipped|todo) (\d+)$',s,re.M)}
+          assert r['tests']==r['pass']==47 and not any(r[k] for k in ['fail','cancelled','skipped','todo'])
+          print('D7_STARTUP_RELAY_REGRESSION '+json.dumps(r,separators=(',',':')))
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'RELAY_REPORT_FAILED' }
+      - name: Qualify original export state and protected exchange regressions
+        working-directory: packages/t3-core
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & node node_modules/vitest/vitest.mjs run --config vitest.t3-product.config.mjs tests/module-kernel-facade.test.ts tests/exchange/export-signed-whole-workspace.dom.test.tsx tests/exchange/export-confirm-preserves-artifact.test.ts tests/exchange/export-package-freshness.test.ts tests/exchange/export-package-snapshot.test.ts tests/exchange/export-preview-snapshot.test.ts tests/export-blob-url-lifecycle.test.ts tests/export-confirm-after-download.test.ts tests/export-package-artifact-validation.test.ts tests/export-stale-preview-blocks-kernel.test.ts tests/t3-d7-pwa-age-file.dom.test.tsx tests/t3-d7-isolated-entry.dom.test.tsx tests/t3-d7-app-entry-binding.dom.test.tsx tests/workspace-host-runtime.test.ts tests/t3-d1-signed-selected-workspace.dom.test.tsx tests/host-router-cross-base.test.ts
+          if ($LASTEXITCODE -ne 0) { throw 'EXPORT_REGRESSION_FAILED' }
+          node --input-type=module -e "import fs from 'node:fs';let r=JSON.parse(fs.readFileSync('artifacts/t3-product-test-report.json','utf8'));if(!r.success||r.numFailedTests||r.numPendingTests)process.exit(1);console.log('D7_STARTUP_UI_REGRESSION '+JSON.stringify({tests:r.numTotalTests,pass:r.numPassedTests,fail:r.numFailedTests,skip:r.numPendingTests}));"
+          if ($LASTEXITCODE -ne 0) { throw 'REGRESSION_REPORT_FAILED' }
+      - name: Build exact original T3 AppShell
+        working-directory: packages/t3-core
+        run: |
+          $ErrorActionPreference = 'Stop'
+          npm.cmd run typecheck
+          if ($LASTEXITCODE -ne 0) { throw 'ORIGINAL_TYPECHECK_FAILED' }
+          npm.cmd run build
+          if ($LASTEXITCODE -ne 0) { throw 'ORIGINAL_BUILD_FAILED' }
+      - name: Original K036 native relay lost ACK and prior browser regressions
+        working-directory: packages/t3-core
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:IWXA_D7_AGE = Join-Path $env:RUNNER_TEMP 'age-windows-fixture/age.exe'
+          $env:IWXA_D7_KEYGEN = Join-Path $env:RUNNER_TEMP 'age-windows-fixture/age-keygen.exe'
+          node --check scripts/probe-public-windows-d7-native-relay-lost-ack.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'PROBE_SYNTAX_FAILED' }
+          node scripts/probe-public-windows-d7-native-relay-lost-ack.mjs "$env:RUNNER_TEMP/public-browser-observation.json"
+          if ($LASTEXITCODE -ne 0) { throw 'BROWSER_WITNESS_FAILED' }
+          @'
+          import json,os
+          from pathlib import Path
+          r=json.load(open(Path(os.environ['RUNNER_TEMP'])/'public-browser-observation.json',encoding='utf-8'))
+          assert r['status']=='PASS_SCOPED_PUBLIC_WINDOWS_D7_NATIVE_RELAY_LOST_ACK'
+          assert r['actualAge'] and r['actualDPAPI'] and r['actualChromium'] and r['actualBrowserIndexedDB'] and r['coldBrowserRestart']
+          assert r['actualPrivateOwner'] is False and r['actualHumanReview'] is False and r['compiledAppShell'] is True and r['physicalDiskRestart'] is False
+          assert len(r['checks'])==129,len(r['checks'])
+          b=r['observations']['browser']
+          assert b['distinctPersistentProfiles']==3 and b['coldBrowserRestarts']==2 and b['normalCommitCount']==1 and b['lostAckCommitCount']==1
+          assert b['exactLostAckReceiptObservedByHarness'] and not b['recipientReceiptRecovered'] and not b['replayed'] and b['coldReadback']=='OUTCOME_UNKNOWN'
+          f=r['observations']['finalRelease']
+          assert f['status']=='DENIED_AFTER_REAL_AGE_AND_SIGNED_REVOCATION' and not f['returnedCiphertext'] and f['ownedCiphertextBufferCleared']
+          assert f['providerCalls']==1 and f['additionalHumanReviews']==0
+          c=r['observations']['compiled']
+          assert c['actualCompiledAppShell'] and c['actualBrowserMessagePort'] and c['actualOriginalControlHttp']
+          assert c['firstRunRestore'] and c['originalNativeCommitCalls']==1 and c['originalNativeCancelCalls']==1 and c['preliminaryConfirmations']==2
+          assert c['independentReadback']=='OUTCOME_UNKNOWN' and c['actualPrivateOwner'] is False and c['actualInstalledProduct'] is False
+          assert c['desktopControlOnlyFixture'] and c['uiRawImportGranted'] is False
+          n=r['observations']['navigation']
+          assert n['sameDocument'] and n['sameTrustedFrame'] and n['realBrowserHistory'] and n['establishedWorkspace']
+          assert n['rawUiImportGranted'] is False and n['nativePreviewCalls']==1 and n['nativeCancelCalls']==1 and n['nativeCommitCalls']==0
+          assert n['actualPrivateOwner'] is False and n['actualInstalledProduct'] is False
+          e=r['observations']['compiledExport']
+          assert e['actualBrowserDownload'] and e['actualDownloadedFiles']==1 and e['originalKernelParserVerified']
+          assert e['preliminaryRefusals']==1 and e['preliminaryConfirmations']==2 and e['nativeReviews']==2 and e['realSealCalls']==2
+          assert e['authorizedRecipients']==2 and e['unlistedRecipientDenied'] and not e['originalBackupReceipt'] and not e['recipientImport']
+          late=e['lateRevocation']
+          assert late['actualAge'] and late['actualSignedStatus'] and late['contextUnchanged'] and late['bufferCleared']
+          assert not late['returnedCiphertext'] and late['additionalDownloads']==0 and late['providerCalls']==1 and late['freshProofsAfterRevocation']>0
+          assert not e['actualPrivateOwner'] and not e['actualInstalledProduct'] and not e['actualInstalledExportResolver']
+          n=r['observations']['originalRecipientRelay']
+          assert n['compiledTrustedRealm'] and n['realBrowserMessagePort'] and n['originalControlHttp'] and n['originalK036']
+          assert n['uiSignedImportDenied'] and n['uiRelayMethodDenied'] and n['attachCount']==1 and n['exactArchiveHashesMatched']
+          assert n['actualPreviewCalls']==2 and n['actualCancelCalls']==1 and n['actualCommitCalls']==1 and n['nativeReviews']==2
+          assert n['independentReaderVerified'] and not n['actualPrivateOwner'] and not n['actualCompanyAuthority'] and not n['actualInstalledProduct']
+          s=r['observations']['nativeStartup']
+          assert s['fullCompiledCompanyProfileAppShell'] and s['noSignedUiRead'] and s['originalCompanyRecipientSession']
+          assert s['delayedNativeAttach'] and s['configurationOnlyDescription'] and s['actualOwnerReadyBeforeUi']
+          assert s['actualNativePreviewCalls']==1 and s['actualNativeCancelCalls']==1 and s['actualNativeCommitCalls']==0
+          assert s['nativeReviews']==1 and s['unchangedOriginalStore'] and s['rejectedAttachDeniedUi'] and s['existingEmptySelectedWorkspace']
+          assert not s['actualPrivateOwner'] and not s['actualCompanyAuthority'] and not s['actualIndependentHumanReview'] and not s['actualInstalledProduct']
+          a=r['observations']['nativeRelayLostAck']
+          assert all(a[k] for k in ['actualCompiledTrustedRealm','actualOriginalControlHttp','actualNativeRelay','actualK036','actualChromium','actualDPAPI','actualAge','exactReceiptObservedOnlyByHarness','oldRelayDetached','independentSignedReadback','coldBrowserRestart'])
+          assert a['originalCommitCommands']==1 and a['acknowledgedCommitCommands']==0
+          assert a['freshRelayRecovery']=='OUTCOME_UNKNOWN' and a['replayed'] is False
+          assert a['additionalImportCommands']==a['additionalHumanReviews']==0
+          assert not a['actualPrivateOwner'] and not a['actualIndependentHumanReview'] and not a['actualInstalledProduct']
+          print('PUBLIC_WINDOWS_D7_NATIVE_RELAY_LOST_ACK_129=PASS')
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'WITNESS_GATE_FAILED' }
+          Remove-Item -LiteralPath "$env:RUNNER_TEMP/public-browser-observation.json" -Force
