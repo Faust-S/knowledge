@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "5cb096dfeb8f7702547930f7020f9bde4d10a767",
+  "profile": "internal-diag32-c22-b2-independent-reserve-paths",
+  "revisions": {
+    "subject": "03edab2e88c8544b5c018331dd16b8f9db0a1124",
+    "research": "76b57b992691fecb163370457193aa4f1c56495f"
+  },
+  "reason": "Qualify eight bounded C22-B2 independent original reserve path checks with sealed diagnostics."
+}
