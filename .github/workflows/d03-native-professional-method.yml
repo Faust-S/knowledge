@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      SUBJECT_PIN: 244ac0209884295fbbd08d8c1d62fd0c246c977a
-      SUBJECT_TREE: 61602e80f452b97c647bb95637ed0840c456ca39
+      SUBJECT_PIN: b2dbc4b78032f265d69f287b1b248523ec521dee
+      SUBJECT_TREE: 67900526f7ac2cacc399ea323c02c74b063ec87b
       RESEARCH_PIN: 76b57b992691fecb163370457193aa4f1c56495f
       RESEARCH_TREE: 1e6689e6d0ceb1fa9c53690a042cce6a48af3e72
     steps:
@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-c22-b1-full-cumulative-qualification --revision subject=244ac0209884295fbbd08d8c1d62fd0c246c977a --revision research=76b57b992691fecb163370457193aa4f1c56495f --reason 'Qualify 1227 accumulated checks including eight addressed-pass C22-B1 methods; retain original pins and encrypted reports.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-c22-b2-full-cumulative-qualification --revision subject=b2dbc4b78032f265d69f287b1b248523ec521dee --revision research=76b57b992691fecb163370457193aa4f1c56495f --reason 'Qualify 1235 accumulated checks including eight addressed-pass C22-B2 methods; retain original source pins and encrypted reports.'
       - name: Check private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -48,7 +48,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 244ac0209884295fbbd08d8c1d62fd0c246c977a
+          ref: b2dbc4b78032f265d69f287b1b248523ec521dee
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
