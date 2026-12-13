@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 85
     env:
-      SITE_PIN: fc987e08948c7449893a91e36d5f68ac241f903c
-      SUBJECT_PIN: dfac8b12cba3514c043ba15cc6dbfb790ad73352
+      SITE_PIN: 54f48738542542d6a516eab8a63855e1cff624fe
+      SUBJECT_PIN: 0fd28be57fee4ba779ae3fc58f50953c550fc5a0
       D09_HOP_051_RASTER_WITNESS: '1'
       D09_HOP_051_RGBA_WITNESS: '1'
       D09_HOP_051_COMPRESSED_WITNESS: '1'
@@ -52,7 +52,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: fc987e08948c7449893a91e36d5f68ac241f903c
+          ref: 54f48738542542d6a516eab8a63855e1cff624fe
           token: ${{ secrets.DOMEN }}
           path: private-site
           fetch-depth: 2
@@ -94,7 +94,7 @@ jobs:
           set -euo pipefail
           umask 077
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 4ec22d6af0e9d40328cb012c30d89e386bdd3683
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 9981b58e2eac1079a696bfd71a960ff7ec3e8503
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ad4927ca6a70e7c227a5b09d1ee645313d46d366
           test "$(git -C original-platform rev-parse 'HEAD^{tree}')" = 6e6ab36a94bfe71fe4104573b7034e85127cc76d
           test "$(git -C original-platform rev-parse HEAD)" = "$T3_PIN"
@@ -229,12 +229,12 @@ jobs:
               print("D09_REGRESSION_COUNTS="+json.dumps({k:r.get(k) for k in ("numTotalTests","numPassedTests","numFailedTests","numPendingTests","numTotalTestSuites","numPassedTestSuites")}))
               from collections import Counter
               failures=Counter(Path(t.get("name","unknown")).name for t in r.get("testResults",[]) if t.get("status")=="failed")
-              allowed={"pixel-full-hd-artwork.test.ts","pixel-high-resolution-character.test.ts","pixel-index-codec.test.ts","pixel-artwork-rgba-equality.test.ts","PixelLayerStudio.test.tsx","PixelAvatarEditor.test.tsx","pixel-alpha-artwork.test.ts","pixel-direct-rgba.test.ts","pixel-rgba-zlib.test.ts","pixel-compact-rgba.test.ts","pixel-png.test.ts","pixel-detailed-figure-pose.test.ts","pixel-detailed-playback.test.ts","pixel-figure-pose-edit.test.ts","pixel-detailed-motion-document.test.ts","SceneRenderer.motion.test.tsx","pixel-figure-motion-bank.test.ts","pixel-figure-motion-cue.test.ts","pixel-actor-motion-profile.test.ts","workspace-runtime.test.ts","ActionsInspector.pixel-reaction.test.tsx","ProjectPlayer.pixel-reaction.test.tsx","stage-dialogue-project.test.ts","stage-author-overview.test.ts","stage-travel-project.test.ts","project-validator.test.ts","ProjectPlayer.stage-dialogue.test.tsx","pixel-figure-expression.test.ts","pixel-figure-reaction.test.ts","pixel-actor-control-contract.test.ts","pixel-actor-interoperability.test.ts","stage-dialogue-speech.test.ts","DialogueSpeech.test.tsx","ProjectPlayer.local-dialogue-speech.test.tsx","pixel-figure-viseme.test.ts","pixel-articulation-timeline.test.ts","pixel-articulation-playback.test.ts","ArticulationTimelinePreview.test.tsx","speech-articulation.test.ts","SpeechArticulationRehearsal.test.tsx","stage-speech-channel.test.ts","ProjectPlayer.stage-speech-articulation.test.tsx","StageDialogueStudio.test.tsx","stage-speaker-binding.test.ts","stage-speaker-fragment.test.ts","stage-audio-clip.test.ts","stage-audio-wav.test.ts","stage-audio-rehearsal.test.ts","LocalWavArticulationRehearsal.test.tsx"}
+              allowed={"pixel-full-hd-artwork.test.ts","pixel-high-resolution-character.test.ts","pixel-index-codec.test.ts","pixel-artwork-rgba-equality.test.ts","PixelLayerStudio.test.tsx","PixelAvatarEditor.test.tsx","pixel-alpha-artwork.test.ts","pixel-direct-rgba.test.ts","pixel-rgba-zlib.test.ts","pixel-compact-rgba.test.ts","pixel-png.test.ts","pixel-detailed-figure-pose.test.ts","pixel-detailed-playback.test.ts","pixel-figure-pose-edit.test.ts","pixel-detailed-motion-document.test.ts","SceneRenderer.motion.test.tsx","pixel-figure-motion-bank.test.ts","pixel-figure-motion-cue.test.ts","pixel-actor-motion-profile.test.ts","workspace-runtime.test.ts","ActionsInspector.pixel-reaction.test.tsx","ProjectPlayer.pixel-reaction.test.tsx","stage-dialogue-project.test.ts","stage-author-overview.test.ts","stage-travel-project.test.ts","project-validator.test.ts","ProjectPlayer.stage-dialogue.test.tsx","pixel-figure-expression.test.ts","pixel-figure-reaction.test.ts","pixel-actor-control-contract.test.ts","pixel-actor-interoperability.test.ts","stage-dialogue-speech.test.ts","DialogueSpeech.test.tsx","ProjectPlayer.local-dialogue-speech.test.tsx","pixel-figure-viseme.test.ts","pixel-articulation-timeline.test.ts","pixel-articulation-playback.test.ts","ArticulationTimelinePreview.test.tsx","speech-articulation.test.ts","SpeechArticulationRehearsal.test.tsx","stage-speech-channel.test.ts","ProjectPlayer.stage-speech-articulation.test.tsx","StageDialogueStudio.test.tsx","stage-speaker-binding.test.ts","stage-speaker-fragment.test.ts","stage-audio-clip.test.ts","stage-audio-wav.test.ts","stage-audio-rehearsal.test.ts","LocalWavArticulationRehearsal.test.tsx","stage-audio-mix.test.ts","local-stage-wav.test.ts","StageAudioMixRehearsal.test.tsx","stage-audio-package.test.ts","stage-audio-document.test.ts","stage-audio-project.test.ts"}
               print("D09_RASTER_TEST_FAILURE_COUNTS="+json.dumps({name:failures[name] for name in sorted(allowed) if failures[name]}))
               # Only fixed categories and numeric test ordinals/durations, not raw messages or private paths.
               for suite in r.get("testResults",[]):
                   name=Path(suite.get("name","unknown")).name
-                  if name not in {"pixel-direct-rgba.test.ts","StageDialogueStudio.test.tsx","stage-dialogue-project.test.ts","stage-audio-wav.test.ts","stage-audio-clip.test.ts"}: continue
+                  if name not in {"pixel-direct-rgba.test.ts","StageDialogueStudio.test.tsx","stage-dialogue-project.test.ts","stage-audio-wav.test.ts","stage-audio-clip.test.ts","stage-audio-mix.test.ts","local-stage-wav.test.ts","StageAudioMixRehearsal.test.tsx","stage-audio-package.test.ts","stage-audio-document.test.ts","stage-audio-project.test.ts"}: continue
                   for index,entry in enumerate(suite.get("assertionResults",[]),1):
                       if entry.get("status")!="failed": continue
                       msg=json.dumps([entry.get("failureMessages",[]),entry.get("failureDetails",[])]).lower()
