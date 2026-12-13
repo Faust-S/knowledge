@@ -34,13 +34,13 @@ jobs:
           test "$GITHUB_REF_NAME" = "ci/once/research-zone-result-editorial-20261213/$parent"
           test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/research-zone-result-editorial-20261213.json')"
           export PREPARED="$parent"
-          node -e 'const fs=require("node:fs"),r=JSON.parse(fs.readFileSync(".github/ci-requests/research-zone-result-editorial-20261213.json","utf8")),e=JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH,"utf8"));if(Object.keys(r).sort().join(",")!=="prepared_sha,profile,site_sha,workflow"||r.workflow!=="research-zone-result-editorial-20261213"||r.prepared_sha!==process.env.PREPARED||e.before!==process.env.PREPARED||e.after!==process.env.GITHUB_SHA||r.site_sha!=="dd771244b19826a890856a7784eeb8a5c1a8f988"||r.profile!=="laboratory-result-editorial-thirty-two-routes")process.exit(1)'
+          node -e 'const fs=require("node:fs"),r=JSON.parse(fs.readFileSync(".github/ci-requests/research-zone-result-editorial-20261213.json","utf8")),e=JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH,"utf8"));if(Object.keys(r).sort().join(",")!=="prepared_sha,profile,site_sha,workflow"||r.workflow!=="research-zone-result-editorial-20261213"||r.prepared_sha!==process.env.PREPARED||e.before!==process.env.PREPARED||e.after!==process.env.GITHUB_SHA||r.site_sha!=="dde1f9ffc4cac5b8c01ae9a3153e8204193fd049"||r.profile!=="laboratory-result-editorial-thirty-two-routes")process.exit(1)'
           echo "RESEARCH_REQUEST=PASS"
       - name: Checkout exact site candidate
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-ru-1
-          ref: dd771244b19826a890856a7784eeb8a5c1a8f988
+          ref: dde1f9ffc4cac5b8c01ae9a3153e8204193fd049
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -57,7 +57,7 @@ jobs:
         working-directory: site
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "dd771244b19826a890856a7784eeb8a5c1a8f988"
+          test "$(git rev-parse HEAD)" = "dde1f9ffc4cac5b8c01ae9a3153e8204193fd049"
           npm run check:research-zone > "$RUNNER_TEMP/research-unit.log" 2>&1 || { grep -E '^not ok [0-9]+|^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/research-unit.log" || true; exit 1; }
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/research-unit.log"
           node --test scripts/check-research-public-results.test.mjs > "$RUNNER_TEMP/public-results.log" 2>&1 || { grep -E '^not ok [0-9]+|^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/public-results.log" || true; exit 1; }
@@ -74,7 +74,7 @@ jobs:
         working-directory: site
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "dd771244b19826a890856a7784eeb8a5c1a8f988"
+          test "$(git rev-parse HEAD)" = "dde1f9ffc4cac5b8c01ae9a3153e8204193fd049"
           for module in dynamic-work-bridge prospective-route-bridge formation-bridge preparation-bridge; do
             echo "PREPARED_MODULE=$module"
             node --test "scripts/check-$module.test.mjs" > "$RUNNER_TEMP/module.log" 2>&1 || { grep -E '^not ok [0-9]+|^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/module.log" || true; exit 1; }
