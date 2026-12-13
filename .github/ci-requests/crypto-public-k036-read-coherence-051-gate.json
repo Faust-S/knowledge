@@ -1,0 +1,15 @@
+{
+  "workflow_id": "crypto-public-k036-read-coherence-051-gate",
+  "source_sha": "f7c226a70187763a6d4014f2f04fbc5ef23a1c03",
+  "source_tree": "6d9ffdab5d3a6f3bff2680450d4f61d688e2fdf5",
+  "baseline_sha": "4010bc30f92cd4b10558142a1bfbb07e3a170489",
+  "file_pins": {
+    "packages/t3-core/scripts/probe-public-k036-read-coherence.mjs": "348e87619454018a7e6f98bd288aec78957875f1",
+    "packages/t3-core/qualified-runtime-source/k036-security-20261204/KERNEL_RELEASE.json": "408e223b65afdb3d7b73a68ceca94d33fa16a633",
+    "packages/t3-core/src/t3/subject-access-binding.mjs": "fdfd0ff1c8d3c5225bf51d795771bc93de5bf71a",
+    "packages/t3-core/src/t3/signed-access-host-port.mjs": "10188a4a732492e666a8a86064c679ef96225456",
+    "packages/t3-core/tests/support/t3-original-personal-authority.mjs": "5ffb7cc3c853236e08949466003bd463f3ce377e"
+  },
+  "purpose": "Public synthetic original read interleaving and admitted-read revocation timing; no private data, no runtime changes or new authority.",
+  "prepared_sha": "1db9bc4b24b557672811ee98479f3c75a1ba44b6"
+}
