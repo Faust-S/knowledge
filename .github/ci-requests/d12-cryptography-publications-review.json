@@ -1,0 +1,7 @@
+{
+  "workflow": "d12-cryptography-publications-review",
+  "prepared_sha": "2f3d79ef4128a38937047747ba47dbfd31f7c33b",
+  "site_sha": "f25ce4b67442e5c64fb75a934f4e3a365a95f95d",
+  "profile": "six-route-ssr-and-browser-review",
+  "reason": "Verify the four revised public cryptography articles and both catalogue entrypoints with original site dependencies, SSR and Chromium."
+}
