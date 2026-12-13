@@ -1,0 +1,22 @@
+{
+  "workflow_id": "crypto-k036-confirmation-recovery-063-gate",
+  "source_sha": "5e76d3a68b6689ac5d455588807e9d5ee817c929",
+  "source_tree": "474a664d05e363b9eb7330ec91a03354ee976cca",
+  "baseline_sha": "287384260132ab828ee218f429e6329474754b3a",
+  "original_t2_sha": "9c64951cd78411283e8a416641c36d71e169fc1d",
+  "file_pins": {
+    "tools/ci/probe-k036-schema-snapshot-054.test.ts": "9ed345966cf8f3039d0bbe8f6b263a6b406e084f",
+    "tools/ci/qualify-k036-original-source-048.mjs": "8d6336257cedc7a3e0df937cf20600815b37152d",
+    "packages/t3-core/qualified-runtime-source/k036-security-20261204/KERNEL_RELEASE.json": "408e223b65afdb3d7b73a68ceca94d33fa16a633",
+    "tools/ci/probe-k036-security-migration-056.test.ts": "8fb59d97b005521d268d8bbc7962b0868d86988f",
+    "tools/ci/probe-k036-carrier-provenance-057.test.ts": "f2089c7e1448beced46fd13ca5f47a719e51f22d",
+    "tools/ci/probe-k036-carrier-timing-058.test.ts": "50a37c94ed9d3c137af68572c1d7f697e79f7cf4",
+    "tools/ci/probe-k036-original-authority-export-059.test.ts": "6b064f11d3053186c4092afb8467d584e936a8be",
+    "tools/ci/probe-k036-authority-handler-integration-060.test.ts": "36daad85eef48609ce43bc3553d0a935a9d55f76",
+    "tools/ci/probe-k036-authority-revocation-boundaries-061.test.ts": "02e2a58c0111af3dcc955ad2be4cc5f4ba5e4d97",
+    "tools/ci/probe-k036-export-release-confirmation-062.test.ts": "7f35aef82e8b5725db4d2bd7bc950ddf8eb99c47",
+    "tools/ci/probe-k036-confirmation-recovery-063.test.ts": "b359ac73416b0cbd1196e3dd885332b8336d52a3"
+  },
+  "purpose": "Original guarded confirmation loss and reopened Store observation, test-only explicit repeat and repeated preparation of the identical artifact through original internal writer. No public recovery API, private artifacts, source changes or new rights.",
+  "prepared_sha": "326f975f56e8fd257d5dd5662a06274e228e0863"
+}
