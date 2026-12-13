@@ -1,0 +1,12 @@
+{
+  "workflow_id": "crypto-public-k036-snapshot-freshness-049-gate",
+  "source_sha": "4010bc30f92cd4b10558142a1bfbb07e3a170489",
+  "source_tree": "0a7ca9ef94b1e72da9a2d59264d71eebda5986b3",
+  "baseline_sha": "2abf3eda27d58d536346be484f73de9b4ba9b987",
+  "file_pins": {
+    "packages/t3-core/scripts/probe-public-k036-snapshot-freshness.mjs": "d40a1b24168992cbfb91801f148ce08b9ed3e75e",
+    "packages/t3-core/qualified-runtime-source/k036-security-20261204/KERNEL_RELEASE.json": "408e223b65afdb3d7b73a68ceca94d33fa16a633"
+  },
+  "purpose": "Public synthetic closed profile snapshot restoration, distinguish current state freshness from original import receipt; no private data or source.",
+  "prepared_sha": "8f673badf9f3c0f9290ab0acae87140e630d1fc5"
+}
