@@ -433,6 +433,27 @@ try{
   check("new original package differs after real atomic data change",
     advancedState.object.object.revision===starting.object.object.revision+1&&
     exactOld.semantic_digest!==exactNew.semantic_digest&&hash(exactOld.bytes)===savedOldHash);
+  // Runtime Contract 1.3.0 event schema: undefined is not a JSON value.
+  // Normalize only the five declared optional envelope fields when absent
+  // in JSON. Do not normalize payloads, null, defined optional fields,
+  // required fields, event identities or unknown extensions.
+  const optionalEventKeys=new Set(["object_id","revision","causation_id","correlation_id","idempotency_key"]);
+  const requiredEventKeys=["event_id","event_type","workspace_id","service_id","occurred_at","payload"];
+  const portableEvent=e=>{
+    assert.ok(e&&typeof e==="object"&&!Array.isArray(e));
+    for(const k of requiredEventKeys)assert.ok(Object.hasOwn(e,k)&&e[k]!==undefined,"missing required event field "+k);
+    assert.ok(Object.keys(e).every(k=>requiredEventKeys.includes(k)||optionalEventKeys.has(k)),"unknown event field");
+    return Object.fromEntries(Object.entries(e).filter(([k,v])=>!(optionalEventKeys.has(k)&&v===undefined)));
+  };
+  const fixtureEvent=starting.events.find(e=>e.event_type==="workspace.created");
+  assert.ok(fixtureEvent);
+  assert.deepEqual(portableEvent({...fixtureEvent,causation_id:undefined}),portableEvent(fixtureEvent));
+  assert.notDeepEqual(portableEvent({...fixtureEvent,causation_id:null}),portableEvent({...fixtureEvent,causation_id:undefined}));
+  assert.notDeepEqual(portableEvent({...fixtureEvent,causation_id:"qualification:defined"}),portableEvent({...fixtureEvent,causation_id:undefined}));
+  assert.notDeepEqual(portableEvent({...fixtureEvent,payload:{modified:true}}),portableEvent(fixtureEvent));
+  assert.throws(()=>portableEvent({...fixtureEvent,event_id:undefined}));
+  assert.throws(()=>portableEvent({...fixtureEvent,unknown_extension:undefined}));
+  check("portable event comparator normalizes only absent optional envelope fields and rejects substantive loss",true);
   async function verifyRoundTrip(a,candidates,label){
     completeArchive(a);
     const witness=await launch("export-observation-copy-"+label);
@@ -449,11 +470,11 @@ try{
       const expected=possible[0];
       // Original imported history retains original event identity and payload.
       // The recipient adds its own workspace-created and import-applied rows.
-      for(const e of expected.events)assert.deepEqual(out.events.find(x=>x.event_id===e.event_id),e);
+      for(const e of expected.events)assert.deepEqual(portableEvent(out.events.find(x=>x.event_id===e.event_id)),portableEvent(e));
       const expectedIds=new Set(expected.events.map(e=>e.event_id));
       assert.equal(out.events.filter(e=>expectedIds.has(e.event_id)).length,expected.events.length);
       const actualWrites=out.events.filter(e=>e.event_type==="qualification.d7.export-observation-write");
-      assert.deepEqual(actualWrites,expected.events.filter(e=>e.event_type==="qualification.d7.export-observation-write"));
+      assert.deepEqual(actualWrites.map(portableEvent),expected.events.filter(e=>e.event_type==="qualification.d7.export-observation-write").map(portableEvent));
       return expected.object.object.revision;
     }finally{await closeProfile(witness);}
   }
@@ -520,7 +541,7 @@ try{
   check("original prepared and confirmed metadata persists across cold restart without purge",
     coldPreview.last_export.backup_status==="stale"&&coldPreview.last_export.confirmed?.package_digest===lifecycleArchive.package_digest);
   report.observations.exportObservation={actualOriginalFullExport:true,readOnlyExportDenied:true,previewMetadataAbsent:true,
-    portableBeforeAfterMatch:true,concurrentSamples:races,preparedMetadataObserved:true,confirmationSeparate:true,
+    portableBeforeAfterMatch:true,portableEventComparatorNegativeControls:true,concurrentSamples:races,preparedMetadataObserved:true,confirmationSeparate:true,
     originalLifecycleCurrentThenStale:true,metadataColdPersistent:true,purgeCommits:0,
     portableScopeOnly:true,wholeStoreAtomicRead:false,independentFreshnessWitness:false,exactImportRecovery:false,
     syntheticFixtureOnly:true,actualInstalledProduct:false};
