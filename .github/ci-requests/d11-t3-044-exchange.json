@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d11-t3-044-exchange",
+  "prepared_sha": "bb20e317295782896195532616d1335f24b01e29",
+  "profile": "d11-native-exchange-no-model-no-publish",
+  "revisions": {
+    "site": "eb6d8b079f1ac329fa35098793c254a912bc462d",
+    "tree": "5d90c7d5eb3cb3df99f31989432d7307e56759ec",
+    "platform": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
