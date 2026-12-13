@@ -1,0 +1,122 @@
+name: D02 Club research native fitness lineage
+on:
+  workflow_dispatch:
+  push:
+    branches: ['ci/once/d02-club-research-native/**']
+    paths: ['.github/ci-requests/d02-club-research-native.json']
+permissions:
+  contents: read
+concurrency:
+  group: d02-club-research-native
+  cancel-in-progress: false
+jobs:
+  native:
+    if: github.event_name == 'workflow_dispatch' || (github.event.created == false && github.event.deleted == false && github.event.forced == false)
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          path: qualification
+      - name: Verify deliberate request before private reads
+        working-directory: qualification
+        run: |
+          set -euo pipefail
+          test "$(git hash-object tools/ci/verify_once_request.py)" = "8c06380074ed7584b855aaa02489a914af59c578"
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d02-club-research-native --profile fitness-lineage-091020 --revision club=8bfceadb5d8a5b4fbd01640ec90cb9651bff66d8 --revision akis=198dc49e9e39a2e7b76d54c159285ea59e036856 --reason NATIVE_PRIVATE_SOURCE_EXECUTION_UNAVAILABLE_LOCALLY
+          git config --global core.autocrlf false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Faust-S/club
+          ref: 8bfceadb5d8a5b4fbd01640ec90cb9651bff66d8
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: club
+          sparse-checkout: |
+            docs/research/empirical/v0_7_22_uncertainty
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Faust-S/iwxa
+          ref: 198dc49e9e39a2e7b76d54c159285ea59e036856
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: akis
+          sparse-checkout: |
+            research/akis/qualitative_mesa
+            architecture/tiers
+      - name: Verify exact pinned private inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C club rev-parse HEAD)" = "8bfceadb5d8a5b4fbd01640ec90cb9651bff66d8"
+          test "$(git -C akis rev-parse HEAD)" = "198dc49e9e39a2e7b76d54c159285ea59e036856"
+          test "$(git -C akis rev-parse HEAD:research/akis/qualitative_mesa)" = "400d0944bc053bf40de1e07508c31116f2bdb794"
+          cd club/docs/research/empirical/v0_7_22_uncertainty
+          test "$(git hash-object life_course_dynamic.py)" = "586e2787460bc1e27aa26194543e9a1a610a7224"
+          test "$(git hash-object life_course_result_fitness.py)" = "f928b99c9d5b0763c53f1733756a2c14ae11ab3e"
+          test "$(git hash-object life_course_fitness_lineage.py)" = "ac939d2e25548e01e564eef5132a991dbbe64ec2"
+          test "$(git hash-object life_course_result_fitness_dynamics_evidence.json)" = "f70ccb2b7fe6e4efbc7c351a97fc52952fac5f9f"
+          echo D02_RESEARCH_SOURCE_IDENTITY=PASS
+      - name: Install pinned original dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/clubenv"
+          if ! "$RUNNER_TEMP/clubenv/bin/python" -m pip install --disable-pip-version-check --no-input -r akis/research/akis/qualitative_mesa/requirements.txt pytest==9.0.2 > "$RUNNER_TEMP/private-install.log" 2>&1; then
+            echo D02_RESEARCH_DEPENDENCIES=FAIL; exit 1
+          fi
+          echo "$RUNNER_TEMP/clubenv/bin" >> "$GITHUB_PATH"
+      - name: Reproduce exact preceding native evidence and conditional model
+        working-directory: club/docs/research/empirical/v0_7_22_uncertainty
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! python3 life_course_result_fitness.py "$GITHUB_WORKSPACE/akis" "$RUNNER_TEMP/private-prev-native.json" > "$RUNNER_TEMP/private-prev-native.log" 2>&1; then
+            echo D02_RESEARCH_PREVIOUS_NATIVE=FAIL; exit 1
+          fi
+          test "$(sha256sum "$RUNNER_TEMP/private-prev-native.json" | cut -d' ' -f1)" = "9d6775a3f05d3d9cab263218c10deb5283165f7148c6186484c9567ef4ec30e1"
+          echo D02_RESEARCH_PREVIOUS_NATIVE=PASS
+          if ! node life_course_result_fitness_dynamics.mjs > "$RUNNER_TEMP/private-prev-conditional.json" 2> "$RUNNER_TEMP/private-prev-conditional.log"; then
+            echo D02_RESEARCH_PREVIOUS_CONDITIONAL=FAIL; exit 1
+          fi
+          cmp -s "$RUNNER_TEMP/private-prev-conditional.json" life_course_result_fitness_dynamics_evidence.json
+          echo D02_RESEARCH_PREVIOUS_CONDITIONAL=PASS
+          node --version
+      - name: Execute original direct and Mesa lineage contrasts
+        working-directory: club/docs/research/empirical/v0_7_22_uncertainty
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! python3 life_course_fitness_lineage.py "$GITHUB_WORKSPACE/akis" "$RUNNER_TEMP/private-lineage.json" > "$RUNNER_TEMP/private-lineage.log" 2>&1; then
+            echo D02_RESEARCH_LINEAGE=FAIL
+            # Only a fixed diagnostic class, never private exception text.
+            python3 - <<'PY'
+          import os,re
+          from pathlib import Path
+          s=Path(os.environ["RUNNER_TEMP"],"private-lineage.log").read_text(errors="replace")
+          for k in ("exact Mesa parity","first blocked stage","precise original reason","terminal result","obligation preserved","execution preserved","source update outcome","no retroactive rewrite","new obligation accepted","historical acceptance","frozen originals","Mesa version"):
+              if k in s: print("D02_RESEARCH_ASSERTION_CLASS="+k.replace(" ","_"))
+          PY
+            exit 1
+          fi
+          python3 - <<'PY'
+          import json,os,hashlib
+          from pathlib import Path
+          p=Path(os.environ["RUNNER_TEMP"],"private-lineage.json")
+          b=p.read_bytes(); d=json.loads(b)
+          assert d["cases"] == 38 and d["accepted"] == 18 and d["blocked"] == 20
+          assert d["verifiedOriginalBlobs"] == 614 and d["checks"] > 0
+          print("D02_RESEARCH_LINEAGE=PASS")
+          for k in ("cases","checks","accepted","blocked","verifiedOriginalBlobs"):
+              assert type(d[k]) is int
+              print("D02_RESEARCH_"+k.upper()+"="+str(d[k]))
+          print("D02_RESEARCH_NATIVE_SHA256="+hashlib.sha256(b).hexdigest())
+          PY
+      - name: Discard temporary private inputs and outputs
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/club" "$GITHUB_WORKSPACE/akis" "$RUNNER_TEMP/clubenv"
+          rm -f "$RUNNER_TEMP"/private-*.log "$RUNNER_TEMP"/private-*.json
