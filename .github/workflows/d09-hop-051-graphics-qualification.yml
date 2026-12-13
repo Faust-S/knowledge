@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 85
     env:
-      SITE_PIN: c44edcf90f29d68a85516e2881ec32efa3948851
-      SUBJECT_PIN: b430a028fbcdb637c6c6660435da688698b34455
+      SITE_PIN: 3fd0509f434440621c3f425bda004d5f86594e79
+      SUBJECT_PIN: 9e5956098267904b1245293fc146598281099d75
       D09_HOP_051_RASTER_WITNESS: '1'
       D09_HOP_051_RGBA_WITNESS: '1'
       D09_HOP_051_COMPRESSED_WITNESS: '1'
@@ -53,7 +53,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: c44edcf90f29d68a85516e2881ec32efa3948851
+          ref: 3fd0509f434440621c3f425bda004d5f86594e79
           token: ${{ secrets.DOMEN }}
           path: private-site
           fetch-depth: 2
@@ -95,7 +95,7 @@ jobs:
           set -euo pipefail
           umask 077
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = f76e32f61a080fa04c3eddb9b857543e78b5d0f3
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = c2b084fa5f25522fe6efeb51f795e6a46bfed108
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ad4927ca6a70e7c227a5b09d1ee645313d46d366
           test "$(git -C original-platform rev-parse 'HEAD^{tree}')" = 6e6ab36a94bfe71fe4104573b7034e85127cc76d
           test "$(git -C original-platform rev-parse HEAD)" = "$T3_PIN"
@@ -213,7 +213,10 @@ jobs:
                           matches.append(entry.get("status"))
           ok=matches==["passed"]
           print("D09_SAVED_AUDIO_REMIX_NATIVE_EARLY="+("PASS" if ok else "FAIL"))
-          if not ok: sys.exit(1)
+          exported=[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="stage-audio-project.test.ts" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith("exports a library-authored three-lane WAV through the same verified dry-run used by T2")] if p.is_file() else []
+          export_ok=exported==["passed"]
+          print("D09_SAVED_AUDIO_T2_EXPORT_EARLY="+("PASS" if export_ok else "FAIL"))
+          if not (ok and export_ok): sys.exit(1)
           PY
           test "$early_failed" = 0
           wrap HOP_BUILD npm run build
@@ -367,7 +370,10 @@ jobs:
                               matches.append(entry.get("status"))
               ok=matches==["passed"]
               print("D09_SAVED_AUDIO_REMIX_NATIVE_"+label+"="+("PASS" if ok else "FAIL"))
-              good=good and ok
+              exported=[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="stage-audio-project.test.ts" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith("exports a library-authored three-lane WAV through the same verified dry-run used by T2")] if p.is_file() else []
+              export_ok=exported==["passed"]
+              print("D09_SAVED_AUDIO_T2_EXPORT_"+label+"="+("PASS" if export_ok else "FAIL"))
+              good=good and ok and export_ok
           if not good: sys.exit(1)
           PY
           then :; else failed=1; fi
@@ -402,6 +408,30 @@ jobs:
             if timeout 30m node "$script" >"$log" 2>&1; then echo "$label=PASS"; else echo "$label=FAIL"; failed=1; fi
             grep -E '^D09_[A-Z0-9_]+=(PASS|FAIL)$|^D09_T3_043_FULL_STATUS_MS=[0-9]+$|^D09_RGBA_GRADIENT_COLORS=[0-9]+$' "$log" || true
             grep -E '^D09_(CANVAS_HIT_DIAGNOSTIC|CANVAS_FOCUS_DIAGNOSTIC|WITNESS_FAILURE)=\{[A-Za-z0-9_" :,.-]+\}$|^D09_CANVAS_FOCUS_DIAGNOSTIC=UNAVAILABLE$' "$log" || true
+            grep -E '^D09_PROJECT_T2_SAVE_DIAGNOSTIC=\{"phase":"(idle|workspace|export|lookup|commit|confirmed|newer-dirty|blocked|rejected|missing)","at":"(guard|draft|validation|workspace|export|lookup|commit|none)","exportCode":"(NO_SESSION|SESSION_INVALID|SESSION_CHANGED|PACKAGE_INVALID|EXPORT_VERIFY_FAILED|USER_CANCELLED|PERMISSION_DENIED|OUT_OF_MEMORY|UNSUPPORTED_FILE_API|SAVER_ERROR|none)","busy":(true|false)\}
+            sleep 2
+          }
+          witness D09_T3_BROWSER tests/d09-t3-user.browser.mjs
+          witness D09_PROJECT_RECOVERY_EXCHANGE tests/d09-original-t2-project-save.browser.mjs
+          # Require every new end-to-end marker, not only process exit.
+          for marker in VISEME_PREVIEW ARTICULATION_MANUAL ARTICULATION_CLOCK SPEECH_ARTICULATION_EVENTS WAV_ADMISSION WAV_CLOCK REACTION_PRESET_AUTHOR REACTION_PRESET_READBACK SCENARIO_AUTHOR SCENARIO_PHYSICAL_IWXA SCENARIO_PREVIEW SCENARIO_PREVIEW_READBACK SCENARIO_OFFLINE SCENARIO_PUBLIC_FILE; do
+            if ! grep -Fxq "D09_DETAILED_512_${marker}=PASS" "$RUNNER_TEMP/hop-browser-D09_PROJECT_RECOVERY_EXCHANGE.log"; then
+              echo "D09_DETAILED_512_${marker}=FAIL"
+              failed=1
+            fi
+          done
+          for marker in AUTHOR PHYSICAL_IWXA PREVIEW PREVIEW_READBACK OFFLINE PUBLIC_FILE REMIX; do
+            if ! grep -Fxq "D09_SAVED_STAGE_AUDIO_${marker}=PASS" "$RUNNER_TEMP/hop-browser-D09_PROJECT_RECOVERY_EXCHANGE.log"; then
+              echo "D09_SAVED_STAGE_AUDIO_${marker}=FAIL"
+              failed=1
+            fi
+          done
+          test "$failed" = 0
+      - name: Remove all private inputs and outputs
+        if: always()
+        shell: bash
+        run: rm -rf private-site private-assistant original-platform "$RUNNER_TEMP/hop-input" "$RUNNER_TEMP/hop-tls" "$RUNNER_TEMP"/hop-*.log "$RUNNER_TEMP"/hop-*.json
+ "$log" || true
             grep -oE '^D09_PROJECT_[A-Z0-9_]+=FAIL|D09_T3_[A-Z0-9_]{4,80}' "$log" | sort -u | tail -30 || true
             sleep 2
           }
