@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 85
     env:
-      SITE_PIN: d6f0fc35d0aea08c95f1bbbeba10f14ec0f0022a
-      SUBJECT_PIN: 214630c3d68f19a5ff9bf6b6ab2eccb121674c98
+      SITE_PIN: e34e729dc897285564427c697207b8295e87c203
+      SUBJECT_PIN: f479c94def2d121068327cc448f8f35e21a524e5
       D09_HOP_051_RASTER_WITNESS: '1'
       D09_HOP_051_RGBA_WITNESS: '1'
       D09_HOP_051_COMPRESSED_WITNESS: '1'
@@ -52,7 +52,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: d6f0fc35d0aea08c95f1bbbeba10f14ec0f0022a
+          ref: e34e729dc897285564427c697207b8295e87c203
           token: ${{ secrets.DOMEN }}
           path: private-site
           fetch-depth: 2
@@ -94,7 +94,7 @@ jobs:
           set -euo pipefail
           umask 077
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = fc9f3ec4eab9d939720f5a8eeffcb0f6c6004bee
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = d8b54da18820b6f94de1d69308cb8acb20fcf7df
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ad4927ca6a70e7c227a5b09d1ee645313d46d366
           test "$(git -C original-platform rev-parse 'HEAD^{tree}')" = 6e6ab36a94bfe71fe4104573b7034e85127cc76d
           test "$(git -C original-platform rev-parse HEAD)" = "$T3_PIN"
@@ -143,8 +143,10 @@ jobs:
           print("BUILD_FAILURE_FLAGS=" + (",".join(k for k,rx in failures.items() if re.search(rx,s,re.I)) or "NONE"))
           codes = re.findall(r"\b(?:Error: )((?:D09|T3|T2)_[A-Z0-9_]{5,85})(?![A-Za-z0-9_/.-])",s)
           if codes: print("BUILD_INTERNAL_ERROR=" + codes[-1])
-          for code,line,column in sorted(set((m[2],m[0],m[1]) for m in re.findall(r"\((\d+),(\d+)\): error (TS\d{4})",s)))[:40]:
-              print("D09_TYPECHECK_LOCATION="+code+":"+line+":"+column)
+          allow={"asset-api.ts","stage-audio-player.ts","stage-audio-player.test.ts","stage-audio-project.test.ts","stage-audio-native-transfer.test.ts","stage-audio-transfer.ts","stage-audio-transfer.test.ts","character-file.ts","character-file.test.ts","SavedStageAudio.tsx","ProjectPlayer.tsx","SceneRenderer.tsx","ProjectPlayer.saved-stage-audio.test.tsx","ExternalStageTransferPanel.tsx","ExternalStageTransferPanel.test.tsx","stage-transfer.ts"}
+          for file,line,column,code in sorted(set(re.findall(r"(?m)^([^\r\n(]+)\((\d+),(\d+)\): error (TS\d{4})",s)))[:40]:
+              name=Path(file.strip()).name
+              print("D09_TYPECHECK_LOCATION="+(name if name in allow else "other")+":"+code+":"+line+":"+column)
           PY
           }
           wrap() {
@@ -172,6 +174,12 @@ jobs:
                   if name not in names: continue
                   entries=suite.get("assertionResults",[])
                   print("D09_AUDIO_EARLY_SUITE="+json.dumps({"suite":name,"passed":sum(t.get("status")=="passed" for t in entries),"failed":sum(t.get("status")=="failed" for t in entries),"status":suite.get("status")}))
+                  if suite.get("status")=="failed" and not entries:
+                      message=str(suite.get("message",""))
+                      flags=[flag for flag,pattern in (("NOT_FUNCTION",r"is not a function"),("UNDEFINED",r"undefined"),("TDZ",r"before initialization|uninitialized"),("MISSING_EXPORT",r"does not provide an export|not exported|No .* export"),("MISSING_MODULE",r"Cannot find module|Failed to resolve import"),("SYNTAX",r"SyntaxError|TransformError"),("TYPE",r"TypeError"),("REFERENCE",r"ReferenceError"),("SDK_BINDING",r"collectAssetUsages|asset-api|replaceAssetBytes")) if re.search(pattern,message,re.I)]
+                      known=names|{"asset-api.ts","asset-transactions.ts","stage-audio-player.ts","stage-transfer.ts","project-model.ts","stage-audio-project.ts","stage-audio-library.ts","index.ts"}
+                      locations=sorted(set((file,int(line),int(col)) for file,line,col in re.findall(r"([A-Za-z0-9_.-]+\.tsx?):(\d{1,5}):(\d{1,5})",message) if file in known))[:10]
+                      print("D09_AUDIO_EARLY_LOAD_FAILURE="+json.dumps({"suite":name,"flags":flags,"locations":locations}))
                   for index,entry in enumerate(entries,1):
                       if entry.get("status")!="failed": continue
                       messages="\n".join(str(x) for x in entry.get("failureMessages",[]))
