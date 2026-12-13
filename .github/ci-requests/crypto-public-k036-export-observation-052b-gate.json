@@ -1,0 +1,15 @@
+{
+  "workflow_id": "crypto-public-k036-export-observation-052b-gate",
+  "source_sha": "e5a3ae408fb93346e0ff85b4f6f1d1c76cc9d2a6",
+  "source_tree": "95f8fd2aa9817b0ed6bde257ca66f27157c078e9",
+  "baseline_sha": "f7c226a70187763a6d4014f2f04fbc5ef23a1c03",
+  "file_pins": {
+    "packages/t3-core/scripts/probe-public-k036-export-observation.mjs": "e350647bb53671c5b4331f5eef1f5537e0fa3b6f",
+    "packages/t3-core/qualified-runtime-source/k036-security-20261204/KERNEL_RELEASE.json": "408e223b65afdb3d7b73a68ceca94d33fa16a633",
+    "packages/t3-core/src/t3/subject-access-binding.mjs": "fdfd0ff1c8d3c5225bf51d795771bc93de5bf71a",
+    "packages/t3-core/src/t3/signed-access-host-port.mjs": "10188a4a732492e666a8a86064c679ef96225456",
+    "packages/t3-core/tests/support/t3-original-personal-authority.mjs": "5ffb7cc3c853236e08949466003bd463f3ce377e"
+  },
+  "purpose": "Correct 0.52 portable event comparison only for absent optional JSON envelope fields; preserve all defined values and payloads, negative controls, native fixture scope unchanged.",
+  "prepared_sha": "94cef72da1b43384cf725ffdd9902b0ed7bf9b7e"
+}
