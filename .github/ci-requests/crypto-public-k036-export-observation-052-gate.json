@@ -1,0 +1,15 @@
+{
+  "workflow_id": "crypto-public-k036-export-observation-052-gate",
+  "source_sha": "766f2d35758f622e53bc1d86abfd8c30ed1e16ac",
+  "source_tree": "29abde894c0807519f810f790ea390e22b472414",
+  "baseline_sha": "f7c226a70187763a6d4014f2f04fbc5ef23a1c03",
+  "file_pins": {
+    "packages/t3-core/scripts/probe-public-k036-export-observation.mjs": "6fa75e6b7dbc440b17845ac3268062c5d02dbea8",
+    "packages/t3-core/qualified-runtime-source/k036-security-20261204/KERNEL_RELEASE.json": "408e223b65afdb3d7b73a68ceca94d33fa16a633",
+    "packages/t3-core/src/t3/subject-access-binding.mjs": "fdfd0ff1c8d3c5225bf51d795771bc93de5bf71a",
+    "packages/t3-core/src/t3/signed-access-host-port.mjs": "10188a4a732492e666a8a86064c679ef96225456",
+    "packages/t3-core/tests/support/t3-original-personal-authority.mjs": "5ffb7cc3c853236e08949466003bd463f3ce377e"
+  },
+  "purpose": "Public synthetic full Workspace export observation, concurrent writes and independent original import round trips; original lifecycle prepared/confirmed metadata without purge; no private data or stable source changes.",
+  "prepared_sha": "2f5f555b86887c358665d4fce104bfae0dbe44a2"
+}
