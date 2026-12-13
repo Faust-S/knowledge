@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 85
     env:
-      SITE_PIN: 83ae3c92f6d832a43cb32ec8ab5c482fc141760e
-      SUBJECT_PIN: 4f9d4542ec42abc7cab6634e7724dadb6f3f3281
+      SITE_PIN: d6f0fc35d0aea08c95f1bbbeba10f14ec0f0022a
+      SUBJECT_PIN: 214630c3d68f19a5ff9bf6b6ab2eccb121674c98
       D09_HOP_051_RASTER_WITNESS: '1'
       D09_HOP_051_RGBA_WITNESS: '1'
       D09_HOP_051_COMPRESSED_WITNESS: '1'
@@ -52,7 +52,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 83ae3c92f6d832a43cb32ec8ab5c482fc141760e
+          ref: d6f0fc35d0aea08c95f1bbbeba10f14ec0f0022a
           token: ${{ secrets.DOMEN }}
           path: private-site
           fetch-depth: 2
@@ -94,7 +94,7 @@ jobs:
           set -euo pipefail
           umask 077
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 78564cbdb5be0312e0dd7249c5eef9514c0bbd67
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = fc9f3ec4eab9d939720f5a8eeffcb0f6c6004bee
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ad4927ca6a70e7c227a5b09d1ee645313d46d366
           test "$(git -C original-platform rev-parse 'HEAD^{tree}')" = 6e6ab36a94bfe71fe4104573b7034e85127cc76d
           test "$(git -C original-platform rev-parse HEAD)" = "$T3_PIN"
@@ -156,6 +156,30 @@ jobs:
             fi
           }
           wrap HOP_DEPENDENCIES npm ci --no-audit --no-fund
+          # Fast focused result before the expensive production build. This
+          # does not substitute for full regression or browser qualification.
+          if ./node_modules/.bin/vitest run src/lib/__tests__/stage-audio-library.test.ts src/lib/__tests__/stage-audio-project.test.ts src/lib/__tests__/stage-audio-document.test.ts src/lib/__tests__/stage-audio-transfer.test.ts src/lib/__tests__/stage-audio-native-transfer.test.ts src/lib/__tests__/stage-audio-player.test.ts src/integrations/pixel/character-file.test.ts src/components/workspace/__tests__/ExternalStageTransferPanel.test.tsx src/components/player/__tests__/ProjectPlayer.saved-stage-audio.test.tsx --reporter=json --outputFile="$RUNNER_TEMP/hop-audio-early.json" >"$RUNNER_TEMP/hop-audio-early.log" 2>&1; then echo D09_AUDIO_EARLY=PASS; else echo D09_AUDIO_EARLY=FAIL; fi
+          python3 - "$RUNNER_TEMP/hop-audio-early.json" <<'PY'
+          import json,re,sys
+          from pathlib import Path
+          p=Path(sys.argv[1])
+          if p.exists():
+              r=json.loads(p.read_text())
+              print("D09_AUDIO_EARLY_COUNTS="+json.dumps({k:r.get(k) for k in ("numTotalTests","numPassedTests","numFailedTests","numPendingTests","numTotalTestSuites","numPassedTestSuites")}))
+              names={"stage-audio-library.test.ts","stage-audio-project.test.ts","stage-audio-document.test.ts","stage-audio-transfer.test.ts","stage-audio-native-transfer.test.ts","stage-audio-player.test.ts","character-file.test.ts","ExternalStageTransferPanel.test.tsx","ProjectPlayer.saved-stage-audio.test.tsx"}
+              for suite in r.get("testResults",[]):
+                  name=Path(suite.get("name","unknown")).name
+                  if name not in names: continue
+                  entries=suite.get("assertionResults",[])
+                  print("D09_AUDIO_EARLY_SUITE="+json.dumps({"suite":name,"passed":sum(t.get("status")=="passed" for t in entries),"failed":sum(t.get("status")=="failed" for t in entries),"status":suite.get("status")}))
+                  for index,entry in enumerate(entries,1):
+                      if entry.get("status")!="failed": continue
+                      messages="\n".join(str(x) for x in entry.get("failureMessages",[]))
+                      kind=next((x for x in ("TypeError","ReferenceError","RangeError","AssertionError","SyntaxError") if x in messages),"other")
+                      locations=sorted(set((int(line),int(col)) for line,col in re.findall(re.escape(name)+r":(\d{1,5}):(\d{1,5})",messages)))[:8]
+                      flags=[flag for flag,pattern in (("NOT_FUNCTION",r"is not a function"),("UNDEFINED",r"undefined"),("TIMEOUT",r"timeout|timed out"),("MISSING_MODULE",r"Cannot find module|Failed to resolve import"),("SDK_BINDING",r"collectAssetUsages|deleteUnusedAsset|replaceAssetBytes")) if re.search(pattern,messages,re.I)]
+                      print("D09_AUDIO_EARLY_FAILURE="+json.dumps({"suite":name,"ordinal":index,"category":kind,"locations":locations,"flags":flags}))
+          PY
           wrap HOP_TYPECHECK npm run typecheck
           wrap HOP_PIN_TESTS node --test tests/d09-host-source-identity.test.mjs tests/d09-offline-inventory.test.mjs tests/d09-hosting-dist.test.mjs
           node --check tests/d09-original-t2-project-save.browser.mjs
@@ -229,7 +253,7 @@ jobs:
               print("D09_REGRESSION_COUNTS="+json.dumps({k:r.get(k) for k in ("numTotalTests","numPassedTests","numFailedTests","numPendingTests","numTotalTestSuites","numPassedTestSuites")}))
               from collections import Counter
               failures=Counter(Path(t.get("name","unknown")).name for t in r.get("testResults",[]) if t.get("status")=="failed")
-              allowed={"pixel-full-hd-artwork.test.ts","pixel-high-resolution-character.test.ts","pixel-index-codec.test.ts","pixel-artwork-rgba-equality.test.ts","PixelLayerStudio.test.tsx","PixelAvatarEditor.test.tsx","pixel-alpha-artwork.test.ts","pixel-direct-rgba.test.ts","pixel-rgba-zlib.test.ts","pixel-compact-rgba.test.ts","pixel-png.test.ts","pixel-detailed-figure-pose.test.ts","pixel-detailed-playback.test.ts","pixel-figure-pose-edit.test.ts","pixel-detailed-motion-document.test.ts","SceneRenderer.motion.test.tsx","pixel-figure-motion-bank.test.ts","pixel-figure-motion-cue.test.ts","pixel-actor-motion-profile.test.ts","workspace-runtime.test.ts","ActionsInspector.pixel-reaction.test.tsx","ProjectPlayer.pixel-reaction.test.tsx","stage-dialogue-project.test.ts","stage-author-overview.test.ts","stage-travel-project.test.ts","project-validator.test.ts","ProjectPlayer.stage-dialogue.test.tsx","pixel-figure-expression.test.ts","pixel-figure-reaction.test.ts","pixel-actor-control-contract.test.ts","pixel-actor-interoperability.test.ts","stage-dialogue-speech.test.ts","DialogueSpeech.test.tsx","ProjectPlayer.local-dialogue-speech.test.tsx","pixel-figure-viseme.test.ts","pixel-articulation-timeline.test.ts","pixel-articulation-playback.test.ts","ArticulationTimelinePreview.test.tsx","speech-articulation.test.ts","SpeechArticulationRehearsal.test.tsx","stage-speech-channel.test.ts","ProjectPlayer.stage-speech-articulation.test.tsx","StageDialogueStudio.test.tsx","stage-speaker-binding.test.ts","stage-speaker-fragment.test.ts","stage-audio-clip.test.ts","stage-audio-wav.test.ts","stage-audio-rehearsal.test.ts","LocalWavArticulationRehearsal.test.tsx","stage-audio-mix.test.ts","local-stage-wav.test.ts","StageAudioMixRehearsal.test.tsx","stage-audio-package.test.ts","stage-audio-document.test.ts","stage-audio-project.test.ts","stage-audio-library.test.ts","StageAudioLibraryEditor.test.tsx","asset-transactions.test.ts"}
+              allowed={"pixel-full-hd-artwork.test.ts","pixel-high-resolution-character.test.ts","pixel-index-codec.test.ts","pixel-artwork-rgba-equality.test.ts","PixelLayerStudio.test.tsx","PixelAvatarEditor.test.tsx","pixel-alpha-artwork.test.ts","pixel-direct-rgba.test.ts","pixel-rgba-zlib.test.ts","pixel-compact-rgba.test.ts","pixel-png.test.ts","pixel-detailed-figure-pose.test.ts","pixel-detailed-playback.test.ts","pixel-figure-pose-edit.test.ts","pixel-detailed-motion-document.test.ts","SceneRenderer.motion.test.tsx","pixel-figure-motion-bank.test.ts","pixel-figure-motion-cue.test.ts","pixel-actor-motion-profile.test.ts","workspace-runtime.test.ts","ActionsInspector.pixel-reaction.test.tsx","ProjectPlayer.pixel-reaction.test.tsx","stage-dialogue-project.test.ts","stage-author-overview.test.ts","stage-travel-project.test.ts","project-validator.test.ts","ProjectPlayer.stage-dialogue.test.tsx","pixel-figure-expression.test.ts","pixel-figure-reaction.test.ts","pixel-actor-control-contract.test.ts","pixel-actor-interoperability.test.ts","stage-dialogue-speech.test.ts","DialogueSpeech.test.tsx","ProjectPlayer.local-dialogue-speech.test.tsx","pixel-figure-viseme.test.ts","pixel-articulation-timeline.test.ts","pixel-articulation-playback.test.ts","ArticulationTimelinePreview.test.tsx","speech-articulation.test.ts","SpeechArticulationRehearsal.test.tsx","stage-speech-channel.test.ts","ProjectPlayer.stage-speech-articulation.test.tsx","StageDialogueStudio.test.tsx","stage-speaker-binding.test.ts","stage-speaker-fragment.test.ts","stage-audio-clip.test.ts","stage-audio-wav.test.ts","stage-audio-rehearsal.test.ts","LocalWavArticulationRehearsal.test.tsx","stage-audio-mix.test.ts","local-stage-wav.test.ts","StageAudioMixRehearsal.test.tsx","stage-audio-package.test.ts","stage-audio-document.test.ts","stage-audio-project.test.ts","stage-audio-library.test.ts","StageAudioLibraryEditor.test.tsx","asset-transactions.test.ts","stage-audio-library.test.ts","stage-audio-project.test.ts","stage-audio-document.test.ts","stage-audio-transfer.test.ts","stage-audio-native-transfer.test.ts","stage-audio-player.test.ts","character-file.test.ts","ExternalStageTransferPanel.test.tsx","ProjectPlayer.saved-stage-audio.test.tsx"}
               print("D09_RASTER_TEST_FAILURE_COUNTS="+json.dumps({name:failures[name] for name in sorted(allowed) if failures[name]}))
               # Only fixed categories and numeric test ordinals/durations, not raw messages or private paths.
               for suite in r.get("testResults",[]):
@@ -276,11 +300,11 @@ jobs:
                       print("D09_DIALOGUE_ISOLATED_FAILURE="+json.dumps({"ordinal":index,"category":kind}))
           PY
           # Isolated native audio regression, with only bounded numerical diagnostics.
-          if ./node_modules/.bin/vitest run src/lib/__tests__/stage-audio-library.test.ts src/lib/__tests__/stage-audio-project.test.ts --reporter=json --outputFile="$RUNNER_TEMP/hop-audio-isolated.json" >"$RUNNER_TEMP/hop-audio-isolated.log" 2>&1; then echo D09_AUDIO_ISOLATED=PASS; else echo D09_AUDIO_ISOLATED=FAIL; failed=1; fi
+          if ./node_modules/.bin/vitest run src/lib/__tests__/stage-audio-library.test.ts src/lib/__tests__/stage-audio-project.test.ts src/lib/__tests__/stage-audio-document.test.ts src/lib/__tests__/stage-audio-transfer.test.ts src/lib/__tests__/stage-audio-native-transfer.test.ts src/lib/__tests__/stage-audio-player.test.ts src/integrations/pixel/character-file.test.ts src/components/workspace/__tests__/ExternalStageTransferPanel.test.tsx src/components/player/__tests__/ProjectPlayer.saved-stage-audio.test.tsx --reporter=json --outputFile="$RUNNER_TEMP/hop-audio-isolated.json" >"$RUNNER_TEMP/hop-audio-isolated.log" 2>&1; then echo D09_AUDIO_ISOLATED=PASS; else echo D09_AUDIO_ISOLATED=FAIL; failed=1; fi
           python3 - "$RUNNER_TEMP/hop-test-result.json" "$RUNNER_TEMP/hop-audio-isolated.json" <<'PY'
           import re,sys,json
           from pathlib import Path
-          names={"stage-audio-library.test.ts","stage-audio-project.test.ts"}
+          names={"stage-audio-library.test.ts","stage-audio-project.test.ts","stage-audio-document.test.ts","stage-audio-transfer.test.ts","stage-audio-native-transfer.test.ts","stage-audio-player.test.ts","character-file.test.ts","ExternalStageTransferPanel.test.tsx","ProjectPlayer.saved-stage-audio.test.tsx"}
           for mode,path in zip(("full","isolated"),sys.argv[1:]):
               p=Path(path)
               if not p.exists(): continue
