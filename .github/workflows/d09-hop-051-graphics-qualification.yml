@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 85
     env:
-      SITE_PIN: eed7468620759f5776c681ddae4234e88c776c6d
-      SUBJECT_PIN: 249610279851c70781d6ab39a1b070a81ff061b8
+      SITE_PIN: c44edcf90f29d68a85516e2881ec32efa3948851
+      SUBJECT_PIN: b430a028fbcdb637c6c6660435da688698b34455
       D09_HOP_051_RASTER_WITNESS: '1'
       D09_HOP_051_RGBA_WITNESS: '1'
       D09_HOP_051_COMPRESSED_WITNESS: '1'
@@ -53,7 +53,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: eed7468620759f5776c681ddae4234e88c776c6d
+          ref: c44edcf90f29d68a85516e2881ec32efa3948851
           token: ${{ secrets.DOMEN }}
           path: private-site
           fetch-depth: 2
@@ -95,7 +95,7 @@ jobs:
           set -euo pipefail
           umask 077
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 89df231cb61b391fa679c21594035ddf5f5f7cb5
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = f76e32f61a080fa04c3eddb9b857543e78b5d0f3
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ad4927ca6a70e7c227a5b09d1ee645313d46d366
           test "$(git -C original-platform rev-parse 'HEAD^{tree}')" = 6e6ab36a94bfe71fe4104573b7034e85127cc76d
           test "$(git -C original-platform rev-parse HEAD)" = "$T3_PIN"
@@ -170,7 +170,7 @@ jobs:
           # Generated featured/standalone inputs and the pinned platform must
           # exist before the focused tests. Full regression remains mandatory.
           early_failed=0
-          if ./node_modules/.bin/vitest run src/lib/__tests__/stage-audio-library.test.ts src/lib/__tests__/stage-audio-project.test.ts src/lib/__tests__/stage-audio-document.test.ts src/lib/__tests__/stage-audio-transfer.test.ts src/lib/__tests__/stage-audio-native-transfer.test.ts src/lib/__tests__/stage-audio-player.test.ts src/integrations/pixel/character-file.test.ts src/components/workspace/__tests__/ExternalStageTransferPanel.test.tsx src/components/player/__tests__/ProjectPlayer.saved-stage-audio.test.tsx src/components/workspace/inspector/__tests__/StageAudioLibraryEditor.test.tsx --reporter=json --outputFile="$RUNNER_TEMP/hop-audio-early.json" >"$RUNNER_TEMP/hop-audio-early.log" 2>&1; then echo D09_AUDIO_EARLY=PASS; else echo D09_AUDIO_EARLY=FAIL; early_failed=1; fi
+          if ./node_modules/.bin/vitest run src/lib/__tests__/stage-audio-library.test.ts src/lib/__tests__/stage-audio-project.test.ts src/lib/__tests__/stage-audio-document.test.ts src/lib/__tests__/stage-audio-transfer.test.ts src/lib/__tests__/stage-audio-native-transfer.test.ts src/lib/__tests__/stage-audio-player.test.ts src/integrations/pixel/character-file.test.ts src/components/workspace/__tests__/ExternalStageTransferPanel.test.tsx src/components/player/__tests__/ProjectPlayer.saved-stage-audio.test.tsx src/components/workspace/inspector/__tests__/StageAudioLibraryEditor.test.tsx src/lib/__tests__/stage-audio-rehearsal.test.ts --reporter=json --outputFile="$RUNNER_TEMP/hop-audio-early.json" >"$RUNNER_TEMP/hop-audio-early.log" 2>&1; then echo D09_AUDIO_EARLY=PASS; else echo D09_AUDIO_EARLY=FAIL; early_failed=1; fi
           python3 - "$RUNNER_TEMP/hop-audio-early.json" <<'PY'
           import json,re,sys
           from pathlib import Path
@@ -178,7 +178,7 @@ jobs:
           if p.exists():
               r=json.loads(p.read_text())
               print("D09_AUDIO_EARLY_COUNTS="+json.dumps({k:r.get(k) for k in ("numTotalTests","numPassedTests","numFailedTests","numPendingTests","numTotalTestSuites","numPassedTestSuites")}))
-              names={"stage-audio-library.test.ts","stage-audio-project.test.ts","stage-audio-document.test.ts","stage-audio-transfer.test.ts","stage-audio-native-transfer.test.ts","stage-audio-player.test.ts","character-file.test.ts","ExternalStageTransferPanel.test.tsx","ProjectPlayer.saved-stage-audio.test.tsx","StageAudioLibraryEditor.test.tsx"}
+              names={"stage-audio-library.test.ts","stage-audio-project.test.ts","stage-audio-document.test.ts","stage-audio-transfer.test.ts","stage-audio-native-transfer.test.ts","stage-audio-player.test.ts","character-file.test.ts","ExternalStageTransferPanel.test.tsx","ProjectPlayer.saved-stage-audio.test.tsx","StageAudioLibraryEditor.test.tsx","stage-audio-rehearsal.test.ts"}
               for suite in r.get("testResults",[]):
                   name=Path(suite.get("name","unknown")).name
                   if name not in names: continue
@@ -329,11 +329,11 @@ jobs:
                       print("D09_DIALOGUE_ISOLATED_FAILURE="+json.dumps({"ordinal":index,"category":kind}))
           PY
           # Isolated native audio regression, with only bounded numerical diagnostics.
-          if ./node_modules/.bin/vitest run src/lib/__tests__/stage-audio-library.test.ts src/lib/__tests__/stage-audio-project.test.ts src/lib/__tests__/stage-audio-document.test.ts src/lib/__tests__/stage-audio-transfer.test.ts src/lib/__tests__/stage-audio-native-transfer.test.ts src/lib/__tests__/stage-audio-player.test.ts src/integrations/pixel/character-file.test.ts src/components/workspace/__tests__/ExternalStageTransferPanel.test.tsx src/components/player/__tests__/ProjectPlayer.saved-stage-audio.test.tsx src/components/workspace/inspector/__tests__/StageAudioLibraryEditor.test.tsx --reporter=json --outputFile="$RUNNER_TEMP/hop-audio-isolated.json" >"$RUNNER_TEMP/hop-audio-isolated.log" 2>&1; then echo D09_AUDIO_ISOLATED=PASS; else echo D09_AUDIO_ISOLATED=FAIL; failed=1; fi
+          if ./node_modules/.bin/vitest run src/lib/__tests__/stage-audio-library.test.ts src/lib/__tests__/stage-audio-project.test.ts src/lib/__tests__/stage-audio-document.test.ts src/lib/__tests__/stage-audio-transfer.test.ts src/lib/__tests__/stage-audio-native-transfer.test.ts src/lib/__tests__/stage-audio-player.test.ts src/integrations/pixel/character-file.test.ts src/components/workspace/__tests__/ExternalStageTransferPanel.test.tsx src/components/player/__tests__/ProjectPlayer.saved-stage-audio.test.tsx src/components/workspace/inspector/__tests__/StageAudioLibraryEditor.test.tsx src/lib/__tests__/stage-audio-rehearsal.test.ts --reporter=json --outputFile="$RUNNER_TEMP/hop-audio-isolated.json" >"$RUNNER_TEMP/hop-audio-isolated.log" 2>&1; then echo D09_AUDIO_ISOLATED=PASS; else echo D09_AUDIO_ISOLATED=FAIL; failed=1; fi
           python3 - "$RUNNER_TEMP/hop-test-result.json" "$RUNNER_TEMP/hop-audio-isolated.json" <<'PY'
           import re,sys,json
           from pathlib import Path
-          names={"stage-audio-library.test.ts","stage-audio-project.test.ts","stage-audio-document.test.ts","stage-audio-transfer.test.ts","stage-audio-native-transfer.test.ts","stage-audio-player.test.ts","character-file.test.ts","ExternalStageTransferPanel.test.tsx","ProjectPlayer.saved-stage-audio.test.tsx","StageAudioLibraryEditor.test.tsx"}
+          names={"stage-audio-library.test.ts","stage-audio-project.test.ts","stage-audio-document.test.ts","stage-audio-transfer.test.ts","stage-audio-native-transfer.test.ts","stage-audio-player.test.ts","character-file.test.ts","ExternalStageTransferPanel.test.tsx","ProjectPlayer.saved-stage-audio.test.tsx","StageAudioLibraryEditor.test.tsx","stage-audio-rehearsal.test.ts"}
           for mode,path in zip(("full","isolated"),sys.argv[1:]):
               p=Path(path)
               if not p.exists(): continue
