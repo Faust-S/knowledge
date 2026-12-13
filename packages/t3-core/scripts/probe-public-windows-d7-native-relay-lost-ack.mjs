@@ -1383,5 +1383,5 @@ with zipfile.ZipFile(sys.argv[1]) as z:
   if(process.argv[2])writeFileSync(process.argv[2],JSON.stringify(report,null,2)+"\n");
   await new Promise((resolve,reject)=>process.stdout.write("",err=>err?reject(err):resolve()));
   await new Promise((resolve,reject)=>process.stderr.write("",err=>err?reject(err):resolve()));
-  process.exit(report.status==="PASS_SCOPED_PUBLIC_WINDOWS_D7_NATIVE_STARTUP"?0:1);
+  process.exit(report.status==="PASS_SCOPED_PUBLIC_WINDOWS_D7_NATIVE_RELAY_LOST_ACK"?0:1);
 }
