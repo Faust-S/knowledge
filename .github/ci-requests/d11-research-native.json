@@ -1,0 +1,9 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "ab3e1689e5cc7231f3e54fb89f038b15c38b9787",
+  "domain_sha": "1ab1f6d44039a1d46a3263d6c314504f7a530d86",
+  "projection_sha": "87a824561fe69af0b61e587524662ac318707269",
+  "akis_sha": "2da527e6508582c7f3f5b21316a73e111505f865",
+  "profile": "Q97B_JOINT_BINDING",
+  "reason": "Identify necessary owner-specific binding at the exact joint Q97 cash and capital optima without changing the economic model"
+}
