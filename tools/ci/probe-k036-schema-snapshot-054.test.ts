@@ -80,18 +80,21 @@ function archiveEvidence(a:Awaited<ReturnType<PackageBuilder["buildPackage"]>>){
   return {schema, businessFiles:a.manifest.files.filter(f=>f.path.startsWith("content/")||f.path.startsWith("assets/")).map(f=>({path:f.path,sha256:f.sha256,size:f.size})).sort((a,b)=>a.path.localeCompare(b.path))};
 }
 const statusCodes=["known_domain","known_persisted","embedded_new","embedded_equal","conflict","missing","invalid"];
+const errorCodes=["CONFIG_INVALID","KERNEL_UNAVAILABLE","PERMISSION_DENIED","CONFLICT","UNSUPPORTED_SCHEMA","SCHEMA_NOT_DECLARED","SCHEMA_INVALID","SCHEMA_CONFLICT","SCHEMA_DIGEST_MISMATCH","ZIP_PARSE","VERIFY_FAILED","INVALID_MANIFEST","NDJSON_PARSE","INVALID_RECORD","MISSING_DEPENDENCY","PREVIEW_TOKEN_INVALID","PREVIEW_ORIGIN_MISMATCH","CAPABILITY_DENIED","PACKAGE_DIGEST_MISMATCH","INTEGRITY_FAILED","UNSUPPORTED_FORMAT","UNSUPPORTED_ENCRYPTION"];
+const origin="https://qualification.example.test";
 async function inspect(api:ScopedWorkspaceApi,bytes:Uint8Array){
   let p;
   try{p=await api.importPreview(bytes);}
-  catch{return {returned:false,statusCode:-1,conflicts:-1,validation:-1,cancelled:false};}
+  catch(e){return {returned:false,statusCode:-1,conflicts:-1,validation:-1,cancelled:false,errorCode:errorCodes.indexOf(String((e as {code?:unknown})?.code??"")),errorClass:e instanceof TypeError?1:e instanceof ReferenceError?2:e instanceof Error?3:0};}
   const row=p.preview.schemas.find(r=>r.schema_id==="thing"&&r.schema_version==="1.0.0");
   const result={returned:true,statusCode:statusCodes.indexOf(row?.status??""),conflicts:p.preview.invalid.schema_conflicts,
-    validation:p.preview.invalid.schema_validation,cancelled:await api.importCancel(p.preview_token)};
+    validation:p.preview.invalid.schema_validation,cancelled:await api.importCancel(p.preview_token),errorCode:-1,errorClass:0};
   expect(result.cancelled).toBe(true);
   return result;
 }
 it("observe same-version schema identity and original portable snapshot interpretation",async()=>{
   const store=await LocalStore.connect({factory:new FDBFactory() as unknown as IDBFactory});
+  const recipients:LocalStore[]=[];
   try{
     // All three are independently created SYNTHETIC passport/registry sets.
     // No live registry is modified or substituted in an installed product.
@@ -99,8 +102,7 @@ it("observe same-version schema identity and original portable snapshot interpre
     const pe=schemaPassport({properties:{value:{type:"string"}},type:"object"});
     const pb=schemaPassport({type:"object",properties:{value:{type:"string",minLength:1}}});
     const ra=await buildPassportRegistry([pa]),re=await buildPassportRegistry([pe]),rb=await buildPassportRegistry([pb]);
-    const a=ScopedWorkspaceApi.forService(store,pa,"iwxa:test",ra);
-    const b=ScopedWorkspaceApi.forService(store,pb,"iwxa:test",rb);
+    const a=ScopedWorkspaceApi.forService(store,pa,origin,ra);
     await a.createWorkspace({workspace_id:ws,profile:"test"});
     await a.putObject({workspace_id:ws,object_id:"one",schema_id:"thing",schema_version:"1.0.0",data:{value:"sample"},event:{event_type:"qualification.schema.seed"}});
     const before=await snapshot(store);
@@ -122,9 +124,19 @@ it("observe same-version schema identity and original portable snapshot interpre
     const noSchemaB=await bb.buildPackage({...options,include_schemas:false,scope:{mode:"workspace"}});
     expect(noSchemaA.manifest.counts.schemas).toBe(0);
     expect(noSchemaB.manifest.counts.schemas).toBe(0);
-    const samePreview=await inspect(a,xa.result.bytes);
-    const differentPreview=await inspect(b,xa.result.bytes);
-    const reversePreview=await inspect(a,xb.result.bytes);
+    async function recipient(p:ServicePassport,registry:Awaited<ReturnType<typeof buildPassportRegistry>>,bytes:Uint8Array){
+      const target=await LocalStore.connect({factory:new FDBFactory() as unknown as IDBFactory});
+      recipients.push(target);
+      const api=ScopedWorkspaceApi.forService(target,p,origin,registry);
+      await api.createWorkspace({workspace_id:ws,profile:"test"});
+      const prior=await snapshot(target);
+      const result=await inspect(api,bytes);
+      expect(same(prior,await snapshot(target))).toBe(true);
+      return result;
+    }
+    const samePreview=await recipient(pa,ra,xa.result.bytes);
+    const differentPreview=await recipient(pb,rb,xa.result.bytes);
+    const reversePreview=await recipient(pa,ra,xb.result.bytes);
     const after=await snapshot(store);
     // Combined registry collision is tested independently, using a second
     // synthetic passport identity. We do not assume how admission resolves it.
@@ -158,5 +170,6 @@ it("observe same-version schema identity and original portable snapshot interpre
     expect(observations.allFixtureStoreRecordsUnchanged).toBe(true);
     expect(samePreview.returned).toBe(true);
     expect(samePreview.conflicts).toBe(0);
-  }finally{store.close();}
+    for(const p of [differentPreview,reversePreview])expect(p.returned?p.conflicts>0||p.statusCode===4:p.errorCode===7).toBe(true);
+  }finally{for(const target of recipients)target.close();store.close();}
 },30000);
