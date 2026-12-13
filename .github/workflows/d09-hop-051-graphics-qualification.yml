@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 85
     env:
-      SITE_PIN: 588ac83bfa4eff90bfc24d9fcbb2769eaf051109
-      SUBJECT_PIN: be94d01eff8da02d724267e927f626f56c802bf3
+      SITE_PIN: c7950d95bf36d807219ed8afc93df30cbf9b9d51
+      SUBJECT_PIN: f6325fdd5903754b9114d90f7d85a2dd66cf93cc
       D09_HOP_051_RASTER_WITNESS: '1'
       D09_HOP_051_RGBA_WITNESS: '1'
       D09_HOP_051_COMPRESSED_WITNESS: '1'
@@ -53,7 +53,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 588ac83bfa4eff90bfc24d9fcbb2769eaf051109
+          ref: c7950d95bf36d807219ed8afc93df30cbf9b9d51
           token: ${{ secrets.DOMEN }}
           path: private-site
           fetch-depth: 2
@@ -95,7 +95,7 @@ jobs:
           set -euo pipefail
           umask 077
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 3f178fc81d582e4b373439664f3cae115564ae1d
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 697141b47d49d67c290a191a0970c0f9f06225a5
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ad4927ca6a70e7c227a5b09d1ee645313d46d366
           test "$(git -C original-platform rev-parse 'HEAD^{tree}')" = 6e6ab36a94bfe71fe4104573b7034e85127cc76d
           test "$(git -C original-platform rev-parse HEAD)" = "$T3_PIN"
@@ -197,6 +197,23 @@ jobs:
                       locations=sorted(set((int(line),int(col)) for line,col in re.findall(re.escape(name)+r":(\d{1,5}):(\d{1,5})",messages)))[:8]
                       flags=[flag for flag,pattern in (("NOT_FUNCTION",r"is not a function"),("UNDEFINED",r"undefined"),("TIMEOUT",r"timeout|timed out"),("MISSING_MODULE",r"Cannot find module|Failed to resolve import"),("SDK_BINDING",r"collectAssetUsages|deleteUnusedAsset|replaceAssetBytes")) if re.search(pattern,messages,re.I)]
                       print("D09_AUDIO_EARLY_FAILURE="+json.dumps({"suite":name,"ordinal":index,"category":kind,"locations":locations,"flags":flags}))
+          PY
+          python3 - "$RUNNER_TEMP/hop-audio-early.json" <<'PY'
+          import json,sys
+          from pathlib import Path
+          p=Path(sys.argv[1])
+          matches=[]
+          if p.is_file():
+              r=json.loads(p.read_text())
+              for suite in r.get("testResults",[]):
+                  if Path(suite.get("name","")).name!="stage-audio-project.test.ts": continue
+                  for entry in suite.get("assertionResults",[]):
+                      title=entry.get("title") or entry.get("fullName") or ""
+                      if title.endswith("preserves three shared WAV lanes in a physical reader remix and permits independent editing"):
+                          matches.append(entry.get("status"))
+          ok=matches==["passed"]
+          print("D09_SAVED_AUDIO_REMIX_NATIVE_EARLY="+("PASS" if ok else "FAIL"))
+          if not ok: sys.exit(1)
           PY
           test "$early_failed" = 0
           wrap HOP_BUILD npm run build
@@ -333,6 +350,27 @@ jobs:
                       locations=sorted(set((int(line),int(col)) for line,col in re.findall(re.escape(name)+r":(\d{1,5}):(\d{1,5})",messages)))[:8]
                       print("D09_AUDIO_FAILURE_LOCATION="+json.dumps({"mode":mode,"suite":name,"ordinal":index,"category":kind,"locations":locations}))
           PY
+          if python3 - "$RUNNER_TEMP/hop-test-result.json" "$RUNNER_TEMP/hop-audio-isolated.json" <<'PY'
+          import json,sys
+          from pathlib import Path
+          good=True
+          for label,path in zip(("FULL","ISOLATED"),sys.argv[1:]):
+              p=Path(path)
+              matches=[]
+              if p.is_file():
+                  r=json.loads(p.read_text())
+                  for suite in r.get("testResults",[]):
+                      if Path(suite.get("name","")).name!="stage-audio-project.test.ts": continue
+                      for entry in suite.get("assertionResults",[]):
+                          title=entry.get("title") or entry.get("fullName") or ""
+                          if title.endswith("preserves three shared WAV lanes in a physical reader remix and permits independent editing"):
+                              matches.append(entry.get("status"))
+              ok=matches==["passed"]
+              print("D09_SAVED_AUDIO_REMIX_NATIVE_"+label+"="+("PASS" if ok else "FAIL"))
+              good=good and ok
+          if not good: sys.exit(1)
+          PY
+          then :; else failed=1; fi
           if npm run test:d09 >"$RUNNER_TEMP/hop-native.log" 2>&1; then echo D09_NATIVE_CONTRACT=PASS; else echo D09_NATIVE_CONTRACT=FAIL; failed=1; fi
           python3 - "$RUNNER_TEMP/hop-native.log" <<'PY'
           import re,sys
@@ -376,7 +414,7 @@ jobs:
               failed=1
             fi
           done
-          for marker in AUTHOR PHYSICAL_IWXA PREVIEW PREVIEW_READBACK OFFLINE PUBLIC_FILE; do
+          for marker in AUTHOR PHYSICAL_IWXA PREVIEW PREVIEW_READBACK OFFLINE PUBLIC_FILE REMIX; do
             if ! grep -Fxq "D09_SAVED_STAGE_AUDIO_${marker}=PASS" "$RUNNER_TEMP/hop-browser-D09_PROJECT_RECOVERY_EXCHANGE.log"; then
               echo "D09_SAVED_STAGE_AUDIO_${marker}=FAIL"
               failed=1
@@ -386,4 +424,4 @@ jobs:
       - name: Remove all private inputs and outputs
         if: always()
         shell: bash
-        run: rm -rf private-site private-assistant original-platform "$RUNNER_TEMP/hop-input" "$RUNNER_TEMP/hop-tls" "$RUNNER_TEMP"/hop-*.log "$RUNNER_TEMP/hop-test-result.json"
+        run: rm -rf private-site private-assistant original-platform "$RUNNER_TEMP/hop-input" "$RUNNER_TEMP/hop-tls" "$RUNNER_TEMP"/hop-*.log "$RUNNER_TEMP"/hop-*.json
