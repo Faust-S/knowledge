@@ -1,0 +1,123 @@
+name: D12 cryptography publications exact-source and browser review
+on:
+  workflow_dispatch:
+  push:
+    branches: ['ci/once/d12-cryptography-publications-review/*']
+    paths: ['.github/ci-requests/d12-cryptography-publications-review.json']
+permissions:
+  contents: read
+concurrency:
+  group: d12-scientific-development-full-site
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && !github.event.created && !github.event.deleted && !github.event.forced)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      LOVABLE_BUILD_TARGET: static
+      NITRO_PRESET: node-server
+      SERVER_PRESET: node-server
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - name: Read exact isolated request
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          path: request
+      - name: Verify request before private checkout
+        working-directory: request
+        run: |
+          set -euo pipefail
+          if test "$GITHUB_EVENT_NAME" = workflow_dispatch; then
+            test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+            echo "CRYPTO_MANUAL_FIXED_INPUT=PASS"
+          else
+            parent="$(git rev-parse HEAD^)"
+            test "$(git rev-list --parents -n1 HEAD | wc -w)" -eq 2
+            test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+            test "$GITHUB_REF_NAME" = "ci/once/d12-cryptography-publications-review/$parent"
+            test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d12-cryptography-publications-review.json')"
+            export PREPARED="$parent"
+            node -e 'const fs=require("node:fs"),r=JSON.parse(fs.readFileSync(".github/ci-requests/d12-cryptography-publications-review.json","utf8")),e=JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH,"utf8"));if(Object.keys(r).sort().join(",")!=="prepared_sha,profile,reason,site_sha,workflow"||r.workflow!=="d12-cryptography-publications-review"||r.prepared_sha!==process.env.PREPARED||e.before!==process.env.PREPARED||e.after!==process.env.GITHUB_SHA||r.site_sha!=="f25ce4b67442e5c64fb75a934f4e3a365a95f95d"||r.profile!=="six-route-ssr-and-browser-review"||typeof r.reason!=="string"||!r.reason.length||r.reason.length>300)process.exit(1)'
+            echo "CRYPTO_ONE_TIME_REQUEST=PASS"
+          fi
+      - name: Checkout exact D12 source inside authorized runner
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-ru-1
+          ref: f25ce4b67442e5c64fb75a934f4e3a365a95f95d
+          token: ${{ secrets.DOMEN }}
+          path: site
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Verify revision and install original dependencies
+        working-directory: site
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "f25ce4b67442e5c64fb75a934f4e3a365a95f95d"
+          bun install --frozen-lockfile > "$RUNNER_TEMP/crypto-install.log" 2>&1 || { echo "CRYPTO_INSTALL=FAIL"; exit 1; }
+          echo "CRYPTO_INSTALL=PASS"
+      - name: Original technology and publication source tests
+        working-directory: site
+        run: |
+          set -euo pipefail
+          npm run check:technologies > "$RUNNER_TEMP/crypto-tech.log" 2>&1 || { echo "CRYPTO_TECHNOLOGY_SOURCE=FAIL"; exit 1; }
+          echo "CRYPTO_TECHNOLOGY_SOURCE=PASS"
+          node --import tsx --test scripts/check-publication-catalogue.test.ts > "$RUNNER_TEMP/crypto-catalogue.log" 2>&1 || { echo "CRYPTO_PUBLICATION_CATALOGUE=FAIL"; exit 1; }
+          echo "CRYPTO_PUBLICATION_CATALOGUE=PASS"
+          npm run check:llms > "$RUNNER_TEMP/crypto-llms.log" 2>&1 || { echo "CRYPTO_LLMS=FAIL"; exit 1; }
+          echo "CRYPTO_LLMS=PASS"
+      - name: Original asset preparation and sitemap
+        working-directory: site
+        run: |
+          set -euo pipefail
+          npx tsx scripts/verify-assets.ts > "$RUNNER_TEMP/crypto-assets.log" 2>&1 || { echo "CRYPTO_ASSETS=FAIL"; exit 1; }
+          npx tsx scripts/generate-sitemap.ts > "$RUNNER_TEMP/crypto-sitemap.log" 2>&1 || { echo "CRYPTO_SITEMAP=FAIL"; exit 1; }
+          echo "CRYPTO_ASSETS_SITEMAP=PASS"
+      - name: Original TypeScript and Vite SSR build
+        working-directory: site
+        run: |
+          set -euo pipefail
+          npm run typecheck > "$RUNNER_TEMP/crypto-types.log" 2>&1 || {
+            echo "CRYPTO_TYPES_OR_BUILD=FAIL"
+            grep -oE 'error TS[0-9]+' "$RUNNER_TEMP/crypto-types.log" | sort | uniq -c || true
+            exit 1
+          }
+          test -f .output/server/index.mjs
+          test -d .output/public
+          echo "CRYPTO_TYPES_SSR=PASS"
+      - name: Install native Chromium
+        working-directory: site
+        run: |
+          bunx puppeteer browsers install chrome > "$RUNNER_TEMP/crypto-chrome.log" 2>&1 || { echo "CRYPTO_CHROME=FAIL"; exit 1; }
+          echo "CRYPTO_CHROME=PASS"
+      - name: Render exact six-page scope with the original prerender
+        working-directory: site
+        env:
+          IWXA_PRERENDER_ROUTES: '%2Ftechnologies%2Fcrypto-agility%2F,%2Ftechnologies%2Fpost-quantum-cryptography%2F,%2Fscience%2Fpublications%2Fdolgovremennoe-doverie%2F,%2Fscience%2Fpublications%2Fkogda-cifrovoe-dejstvie-vypolneno%2F,%2Ftechnologies%2F,%2Fscience%2Fpublications%2F'
+        run: |
+          set -euo pipefail
+          npx tsx scripts/prerender.ts > "$RUNNER_TEMP/crypto-prerender.log" 2>&1 || { echo "CRYPTO_SIX_PAGE_PRERENDER=FAIL"; exit 1; }
+          echo "CRYPTO_SIX_PAGE_PRERENDER=PASS"
+      - name: Real four-page interactions and reciprocal catalogue links
+        working-directory: site
+        run: |
+          set -euo pipefail
+          npm run check:cryptography:browser > "$RUNNER_TEMP/crypto-browser.log" 2>&1 || {
+            echo "CRYPTO_BROWSER=FAIL"
+            grep -oE 'CRYPTO_PUBLICATION_FAIL_STAGE=(static|layout|interaction|errors|load)(/[0-9]+){0,3}(/[a-z0-9_-]+)?' "$RUNNER_TEMP/crypto-browser.log" | head -1 || true
+            exit 1
+          }
+          grep -E '^CRYPTO_PUBLICATION_BROWSER=\{"static":[0-9]+,"layout":[0-9]+,"interaction":[0-9]+,"errors":[0-9]+\}$' "$RUNNER_TEMP/crypto-browser.log"
+          echo "CRYPTO_BROWSER=PASS"
+      # Targeted review, not a full release. No private logs, source, build artifacts or screenshots leave the authorized runner.
