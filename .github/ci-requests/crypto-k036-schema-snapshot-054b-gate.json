@@ -1,0 +1,14 @@
+{
+  "workflow_id": "crypto-k036-schema-snapshot-054b-gate",
+  "source_sha": "30447c958279950be0c5f2412810400d7c77849e",
+  "source_tree": "46bf5b9564960b7f91a39e36718ffa3f501ef182",
+  "baseline_sha": "5760c6cf05bc86aa8e7a52389ddb0b3f673fac1c",
+  "original_t2_sha": "9c64951cd78411283e8a416641c36d71e169fc1d",
+  "file_pins": {
+    "tools/ci/probe-k036-schema-snapshot-054.test.ts": "fe834af9eb706292d831e3f2e29a5f11c91ac0af",
+    "tools/ci/qualify-k036-original-source-048.mjs": "8d6336257cedc7a3e0df937cf20600815b37152d",
+    "packages/t3-core/qualified-runtime-source/k036-security-20261204/KERNEL_RELEASE.json": "408e223b65afdb3d7b73a68ceca94d33fa16a633"
+  },
+  "purpose": "Isolate three synthetic recipient stores; preserve exact export controls and require baseline original preview success and same-version schema conflict refusal. Record only public error-code indices, no private logs.",
+  "prepared_sha": "93241c96ba0d3e3e6f1a65e6572de2a806ec35e9"
+}
