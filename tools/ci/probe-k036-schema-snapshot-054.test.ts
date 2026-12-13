@@ -104,13 +104,20 @@ it("observe same-version schema identity and original portable snapshot interpre
     const ra=await buildPassportRegistry([pa]),re=await buildPassportRegistry([pe]),rb=await buildPassportRegistry([pb]);
     const a=ScopedWorkspaceApi.forService(store,pa,origin,ra);
     await a.createWorkspace({workspace_id:ws,profile:"test"});
-    await a.putObject({workspace_id:ws,object_id:"one",schema_id:"thing",schema_version:"1.0.0",data:{value:"sample"},event:{event_type:"qualification.schema.seed"}});
+    await a.putObject({workspace_id:ws,object_id:"one",schema_id:"thing",schema_version:"1.0.0",data:{value:"sample"},event:{event_type:"qualification.schema.seed",payload:{value:"sample"}}});
     const before=await snapshot(store);
     const ba=new PackageBuilder({store,schemas:ra}),be=new PackageBuilder({store,schemas:re}),bb=new PackageBuilder({store,schemas:rb});
     const xa=await trace(()=>ba.buildPackage({...options,scope:{mode:"workspace"}}));
     const xe=await trace(()=>be.buildPackage({...options,scope:{mode:"workspace"}}));
     const xb=await trace(()=>bb.buildPackage({...options,scope:{mode:"workspace"}}));
     const aa=archiveEvidence(xa.result),ae=archiveEvidence(xe.result),ab=archiveEvidence(xb.result);
+    // Check the corrected synthetic envelope in the original archive, not
+    // merely the supplied input. The original importer must still validate it.
+    const seedRows=Object.entries(unzipSync(xa.result.bytes)).filter(([path])=>path.startsWith("content/")&&path.endsWith(".ndjson"))
+      .flatMap(([,bytes])=>new TextDecoder().decode(bytes).split("\n").filter(x=>x.trim()).map(x=>JSON.parse(x)))
+      .filter(x=>x.event_type==="qualification.schema.seed");
+    expect(seedRows).toHaveLength(1);
+    expect(seedRows[0].payload).toEqual({value:"sample"});
     expect(xa.result.validation.ok).toBe(true);
     expect(xe.result.validation.ok).toBe(true);
     expect(xb.result.validation.ok).toBe(true);
@@ -168,6 +175,8 @@ it("observe same-version schema identity and original portable snapshot interpre
     // Diagnostic results are reported rather than assumed. Only exact input,
     // baseline valid export, identical business scope, and nonmutation gate.
     expect(observations.allFixtureStoreRecordsUnchanged).toBe(true);
+    for(const k of ["sameSchemaIdAndVersion","equivalentKeyOrderCanonicalEqual","changedDefinitionCanonicalDifferent","equivalentKeyOrderSemanticEqual","changedDefinitionSemanticDifferent","equalBusinessFileInventory","excludedSchemaSemanticEqual"] as const)expect(observations[k]).toBe(true);
+    expect(observations.combinedRegistryAccepted).toBe(false);
     expect(samePreview.returned).toBe(true);
     expect(samePreview.conflicts).toBe(0);
     for(const p of [differentPreview,reversePreview])expect(p.returned?p.conflicts>0||p.statusCode===4:p.errorCode===7).toBe(true);
