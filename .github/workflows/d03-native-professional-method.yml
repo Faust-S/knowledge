@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      SUBJECT_PIN: 244ac0209884295fbbd08d8c1d62fd0c246c977a
-      SUBJECT_TREE: 61602e80f452b97c647bb95637ed0840c456ca39
+      SUBJECT_PIN: 03edab2e88c8544b5c018331dd16b8f9db0a1124
+      SUBJECT_TREE: a1bc844940b612c81276c0086ce862cc37abbb16
       RESEARCH_PIN: 76b57b992691fecb163370457193aa4f1c56495f
       RESEARCH_TREE: 1e6689e6d0ceb1fa9c53690a042cce6a48af3e72
     steps:
@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-c22-b1-full-cumulative-qualification --revision subject=244ac0209884295fbbd08d8c1d62fd0c246c977a --revision research=76b57b992691fecb163370457193aa4f1c56495f --reason 'Qualify 1227 accumulated checks including eight addressed-pass C22-B1 methods; retain original pins and encrypted reports.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-c22-b2-independent-reserve-paths --revision subject=03edab2e88c8544b5c018331dd16b8f9db0a1124 --revision research=76b57b992691fecb163370457193aa4f1c56495f --reason 'Qualify eight bounded C22-B2 independent original reserve path checks with sealed diagnostics.'
       - name: Check private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -48,7 +48,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 244ac0209884295fbbd08d8c1d62fd0c246c977a
+          ref: 03edab2e88c8544b5c018331dd16b8f9db0a1124
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -98,8 +98,8 @@ jobs:
           set -euo pipefail
           umask 077
           rc=0
-          python private-subject/PROGRAM/2026-11-21/OS_SERVICES/verify-w5-akis-native-research.py >"$IWXA_NATIVE_REPORT_DIR/ORCHESTRATOR.log" 2>&1 || rc=$?
-          node ci-harness/tools/ci/d03-native-method-summary.mjs "$IWXA_NATIVE_REPORT_DIR/summary.json"
+          python private-subject/PROGRAM/2026-11-21/OS_SERVICES/verify-w5-akis-native-research.py --c22-b2-only >"$IWXA_NATIVE_REPORT_DIR/ORCHESTRATOR.log" 2>&1 || rc=$?
+          node ci-harness/tools/ci/d03-native-c22-b2-summary.mjs "$IWXA_NATIVE_REPORT_DIR/summary.json"
           if [[ "$rc" != 0 ]]; then echo NATIVE_QUALIFICATION=FAIL; exit 1; fi
           echo NATIVE_QUALIFICATION=PASS
       - name: Seal bounded private diagnostics
