@@ -1,0 +1,14 @@
+{
+  "workflow_id": "crypto-k036-internal-portable-snapshot-053-gate",
+  "source_sha": "5760c6cf05bc86aa8e7a52389ddb0b3f673fac1c",
+  "source_tree": "013ca9b27c779ba8f3455903127813a7fdbdae24",
+  "baseline_sha": "e5a3ae408fb93346e0ff85b4f6f1d1c76cc9d2a6",
+  "original_t2_sha": "9c64951cd78411283e8a416641c36d71e169fc1d",
+  "file_pins": {
+    "tools/ci/probe-k036-internal-portable-snapshot-053.test.ts": "1f1bc5a5e4356550958ee5ec9517acff51a18ad5",
+    "tools/ci/qualify-k036-original-source-048.mjs": "8d6336257cedc7a3e0df937cf20600815b37152d",
+    "packages/t3-core/qualified-runtime-source/k036-security-20261204/KERNEL_RELEASE.json": "408e223b65afdb3d7b73a68ceca94d33fa16a633"
+  },
+  "purpose": "Original read-only source materialization and synthetic transaction observation of internal PackageBuilder versus scoped export. Only aggregate metadata and hashes, no private source/log/artifact publication. No T2 changes.",
+  "prepared_sha": "159d5eb5dad395c24cbe69a2469973aecb350b13"
+}
