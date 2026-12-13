@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "40e83e759870c34917e19579de2b685d523b8a36",
+  "profile": "internal-diag32-c22-b1-feasibility-boundary",
+  "revisions": {
+    "subject": "1b597ffe27689aaf872962cd85b53bcec31978ce",
+    "research": "76b57b992691fecb163370457193aa4f1c56495f"
+  },
+  "reason": "Measure eight prospective synthetic feasibility boundary cases using original model and bounded numeric reports."
+}
