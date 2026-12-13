@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "710ad8524de5569b6417180382da09c4cfa916ed",
+  "profile": "internal-diag32-c22-b2-full-cumulative-qualification",
+  "revisions": {
+    "subject": "b2dbc4b78032f265d69f287b1b248523ec521dee",
+    "research": "76b57b992691fecb163370457193aa4f1c56495f"
+  },
+  "reason": "Qualify 1235 accumulated checks including eight addressed-pass C22-B2 methods; retain original source pins and encrypted reports."
+}
