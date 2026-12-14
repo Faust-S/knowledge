@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 85
     env:
-      SITE_PIN: 9fdeaad2e7a2034c80e8b1e35743ed755d95446f
-      SUBJECT_PIN: 6643008b7f2fd8d1b77dafec66101ab5e94271bb
+      SITE_PIN: 8ad7ef1a38ab5acdcdf58310ba17031291b62bf1
+      SUBJECT_PIN: fef3b3c990ea7eeb2af1acad991bff4539398bf6
       D09_HOP_051_RASTER_WITNESS: '1'
       D09_HOP_051_RGBA_WITNESS: '1'
       D09_HOP_051_COMPRESSED_WITNESS: '1'
@@ -54,7 +54,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 9fdeaad2e7a2034c80e8b1e35743ed755d95446f
+          ref: 8ad7ef1a38ab5acdcdf58310ba17031291b62bf1
           token: ${{ secrets.DOMEN }}
           path: private-site
           fetch-depth: 2
