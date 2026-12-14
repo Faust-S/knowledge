@@ -95,14 +95,22 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = a1dede254d2f4ee8575c4b9999f8c29e1edda1d2
-          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ad4927ca6a70e7c227a5b09d1ee645313d46d366
-          test "$(git -C original-platform rev-parse 'HEAD^{tree}')" = 6e6ab36a94bfe71fe4104573b7034e85127cc76d
-          test "$(git -C original-platform rev-parse HEAD)" = "$T3_PIN"
-          test "$(git -C private-assistant rev-parse HEAD)" = "$ASSISTANT_PIN"
-          test "$(git -C original-platform rev-parse HEAD:packages/t3-core)" = a1ea4a5939b409572f8c5c6b4410031728e70665
-          test "$(git -C private-assistant rev-parse 'HEAD^{tree}')" = db113c87fc718bfd374ef34b41bbdef16fc48642
+          test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN" || { echo D09_PIN_SITE_COMMIT=FAIL; exit 1; }
+          echo D09_PIN_SITE_COMMIT=PASS
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = e7b36c2f36654225fd1f3d2b06a64cac243fdb86 || { echo D09_PIN_SITE_TREE=FAIL; exit 1; }
+          echo D09_PIN_SITE_TREE=PASS
+          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ad4927ca6a70e7c227a5b09d1ee645313d46d366 || { echo D09_PIN_ASSISTANT_SKILLS_BLOB=FAIL; exit 1; }
+          echo D09_PIN_ASSISTANT_SKILLS_BLOB=PASS
+          test "$(git -C original-platform rev-parse 'HEAD^{tree}')" = 6e6ab36a94bfe71fe4104573b7034e85127cc76d || { echo D09_PIN_T3_TREE=FAIL; exit 1; }
+          echo D09_PIN_T3_TREE=PASS
+          test "$(git -C original-platform rev-parse HEAD)" = "$T3_PIN" || { echo D09_PIN_T3_COMMIT=FAIL; exit 1; }
+          echo D09_PIN_T3_COMMIT=PASS
+          test "$(git -C private-assistant rev-parse HEAD)" = "$ASSISTANT_PIN" || { echo D09_PIN_ASSISTANT_COMMIT=FAIL; exit 1; }
+          echo D09_PIN_ASSISTANT_COMMIT=PASS
+          test "$(git -C original-platform rev-parse HEAD:packages/t3-core)" = a1ea4a5939b409572f8c5c6b4410031728e70665 || { echo D09_PIN_T3_CORE_TREE=FAIL; exit 1; }
+          echo D09_PIN_T3_CORE_TREE=PASS
+          test "$(git -C private-assistant rev-parse 'HEAD^{tree}')" = db113c87fc718bfd374ef34b41bbdef16fc48642 || { echo D09_PIN_ASSISTANT_TREE=FAIL; exit 1; }
+          echo D09_PIN_ASSISTANT_TREE=PASS
           if ! test -f "$D09_T3_PLATFORM_ARCHIVE"; then
             input="$(find "$RUNNER_TEMP/hop-input" -type f -name platform-inputs.zip -print)"
             test -f "$input"
