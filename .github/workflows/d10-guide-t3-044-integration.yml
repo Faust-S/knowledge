@@ -50,6 +50,13 @@ jobs:
           JS
           rm -f "$D10_BUILD_TRACE_FILE"
           echo D10_GUIDE_TRACE_SELF_TEST=PASS
+      - name: Validate complete build driver before private access
+        working-directory: ci-harness
+        shell: bash
+        run: |
+          bash -n tools/ci/run_d10_guide_build.sh
+          python3 tools/ci/report_d10_build_trace.py --self-test
+          bash tools/ci/run_d10_guide_build.sh --self-test
       - name: Checkout exact D10 guide candidate
         uses: actions/checkout@v4
         with:
@@ -171,44 +178,7 @@ jobs:
         id: production_dist
         working-directory: site
         shell: bash
-        run: |
-          export D10_BUILD_TRACE_FILE="$RUNNER_TEMP/d10-t3-build-trace.log"
-          umask 077
-          : > "$D10_BUILD_TRACE_FILE"
-          if ARTBAZI_LOCAL_HTTPS_ORIGIN=https://127.0.0.1:4342 NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--require=$GITHUB_WORKSPACE/ci-harness/tools/ci/trace_d10_build.cjs" npm run build > "$RUNNER_TEMP/d10-t3-build.log" 2>&1; then
-            echo "D10_T3_LOOPBACK_DIST=PASS"
-          else
-            echo "::error::D10_T3_ONE_REPO_DIST=FAIL"
-            python3 "$GITHUB_WORKSPACE/ci-harness/tools/ci/diagnose_d10_guide_build.py" "$RUNNER_TEMP/d10-t3-build.log"
-            python3 - "$D10_BUILD_TRACE_FILE" <<'PY'
-            import re
-            import sys
-            from pathlib import Path
-            from collections import Counter
-            allowed = re.compile(r"(EXECFILESYNC|EXECSYNC|SPAWNSYNC|SPAWN|EXECFILE|EXEC):(MATERIALS_DIST|HOME_DIST|GUIDE_DIST|UNIFIED_UX|SITEMAP|LINKS|PRERENDER|VITE|STATIC_BUILD|ASSEMBLY|RELEASE|TYPECHECK|OTHER):(START|PASS|FAIL):([0-9]{1,3})")
-            records = []
-            for line in Path(sys.argv[1]).read_text(encoding="utf8", errors="replace").splitlines():
-                match = allowed.fullmatch(line)
-                if match:
-                    records.append(match.groups())
-            print("D10_GUIDE_TRACE_EVENTS=" + str(len(records)))
-            counts = Counter((label,state) for _,label,state,_ in records)
-            for (label,state),n in sorted(counts.items()):
-                print("D10_GUIDE_TRACE_" + label + "_" + state + "=" + str(n))
-            # Preserve failure sequence without process commands or source text.
-            for i,(_,label,state,code) in enumerate((r for r in records if r[2]=="FAIL"),1):
-                if i <= 24:
-                    print("D10_GUIDE_TRACE_FAILURE_" + str(i) + "=" + label + ":" + code)
-            PY
-            for name in index.html t3-offline-manifest.json; do
-              if test -f "dist/$name"; then
-                case "$name" in index.html) echo D10_GUIDE_DIAG_AFTER_FAILURE_DIST_INDEX=1 ;; *) echo D10_GUIDE_DIAG_AFTER_FAILURE_DIST_OFFLINE_MANIFEST=1 ;; esac
-              else
-                case "$name" in index.html) echo D10_GUIDE_DIAG_AFTER_FAILURE_DIST_INDEX=0 ;; *) echo D10_GUIDE_DIAG_AFTER_FAILURE_DIST_OFFLINE_MANIFEST=0 ;; esac
-              fi
-            done
-            exit 1
-          fi
+        run: bash "$GITHUB_WORKSPACE/ci-harness/tools/ci/run_d10_guide_build.sh"
       - name: Check exact isolated snapshot and original kernel before browser
         working-directory: site
         shell: bash
