@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-043-local-recipient-package",
+  "prepared_sha": "58797020cac05cd4f7b1d4d6814aadb39cb71456",
+  "profile": "exact-qualified-release-one-use-local-recipient",
+  "revisions": {
+    "site": "7d42a172c714ed947066fecfb9ae89a8be1b205e",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "kernel_support": "49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7"
+  }
+}
