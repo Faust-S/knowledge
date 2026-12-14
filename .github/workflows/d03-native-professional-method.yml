@@ -15,10 +15,10 @@ jobs:
   native:
     if: github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
-      SUBJECT_PIN: 0ce9bfa189f187765c2cabb1ba6ba795e98f7247
-      SUBJECT_TREE: d8493584e52b299464827811463177d3acfcd422
+      SUBJECT_PIN: 518427bf462e7976d0a76b696c858ceda62f2acc
+      SUBJECT_TREE: 06f21af9076eedc8ad84ed87cc3d75af7ce85527
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,7 +27,27 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-dps01-native-006c-review --revision subject=0ce9bfa189f187765c2cabb1ba6ba795e98f7247 --reason 'Qualify the distinct material correction of report content and reusable evidence-bound review commands.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-dps01-007b-offline-hybrid-model --revision subject=518427bf462e7976d0a76b696c858ceda62f2acc --reason 'Execute the private model-only service route with the exact public Qwen checkpoint and bounded operator fallback metrics.'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.5'
+      - name: Acquire verified public checkpoint before private checkout
+        shell: bash
+        working-directory: ci-harness
+        run: |
+          set -euo pipefail
+          [[ "$(git hash-object research/public-batch-cohesion/acquire_modelscope.py)" == "7498f523f3bfd50b1710383beb6aff627bc258e1" ]]
+          [[ "$(git hash-object research/public-batch-cohesion/acquire_verified.py)" == "bc05dfdafe0840ecb910c3d1ffc0306e1aed0b3f" ]]
+          [[ "$(git hash-object research/public-batch-cohesion/checkpoint-manifest.json)" == "e8db3f7db44737da907b48b1e12143e26a3edb74" ]]
+          python research/public-batch-cohesion/acquire_modelscope.py check
+          python research/public-batch-cohesion/acquire_modelscope.py acquire "$RUNNER_TEMP/checkpoint"
+      - name: Install pinned CPU inference libraries
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.10.0'
+          python -m pip install --only-binary=:all: 'transformers==4.57.3' 'tokenizers==0.22.2' 'accelerate==1.12.0'
+          python -m pip check
       - name: Check existing private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -42,7 +62,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 0ce9bfa189f187765c2cabb1ba6ba795e98f7247
+          ref: 518427bf462e7976d0a76b696c858ceda62f2acc
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -56,56 +76,57 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22.16.0'
-      - name: Execute native subject and operator checks with sealed diagnostics
+      - name: Execute new hybrid adapter and actual offline small-model route
         shell: bash
+        env:
+          HF_HUB_OFFLINE: '1'
+          TRANSFORMERS_OFFLINE: '1'
+          HF_HUB_DISABLE_TELEMETRY: '1'
+          TOKENIZERS_PARALLELISM: 'false'
+          PYTHONUNBUFFERED: '1'
         run: |
           set -euo pipefail
           umask 077
           mkdir -p "$RUNNER_TEMP/native-report"
-          log="$RUNNER_TEMP/native-report/SOU_NATIVE.log"
-          if ! node private-subject/PROGRAM/2026-12-14/SERVICE_OPERATIONS/verify-sou-native.mjs >"$log" 2>&1; then
-            python3 - "$log" <<'PY'
-          import json, pathlib, re, sys
-          text = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8", errors="replace")
-          marks = re.findall(r"^SOU_NATIVE_BOUNDED_FAILURE=(\{[^\n]{1,200}\})$", text, re.M)
-          try:
-              m = json.loads(marks[-1])
-              assert set(m) == {"command_ordinal", "passed_assertions", "phase"}
-              assert type(m["command_ordinal"]) is int and 0 <= m["command_ordinal"] <= 24
-              assert type(m["passed_assertions"]) is int and 0 <= m["passed_assertions"] <= 24
-              assert m["phase"] in ("START", "COMMAND", "OUTPUT", "ASSERTION")
-              print("SOU_FAILURE_ORDINAL=" + str(m["command_ordinal"]))
-              print("SOU_FAILURE_PASSED=" + str(m["passed_assertions"]))
-              print("SOU_FAILURE_PHASE=" + m["phase"])
-          except (IndexError, ValueError, AssertionError, TypeError):
-              print("SOU_FAILURE_MARKER=UNAVAILABLE")
-          signatures = [
-              ("SOURCE_PIN", "Error: SOU_SOURCE_PIN "),
-              ("IMPORT", "ERR_MODULE_NOT_FOUND"),
-              ("SYNTAX", "SyntaxError:"),
-              ("INPUT_REPLAY", "Error: INPUT_REPLAY "),
-              ("REPORT_REPLAY", "Error: REPORT_REPLAY "),
-              ("LEGACY_REPLAY", "Error: REPLAY "),
-              ("NATIVE_ASSERT", "Error: NATIVE_ASSERT "),
-              ("REFERENCE", "ReferenceError:"),
-              ("TYPE", "TypeError:"),
-              ("OPERATOR", "Error: OPERATOR_"),
-              ("ASSERTION", "Error: ASSERTION")
-          ]
-          category = next((k for k, v in signatures if v in text), "OTHER")
-          print("SOU_FAILURE_CATEGORY=" + category)
+          report="$RUNNER_TEMP/native-report"
+          dir="private-subject/PROGRAM/2026-12-14/SERVICE_OPERATIONS"
+          if ! node "$dir/verify-sou-hybrid.mjs" >"$report/HYBRID_NATIVE.log" 2>&1; then
+            echo SOU_HYBRID_NATIVE=FAIL
+            exit 1
+          fi
+          if ! node -e 'const x=JSON.parse(require("node:fs").readFileSync(process.argv[1],"utf8"));if(x.passed!==11||x.node!=="v22.16.0"||x.model_execution!==false)process.exit(1)' "$report/HYBRID_NATIVE.log" >"$report/VALIDATION.log" 2>&1; then
+            echo SOU_HYBRID_NATIVE_RECEIPT=FAIL
+            exit 1
+          fi
+          echo SOU_HYBRID_NATIVE_CHECKS=11
+          if ! python -m py_compile "$dir/run-sou-dps01-small-model.py" >>"$report/VALIDATION.log" 2>&1; then
+            echo SOU_MODEL_DRIVER_SYNTAX=FAIL
+            exit 1
+          fi
+          if ! python "$dir/run-sou-dps01-small-model.py" "$RUNNER_TEMP/checkpoint" ci-harness/research/public-batch-cohesion/checkpoint-manifest.json "$report" >"$report/SOU_MODEL_EXECUTION.log" 2>&1; then
+            echo SOU_ACTUAL_MODEL_ROUTE=FAIL
+            exit 1
+          fi
+          python - "$report/SOU_MODEL_RECEIPT.json" <<'PY'
+          import json, math, pathlib, sys
+          x=json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+          assert x["schema"]=="ARTBAZY_SOU_ACTUAL_SMALL_MODEL/1"
+          assert x["model"]=="Qwen/Qwen2.5-0.5B-Instruct" and x["revision"]=="c89bee90d9f811437d9735454613c35b4a3c4dc8"
+          assert x["verified_runtime_files"]==7 and x["actual_small_model"] is True and x["training"] is False and x["actual_human"] is False
+          assert x["operator"]=="SCRIPTED_FIXTURE_ORACLE" and x["independent_professional_review"] is False and x["service_complete"] is False
+          assert x["qa"]["status"]=="MECHANICAL_QA_PASS" and x["result"]["method_verified"] is False and x["result"]["delivery_authorized"] is False
+          m=x["metrics"]
+          assert m["model_calls"]==6 and m["model_confirmed"]+m["model_rejected"]+m["model_held"]==6 and m["fallback_fields"]==m["model_rejected"]+m["model_held"]
+          assert len(x["model_receipts"])==6 and sum(z["oracle_confirmed"] for z in x["model_receipts"])==m["model_confirmed"]
+          counts=["model_calls","model_confirmed","model_rejected","model_held","fallback_fields","direct_fields","direct_explicit_units","form_confirmations","form_declines","input_tokens","output_tokens","cli_calls"]
+          for k in counts:
+              v=m[k];assert type(v) is int and 0<=v<=1000000
+              print("SOU_METRIC_"+k.upper()+"="+str(v))
+          for k,v in {"inference_seconds":m["inference_seconds"],"cli_seconds":m["cli_seconds"],"model_load_seconds":x["model_load_seconds"],"wall_seconds":x["wall_seconds"]}.items():
+              assert type(v) in (int,float) and math.isfinite(v) and 0<=v<=3600
+              print("SOU_METRIC_"+k.upper()+"="+str(round(v,3)))
+          print("SOU_ACTUAL_MODEL_ROUTE=PASS")
           PY
-            echo NATIVE_QUALIFICATION=FAIL
-            exit 1
-          fi
-          if ! node -e 'const x=JSON.parse(require("node:fs").readFileSync(process.argv[1],"utf8"));if(x.schema!=="ARTBAZY_SOU_NATIVE_RECEIPT/1"||x.node!=="v22.16.0"||x.regression_checks!==137||x.legacy_replays!==3||x.command_checks!==22||x.independent_professional_review!==false||x.small_model!==false)process.exit(1);' "$log" >>"$RUNNER_TEMP/native-report/VALIDATION.log" 2>&1; then
-            echo NATIVE_RECEIPT=FAIL
-            exit 1
-          fi
-          echo NATIVE_REGRESSION_CHECKS=137
-          echo NATIVE_LEGACY_REPLAYS=3
-          echo NATIVE_COMMAND_CHECKS=22
-          echo NATIVE_QUALIFICATION=PASS
       - name: Seal bounded private diagnostics
         id: seal
         if: always()
