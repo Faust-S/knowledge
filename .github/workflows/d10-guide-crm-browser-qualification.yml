@@ -1,4 +1,4 @@
-name: D10 CRM guide browser qualification (historical 0.4.2)
+name: D10 CRM and commercial guide browser qualification (historical 0.4.2)
 on:
   push:
     branches: ['ci/once/d10-guide-crm-browser-qualification/**']
@@ -22,11 +22,11 @@ jobs:
           persist-credentials: false
       - name: Admit one pinned request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-crm-browser-qualification --profile d10-042-historical-crm-witness --revision site=b9d8111a615075f60126f4631d4b62250db9c0e4 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-crm-browser-qualification --profile d10-042-historical-crm-commercial-witness --revision site=2ab2c838054092dbe1a69f280e5267edabd091b7 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: b9d8111a615075f60126f4631d4b62250db9c0e4
+          ref: 2ab2c838054092dbe1a69f280e5267edabd091b7
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -42,8 +42,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C site rev-parse HEAD)" = "b9d8111a615075f60126f4631d4b62250db9c0e4"
-          test "$(git -C site rev-parse 'HEAD^{tree}')" = "a3bed8ec894522367c47c9eaa350b897711b33ed"
+          test "$(git -C site rev-parse HEAD)" = "2ab2c838054092dbe1a69f280e5267edabd091b7"
+          test "$(git -C site rev-parse 'HEAD^{tree}')" = "1e3c34a8709c9a83b5d1e99544f8f1a8ec4a2cc2"
           test "$(git -C original rev-parse HEAD)" = "d055952b2fb56371dcf36559187d2afb9b70db89"
           echo INSTRUCTION_INPUT_PINS=PASS
       - name: Download exact original stable T3 platform
@@ -174,11 +174,11 @@ jobs:
           mkdir -p "$RUNNER_TEMP/instruction-batch"
           passed=0
           failed=0
-          for slug in client-contacts create-deal deal-history deal-loss tasks; do
+          for slug in deal-history products audiences client-proposal proposal-economics accept-proposal receipts refunds payment-calendar accepted-sales; do
             log="$RUNNER_TEMP/instruction-capture-$slug.log"
             extra=()
             if python3 -c 'import json,sys;sys.exit(0 if json.load(open(sys.argv[1])).get("syntheticWorkspace") is True else 1)' "scripts/instruction-captures/$slug.json"; then extra+=(--synthetic-workspace); fi
-            if python3 scripts/capture-instruction-fragments.py --origin https://127.0.0.1:4342 "${extra[@]}" --spec "scripts/instruction-captures/$slug.json" --output "$RUNNER_TEMP/instruction-batch/$slug" --revision b9d8111a615075f60126f4631d4b62250db9c0e4 > "$log" 2>&1; then
+            if python3 scripts/capture-instruction-fragments.py --origin https://127.0.0.1:4342 "${extra[@]}" --spec "scripts/instruction-captures/$slug.json" --output "$RUNNER_TEMP/instruction-batch/$slug" --revision 2ab2c838054092dbe1a69f280e5267edabd091b7 > "$log" 2>&1; then
               echo "INSTRUCTION_GUIDE=$slug:PASS"
               passed=$((passed+1))
             else
@@ -187,13 +187,38 @@ jobs:
               grep -oE 'INSTRUCTION_[A-Z_]+' "$log" | sort -u | head -20 || true
             fi
             grep -E '^INSTRUCTION_(CROP|SCENARIO|CAPTURE_COUNT|CAPTURE_STAGE)=[A-Za-z0-9:/-]+$' "$log" || true
-            grep -E '^INSTRUCTION_COMMERCIAL_BOOKMARK_RESTORED=PASS$' "$log" || true
+            grep -E '^INSTRUCTION_COMMERCIAL_BOOKMARK_RESTORED=PASS
             grep -E '^INSTRUCTION_LIFECYCLE_DIAGNOSTIC=\{"cards": [0-9]+, "exportButton": (true|false), "readonly": (true|false), "softDelete": (true|false)\}$' "$log" || true
           done
           echo "INSTRUCTION_GUIDES_PASSED=$passed"
           echo "INSTRUCTION_GUIDES_FAILED=$failed"
           echo "INSTRUCTION_IMAGE_DELIVERY=NOT_ATTEMPTED"
-          test "$passed" -eq 5 && test "$failed" -eq 0
+          test "$passed" -eq 10 && test "$failed" -eq 0
+      - name: Remove all private source, screenshots and temporary logs
+        if: always()
+        shell: bash
+        run: |
+          rm -rf site original "$RUNNER_TEMP/d10-original-platform" "$RUNNER_TEMP/d10-prepared-host" "$RUNNER_TEMP/instruction-batch" "$RUNNER_TEMP/d10-local-key.pem" "$RUNNER_TEMP/d10-local-cert.pem" "$RUNNER_TEMP"/instruction-*.log "$RUNNER_TEMP/d10-instruction-install.log"
+ "$log" || true
+            grep -E '^INSTRUCTION_NATIVE_STAGE_ERROR=[a-z-]+
+            grep -E '^INSTRUCTION_LIFECYCLE_DIAGNOSTIC=\{"cards": [0-9]+, "exportButton": (true|false), "readonly": (true|false), "softDelete": (true|false)\}$' "$log" || true
+          done
+          echo "INSTRUCTION_GUIDES_PASSED=$passed"
+          echo "INSTRUCTION_GUIDES_FAILED=$failed"
+          echo "INSTRUCTION_IMAGE_DELIVERY=NOT_ATTEMPTED"
+          test "$passed" -eq 10 && test "$failed" -eq 0
+      - name: Remove all private source, screenshots and temporary logs
+        if: always()
+        shell: bash
+        run: |
+          rm -rf site original "$RUNNER_TEMP/d10-original-platform" "$RUNNER_TEMP/d10-prepared-host" "$RUNNER_TEMP/instruction-batch" "$RUNNER_TEMP/d10-local-key.pem" "$RUNNER_TEMP/d10-local-cert.pem" "$RUNNER_TEMP"/instruction-*.log "$RUNNER_TEMP/d10-instruction-install.log"
+ "$log" || true
+            grep -E '^INSTRUCTION_LIFECYCLE_DIAGNOSTIC=\{"cards": [0-9]+, "exportButton": (true|false), "readonly": (true|false), "softDelete": (true|false)\}$' "$log" || true
+          done
+          echo "INSTRUCTION_GUIDES_PASSED=$passed"
+          echo "INSTRUCTION_GUIDES_FAILED=$failed"
+          echo "INSTRUCTION_IMAGE_DELIVERY=NOT_ATTEMPTED"
+          test "$passed" -eq 10 && test "$failed" -eq 0
       - name: Remove all private source, screenshots and temporary logs
         if: always()
         shell: bash
