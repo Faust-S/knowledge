@@ -1,0 +1,14 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d07-t3-044-qualification",
+  "profile": "d07-044-enterprise-provider-review",
+  "prepared_sha": "4f64380115f36bc5ac5b5adba42c55c003b6abc2",
+  "revisions": {
+    "site": "1cb6d4bfce9a734d198cf93a7b4657058c405119",
+    "tree": "7d9e6c9a0b63747e4a9b54479d71feec9a14252e",
+    "domain": "7eabe01d84b1066f80f343df7f6daed3b9ac687d",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "t2": "e70de29b72b83e2546f7ab74b17572685a728c17"
+  }
+}
