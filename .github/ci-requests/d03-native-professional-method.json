@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "f083bb683dcd7cd01d8a11a02b4d1bdb681b4ad5",
+  "profile": "internal-sou-01-original-case-outline",
+  "revisions": {
+    "subject": "6f2c7bde0cf190d3e2f681838b869def5ed8200d"
+  },
+  "reason": "Qualify model-only case preparation over original research scope, exact source pins and original Host composition; no case writes or production grants."
+}
