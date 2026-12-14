@@ -1,4 +1,4 @@
-name: D07 enterprise maintenance and facility passport on T3 0.4.4
+name: D07 enterprise supplier review and regression diagnosis on T3 0.4.4
 on:
   push:
     branches:
@@ -30,7 +30,7 @@ jobs:
           path: request
       - name: Verify intentional one-shot request
         working-directory: request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d07-t3-044-qualification --profile d07-044-enterprise-maintenance-facility --revision site=42101f48458e816af299008b59fda7c6c0617833 --revision tree=88adbe92f0905a0e389787e46a5e9f9fa668a9e4 --revision domain=9d1c7b1c7b47c7bed0f7f89cfbda7c0506651794 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d07-t3-044-qualification --profile d07-044-enterprise-provider-review --revision site=1cb6d4bfce9a734d198cf93a7b4657058c405119 --revision tree=7d9e6c9a0b63747e4a9b54479d71feec9a14252e --revision domain=7eabe01d84b1066f80f343df7f6daed3b9ac687d --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17
       - name: Check the existing private read grant
         shell: bash
         env:
@@ -41,14 +41,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod
-          ref: 9d1c7b1c7b47c7bed0f7f89cfbda7c0506651794
+          ref: 7eabe01d84b1066f80f343df7f6daed3b9ac687d
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: private/domain
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: 42101f48458e816af299008b59fda7c6c0617833
+          ref: 1cb6d4bfce9a734d198cf93a7b4657058c405119
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 60
@@ -57,14 +57,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = '42101f48458e816af299008b59fda7c6c0617833'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '88adbe92f0905a0e389787e46a5e9f9fa668a9e4'
+          test "$(git -C private/site rev-parse HEAD)" = '1cb6d4bfce9a734d198cf93a7b4657058c405119'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '7d9e6c9a0b63747e4a9b54479d71feec9a14252e'
           test "$(git -C private/site diff --name-only 17011d9bac202c434886a212a0738f0e4f7bdc1e dcba9447d4d45d415418684ac505e0b27fe6e29c)" = "$(printf '%s\n' 'runtime/t3-platform/0.4.4/QUALIFICATION_RU.md' 'runtime/t3-platform/0.4.4/domain-assistant.json' 'runtime/t3-platform/0.4.4/domain-skills.json' 'runtime/t3-platform/0.4.4/release.json' 'runtime/t3-platform/active.json' 'scripts/assemble-d07-t3-dist.mjs' 'scripts/lib/d07-offline-presentation.mjs' 'scripts/lib/d07-stage-host-restore.mjs' 'scripts/prepare-d07-t3-host.mjs' 'scripts/t3-platform-inputs.mjs' 'scripts/tests/d07-audit-release-firefox.py' 'scripts/tests/d07-stage-host-restore.test.mjs' 'scripts/tests/d07-t3-041-platform.test.mjs')"
           echo D07_T3_044_PIN_AND_WITNESS_ONLY_DELTA=PASS
-          test "$(git -C private/site diff --name-only dcba9447d4d45d415418684ac505e0b27fe6e29c HEAD)" = "$(printf '%s\n' 'scripts/tests/d07-business-facility-passport.test.mjs' 'scripts/tests/d07-business-maintenance.test.mjs' 'src/domain/business-facility-passport.d.mts' 'src/domain/business-facility-passport.mjs' 'src/domain/business-maintenance.d.mts' 'src/domain/business-maintenance.mjs' 't2-site-module/uslugovod/BusinessFacilityPanel.tsx' 't2-site-module/uslugovod/BusinessMaintenancePanel.tsx' 't2-site-module/uslugovod/BusinessPortfolioPanel.tsx' 't2-site-module/uslugovod/business-facility-passport.d.mts' 't2-site-module/uslugovod/business-facility-passport.mjs' 't2-site-module/uslugovod/business-maintenance.d.mts' 't2-site-module/uslugovod/business-maintenance.mjs')"
-          echo D07_FACILITY_MAINTENANCE_SOURCE_ONLY_DELTA=PASS
-          test "$(git -C private/domain rev-parse HEAD)" = '9d1c7b1c7b47c7bed0f7f89cfbda7c0506651794'
-          test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '33a34db5ee1ffefc303b81a1591b8365cd8c0df5'
+          test "$(git -C private/site diff --name-only dcba9447d4d45d415418684ac505e0b27fe6e29c HEAD)" = "$(printf '%s\n' 'scripts/tests/d07-business-facility-passport.test.mjs' 'scripts/tests/d07-business-maintenance.test.mjs' 'scripts/tests/d07-business-provider-review.test.mjs' 'src/domain/business-facility-passport.d.mts' 'src/domain/business-facility-passport.mjs' 'src/domain/business-maintenance.d.mts' 'src/domain/business-maintenance.mjs' 'src/domain/business-provider-review.d.mts' 'src/domain/business-provider-review.mjs' 't2-site-module/uslugovod/BusinessFacilityPanel.tsx' 't2-site-module/uslugovod/BusinessMaintenancePanel.tsx' 't2-site-module/uslugovod/BusinessPortfolioPanel.tsx' 't2-site-module/uslugovod/BusinessProviderPanel.tsx' 't2-site-module/uslugovod/business-facility-passport.d.mts' 't2-site-module/uslugovod/business-facility-passport.mjs' 't2-site-module/uslugovod/business-maintenance.d.mts' 't2-site-module/uslugovod/business-maintenance.mjs' 't2-site-module/uslugovod/business-provider-review.d.mts' 't2-site-module/uslugovod/business-provider-review.mjs')"
+          echo D07_ENTERPRISE_SOURCE_ONLY_DELTA=PASS
+          test "$(git -C private/domain rev-parse HEAD)" = '7eabe01d84b1066f80f343df7f6daed3b9ac687d'
+          test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '45ffe592c5096b1652c64be632f232a161605698'
           python3 - <<'PY'
           import subprocess
           def trees(root):
@@ -79,15 +79,15 @@ jobs:
           domain,site = trees('private/domain'),trees('private/site')
           assert len(domain) == 445 and all(site.get(p) == h for p,h in domain.items())
           print('D07_SUBJECT_SOURCE_PARITY=445/445')
-          names = ['service-offer-history.mjs','service-offer-history.d.mts','service-offer-comparison.mjs','service-offer-comparison.d.mts','service-attention.ts','service-order-identity.ts','order-contract.ts','business-order-context.mjs','business-order-context.d.mts','business-service-demand.mjs','business-service-demand.d.mts','business-service-budget.mjs','business-service-budget.d.mts','service-offer-alignment.mjs','service-offer-alignment.d.mts','service-lifecycle.ts','service-schedule.mjs','service-schedule.d.mts','service-schedule-review.ts','service-work-dependencies.mjs','service-work-dependencies.d.mts','service-quality.ts','service-execution.ts','service-changes.ts','service-operation-review.mjs','service-operation-review.d.mts','service-payment-readiness.mjs','service-payment-readiness.d.mts','service-payment-review.ts','service-settlement.ts','service-payment-conditions.mjs','service-payment-conditions.d.mts','service-work-forecast.mjs','service-work-forecast.d.mts','atlas-planning/planning.mjs','atlas-planning/vendor/toposort.mjs','atlas-planning/LICENSE','atlas-planning/vendor/LICENSE-toposort.txt','atlas-planning/UPSTREAM.md','service-deviation.mjs','service-deviation.d.mts','service-deviation-review.ts','service-final-review.mjs','service-final-review.d.mts','service-final.ts','business-maintenance.mjs','business-maintenance.d.mts','business-facility-passport.mjs','business-facility-passport.d.mts']
+          names = ['service-offer-history.mjs','service-offer-history.d.mts','service-offer-comparison.mjs','service-offer-comparison.d.mts','service-attention.ts','service-order-identity.ts','order-contract.ts','business-order-context.mjs','business-order-context.d.mts','business-service-demand.mjs','business-service-demand.d.mts','business-service-budget.mjs','business-service-budget.d.mts','service-offer-alignment.mjs','service-offer-alignment.d.mts','service-lifecycle.ts','service-schedule.mjs','service-schedule.d.mts','service-schedule-review.ts','service-work-dependencies.mjs','service-work-dependencies.d.mts','service-quality.ts','service-execution.ts','service-changes.ts','service-operation-review.mjs','service-operation-review.d.mts','service-payment-readiness.mjs','service-payment-readiness.d.mts','service-payment-review.ts','service-settlement.ts','service-payment-conditions.mjs','service-payment-conditions.d.mts','service-work-forecast.mjs','service-work-forecast.d.mts','atlas-planning/planning.mjs','atlas-planning/vendor/toposort.mjs','atlas-planning/LICENSE','atlas-planning/vendor/LICENSE-toposort.txt','atlas-planning/UPSTREAM.md','service-deviation.mjs','service-deviation.d.mts','service-deviation-review.ts','service-final-review.mjs','service-final-review.d.mts','service-final.ts','business-maintenance.mjs','business-maintenance.d.mts','business-facility-passport.mjs','business-facility-passport.d.mts','business-provider-review.mjs','business-provider-review.d.mts']
           def blob(repo,path):
               return subprocess.check_output(['git','-C',repo,'rev-parse','HEAD:'+path]).strip()
           for name in names:
               assert blob('private/domain','src/domain/'+name) == blob('private/site','src/domain/'+name)
               if name != 'order-contract.ts':
                   assert blob('private/site','src/domain/'+name) == blob('private/site','t2-site-module/uslugovod/'+name)
-          print('D07_ORDER_DOMAIN_SOURCE_PARITY=49/49')
-          print('D07_ORDER_HOST_SOURCE_PARITY=48/48')
+          print('D07_ORDER_DOMAIN_SOURCE_PARITY=51/51')
+          print('D07_ORDER_HOST_SOURCE_PARITY=50/50')
           assert blob('private/domain','models/assistant-skills.json') == blob('private/site','public/assets/d07-assistant-skills.json') == b'f9848d846b8d2c0f76c3984ad8004c4390e1c84f'
           print('D07_ASSISTANT_SOURCE_PARITY=PASS')
           PY
@@ -143,7 +143,7 @@ jobs:
         working-directory: private/domain
         run: |
           set -euo pipefail
-          node --test tests/business-order-context.test.mjs tests/business-service-demand.test.mjs tests/business-service-budget.test.mjs tests/service-claim-chronology.test.mjs tests/business-maintenance.test.mjs tests/business-facility-passport.test.mjs > "$RUNNER_TEMP/d07-business-domain.log" 2>&1 || { grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/d07-business-domain.log"; exit 1; }
+          node --test tests/business-order-context.test.mjs tests/business-service-demand.test.mjs tests/business-service-budget.test.mjs tests/service-claim-chronology.test.mjs tests/business-maintenance.test.mjs tests/business-facility-passport.test.mjs tests/business-provider-review.test.mjs > "$RUNNER_TEMP/d07-business-domain.log" 2>&1 || { grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/d07-business-domain.log"; exit 1; }
           grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/d07-business-domain.log"
           echo D07_BUSINESS_DOMAIN=PASS
       - name: Check TypeScript for exact release candidate
@@ -182,6 +182,7 @@ jobs:
             scripts/tests/d07-stage-host-restore.test.mjs \
             scripts/tests/d07-business-maintenance.test.mjs \
             scripts/tests/d07-business-facility-passport.test.mjs \
+            scripts/tests/d07-business-provider-review.test.mjs \
             scripts/tests/d07-service-regular.test.mjs \
             scripts/tests/d07-service-settlement.test.mjs > "$report" 2>&1 || result=$?
           grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$report" || true
@@ -198,7 +199,63 @@ jobs:
           result=0
           npm run test:product-first > "$report" 2>&1 || result=$?
           grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$report" || true
-          if test "$result" -ne 0; then echo D07_ACCUMULATED_REGRESSION=FAIL; exit "$result"; fi
+          if test "$result" -ne 0; then
+            echo D07_ACCUMULATED_REGRESSION=FAIL
+            export D07_FAILED_TEST_LIST="$RUNNER_TEMP/d07-failed-test-paths.txt"
+            python3 - "$report" <<'PY'
+          import os,re,sys
+          from pathlib import Path
+          report=Path(sys.argv[1]).read_text(encoding='utf-8',errors='replace')
+          files=set()
+          active=None
+          found=set()
+          def flush():
+              if active is None: return
+              for path in sorted(found):
+                  print('D07_REGRESSION_FAILURE_LOCATION='+str(active)+':'+path)
+                  files.add(path.split(':')[0])
+              if not found: print('D07_REGRESSION_FAILURE_LOCATION='+str(active)+':UNRESOLVED')
+          for line in report.splitlines():
+              m=re.match(r'^\s*not ok ([0-9]+)\b',line)
+              if m:
+                  flush()
+                  active=int(m[1])
+                  found=set()
+              elif re.match(r'^\s*ok [0-9]+\b',line):
+                  flush()
+                  active=None
+                  found=set()
+              if active is None: continue
+              for match in re.finditer(r'(scripts/tests/d07-[A-Za-z0-9_.-]+\.test\.mjs)(?::(\d+)(?::(\d+))?)?',line):
+                  found.add(match[1]+(':'+match[2] if match[2] else ''))
+              for code in sorted(set(re.findall(r'\b(?:ERR_[A-Z0-9_]+|D07_[A-Z0-9_]+)\b',line)))[:5]:
+                  print('D07_REGRESSION_FAILURE_CODE='+str(active)+':'+code)
+          flush()
+          Path(os.environ['D07_FAILED_TEST_LIST']).write_text(''.join(p+'\n' for p in sorted(files)),encoding='utf-8')
+          PY
+            if test -s "$D07_FAILED_TEST_LIST"; then
+              baseline="$GITHUB_WORKSPACE/private/regression-baseline"
+              if (
+                set -euo pipefail
+                git worktree add --detach "$baseline" dcba9447d4d45d415418684ac505e0b27fe6e29c > "$RUNNER_TEMP/d07-baseline-worktree.log" 2>&1
+                cmp bun.lock "$baseline/bun.lock"
+                ln -s "$PWD/node_modules" "$baseline/node_modules"
+                cd "$baseline"
+                mapfile -t failed < "$D07_FAILED_TEST_LIST"
+                test "${#failed[@]}" -le 12
+                for p in "${failed[@]}"; do
+                  test -f "$p"
+                done
+                replay=0
+                node --import tsx --test --test-reporter=tap "${failed[@]}" > "$RUNNER_TEMP/d07-baseline-regression.log" 2>&1 || replay=$?
+                grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/d07-baseline-regression.log" | sed 's/^/D07_BASELINE_REPLAY /' || true
+                if test "$replay" -eq 0; then echo D07_BASELINE_TARGETED_REPLAY=PASS; else echo D07_BASELINE_TARGETED_REPLAY=FAIL; fi
+              ); then :; else echo D07_BASELINE_TARGETED_REPLAY=UNAVAILABLE; fi
+            else
+              echo D07_BASELINE_TARGETED_REPLAY=NO_LOCATIONS
+            fi
+            exit "$result"
+          fi
           echo D07_ACCUMULATED_REGRESSION=PASS
 
       - uses: actions/checkout@v4
