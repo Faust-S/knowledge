@@ -1,0 +1,154 @@
+name: Q11 archive preparation phases and classification 0.85
+on:
+  push:
+    branches: ['ci/once/q11-d7-preparation-profile-085/*']
+    paths: ['.github/ci-requests/q11-d7-preparation-profile-085.json']
+permissions:
+  contents: read
+concurrency:
+  group: q11-d7-control
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: windows-2022
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      npm_config_registry: https://registry.npmjs.org
+    steps:
+      - name: Preserve exact source bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 8
+          persist-credentials: false
+      - name: Verify exact one-shot request and diagnostic source
+        env:
+          BEFORE: ${{ github.event.before }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          @'
+          import json,os,subprocess
+          def git(*args): return subprocess.check_output(['git',*args],text=True).strip()
+          prepared=os.environ['BEFORE']
+          expected=json.loads('{"schema":"iwxa.ci.once/1","workflow":"q11-d7-preparation-profile-085","sourceSha":"17ed9b703270c69dede0554ff1549b7b2ff09319","sourceTree":"ce430284211ebc83b8581508d646e88cfac465ef","fixSha":"dd3324014ed650940b975031d8e2fc4b3552e9f4","fixTree":"8a6ca43101c48cc9f9f2cb9eaea136f91c723d51","profile":"PUBLIC_CLASSIFICATION_AND_COMPILED_ARCHIVE_PHASES","reason":"LOCAL_EXACT_CHECKOUT_DNS_UNAVAILABLE_WINDOWS_DPAPI_REQUIRED_FOR_REAL_COMPILED_ROUTE"}')
+          expected['preparedSha']=prepared
+          assert json.load(open('.github/ci-requests/q11-d7-preparation-profile-085.json',encoding='utf-8'))==expected
+          assert os.environ['BRANCH']=='ci/once/q11-d7-preparation-profile-085/'+prepared
+          assert git('rev-list','--parents','-n','1','HEAD').split()[1:]==[prepared]
+          assert git('diff','--name-status',prepared,'HEAD')=='A\t.github/ci-requests/q11-d7-preparation-profile-085.json'
+          assert git('rev-list','--parents','-n','1',prepared).split()[1:]==['17ed9b703270c69dede0554ff1549b7b2ff09319']
+          assert git('diff','--name-status','17ed9b703270c69dede0554ff1549b7b2ff09319',prepared)=='A\t.github/workflows/q11-d7-preparation-profile-085.yml'
+          assert git('rev-parse','17ed9b703270c69dede0554ff1549b7b2ff09319^{tree}')=='ce430284211ebc83b8581508d646e88cfac465ef'
+          assert git('rev-parse','dd3324014ed650940b975031d8e2fc4b3552e9f4^{tree}')=='8a6ca43101c48cc9f9f2cb9eaea136f91c723d51'
+          expected_files=json.loads('{"src/t3/control-loopback-owner.mjs":"76b09476d076187a4708b7826586cc50cb15bdb5","tests/t3-d7-cooperative-browser-decode.test.mjs":"6f9887a697805567cbd783cfa3018d70169cc70c","src/t3/subject-access-binding.mjs":"a6c11895396324a31f702e3017871f52b147ad43","src/t3/origin-isolated-kernel-transport.mjs":"365292cf65cf719150e7537c30ab415c15a8d05d","src/modules/exchange/features/packages/ExportView.tsx":"cbf34ef021d69de7ddeedc2af56627f4fe91a603","scripts/probe-public-windows-q11-compiled-exchange-085.mjs":"5bb93bb73945bc4f6da88c69fd4e23a4a738838c","package-lock.json":"b8d6166b7ffc5717813ca748fb30ca96766abc27","qualified-runtime/iwxa-kernel-k036-security-20261204-qualified.1.zip":"a0b5068344c4ac56da4f72ae374ad206af999a0c","src/t3/d7-hybrid-control-transport.mjs":"cd2eb283af418b0ff747eb53c08d9f76ddba4ed2","src/t3/original-control-http-handler.mjs":"cadb576647a68d037917d4d955f353c7204496c4"}')
+          for path,h in expected_files.items(): assert git('hash-object','--no-filters','packages/t3-core/'+path)==h,path
+          expected_delta={'packages/t3-core/'+p for p in ['scripts/probe-public-windows-q11-compiled-exchange-085.mjs','src/t3/subject-access-binding.mjs','src/t3/origin-isolated-kernel-transport.mjs','src/modules/exchange/features/packages/ExportView.tsx']}
+          assert set(git('diff','--name-only','dd3324014ed650940b975031d8e2fc4b3552e9f4','17ed9b703270c69dede0554ff1549b7b2ff09319').splitlines())==expected_delta
+          print('Q11_EXACT_DIAGNOSTIC_SOURCE=PASS')
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'SOURCE_PIN_FAILED' }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Actual client classification regression and negative control
+        working-directory: packages/t3-core
+        run: |
+          $ErrorActionPreference = 'Stop'
+          @'
+          import re,subprocess
+          p='src/t3/control-loopback-owner.mjs'
+          test='tests/t3-d7-cooperative-browser-decode.test.mjs'
+          def git(*args): return subprocess.check_output(['git',*args],text=True).strip()
+          def run(extra):
+              q=subprocess.run(['node','--test','--test-concurrency=1','--test-timeout=15000',*extra,test],capture_output=True,text=True)
+              print(q.stdout);print(q.stderr)
+              return q
+          try:
+              git('restore','--source=fa03e1906b86fdd280ac7bcfdae27d52be45b392','--',p)
+              assert git('hash-object',p)=='7c354cd4b70c0bce6cd40e45095a957835e7c1af'
+              q=run(['--test-name-pattern=lost seal response classification follows captured profile'])
+              assert q.returncode==1 and re.search(r'^# fail 2\s*$',q.stdout,re.M),q.returncode
+              assert len(re.findall(r'^not ok \d+ - lost seal response classification follows captured profile ',q.stdout,re.M))==2
+              print('Q11_CLASSIFICATION_NEGATIVE_CONTROL=2_EXPECTED_FAILURES')
+          finally:
+              git('restore','--source=dd3324014ed650940b975031d8e2fc4b3552e9f4','--',p)
+          assert git('hash-object',p)=='76b09476d076187a4708b7826586cc50cb15bdb5'
+          q=run([])
+          assert q.returncode==0 and re.search(r'^# pass 7\s*$',q.stdout,re.M) and re.search(r'^# fail 0\s*$',q.stdout,re.M)
+          print('Q11_CLASSIFICATION_FIXED=7_PASS')
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'CLASSIFICATION_REGRESSION_FAILED' }
+      - name: Obtain exact official Windows age
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $archive = Join-Path $env:RUNNER_TEMP 'age-v1.4.0-windows-amd64.zip'
+          curl.exe --proto '=https' --tlsv1.2 --fail --silent --show-error --location --max-time 90 'https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-windows-amd64.zip' -o "$archive"
+          if ($LASTEXITCODE -ne 0) { throw 'AGE_DOWNLOAD_FAILED' }
+          @'
+          import os,zipfile,hashlib
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])
+          archive=root/'age-v1.4.0-windows-amd64.zip'
+          assert hashlib.sha256(archive.read_bytes()).hexdigest()=='127128b0b996b289f83515cf623665c720260cbfbb3546fbf5954e5f50b7b45f'
+          pins={'age.exe':'9524968f96e3295ff5366c722aa60270e6833f3e4f6886660558fba34fc377a7','age-keygen.exe':'79a2c0a7be8146525a883ce1e2614289f158bc33607e4d5d7f9b4cad6056ef43'}
+          dest=root/'age-windows-fixture';dest.mkdir()
+          with zipfile.ZipFile(archive) as z:
+              for name,pin in pins.items():
+                  rows=[i for i in z.infolist() if i.filename.rsplit('/',1)[-1]==name and not i.is_dir()]
+                  assert len(rows)==1 and rows[0].file_size<=32*1024*1024
+                  data=z.read(rows[0]);assert hashlib.sha256(data).hexdigest()==pin
+                  (dest/name).write_bytes(data)
+          print('EXACT_OFFICIAL_WINDOWS_AGE=PASS')
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'AGE_PIN_FAILED' }
+      - name: Install locked public browser tooling
+        working-directory: packages/t3-core
+        run: |
+          $ErrorActionPreference = 'Stop'
+          npm.cmd ci --ignore-scripts --include=dev --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { throw 'LOCKED_DEPS_FAILED' }
+          node node_modules/playwright/cli.js install chromium
+          if ($LASTEXITCODE -ne 0) { throw 'CHROMIUM_INSTALL_FAILED' }
+      - name: Build diagnostic-only original T3 AppShell
+        working-directory: packages/t3-core
+        run: |
+          $ErrorActionPreference = 'Stop'
+          npm.cmd run typecheck
+          if ($LASTEXITCODE -ne 0) { throw 'ORIGINAL_TYPECHECK_FAILED' }
+          npm.cmd run build
+          if ($LASTEXITCODE -ne 0) { throw 'ORIGINAL_BUILD_FAILED' }
+      - name: Profile original preparation and actual protected export
+        working-directory: packages/t3-core
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:IWXA_D7_AGE = Join-Path $env:RUNNER_TEMP 'age-windows-fixture/age.exe'
+          $env:IWXA_D7_KEYGEN = Join-Path $env:RUNNER_TEMP 'age-windows-fixture/age-keygen.exe'
+          $env:IWXA_Q11_ARM = 'diagnostic'
+          node --check scripts/probe-public-windows-q11-compiled-exchange-085.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'PROBE_SYNTAX_FAILED' }
+          node scripts/probe-public-windows-q11-compiled-exchange-085.mjs "$env:RUNNER_TEMP/q11-phases.json"
+          if ($LASTEXITCODE -ne 0) { throw 'BROWSER_WITNESS_FAILED' }
+          @'
+          import json,os
+          from pathlib import Path
+          r=json.load(open(Path(os.environ['RUNNER_TEMP'])/'q11-phases.json',encoding='utf-8'))
+          assert r['status']=='PASS_SCOPED_PUBLIC_WINDOWS_D7_COMPILED_EXPORT'
+          assert len(r['checks'])==95,len(r['checks'])
+          assert r['actualAge'] and r['actualDPAPI'] and r['actualChromium'] and r['actualBrowserIndexedDB'] and r['compiledAppShell']
+          assert not r['actualPrivateOwner'] and not r['actualHumanReview'] and not r['productionActivation']
+          e=r['observations']['compiledExport']
+          assert e['actualDownloadedFiles']==1 and e['originalKernelParserVerified'] and e['unlistedRecipientDenied']
+          assert e['lateRevocation']['additionalDownloads']==0 and not e['lateRevocation']['returnedCiphertext']
+          assert e['nativeReviews']==2 and e['realSealCalls']==2 and e['preliminaryRefusals']==1 and e['preliminaryConfirmations']==2
+          p=r['observations']['q11Preparation']
+          assert len(p)==2
+          print('Q11_ARCHIVE_PHASES='+json.dumps(p,separators=(',',':')))
+          print('Q11_COMPILED_PHASE_PROFILE_FUNCTIONAL_PASS=TRUE; PERFORMANCE_GATE_OPEN')
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'PHASE_GATE_FAILED' }
+          Remove-Item -LiteralPath "$env:RUNNER_TEMP/q11-phases.json" -Force
