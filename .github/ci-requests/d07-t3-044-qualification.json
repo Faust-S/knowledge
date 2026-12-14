@@ -1,0 +1,14 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d07-t3-044-qualification",
+  "profile": "d07-044-service-boundary-and-budget-exchange",
+  "prepared_sha": "02dfe5acbc8aa434882332203c5a4d6e3f40e9d8",
+  "revisions": {
+    "site": "49e9fc75f993a665c1f673f7251d825d5983d446",
+    "tree": "2e16c1797356e16fc8757d0ff23b30ac24ef14a4",
+    "domain": "454c5f4253e933567aa91809154691a2f20d01d0",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "t2": "e70de29b72b83e2546f7ab74b17572685a728c17"
+  }
+}
