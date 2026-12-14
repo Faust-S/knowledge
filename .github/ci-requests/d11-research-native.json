@@ -1,0 +1,9 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "9a256543d534f8fa5c7cb857bc9a8d81d913773e",
+  "domain_sha": "1ab1f6d44039a1d46a3263d6c314504f7a530d86",
+  "projection_sha": "64e908237e156e34f270679ee408132b5367070d",
+  "akis_sha": "2da527e6508582c7f3f5b21316a73e111505f865",
+  "profile": "Q98_PRODUCER_RESTORATION",
+  "reason": "Reproduce Q97c exactly and test Q98 producer-only cash restoration with requalified fixed-prefix probe contracts"
+}
