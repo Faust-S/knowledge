@@ -1,4 +1,4 @@
-name: D08 0.4.3 exact stable T3 0.4.4 combined qualification
+name: D08 0.4.3 exact T3 0.4.4 combined qualification with original Assistant input
 on:
   push:
     branches: ['ci/once/d08-native-cabinet-qualification/**']
@@ -30,7 +30,7 @@ jobs:
           fetch-depth: 2
       - name: Verify exact one-time request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-native-cabinet-qualification --profile d08-043-t3-044-integration --revision site=7668fb7b54e60ecf2573ff05336801ab1bff476e --revision domain=7677824cc2e9b333a2b07cffe26cd8e2c45da25a --revision d03=4e094cfe40a9cc04ec24cab3b1af5af17efc8f09 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision kernel_support=49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-native-cabinet-qualification --profile d08-043-t3-044-integration-assistant-input --revision site=7668fb7b54e60ecf2573ff05336801ab1bff476e --revision domain=7677824cc2e9b333a2b07cffe26cd8e2c45da25a --revision d03=4e094cfe40a9cc04ec24cab3b1af5af17efc8f09 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision kernel_support=49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7
       - name: Checkout exact site
         uses: actions/checkout@v4
         with:
@@ -130,6 +130,14 @@ jobs:
           test "$(git rev-parse HEAD)" = '7668fb7b54e60ecf2573ff05336801ab1bff476e'
           npm ci --no-audit --no-fund > "$RUNNER_TEMP/d08-install.log" 2>&1 || { echo D08_INSTALL=FAIL; exit 1; }
           echo D08_INSTALL=PASS
+      - name: Checkout pinned original assistant
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: 'c9d83058f0b84f150379038819f3db7c680ce537'
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: assistant
       - name: Typecheck, targeted tests and full adapter regression
         working-directory: site
         run: |
@@ -157,7 +165,9 @@ jobs:
           run_check HOSTING python -m unittest discover -s tests -p test_package_hosting.py
           run_check RETENTION npm run test:d08:t3:retention
           run_check PRERENDER npm run test:d08:prerender
-          run_check ASSISTANT npm run test:d08:t3:assistant
+          test "$(git -C "$GITHUB_WORKSPACE/assistant" rev-parse HEAD)" = 'c9d83058f0b84f150379038819f3db7c680ce537'
+          test -f "$GITHUB_WORKSPACE/assistant/browser-local-inference/domain-assistant/skill-runtime.mjs"
+          run_check ASSISTANT env IWXA_D08_ORIGINAL_ASSISTANT="$GITHUB_WORKSPACE/assistant" npm run test:d08:t3:assistant
           # Only the tracked generated route tree may be touched by the generator.
           git restore --source=HEAD -- src/routeTree.gen.ts
           test -z "$(git status --porcelain)" || { echo D08_SOURCE_AFTER_TESTS=DIRTY; exit 1; }
@@ -169,14 +179,6 @@ jobs:
           ref: '100dcb40bfb95fbdd495a6b91c92dbc379e6e035'
           persist-credentials: false
           path: original
-      - name: Checkout pinned original assistant
-        uses: actions/checkout@v4
-        with:
-          repository: Faust-S/T3
-          ref: 'c9d83058f0b84f150379038819f3db7c680ce537'
-          token: ${{ secrets.DOMEN }}
-          persist-credentials: false
-          path: assistant
       - name: Checkout pinned Kernel support
         uses: actions/checkout@v4
         with:
@@ -225,6 +227,8 @@ jobs:
           run_check INPUTS npm run check:t3:inputs -- "$RUNNER_TEMP/d08-inputs.zip"
           run_check ORIGINAL_ENDPOINTS node scripts/verify-original-t3-endpoints.mjs "$GITHUB_WORKSPACE/original/packages/t3-core"
           run_check ORIGINAL_AGENT_CONTRACT node --test "$GITHUB_WORKSPACE/original/packages/t3-core/tests/t3-agent-local-model.test.mjs"
+          # D08 must not acquire the exceptional company Exchange authority.
+          node --input-type=module -e 'import {pathToFileURL} from "node:url"; import assert from "node:assert/strict"; const api=await import(pathToFileURL(process.argv[1]).href); for(const service of ["ru.iwxa.marketops.workspace","ru.iwxa.artbazy.workspace"])assert.equal(api.companyExchangeServiceId(service),null); console.log("D08_D03_NO_COMPANY_EXCHANGE_AUTHORITY=PASS")' "$GITHUB_WORKSPACE/original/packages/t3-core/src/t3/company-exchange-profile.mjs"
           run_check HOST npm run prepare:t3:host -- "$GITHUB_WORKSPACE/original/packages/t3-core" "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-inputs.zip" "$GITHUB_WORKSPACE/assistant"
           run_check HOST_READBACK npm run check:t3:host -- "$RUNNER_TEMP/d08-host"
           run_check KERNEL npm run prepare:t3:kernel -- "$GITHUB_WORKSPACE/t2" "$RUNNER_TEMP/d08-kernel" "$RUNNER_TEMP/d08-inputs.zip"
@@ -292,6 +296,19 @@ jobs:
           grep -E '^D08_[A-Z0-9_]+=(PASS|FAIL|[0-9:]+)$' "$RUNNER_TEMP/d08-cold.log" | head -60 || true
           test "$rc" = 0
           echo D08_NO_AGENT_COLD_BROWSER=PASS
+      - name: Existing production project and independent Exchange restore in Chromium
+        id: project_browser
+        continue-on-error: true
+        working-directory: site
+        run: |
+          export IWXA_T3_CORE_SOURCE_DIR="$GITHUB_WORKSPACE/original/packages/t3-core"
+          export PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome || command -v chromium)"
+          rc=0
+          node tests/d08-t3-release-browser.mjs > "$RUNNER_TEMP/d08-project-browser.log" 2>&1 || rc=$?
+          grep -E '^D08_T3_BROWSER_[A-Z0-9_]+=(PASS|[A-Za-z0-9_]+)$' "$RUNNER_TEMP/d08-project-browser.log" | head -100 || true
+          test "$rc" = 0
+          echo D08_EXISTING_PROJECT_AND_EXCHANGE_BROWSER=PASS
+          echo D08_FOREIGN_ARTBAZY_TRANSFER_AND_SAVE=NOT_RUN
       - name: Original Kernel T0 source diagnostics
         id: t0
         continue-on-error: true
@@ -303,10 +320,12 @@ jobs:
           ENDPOINTS: ${{ steps.endpoints.outcome }}
           ARCHIVE: ${{ steps.archive.outcome }}
           COLD: ${{ steps.cold.outcome }}
+          PROJECT_BROWSER: ${{ steps.project_browser.outcome }}
           T0: ${{ steps.t0.outcome }}
         run: |
           printf 'D08_GATE_ENDPOINTS=%s\nD08_GATE_ARCHIVE=%s\nD08_GATE_COLD=%s\nD08_GATE_T0=%s\n' "$ENDPOINTS" "$ARCHIVE" "$COLD" "$T0"
-          test "$ENDPOINTS" = success && test "$ARCHIVE" = success && test "$COLD" = success && test "$T0" = success
+          printf 'D08_GATE_EXISTING_PROJECT_BROWSER=%s\n' "$PROJECT_BROWSER"
+          test "$ENDPOINTS" = success && test "$ARCHIVE" = success && test "$COLD" = success && test "$T0" = success && test "$PROJECT_BROWSER" = success
       - name: Remove private inputs and outputs
         if: always()
         run: |

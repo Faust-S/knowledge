@@ -100,9 +100,11 @@ sys.exit(bool(errors))`],{input:JSON.stringify({schema:originalPassport.schemas[
    if(py.stdout)for(const line of py.stdout.split("\n"))if(/^D08_D03_JSON_SCHEMA[A-Z_]*=[A-Za-z0-9_,:]*$/.test(line))console.log(line);
    const summarize=(label,res)=>{
     const errors=Array.isArray(res?.errors)?res.errors:[];
-    const keys=new Set(),words=new Set(),known=["required","additionalProperties","oneOf","anyOf","allOf","const","enum","pattern","format","minimum","maximum","minItems","maxItems","type","schema","permission","unknown","invalid","object","workspace","revision"];
+    const keys=new Set(),words=new Set(),scopes={data:0,envelope:0,unknown:0},known=["required","additionalProperties","oneOf","anyOf","allOf","const","enum","pattern","format","minimum","maximum","minItems","maxItems","type","schema","permission","unknown","invalid","object","workspace","revision"];
     for(const e of errors){
      if(typeof e?.code==="string"&&/^[A-Z][A-Z0-9_]{0,63}$/.test(e.code))keys.add(e.code);
+     const path=typeof e?.path==="string"?e.path:"";
+     scopes[/^\[\d+\]\.data(?:[.\[]|$)/.test(path)?"data":/^\[\d+\]/.test(path)?"envelope":"unknown"]++;
      const msg=typeof e?.message==="string"?e.message:"";
      for(const word of known)if(msg.toLowerCase().includes(word.toLowerCase()))words.add(word);
     }
@@ -110,12 +112,18 @@ sys.exit(bool(errors))`],{input:JSON.stringify({schema:originalPassport.schemas[
     console.log("D08_D03_T0_"+label+"_ERROR_COUNT="+errors.length);
     console.log("D08_D03_T0_"+label+"_CODES="+[...keys].sort().join(","));
     console.log("D08_D03_T0_"+label+"_KEYWORDS="+[...words].sort().join(","));
+    console.log("D08_D03_T0_"+label+"_ERROR_SCOPE="+scopes.data+":"+scopes.envelope+":"+scopes.unknown);
    };
+   // Controls follow the original D03 T0 witness and declaration.
+   const control={object_id:"MODEL-ENTERPRISE-CARD",workspace_id:"MODEL-WS",schema_id:"ru.iwxa.artbazy.enterprise-card",schema_version:"1.0.0",created_by_service:sourceService,updated_by_service:sourceService,created_at:"2026-11-27T00:00:00Z",updated_at:"2026-11-27T00:00:00Z",revision:1,data:{contract_version:"1.0.0",display_name:"Мастерская Север"},extensions:{}};
+   const controlGood=await client.t0.validate({objects:[control]});summarize("ORIGINAL_CONTROL",controlGood);
+   const controlBad=await client.t0.validate({objects:[{...control,data:{...control.data,unexpected_contract_fixture_field:1}}]});summarize("ORIGINAL_CONTROL_NEGATIVE",controlBad);
    const good=await client.t0.validate({objects:[row]});summarize("READBACK_SHAPE",good);
    const canonical=structuredClone(row);delete canonical.deleted;
    const envelope=await client.t0.validate({objects:[canonical]});summarize("DECLARATION_SHAPE",envelope);
    const bad=structuredClone(canonical);bad.data.unexpected_d08_qualification_field=true;
    const rejected=await client.t0.validate({objects:[bad]});summarize("NEGATIVE",rejected);
+   need(controlGood.ok===true&&controlBad.ok===false,"T0_ORIGINAL_CONTROL");
    need(py.status===0,"T0_SCHEMA_PAYLOAD");
    need(envelope.ok===true,"T0_VALIDATION");
    need(rejected.ok===false,"T0_REJECT");
