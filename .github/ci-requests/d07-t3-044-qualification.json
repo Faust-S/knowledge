@@ -1,0 +1,14 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d07-t3-044-qualification",
+  "profile": "d07-044-enterprise-navigation-repair",
+  "prepared_sha": "5df54b74fbf0e3fd959537f26b6476956139333b",
+  "revisions": {
+    "site": "596924cddd239275cd10c1b14f7a6d7b47cfe8d7",
+    "tree": "d32f6bf3ba3df92866c8c62bc73afcee75215b15",
+    "domain": "7eabe01d84b1066f80f343df7f6daed3b9ac687d",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "t2": "e70de29b72b83e2546f7ab74b17572685a728c17"
+  }
+}
