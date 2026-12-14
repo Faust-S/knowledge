@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "7eadb8c6fecc06166e4e8ef964af50d06767212e",
+  "profile": "internal-sou-native-011-review-claims",
+  "revisions": {
+    "subject": "737abe5eff0d2b144f071ffe87c1d9a1192f3e6a"
+  },
+  "reason": "Qualify corrected SOU review desk and original linked claims and assets workflow."
+}
