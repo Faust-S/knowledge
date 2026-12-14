@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "f5648b0b17e2e4e43d86b1e6e7e2bd7908c88f31",
+  "profile": "internal-sou-native-015-report",
+  "revisions": {
+    "subject": "de67e58ef95cbb4a54b0109449c1533c1e8b84b7"
+  },
+  "reason": "Qualify the original DIAG02 report projection, field work queue and preceding linked SOU commands."
+}
