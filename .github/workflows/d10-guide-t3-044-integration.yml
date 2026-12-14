@@ -207,16 +207,83 @@ jobs:
             echo "::error::D10_FINAL_NATIVE_LINKS=FAIL"
             exit 1
           fi
-          test -z "$(git diff --name-only -- src/routeTree.gen.ts)"
-          echo D10_GUIDE_GENERATED_ROUTE_TREE=PASS
-          echo D10_GUIDE_BROWSER=NOT_RUN
-          echo D10_GUIDE_IMAGE_DELIVERY=NOT_RUN
+          echo D10_GUIDE_NATIVE_BUILD_AND_LINKS=PASS
+      - name: Capture exact rendered elements in isolated synthetic Firefox profiles
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          command -v firefox >/dev/null || { echo "::error::FIREFOX_MISSING"; exit 1; }
+          command -v geckodriver >/dev/null || { echo "::error::GECKODRIVER_MISSING"; exit 1; }
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=127.0.0.1 -addext subjectAltName=IP:127.0.0.1 -keyout "$RUNNER_TEMP/d10-local-key.pem" -out "$RUNNER_TEMP/d10-local-cert.pem" >/dev/null 2>&1
+          setsid npm run preview -- "$RUNNER_TEMP/d10-local-cert.pem" "$RUNNER_TEMP/d10-local-key.pem" > "$RUNNER_TEMP/instruction-site.log" 2>&1 &
+          server=$!
+          stop_server() {
+            kill -TERM -- "-$server" 2>/dev/null || true
+            for i in $(seq 1 30); do
+              if ! kill -0 -- "-$server" 2>/dev/null; then break; fi
+              sleep 0.2
+            done
+            kill -KILL -- "-$server" 2>/dev/null || true
+            wait "$server" 2>/dev/null || true
+          }
+          trap stop_server EXIT
+          ready=0
+          for i in $(seq 1 100); do
+            if curl -kfs --max-time 10 https://127.0.0.1:4342/artbazi-t3-build.json >/dev/null 2>&1; then ready=1; break; fi
+            sleep 2
+          done
+          test "$ready" -eq 1 || { echo "::error::INSTRUCTION_LOCAL_SITE_START=FAIL"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/instruction-batch"
+          passed=0
+          failed=0
+          for slug in assistant client-contacts; do
+            log="$RUNNER_TEMP/instruction-capture-$slug.log"
+            extra=()
+            if python3 -c 'import json,sys;sys.exit(0 if json.load(open(sys.argv[1])).get("syntheticWorkspace") is True else 1)' "scripts/instruction-captures/$slug.json"; then extra+=(--synthetic-workspace); fi
+            if python3 scripts/capture-instruction-fragments.py --origin https://127.0.0.1:4342 "${extra[@]}" --spec "scripts/instruction-captures/$slug.json" --output "$RUNNER_TEMP/instruction-batch/$slug" --revision 37e71303dfc6b68c9afe4191b7e9a294b7f6ad34 > "$log" 2>&1; then
+              echo "INSTRUCTION_GUIDE=$slug:PASS"
+              passed=$((passed+1))
+            else
+              failed=$((failed+1))
+              echo "::warning::INSTRUCTION_GUIDE=$slug:FAIL"
+              grep -oE 'INSTRUCTION_[A-Z_]+' "$log" | sort -u | head -20 || true
+            fi
+            grep -E '^INSTRUCTION_(CROP|SCENARIO|CAPTURE_COUNT|CAPTURE_STAGE)=[A-Za-z0-9:/-]+$' "$log" || true
+            grep -E '^INSTRUCTION_COMMERCIAL_BOOKMARK_RESTORED=PASS$' "$log" || true
+            grep -E '^INSTRUCTION_NATIVE_STAGE_ERROR=[a-z-]+$' "$log" || true
+            grep -E '^INSTRUCTION_OFFLINE_DIAGNOSTIC=(installing|failed|apply-window|reloading|complete|conflict|unsupported|not-installed|unknown|unavailable):[01]:[01]:[01]$' "$log" || true
+            grep -E '^INSTRUCTION_LIFECYCLE_DIAGNOSTIC=\{"cards": [0-9]+, "exportButton": (true|false), "readonly": (true|false), "softDelete": (true|false)\}$' "$log" || true
+          done
+          echo "INSTRUCTION_GUIDES_PASSED=$passed"
+          echo "INSTRUCTION_GUIDES_FAILED=$failed"
+          echo "INSTRUCTION_IMAGE_DELIVERY=NOT_ATTEMPTED"
+          test "$passed" -eq 2 && test "$failed" -eq 0
+      - name: Check generated route tree reproducibility independently
+        if: ${{ !cancelled() && steps.production_dist.outcome == 'success' }}
+        working-directory: site
+        shell: bash
+        run: |
+          if git diff --quiet -- src/routeTree.gen.ts; then
+            echo D10_GUIDE_GENERATED_ROUTE_TREE=PASS
+          else
+            git diff --numstat -- src/routeTree.gen.ts | awk '{print "D10_GUIDE_ROUTE_TREE_ADDED_LINES=" $1; print "D10_GUIDE_ROUTE_TREE_REMOVED_LINES=" $2}'
+            if git diff --ignore-all-space --ignore-blank-lines --quiet -- src/routeTree.gen.ts; then
+              echo D10_GUIDE_ROUTE_TREE_WHITESPACE_ONLY=PASS
+            else
+              echo D10_GUIDE_ROUTE_TREE_WHITESPACE_ONLY=FAIL
+            fi
+            echo D10_GUIDE_GENERATED_ROUTE_TREE=FAIL
+            exit 1
+          fi
       - name: Delete all private inputs, output and logs
         if: always()
         shell: bash
         run: |
           rm -rf "$RUNNER_TEMP/d10-prepared-host" "$RUNNER_TEMP/d10-portable" "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/original"
-          rm -f "$RUNNER_TEMP"/d10-t3-*.log
+          rm -rf "$RUNNER_TEMP/instruction-batch"
+          rm -f "$RUNNER_TEMP"/d10-t3-*.log "$RUNNER_TEMP"/instruction-*.log "$RUNNER_TEMP/d10-local-cert.pem" "$RUNNER_TEMP/d10-local-key.pem"
           echo D10_PRIVATE_UPLOADS=0
           echo DEPLOYMENT=NOT_RUN
           echo ARCHIVE_PUBLICATION=NOT_RUN
