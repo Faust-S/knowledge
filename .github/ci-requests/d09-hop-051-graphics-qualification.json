@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-051-graphics-qualification",
+  "prepared_sha": "bf0a4d4471f708fd8ba8c8792be8b16e4967b263",
+  "profile": "hop-051-graphics-product-recovery",
+  "revisions": {
+    "site": "556ca264d5304a214cdd627869e5d32616eb8e56",
+    "subject": "2fa0753644fbd99c36b3e06c7f381246e1d98ced",
+    "platform": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "299c3424140826f233fad65b9a06c0e6f1bc60bb"
+  }
+}
