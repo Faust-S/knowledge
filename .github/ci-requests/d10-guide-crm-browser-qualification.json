@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d10-guide-crm-browser-qualification",
+  "prepared_sha": "d240d520467eaaf80b894977d116aba2d27623c9",
+  "profile": "d10-042-historical-offline-tls-witness",
+  "revisions": {
+    "site": "2f9a5123d20592f262979be1ee9f5319fb67d42b",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89"
+  }
+}
