@@ -51,6 +51,8 @@ else
     echo D10_GUIDE_LOG_DIAG=FAIL
   python3 "$script_dir/report_d10_build_trace.py" "$D10_BUILD_TRACE_FILE" ||
     echo D10_GUIDE_TRACE_REPORT=FAIL
+  python3 "$script_dir/report_d10_link_failures.py" "$RUNNER_TEMP/d10-t3-build.log" ||
+    echo D10_LINK_DIAG=FAIL
   if test -f dist/index.html; then
     echo D10_GUIDE_DIAG_AFTER_FAILURE_DIST_INDEX=1
   else
