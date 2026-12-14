@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      SUBJECT_PIN: 75a7651f763776deb9a838a4d9ef4287a4ee47ce
-      SUBJECT_TREE: fb59d4c4181ba19e910bce0d1b99398bec680f5b
+      SUBJECT_PIN: 815d84fa0691667fc269f694fc27f9eeb6436559
+      SUBJECT_TREE: a26fe68de296c78cb9385a929cbe66ed5ce9e17f
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-original-input-requirements --revision subject=75a7651f763776deb9a838a4d9ef4287a4ee47ce --reason 'Qualify original input requirements and five exact typed model witnesses without client data, permanent records or service grants.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-all-model-desk --revision subject=815d84fa0691667fc269f694fc27f9eeb6436559 --reason 'Qualify all nineteen independent original synthetic model examples, original audits and private Host UI; no live client data, writes or grants.'
       - name: Check existing private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 75a7651f763776deb9a838a4d9ef4287a4ee47ce
+          ref: 815d84fa0691667fc269f694fc27f9eeb6436559
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -177,12 +177,15 @@ jobs:
             failed=1
           fi
           # Only allow fixed, non-sensitive stage names and numeric aggregate counts.
-          grep -E '^SOU_DOM_CHECK_(CASE_ROUTE|CASE_PREPARE|QUESTIONNAIRE|METHOD_RESET|SCOPE_ONLY|ROUTE_RESET|FOCUS_RESET|CLIENT_SELECTION|CLIENT_PREVIEW|CLIENT_RESET|RESPONSE_REHEARSAL|RESPONSE_RESET)=(PASS|FAIL)$' "$report/HOST_DOM.log" | sort -u || true
+          grep -E '^SOU_DOM_CHECK_(CASE_ROUTE|CASE_PREPARE|QUESTIONNAIRE|METHOD_RESET|SCOPE_ONLY|ROUTE_RESET|FOCUS_RESET|CLIENT_SELECTION|CLIENT_PREVIEW|CLIENT_RESET|RESPONSE_REHEARSAL|RESPONSE_RESET|MODEL_DESK)=(PASS|FAIL)$' "$report/HOST_DOM.log" | sort -u || true
           grep -E '^# SOU_ROUTE_TOTAL=85 QUESTIONNAIRE=[0-9]{1,2} SCOPE_ONLY=[0-9]{1,2} HOLD=[0-9]{1,2}$' "$report/NATIVE_VERIFY.log" | sort -u || true
           grep -E '^# SOU_CLIENT_VIEW_ROUTES=85$' "$report/NATIVE_VERIFY.log" | sort -u || true
           grep -E '^# SOU_RESPONSE_REHEARSAL_ROUTES=85$' "$report/NATIVE_VERIFY.log" | sort -u || true
           grep -E '^# SOU_INPUT_ROWS=733 DECLARED=[0-9]{1,3} UNTYPED=[0-9]{1,3} ROUTES=85$' "$report/NATIVE_VERIFY.log" | sort -u || true
           grep -E '^# SOU_TYPED_OWNER_METHODS=5$' "$report/NATIVE_VERIFY.log" | sort -u || true
+          grep -E '^# SOU_MODEL_DESK_METHODS=19 SPECIALIZED=9 EVIDENCE=10$' "$report/NATIVE_VERIFY.log" | sort -u || true
+          grep -E '^# SOU_ADDITIONAL_ORIGINAL_AUDITS=[0-9]{1,4}$' "$report/NATIVE_VERIFY.log" | sort -u || true
+          grep -E '^# SOU_ORIGINAL_RESULT_COMPILER_METHODS=3 TESTS=[0-9]{1,3}$' "$report/NATIVE_VERIFY.log" | sort -u || true
           rm -rf "$stage"
           exit "$failed"
       - name: Seal bounded private diagnostics
