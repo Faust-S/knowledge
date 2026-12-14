@@ -1,0 +1,14 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d07-t3-044-qualification",
+  "profile": "d07-044-service-result-handoff-and-budget-scope",
+  "prepared_sha": "1707382cd0f6066ee9842b34ac6c8f00e2e61a2b",
+  "revisions": {
+    "site": "1e1811e69c3bf7d205eaafd143cc2031d9fb601a",
+    "tree": "d3f83837a190d3b058da635a6e94a370e5b944d0",
+    "domain": "043f60f8d6d70d40b4bc1c5cf4b2424ef37828dc",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "t2": "e70de29b72b83e2546f7ab74b17572685a728c17"
+  }
+}
