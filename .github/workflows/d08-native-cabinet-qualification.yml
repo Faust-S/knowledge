@@ -362,16 +362,29 @@ jobs:
           cmp "$RUNNER_TEMP/d08-044-first.zip" "$RUNNER_TEMP/d08-044-second.zip" >/dev/null
           echo D08_PRIVATE_ZIP_READBACK_REPEAT=PASS
           python "$GITHUB_WORKSPACE/ci-harness/tools/ci/d08-guide-release-check.py" . "$RUNNER_TEMP/d08-044-first.zip"
-      - name: Integrated guide rendering and business links
+      - name: Integrated guide desktop and mobile rendering
+        id: guide_browser
+        continue-on-error: true
         working-directory: site
         run: |
           set -e
           export IWXA_T3_CORE_SOURCE_DIR="$GITHUB_WORKSPACE/original/packages/t3-core"
           export PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome || command -v chromium)"
           cp "$GITHUB_WORKSPACE/ci-harness/tools/ci/d08-guide-integrated-sweep.mjs" .d08-guide-integrated.mjs
-          cp "$GITHUB_WORKSPACE/ci-harness/tools/ci/d08-guide-entry-check.mjs" .d08-guide-entry.mjs
-          trap 'rm -f .d08-guide-integrated.mjs .d08-guide-entry.mjs' EXIT
+          trap 'rm -f .d08-guide-integrated.mjs' EXIT
+          node --check .d08-guide-integrated.mjs
           node .d08-guide-integrated.mjs
+      - name: Integrated guide business links
+        id: guide_entry
+        continue-on-error: true
+        working-directory: site
+        run: |
+          set -e
+          export IWXA_T3_CORE_SOURCE_DIR="$GITHUB_WORKSPACE/original/packages/t3-core"
+          export PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome || command -v chromium)"
+          cp "$GITHUB_WORKSPACE/ci-harness/tools/ci/d08-guide-entry-check.mjs" .d08-guide-entry.mjs
+          trap 'rm -f .d08-guide-entry.mjs' EXIT
+          node --check .d08-guide-entry.mjs
           node .d08-guide-entry.mjs
       - name: Original Chromium warm and cold no-Agent witness
         id: cold
@@ -426,12 +439,15 @@ jobs:
           PROJECT_BROWSER: ${{ steps.project_browser.outcome }}
           T0: ${{ steps.t0.outcome }}
           D03_EXCHANGE: ${{ steps.d03_exchange.outcome }}
+          GUIDE_BROWSER: ${{ steps.guide_browser.outcome }}
+          GUIDE_ENTRY: ${{ steps.guide_entry.outcome }}
         run: |
           printf 'D08_GATE_ENDPOINTS=%s\nD08_GATE_ARCHIVE=%s\nD08_GATE_COLD=%s\nD08_GATE_T0=%s\n' "$ENDPOINTS" "$ARCHIVE" "$COLD" "$T0"
           printf 'D08_GATE_EXISTING_PROJECT_BROWSER=%s\n' "$PROJECT_BROWSER"
           printf 'D08_GATE_D03_FOREIGN_PREVIEW=%s\n' "$D03_EXCHANGE"
           printf 'D08_GATE_ROUTER_RELEASE=%s\n' "$ROUTER_RELEASE"
-          test "$ROUTER_RELEASE" = success && test "$ENDPOINTS" = success && test "$ARCHIVE" = success && test "$COLD" = success && test "$T0" = success && test "$PROJECT_BROWSER" = success && test "$D03_EXCHANGE" = success
+          printf 'D08_GATE_GUIDE_BROWSER=%s\nD08_GATE_GUIDE_ENTRY=%s\n' "$GUIDE_BROWSER" "$GUIDE_ENTRY"
+          test "$GUIDE_BROWSER" = success && test "$GUIDE_ENTRY" = success && test "$ROUTER_RELEASE" = success && test "$ENDPOINTS" = success && test "$ARCHIVE" = success && test "$COLD" = success && test "$T0" = success && test "$PROJECT_BROWSER" = success && test "$D03_EXCHANGE" = success
       - name: Remove private inputs and outputs
         if: always()
         run: |
