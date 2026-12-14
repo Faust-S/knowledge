@@ -1,4 +1,4 @@
-name: D10 residual commercial guide browser qualification (historical 0.4.2)
+name: D10 catalog and marketing guide browser qualification (historical 0.4.2)
 on:
   push:
     branches: ['ci/once/d10-guide-crm-browser-qualification/**']
@@ -22,11 +22,11 @@ jobs:
           persist-credentials: false
       - name: Admit one pinned request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-crm-browser-qualification --profile d10-042-historical-crm-commercial-witness --revision site=117ee356f5f605f3448677fa005399a53c5dc5c8 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-crm-browser-qualification --profile d10-042-historical-catalog-marketing-witness --revision site=40ad3ec63cfb6895d213c52dbefd5787974f2d2c --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 117ee356f5f605f3448677fa005399a53c5dc5c8
+          ref: 40ad3ec63cfb6895d213c52dbefd5787974f2d2c
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -42,8 +42,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C site rev-parse HEAD)" = "117ee356f5f605f3448677fa005399a53c5dc5c8"
-          test "$(git -C site rev-parse 'HEAD^{tree}')" = "7c3846a137c9561698b9c899fac2e8662ae5fbca"
+          test "$(git -C site rev-parse HEAD)" = "40ad3ec63cfb6895d213c52dbefd5787974f2d2c"
+          test "$(git -C site rev-parse 'HEAD^{tree}')" = "0c41a23f41f2d6560654fdea3b4176d9bf0b3391"
           test "$(git -C original rev-parse HEAD)" = "d055952b2fb56371dcf36559187d2afb9b70db89"
           echo INSTRUCTION_INPUT_PINS=PASS
       - name: Download exact original stable T3 platform
@@ -174,11 +174,11 @@ jobs:
           mkdir -p "$RUNNER_TEMP/instruction-batch"
           passed=0
           failed=0
-          for slug in products accept-proposal receipts refunds payment-calendar accepted-sales; do
+          for slug in products campaign campaign-targets campaign-expenses expense-import attribution channel-efficiency price-experiment incrementality seasonal-budget budget-decisions; do
             log="$RUNNER_TEMP/instruction-capture-$slug.log"
             extra=()
             if python3 -c 'import json,sys;sys.exit(0 if json.load(open(sys.argv[1])).get("syntheticWorkspace") is True else 1)' "scripts/instruction-captures/$slug.json"; then extra+=(--synthetic-workspace); fi
-            if python3 scripts/capture-instruction-fragments.py --origin https://127.0.0.1:4342 "${extra[@]}" --spec "scripts/instruction-captures/$slug.json" --output "$RUNNER_TEMP/instruction-batch/$slug" --revision 117ee356f5f605f3448677fa005399a53c5dc5c8 > "$log" 2>&1; then
+            if python3 scripts/capture-instruction-fragments.py --origin https://127.0.0.1:4342 "${extra[@]}" --spec "scripts/instruction-captures/$slug.json" --output "$RUNNER_TEMP/instruction-batch/$slug" --revision 40ad3ec63cfb6895d213c52dbefd5787974f2d2c > "$log" 2>&1; then
               echo "INSTRUCTION_GUIDE=$slug:PASS"
               passed=$((passed+1))
             else
@@ -194,7 +194,7 @@ jobs:
           echo "INSTRUCTION_GUIDES_PASSED=$passed"
           echo "INSTRUCTION_GUIDES_FAILED=$failed"
           echo "INSTRUCTION_IMAGE_DELIVERY=NOT_ATTEMPTED"
-          test "$passed" -eq 6 && test "$failed" -eq 0
+          test "$passed" -eq 11 && test "$failed" -eq 0
       - name: Remove all private source, screenshots and temporary logs
         if: always()
         shell: bash
