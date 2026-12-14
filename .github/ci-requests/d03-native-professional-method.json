@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "157490a843db492a66692c5c62ba41e898187901",
+  "profile": "internal-sou-09-model-quality",
+  "revisions": {
+    "subject": "8febcb8583d03ef5da08f01b06c67075a28b8247"
+  },
+  "reason": "Qualify nineteen original synthetic W4 review packets, SOU-09 session binding and fail-closed acceptance in private Host; no client data, Agent dispatch, writes or grants."
+}
