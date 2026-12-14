@@ -1,0 +1,37 @@
+{
+  "schema": "marketops.encrypted-hosting-delivery.v1",
+  "site": "7d42a172c714ed947066fecfb9ae89a8be1b205e",
+  "qualificationRun": 49395145142,
+  "packagingRun": 49397331605,
+  "packagingJob": 152037394012,
+  "request": "a141a1d27781bca5e6d1c8cf9dfff60fd78d087e",
+  "conclusion": "success",
+  "hostingArchive": {
+    "name": "MarketOps-hosting-7d42a172c714.zip",
+    "sha256": "3eb54fcf1b7904ac6250d44e4fd8f1795f749dd70babf379233ad4472bae7691",
+    "bytes": 24007119,
+    "files": 1977,
+    "offlineManifestSha256": "194d6eefc8aa412c68a5360e6ed4313fe38ea1bbabdc48270c66474262ebc687",
+    "ciIdentity": "PASS"
+  },
+  "encryptedArtifact": {
+    "id": 16811507830,
+    "name": "d08-043-final-encrypted",
+    "sha256": "1d8d6565c93f85c5e78990b85d80fc2a019c983387131401e9b6add04913fe35",
+    "bytes": 24010336,
+    "expiresAt": "2026-12-15T21:34:41Z",
+    "parts": 6,
+    "payloadBytes": 24008450,
+    "payloadSha256": "a7d3a13a64991ab3cc4cbd282f782adfced87c046ff3c98ed3b19263f7d3d0e0",
+    "recipientFingerprint": "3f40c0866c362fb376bbf7c419f219d2816a1e684d0c5ffa175cf034feb00140",
+    "downloaded": "PASS",
+    "outerSha256Readback": "PASS",
+    "zipReadback": "PASS",
+    "manifestAndPartInventory": "PASS",
+    "localDecryption": "NOT_RUN",
+    "recipientPlaintextReadback": "NOT_RUN"
+  },
+  "ciPlaintextCleanup": "PASS",
+  "publicationPerformed": false,
+  "ownerAcceptanceClaimed": false
+}
