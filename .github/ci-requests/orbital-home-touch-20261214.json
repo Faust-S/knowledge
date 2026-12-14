@@ -1,0 +1,7 @@
+{
+  "workflow": "orbital-home-touch-20261214",
+  "prepared_sha": "191f9563152425fbd7abb08bfc6a391fa52a0bf4",
+  "site_sha": "a3e4b2fb391761016c3f629e9eb54e2b9cfa2e1e",
+  "profile": "homepage-orbital-native-mobile-gestures",
+  "reason": "native full homepage interaction unavailable in local source-fragment harness"
+}
