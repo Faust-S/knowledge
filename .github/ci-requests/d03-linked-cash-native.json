@@ -1,0 +1,8 @@
+{
+  "workflow": "d03-linked-cash-native",
+  "prepared": "0e4f9b619b2666aabb5612d0638bac21823cf3c4",
+  "site": "25a22d7ca5989005261d530a9767960b4c98a7f9",
+  "siteTree": "6ff9304f2dc23c9ae826b46765ef34552d184ad0",
+  "build": false,
+  "profile": "addressed-native-no-host-no-delivery"
+}
