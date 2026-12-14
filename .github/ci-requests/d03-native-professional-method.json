@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "781130ea4ac503dc9a40867fab4b54e0178a8f29",
+  "profile": "internal-sou-original-input-requirements",
+  "revisions": {
+    "subject": "75a7651f763776deb9a838a4d9ef4287a4ee47ce"
+  },
+  "reason": "Qualify original input requirements and five exact typed model witnesses without client data, permanent records or service grants."
+}
