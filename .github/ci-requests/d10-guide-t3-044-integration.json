@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d10-guide-t3-044-integration",
+  "prepared_sha": "7cd8c67d2dc4629c1fdf85ea618e91b86afbd2c4",
+  "profile": "d10-044-guide-integration-no-publication",
+  "revisions": {
+    "site": "6feb4659922cd5c1697737f4d69be7b3b7485700",
+    "tree": "8670cc93d5800b0fe851e3b56ee59d72b9f03f48",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "link_contract": "24cca49057ddf25cc316334577d4bc7a6abac46d"
+  }
+}
