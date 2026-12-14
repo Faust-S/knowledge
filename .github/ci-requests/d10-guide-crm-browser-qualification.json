@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d10-guide-crm-browser-qualification",
+  "prepared_sha": "616816b0bbd44a6ce2fdb84f3358a9143ef15780",
+  "profile": "d10-042-historical-crm-witness",
+  "revisions": {
+    "site": "9117e0e5a5aafab58744b36b7a04bd0e74ef7d23",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89"
+  }
+}
