@@ -25,12 +25,12 @@ jobs:
           path: ci-harness
       - name: Exact immutable request before private access
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-t3-044-integration --profile d10-044-guide-integration-no-publication --revision site=6feb4659922cd5c1697737f4d69be7b3b7485700 --revision tree=8670cc93d5800b0fe851e3b56ee59d72b9f03f48 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-t3-044-integration --profile d10-044-guide-integration-no-publication --revision site=37e71303dfc6b68c9afe4191b7e9a294b7f6ad34 --revision tree=43aef943d1832b621f903ce156f678c0ecea23ed --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035
       - name: Checkout exact D10 guide candidate
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 6feb4659922cd5c1697737f4d69be7b3b7485700
+          ref: 37e71303dfc6b68c9afe4191b7e9a294b7f6ad34
           fetch-depth: 32
           token: ${{ secrets.DOMEN }}
           path: site
@@ -49,9 +49,12 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          test "$(git -C site rev-parse HEAD)" = '6feb4659922cd5c1697737f4d69be7b3b7485700'
-          test "$(git -C site rev-parse HEAD^{tree})" = '8670cc93d5800b0fe851e3b56ee59d72b9f03f48'
+          test "$(git -C site rev-parse HEAD)" = '37e71303dfc6b68c9afe4191b7e9a294b7f6ad34'
+          test "$(git -C site rev-parse HEAD^{tree})" = '43aef943d1832b621f903ce156f678c0ecea23ed'
           git -C site diff --exit-code 7d152d77519943bc780df33a05141659e80a49f9 HEAD -- runtime src/services src/features public/artbazi-ui.js bun.lock >/dev/null
+          test "$(git -C site diff --name-only 6feb4659922cd5c1697737f4d69be7b3b7485700 HEAD)" = "$(printf '%s\n' 'scripts/tests/d10-guide-integration.test.mjs' 'src/data/instructions.ts')"
+          git -C site diff --exit-code 6feb4659922cd5c1697737f4d69be7b3b7485700 HEAD -- scripts/build-d10-static-site.mjs scripts/build-d10-t3-site.mjs scripts/check-links.ts scripts/published-links.mjs scripts/pack-d10-hosting.py package.json >/dev/null
+          echo D10_GUIDE_CONTENT_ONLY_DELTA=PASS
           echo D10_GUIDE_ORIGINAL_PRODUCT_AND_PLATFORM_PRESERVED=PASS
           test "$(git -C original rev-parse HEAD)" = '100dcb40bfb95fbdd495a6b91c92dbc379e6e035'
           test "$(git -C original rev-parse HEAD^{tree})" = '6e6ab36a94bfe71fe4104573b7034e85127cc76d'
@@ -195,6 +198,13 @@ jobs:
           else
             echo "::error::D10_GUIDE_DIST=FAIL"
             grep -oE '(INSTRUCTION|MATERIAL)_[A-Z_]+' "$log" | sort -u | head -25 || true
+            exit 1
+          fi
+          log="$RUNNER_TEMP/d10-t3-final-links.log"
+          if npm run check:links > "$log" 2>&1 && grep -Fxq 'D10_DIST_LINKS=PASS' "$log" && grep -Fxq 'D10_DIST_LINKS_SCOPE=COMPLETE' "$log"; then
+            grep -E '^D10_DIST_(LINKS|LINKS_SCOPE|LINKS_DEFERRED|HTML|REQUIRED_ROUTES|LOCAL_LINKS|EXTERNAL_REFERENCES|FRAGMENT_BROWSER_REVIEW)=(PASS|COMPLETE|[0-9]+)$' "$log"
+          else
+            echo "::error::D10_FINAL_NATIVE_LINKS=FAIL"
             exit 1
           fi
           test -z "$(git diff --name-only -- src/routeTree.gen.ts)"
