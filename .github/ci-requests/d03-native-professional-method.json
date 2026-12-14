@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "8ba24692fc95aaab30b82ec86b10fd40d88e8399",
+  "profile": "internal-sou-dps01-native-008-workplaces",
+  "revisions": {
+    "subject": "1d13407f1aa70776c9df15a5c1fbd2e7733abd07"
+  },
+  "reason": "Qualify the distinct employee and reviewer terminal route using the existing private subject and sealed diagnostics."
+}
