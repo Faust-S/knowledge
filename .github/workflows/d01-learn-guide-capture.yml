@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      D01_CAPTURE_REVISION: 0c9d467d8d0074a6e0925142e3e5a10b43834fc2
+      D01_CAPTURE_REVISION: ec3fd384da06fa9c96736d796d20c1eab1ede312
       D01_CAPTURE_SUITE: career-cycle
       D01_CAPTURE_STRICT_GUIDES: '042'
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
@@ -30,11 +30,11 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-042 --revision site=0c9d467d8d0074a6e0925142e3e5a10b43834fc2 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-042 --revision site=ec3fd384da06fa9c96736d796d20c1eab1ede312 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 0c9d467d8d0074a6e0925142e3e5a10b43834fc2
+          ref: ec3fd384da06fa9c96736d796d20c1eab1ede312
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -61,7 +61,7 @@ jobs:
           set -euo pipefail
           umask 077
           test "$(git rev-parse HEAD)" = "$D01_CAPTURE_REVISION"
-          test "$(git rev-parse HEAD^{tree})" = "8f91cb2388cce37877766e344ef309665d8927ae"
+          test "$(git rev-parse HEAD^{tree})" = "623ee4f51db37bf701942c366d45c63c2735497a"
           test "$(git -C ../../original/core rev-parse HEAD)" = "100dcb40bfb95fbdd495a6b91c92dbc379e6e035"
           test "$(git -C ../assistant rev-parse HEAD)" = "c9d83058f0b84f150379038819f3db7c680ce537"
           node --test --test-reporter=tap scripts/guide-illustrations.test.mjs scripts/test-preview-origin.mjs >"$RUNNER_TEMP/d01-test.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d01-test.log" | cut -c1-100 | head -30 || true; exit 1; }
