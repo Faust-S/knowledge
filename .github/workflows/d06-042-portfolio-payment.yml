@@ -1,7 +1,7 @@
-name: d06-guides-931b23c
+name: d06-guides-final-3bbf694
 on:
   push:
-    branches: ['ci/once/d06-guides-931b23c/2026-12-14']
+    branches: ['ci/once/d06-guides-final-3bbf694/2026-12-14']
     paths: ['.github/workflows/d06-042-portfolio-payment.yml']
 permissions:
   contents: read
@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      SITE: 931b23c545f7b9760b4d20074da395d9352b44c3
+      SITE: 3bbf69440f2a167b16754eedef0b6c0d6d4f05d9
       DOMAIN: a07b0ba5669ecd6752310c85c039693e01de926f
       MODEL: b64524fc99804cfb850deeb165d9276888d87894
       FUNDING: 545c82532e3dc37d81d7a12f75fe21a760bbb83e
@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod.ru
-          ref: 931b23c545f7b9760b4d20074da395d9352b44c3
+          ref: 3bbf69440f2a167b16754eedef0b6c0d6d4f05d9
           token: ${{ secrets.DOMEN }}
           path: private/site
           persist-credentials: false
@@ -150,15 +150,46 @@ jobs:
               pending.set(guide.id, guide.route);
             }
           }
-          assert.equal(registry.size, 40);
-          assert.deepEqual([...pending.keys()].sort(), ["23","28"]);
+          assert.equal(registry.size, 42);
+          assert.deepEqual([...pending.keys()], []);
           assert.deepEqual([...allDrafts.keys()].sort(), planned.slice(2));
           assert.deepEqual([...new Set([...registry, ...allDrafts.keys()])].sort(), planned);
           console.log("D06_GUIDE_ALL_TEXTS=42/42 PASS");
-          assert.equal(new Set(pending.values()).size, 2);
-          console.log("D06_GUIDE_PENDING=2/2 PASS");
+          assert.equal(pending.size, 0);
+          console.log("D06_GUIDE_UNREGISTERED=0 PASS");
           JS
-          echo D06_GUIDE_REGISTERED=40/40 PASS
+          echo D06_GUIDE_REGISTERED=42/42 PASS
+          python3 - <<'PY'
+          import hashlib,json,re,struct
+          from pathlib import Path
+          manifest_dir = Path("docs/user-guides")
+          root = Path("public")
+          expected = {f"{i:02d}" for i in range(1,43)}
+          passports = list(manifest_dir.glob("[0-9][0-9]-capture.json"))
+          assert len(passports) == 42
+          assert {p.name[:2] for p in passports} == expected
+          all_paths = set()
+          for passport in passports:
+              proof = json.loads(passport.read_text())
+              guide = passport.name[:2]
+              assert proof["guide"] == guide
+              assert proof["userPath"] == "PASS" and proof["visualReview"] == "PASS"
+              assert proof["images"]
+              for image in proof["images"]:
+                  src = image["src"]
+                  assert re.fullmatch(r"/guides/"+guide+r"/[A-Za-z0-9._-]+\.png",src)
+                  assert src not in all_paths
+                  all_paths.add(src)
+                  data = (root / src.lstrip("/")).read_bytes()
+                  assert data[:8] == b"\x89PNG\r\n\x1a\n"
+                  assert len(data) == image["bytes"]
+                  assert struct.unpack(">II",data[16:24]) == (image["width"],image["height"])
+                  assert hashlib.sha1(f"blob {len(data)}\0".encode()+data).hexdigest() == image["gitBlob"]
+          actual = {"/"+p.relative_to(root).as_posix() for p in root.glob("guides/[0-9][0-9]/*.png")}
+          assert actual == all_paths and len(actual) == 403
+          print("D06_GUIDE_FINAL_PASSPORTS=42/42 PASS")
+          print("D06_GUIDE_FINAL_ORIGINAL_PNG=403/403 PASS")
+          PY
       - name: Restore original production inputs
         env:
           GH_TOKEN: ${{ github.token }}
@@ -232,7 +263,7 @@ jobs:
           host="$RUNNER_TEMP/d06-guide-host"
           stage HOST npm run --silent t3:prepare-host -- "$GITHUB_WORKSPACE/original-core/packages/t3-core" "$host" "$zip" "$GITHUB_WORKSPACE/private/assistant" https://127.0.0.1:8443
           stage DIST node --experimental-strip-types scripts/build-d06-t3-local-site.mjs "$host" "$zip"
-      - name: Verify forty registered pages and two remaining guide journeys
+      - name: Verify all forty-two registered instructions in four browser modes
         working-directory: private/site
         shell: bash
         run: |
@@ -249,7 +280,7 @@ jobs:
           import base64, collections, hashlib, itertools, re, struct, sys
           from pathlib import Path
           rows = Path(sys.argv[1]).read_text().splitlines()
-          pending = {"23","28"}
+          pending = set()
           registered = {f"{i:02d}" for i in range(1,43)} - pending
           expected_publication = set(itertools.product(registered,["375","1280"],["light","dark"]))
           published = [tuple(m.groups()) for row in rows if (m := re.fullmatch(r"D06_GUIDE_PUBLISHED=(\d\d)/(375|1280)/(light|dark)/PASS",row))]
@@ -416,9 +447,9 @@ jobs:
             "src/site-routes.ts",
             "tests/userGuides.test.mjs",
           ]
-          for name in ["account","offline","assistant","materials","acquisition","compare","startup","outcome","capacity","tco","kit","compatibility","completeness","kit-variants","offer-review","offer-selection","owned-item","warranty-calendar","site-preparation","delivery-installation","operating-log","maintenance-planning","operating-budget","offer-input","payment-schedule","operating-downtime","workspace-backup","payment-actuals","project-handoff","product-catalog","supplier-request","issue-record","item-exit","saved-solutions","lifecycle-comparison","replacement-need","item-history-transfer","acceptance-plan"]:
+          for name in ["account","offline","assistant","materials","acquisition","compare","startup","outcome","capacity","tco","kit","compatibility","completeness","kit-variants","offer-review","offer-selection","owned-item","warranty-calendar","site-preparation","delivery-installation","operating-log","maintenance-planning","operating-budget","offer-input","payment-schedule","operating-downtime","workspace-backup","payment-actuals","project-handoff","product-catalog","supplier-request","issue-record","item-exit","saved-solutions","lifecycle-comparison","replacement-need","item-history-transfer","acceptance-plan","acquisition-calendar","acceptance-completion"]:
               paths.append("src/data/user-guide-"+name+"-images.ts")
-          for name in ["personal-account","offline-mode","assistant","materials","acquisition-mode","compare-acquisition","startup-cost","required-outcome","capacity-quantity","total-cost-of-ownership","create-kit","compatibility-check","completeness-check","compare-kits","check-offer","compare-offers","owned-item","warranty-calendar","site-preparation","delivery-installation","operating-log","maintenance-planning","operating-budget","import-offers","payment-schedule","operating-downtime","workspace-backup","payment-actuals","project-handoff","product-catalog","supplier-request","issue-record","item-exit","saved-solutions","lifecycle-comparison","replacement-need","item-history-transfer","acceptance-plan"]:
+          for name in ["personal-account","offline-mode","assistant","materials","acquisition-mode","compare-acquisition","startup-cost","required-outcome","capacity-quantity","total-cost-of-ownership","create-kit","compatibility-check","completeness-check","compare-kits","check-offer","compare-offers","owned-item","warranty-calendar","site-preparation","delivery-installation","operating-log","maintenance-planning","operating-budget","import-offers","payment-schedule","operating-downtime","workspace-backup","payment-actuals","project-handoff","product-catalog","supplier-request","issue-record","item-exit","saved-solutions","lifecycle-comparison","replacement-need","item-history-transfer","acceptance-plan","acquisition-calendar","acceptance-completion"]:
               paths.append("src/routes/method."+name+".index.tsx")
           failed=False
           token=re.compile(r"[\w]+|[^\w\s]|\s+",re.UNICODE)
