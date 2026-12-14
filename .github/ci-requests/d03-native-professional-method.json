@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "39a0adaad9e1ed5300a5150c187aab7f8a9dc77d",
+  "profile": "internal-sou-workflow-route-census-repair",
+  "revisions": {
+    "subject": "27c04ffdd446f5d9cafb3f83d2ce750de86facba"
+  },
+  "reason": "Requalify exact SOU route census, explicit model HOLD negatives, operation materials and original T3 structural preview; no live Workspace, installed Agent, actual Result, sharing or writes."
+}
