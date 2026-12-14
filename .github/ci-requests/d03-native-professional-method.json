@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "79b97f40900fedeb1f181e84743052ff16c273b3",
+  "profile": "internal-sou-dps01-native-006c-review",
+  "revisions": {
+    "subject": "0ce9bfa189f187765c2cabb1ba6ba795e98f7247"
+  },
+  "reason": "Qualify the distinct material correction of report content and reusable evidence-bound review commands."
+}
