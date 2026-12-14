@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "6c038af58089f771ef1da32a141c48e9b0a075ef",
+  "profile": "internal-sou-trusted-stage-read",
+  "revisions": {
+    "subject": "e9a13a370b42f5b5578a00b819e7168e61f7e3f3"
+  },
+  "reason": "Qualify unmounted SOU trusted stage reader composition, original T3 scope and Access checks, missing human predecessor and isolated corporate Task reference witness; model fixtures only, no signed Task, actual Agent, live Workspace, sharing or grants."
+}
