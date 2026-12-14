@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      SUBJECT_PIN: 490d89223242d67718d3dc11039a0f906ef89236
-      SUBJECT_TREE: c61dcf17f84c63eb64bedc0003ffcba9992c9fe5
+      SUBJECT_PIN: 6e08090b29e3ea3656af093b1d45326008240527
+      SUBJECT_TREE: 1056340b73ea2f81aac204bb5b84d9acfb8501b5
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-native-018-fiscal --revision subject=490d89223242d67718d3dc11039a0f906ef89236 --reason 'Qualify pinned historical DIAG02 management reserve and debt source links through employee work and preceding SOU commands.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-native-019-scenarios --revision subject=6e08090b29e3ea3656af093b1d45326008240527 --reason 'Qualify the original DIAG02 seven-category model scenario desk and preceding SOU commands.'
       - name: Check existing private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 490d89223242d67718d3dc11039a0f906ef89236
+          ref: 6e08090b29e3ea3656af093b1d45326008240527
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -90,6 +90,8 @@ jobs:
             ("COMMERCIAL_TERMINAL",["node","verify-sou-dps02-commercial-native.mjs"],19),
             ("FISCAL",["node","verify-sou-dps02-fiscal.mjs"],43),
             ("FISCAL_TERMINAL",["node","verify-sou-dps02-fiscal-native.mjs"],21),
+            ("SCENARIO",["node","verify-sou-dps02-scenario.mjs"],44),
+            ("SCENARIO_TERMINAL",["node","verify-sou-dps02-scenario-native.mjs"],22),
           ]
           failed=False
           for name,cmd,expected in commands:
@@ -108,7 +110,7 @@ jobs:
                 if isinstance(count,list): count=len(count)
                 valid=type(count) is int and count==expected
                 if name=="DESKS": valid=valid and x.get("review_items")==25 and x.get("actual_human") is False and x.get("service_complete") is False
-                if name in ["LINKED_TERMINAL","CLAIMS_TERMINAL","SETTLEMENT_TERMINAL","INVENTORY_TERMINAL","COST_TERMINAL","REPORT_TERMINAL","FIELDS_TERMINAL","COMMERCIAL_TERMINAL","FISCAL_TERMINAL"]: valid=valid and x.get("actual_human") is False and x.get("service_complete") is False
+                if name in ["LINKED_TERMINAL","CLAIMS_TERMINAL","SETTLEMENT_TERMINAL","INVENTORY_TERMINAL","COST_TERMINAL","REPORT_TERMINAL","FIELDS_TERMINAL","COMMERCIAL_TERMINAL","FISCAL_TERMINAL","SCENARIO_TERMINAL"]: valid=valid and x.get("actual_human") is False and x.get("service_complete") is False
               except (ValueError,TypeError,AttributeError):
                 pass
             if valid:
@@ -153,6 +155,9 @@ jobs:
               if name=="FISCAL_TERMINAL":
                 m=re.search(r"(?m)^SOU_FISCAL_NATIVE_COMMAND=(\d+)$",s)
                 if m and 1<=int(m.group(1))<=40: print("SOU_FISCAL_FAILED_COMMAND="+m.group(1),flush=True)
+              if name=="SCENARIO_TERMINAL":
+                m=re.search(r"(?m)^SOU_SCENARIO_NATIVE_COMMAND=(\d+)$",s)
+                if m and 1<=int(m.group(1))<=50: print("SOU_SCENARIO_FAILED_COMMAND="+m.group(1),flush=True)
               category=next((k for k,v in [("ASSERT","AssertionError"),("COMMAND","WORKPLACE_COMMAND "),("SYNTAX","SyntaxError"),("TYPE","TypeError"),("JSON","JSONDecodeError"),("KEY","KeyError"),("TIMEOUT","TimeoutExpired")] if v in s),"OTHER")
               print("SOU_"+name+"_CATEGORY="+category,flush=True)
           raise SystemExit(1 if failed else 0)
