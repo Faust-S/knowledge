@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      SUBJECT_PIN: 0ce9bfa189f187765c2cabb1ba6ba795e98f7247
-      SUBJECT_TREE: d8493584e52b299464827811463177d3acfcd422
+      SUBJECT_PIN: 1d13407f1aa70776c9df15a5c1fbd2e7733abd07
+      SUBJECT_TREE: b85aaeb4696d140c6909d95477edeed28b73a1d5
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-dps01-native-006c-review --revision subject=0ce9bfa189f187765c2cabb1ba6ba795e98f7247 --reason 'Qualify the distinct material correction of report content and reusable evidence-bound review commands.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-dps01-native-008-workplaces --revision subject=1d13407f1aa70776c9df15a5c1fbd2e7733abd07 --reason 'Qualify the distinct employee and reviewer terminal route using the existing private subject and sealed diagnostics.'
       - name: Check existing private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 0ce9bfa189f187765c2cabb1ba6ba795e98f7247
+          ref: 1d13407f1aa70776c9df15a5c1fbd2e7733abd07
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -56,56 +56,43 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22.16.0'
-      - name: Execute native subject and operator checks with sealed diagnostics
+      - name: Execute original employee and reviewer workplaces
         shell: bash
         run: |
           set -euo pipefail
           umask 077
           mkdir -p "$RUNNER_TEMP/native-report"
-          log="$RUNNER_TEMP/native-report/SOU_NATIVE.log"
-          if ! node private-subject/PROGRAM/2026-12-14/SERVICE_OPERATIONS/verify-sou-native.mjs >"$log" 2>&1; then
+          log="$RUNNER_TEMP/native-report/SOU_WORKPLACES.log"
+          dir="private-subject/PROGRAM/2026-12-14/SERVICE_OPERATIONS"
+          if ! python3 "$dir/verify-sou-workplaces-native.py" >"$log" 2>&1; then
             python3 - "$log" <<'PY'
-          import json, pathlib, re, sys
-          text = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8", errors="replace")
-          marks = re.findall(r"^SOU_NATIVE_BOUNDED_FAILURE=(\{[^\n]{1,200}\})$", text, re.M)
-          try:
-              m = json.loads(marks[-1])
-              assert set(m) == {"command_ordinal", "passed_assertions", "phase"}
-              assert type(m["command_ordinal"]) is int and 0 <= m["command_ordinal"] <= 24
-              assert type(m["passed_assertions"]) is int and 0 <= m["passed_assertions"] <= 24
-              assert m["phase"] in ("START", "COMMAND", "OUTPUT", "ASSERTION")
-              print("SOU_FAILURE_ORDINAL=" + str(m["command_ordinal"]))
-              print("SOU_FAILURE_PASSED=" + str(m["passed_assertions"]))
-              print("SOU_FAILURE_PHASE=" + m["phase"])
-          except (IndexError, ValueError, AssertionError, TypeError):
-              print("SOU_FAILURE_MARKER=UNAVAILABLE")
-          signatures = [
-              ("SOURCE_PIN", "Error: SOU_SOURCE_PIN "),
-              ("IMPORT", "ERR_MODULE_NOT_FOUND"),
-              ("SYNTAX", "SyntaxError:"),
-              ("INPUT_REPLAY", "Error: INPUT_REPLAY "),
-              ("REPORT_REPLAY", "Error: REPORT_REPLAY "),
-              ("LEGACY_REPLAY", "Error: REPLAY "),
-              ("NATIVE_ASSERT", "Error: NATIVE_ASSERT "),
-              ("REFERENCE", "ReferenceError:"),
-              ("TYPE", "TypeError:"),
-              ("OPERATOR", "Error: OPERATOR_"),
-              ("ASSERTION", "Error: ASSERTION")
-          ]
-          category = next((k for k, v in signatures if v in text), "OTHER")
-          print("SOU_FAILURE_CATEGORY=" + category)
+          import pathlib,sys
+          s=pathlib.Path(sys.argv[1]).read_text(encoding="utf-8",errors="replace")
+          stages=["isolated workplace checks","full ordinary terminal","original calculated result","private session permissions","stop after revenue","stop inside compound draft","resume exact result","unavailable model fallback","correct compound value","independent arithmetic witness on accepted fixture","independent payment difference witness","review hold recorded and resumable","review correction exact","all 25 review items traversed","review no authority","review file not input","stale review rejected"]
+          ordinal=next((i+1 for i,k in enumerate(stages) if "WORKPLACE_ASSERT "+k in s),0)
+          category=next((k for k,v in [("ASSERT","WORKPLACE_ASSERT "),("COMMAND","WORKPLACE_COMMAND "),("TIMEOUT","TimeoutExpired"),("SYNTAX","SyntaxError"),("KEY","KeyError"),("TYPE","TypeError"),("JSON","JSONDecodeError")] if v in s),"OTHER")
+          print("SOU_WORKPLACE_FAILURE_CATEGORY="+category)
+          print("SOU_WORKPLACE_FAILURE_ORDINAL="+str(ordinal))
           PY
-            echo NATIVE_QUALIFICATION=FAIL
+            echo SOU_WORKPLACES=FAIL
             exit 1
           fi
-          if ! node -e 'const x=JSON.parse(require("node:fs").readFileSync(process.argv[1],"utf8"));if(x.schema!=="ARTBAZY_SOU_NATIVE_RECEIPT/1"||x.node!=="v22.16.0"||x.regression_checks!==137||x.legacy_replays!==3||x.command_checks!==22||x.independent_professional_review!==false||x.small_model!==false)process.exit(1);' "$log" >>"$RUNNER_TEMP/native-report/VALIDATION.log" 2>&1; then
-            echo NATIVE_RECEIPT=FAIL
-            exit 1
-          fi
-          echo NATIVE_REGRESSION_CHECKS=137
-          echo NATIVE_LEGACY_REPLAYS=3
-          echo NATIVE_COMMAND_CHECKS=22
-          echo NATIVE_QUALIFICATION=PASS
+          python3 - "$log" <<'PY'
+          import json,math,pathlib,sys
+          x=json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+          assert x["schema"]=="ARTBAZY_SOU_NATIVE_WORKPLACES/1"
+          assert x["passed"]==17 and len(x["checks"])==17 and len(set(x["checks"]))==17
+          assert x["isolated_checks"]==9 and x["review_items"]==25 and x["independent_fixture_arithmetic_checks"]==2
+          assert x["native_input_workplace"] is True and x["native_review_workplace"] is True
+          assert x["actual_human"] is False and x["independent_professional_review"] is False and x["service_complete"] is False
+          assert type(x["wall_seconds"]) in (int,float) and math.isfinite(x["wall_seconds"]) and 0<=x["wall_seconds"]<=900
+          print("SOU_WORKPLACE_CHECKS=17")
+          print("SOU_ISOLATED_CHECKS=9")
+          print("SOU_REVIEW_ITEMS=25")
+          print("SOU_ARITHMETIC_CHECKS=2")
+          print("SOU_WORKPLACE_WALL_SECONDS="+str(round(x["wall_seconds"],3)))
+          print("SOU_WORKPLACES=PASS")
+          PY
       - name: Seal bounded private diagnostics
         id: seal
         if: always()
