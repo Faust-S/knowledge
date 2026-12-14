@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "cc9981eab3d7a6fa65c60908077770cd90471146",
+  "profile": "internal-sou-native-010a-review-localization",
+  "revisions": {
+    "subject": "3218208d4063e08be6713bd2520e860581d52103"
+  },
+  "reason": "Localize remaining DIAG01 review desk failure using allowlisted exception and numeric markers."
+}
