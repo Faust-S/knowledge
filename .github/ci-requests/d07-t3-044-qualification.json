@@ -1,0 +1,14 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d07-t3-044-qualification",
+  "profile": "d07-044-enterprise-maintenance-facility",
+  "prepared_sha": "23151e834581a5ec421c8d1d6ff4c7763cea9040",
+  "revisions": {
+    "site": "42101f48458e816af299008b59fda7c6c0617833",
+    "tree": "88adbe92f0905a0e389787e46a5e9f9fa668a9e4",
+    "domain": "9d1c7b1c7b47c7bed0f7f89cfbda7c0506651794",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "t2": "e70de29b72b83e2546f7ab74b17572685a728c17"
+  }
+}
