@@ -1,0 +1,16 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d07-t3-044-qualification",
+  "profile": "d07-043-standard-hosting-preflight",
+  "prepared_sha": "73359f96981d81d5649671f8209fd3488551a5a8",
+  "revisions": {
+    "site": "53d53dadf8d18f1fb705423729545d23a5567d85",
+    "tree": "ce784bc007809f36a81e54549607b37cacb2bcbd",
+    "domain": "043f60f8d6d70d40b4bc1c5cf4b2424ef37828dc",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "t2": "e70de29b72b83e2546f7ab74b17572685a728c17",
+    "d06": "c3bce81e653fd514800ffed0dea25f07db3e3059",
+    "d06_tree": "7cbb325a7fa959d86aca2143a6bf1e2ce1df4bde"
+  }
+}
