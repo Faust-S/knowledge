@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 85
     env:
-      SITE_PIN: 2570ce9bf7977be028355c9ed38e046af926cb71
-      SUBJECT_PIN: 232ed42461bf46849fe06df296fd408a685d2e24
+      SITE_PIN: dc4930541676c0d2724e7181af84cda2edddcc41
+      SUBJECT_PIN: 12f9a412bf4a6432861050e9d7f5dcf68d635642
       D09_HOP_051_RASTER_WITNESS: '1'
       D09_HOP_051_RGBA_WITNESS: '1'
       D09_HOP_051_COMPRESSED_WITNESS: '1'
@@ -53,7 +53,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 2570ce9bf7977be028355c9ed38e046af926cb71
+          ref: dc4930541676c0d2724e7181af84cda2edddcc41
           token: ${{ secrets.DOMEN }}
           path: private-site
           fetch-depth: 2
@@ -95,7 +95,7 @@ jobs:
           set -euo pipefail
           umask 077
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 93cf216a77917faf99677644a36cf2f578e0def3
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 37307aa3d6954a42343677ecdc42bb0c22cc4bdd
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ad4927ca6a70e7c227a5b09d1ee645313d46d366
           test "$(git -C original-platform rev-parse 'HEAD^{tree}')" = 6e6ab36a94bfe71fe4104573b7034e85127cc76d
           test "$(git -C original-platform rev-parse HEAD)" = "$T3_PIN"
@@ -170,7 +170,7 @@ jobs:
           # Generated featured/standalone inputs and the pinned platform must
           # exist before the focused tests. Full regression remains mandatory.
           early_failed=0
-          if ./node_modules/.bin/vitest run src/lib/__tests__/stage-audio-library.test.ts src/lib/__tests__/stage-audio-project.test.ts src/lib/__tests__/stage-audio-document.test.ts src/lib/__tests__/stage-audio-transfer.test.ts src/lib/__tests__/stage-audio-native-transfer.test.ts src/lib/__tests__/stage-audio-player.test.ts src/integrations/pixel/character-file.test.ts src/components/workspace/__tests__/ExternalStageTransferPanel.test.tsx src/components/player/__tests__/ProjectPlayer.saved-stage-audio.test.tsx src/components/workspace/inspector/__tests__/StageAudioLibraryEditor.test.tsx src/lib/__tests__/stage-audio-rehearsal.test.ts src/hop-core/package/__tests__/package.test.ts --reporter=json --outputFile="$RUNNER_TEMP/hop-audio-early.json" >"$RUNNER_TEMP/hop-audio-early.log" 2>&1; then echo D09_AUDIO_EARLY=PASS; else echo D09_AUDIO_EARLY=FAIL; early_failed=1; fi
+          if ./node_modules/.bin/vitest run src/lib/__tests__/stage-audio-library.test.ts src/lib/__tests__/stage-audio-project.test.ts src/lib/__tests__/stage-audio-document.test.ts src/lib/__tests__/stage-audio-transfer.test.ts src/lib/__tests__/stage-audio-native-transfer.test.ts src/lib/__tests__/stage-audio-player.test.ts src/lib/__tests__/stage-audio-action-runtime.test.ts src/integrations/pixel/character-file.test.ts src/components/workspace/__tests__/ExternalStageTransferPanel.test.tsx src/components/player/__tests__/ProjectPlayer.saved-stage-audio.test.tsx src/components/workspace/inspector/__tests__/StageAudioLibraryEditor.test.tsx src/lib/__tests__/stage-audio-rehearsal.test.ts src/hop-core/package/__tests__/package.test.ts --reporter=json --outputFile="$RUNNER_TEMP/hop-audio-early.json" >"$RUNNER_TEMP/hop-audio-early.log" 2>&1; then echo D09_AUDIO_EARLY=PASS; else echo D09_AUDIO_EARLY=FAIL; early_failed=1; fi
           python3 - "$RUNNER_TEMP/hop-audio-early.json" <<'PY'
           import json,re,sys
           from pathlib import Path
@@ -178,7 +178,7 @@ jobs:
           if p.exists():
               r=json.loads(p.read_text())
               print("D09_AUDIO_EARLY_COUNTS="+json.dumps({k:r.get(k) for k in ("numTotalTests","numPassedTests","numFailedTests","numPendingTests","numTotalTestSuites","numPassedTestSuites")}))
-              names={"stage-audio-library.test.ts","stage-audio-project.test.ts","stage-audio-document.test.ts","stage-audio-transfer.test.ts","stage-audio-native-transfer.test.ts","stage-audio-player.test.ts","character-file.test.ts","ExternalStageTransferPanel.test.tsx","ProjectPlayer.saved-stage-audio.test.tsx","StageAudioLibraryEditor.test.tsx","stage-audio-rehearsal.test.ts","package.test.ts"}
+              names={"stage-audio-library.test.ts","stage-audio-project.test.ts","stage-audio-document.test.ts","stage-audio-transfer.test.ts","stage-audio-native-transfer.test.ts","stage-audio-player.test.ts","stage-audio-action-runtime.test.ts","character-file.test.ts","ExternalStageTransferPanel.test.tsx","ProjectPlayer.saved-stage-audio.test.tsx","StageAudioLibraryEditor.test.tsx","stage-audio-rehearsal.test.ts","package.test.ts"}
               for suite in r.get("testResults",[]):
                   name=Path(suite.get("name","unknown")).name
                   if name not in names: continue
@@ -222,9 +222,13 @@ jobs:
           integrity=[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="stage-audio-project.test.ts" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith("rejects missing, truncated and altered managed WAV bytes before issuing a verified export or save receipt")] if p.is_file() else []
           integrity_ok=integrity==["passed"]
           print("D09_SAVED_AUDIO_WAV_INTEGRITY_EARLY="+("PASS" if integrity_ok else "FAIL"))
-          command_titles=["admits only bounded native audio command parameters without implicit source or lane fallback","executes only authorized prepared native lanes, restarts independently and rejects stale targets","rolls back selected lanes when a native synchronous start is rejected"]
+          command_titles=["admits only bounded native audio command parameters without implicit source or lane fallback","executes only authorized prepared native lanes, restarts independently and rejects stale targets","rolls back selected lanes when a native synchronous start is rejected","dispatches only to the current stage, never queues an unprepared command or authorizes play itself"]
           command_results=[[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="stage-audio-player.test.ts" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith(title)] for title in command_titles] if p.is_file() else []
           command_ok=command_results==[["passed"]]*len(command_titles)
+          runtime_titles=["uses the normal action order and conditions, without mutating the input state","fails closed for missing permission, target check, malformed params, hidden target or wrong scene","invalidates prior intent on hide, ancestor hide, scene transition or finish, including hide then show","repeated events have fresh tokens; acknowledgement cannot delete a newer command"]
+          runtime_results=[[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="stage-audio-action-runtime.test.ts" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith(title)] for title in runtime_titles] if p.is_file() else []
+          player_results=[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="ProjectPlayer.saved-stage-audio.test.tsx" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith("routes saved stop commands to prepared lanes, rejects synthetic play, and releases on hide then show")] if p.is_file() else []
+          command_ok=command_ok and runtime_results==[["passed"]]*len(runtime_titles) and player_results==["passed"]
           print("D09_SAVED_AUDIO_COMMAND_"+"EARLY"+"="+("PASS" if command_ok else "FAIL"))
           if not (ok and export_ok and canonical_ok and integrity_ok and command_ok): sys.exit(1)
           PY
@@ -295,7 +299,7 @@ jobs:
               print("D09_REGRESSION_COUNTS="+json.dumps({k:r.get(k) for k in ("numTotalTests","numPassedTests","numFailedTests","numPendingTests","numTotalTestSuites","numPassedTestSuites")}))
               from collections import Counter
               failures=Counter(Path(t.get("name","unknown")).name for t in r.get("testResults",[]) if t.get("status")=="failed")
-              allowed={"pixel-full-hd-artwork.test.ts","pixel-high-resolution-character.test.ts","pixel-index-codec.test.ts","pixel-artwork-rgba-equality.test.ts","PixelLayerStudio.test.tsx","PixelAvatarEditor.test.tsx","pixel-alpha-artwork.test.ts","pixel-direct-rgba.test.ts","pixel-rgba-zlib.test.ts","pixel-compact-rgba.test.ts","pixel-png.test.ts","pixel-detailed-figure-pose.test.ts","pixel-detailed-playback.test.ts","pixel-figure-pose-edit.test.ts","pixel-detailed-motion-document.test.ts","SceneRenderer.motion.test.tsx","pixel-figure-motion-bank.test.ts","pixel-figure-motion-cue.test.ts","pixel-actor-motion-profile.test.ts","workspace-runtime.test.ts","ActionsInspector.pixel-reaction.test.tsx","ProjectPlayer.pixel-reaction.test.tsx","stage-dialogue-project.test.ts","stage-author-overview.test.ts","stage-travel-project.test.ts","project-validator.test.ts","ProjectPlayer.stage-dialogue.test.tsx","pixel-figure-expression.test.ts","pixel-figure-reaction.test.ts","pixel-actor-control-contract.test.ts","pixel-actor-interoperability.test.ts","stage-dialogue-speech.test.ts","DialogueSpeech.test.tsx","ProjectPlayer.local-dialogue-speech.test.tsx","pixel-figure-viseme.test.ts","pixel-articulation-timeline.test.ts","pixel-articulation-playback.test.ts","ArticulationTimelinePreview.test.tsx","speech-articulation.test.ts","SpeechArticulationRehearsal.test.tsx","stage-speech-channel.test.ts","ProjectPlayer.stage-speech-articulation.test.tsx","StageDialogueStudio.test.tsx","stage-speaker-binding.test.ts","stage-speaker-fragment.test.ts","stage-audio-clip.test.ts","stage-audio-wav.test.ts","stage-audio-rehearsal.test.ts","LocalWavArticulationRehearsal.test.tsx","stage-audio-mix.test.ts","local-stage-wav.test.ts","StageAudioMixRehearsal.test.tsx","stage-audio-package.test.ts","stage-audio-document.test.ts","stage-audio-project.test.ts","stage-audio-library.test.ts","StageAudioLibraryEditor.test.tsx","asset-transactions.test.ts","stage-audio-library.test.ts","stage-audio-project.test.ts","stage-audio-document.test.ts","stage-audio-transfer.test.ts","stage-audio-native-transfer.test.ts","stage-audio-player.test.ts","character-file.test.ts","ExternalStageTransferPanel.test.tsx","ProjectPlayer.saved-stage-audio.test.tsx"}
+              allowed={"pixel-full-hd-artwork.test.ts","pixel-high-resolution-character.test.ts","pixel-index-codec.test.ts","pixel-artwork-rgba-equality.test.ts","PixelLayerStudio.test.tsx","PixelAvatarEditor.test.tsx","pixel-alpha-artwork.test.ts","pixel-direct-rgba.test.ts","pixel-rgba-zlib.test.ts","pixel-compact-rgba.test.ts","pixel-png.test.ts","pixel-detailed-figure-pose.test.ts","pixel-detailed-playback.test.ts","pixel-figure-pose-edit.test.ts","pixel-detailed-motion-document.test.ts","SceneRenderer.motion.test.tsx","pixel-figure-motion-bank.test.ts","pixel-figure-motion-cue.test.ts","pixel-actor-motion-profile.test.ts","workspace-runtime.test.ts","ActionsInspector.pixel-reaction.test.tsx","ProjectPlayer.pixel-reaction.test.tsx","stage-dialogue-project.test.ts","stage-author-overview.test.ts","stage-travel-project.test.ts","project-validator.test.ts","ProjectPlayer.stage-dialogue.test.tsx","pixel-figure-expression.test.ts","pixel-figure-reaction.test.ts","pixel-actor-control-contract.test.ts","pixel-actor-interoperability.test.ts","stage-dialogue-speech.test.ts","DialogueSpeech.test.tsx","ProjectPlayer.local-dialogue-speech.test.tsx","pixel-figure-viseme.test.ts","pixel-articulation-timeline.test.ts","pixel-articulation-playback.test.ts","ArticulationTimelinePreview.test.tsx","speech-articulation.test.ts","SpeechArticulationRehearsal.test.tsx","stage-speech-channel.test.ts","ProjectPlayer.stage-speech-articulation.test.tsx","StageDialogueStudio.test.tsx","stage-speaker-binding.test.ts","stage-speaker-fragment.test.ts","stage-audio-clip.test.ts","stage-audio-wav.test.ts","stage-audio-rehearsal.test.ts","LocalWavArticulationRehearsal.test.tsx","stage-audio-mix.test.ts","local-stage-wav.test.ts","StageAudioMixRehearsal.test.tsx","stage-audio-package.test.ts","stage-audio-document.test.ts","stage-audio-project.test.ts","stage-audio-library.test.ts","StageAudioLibraryEditor.test.tsx","asset-transactions.test.ts","stage-audio-library.test.ts","stage-audio-project.test.ts","stage-audio-document.test.ts","stage-audio-transfer.test.ts","stage-audio-native-transfer.test.ts","stage-audio-player.test.ts","stage-audio-action-runtime.test.ts","character-file.test.ts","ExternalStageTransferPanel.test.tsx","ProjectPlayer.saved-stage-audio.test.tsx"}
               print("D09_RASTER_TEST_FAILURE_COUNTS="+json.dumps({name:failures[name] for name in sorted(allowed) if failures[name]}))
               # Only fixed categories and numeric test ordinals/durations, not raw messages or private paths.
               for suite in r.get("testResults",[]):
@@ -342,11 +346,11 @@ jobs:
                       print("D09_DIALOGUE_ISOLATED_FAILURE="+json.dumps({"ordinal":index,"category":kind}))
           PY
           # Isolated native audio regression, with only bounded numerical diagnostics.
-          if ./node_modules/.bin/vitest run src/lib/__tests__/stage-audio-library.test.ts src/lib/__tests__/stage-audio-project.test.ts src/lib/__tests__/stage-audio-document.test.ts src/lib/__tests__/stage-audio-transfer.test.ts src/lib/__tests__/stage-audio-native-transfer.test.ts src/lib/__tests__/stage-audio-player.test.ts src/integrations/pixel/character-file.test.ts src/components/workspace/__tests__/ExternalStageTransferPanel.test.tsx src/components/player/__tests__/ProjectPlayer.saved-stage-audio.test.tsx src/components/workspace/inspector/__tests__/StageAudioLibraryEditor.test.tsx src/lib/__tests__/stage-audio-rehearsal.test.ts src/hop-core/package/__tests__/package.test.ts --reporter=json --outputFile="$RUNNER_TEMP/hop-audio-isolated.json" >"$RUNNER_TEMP/hop-audio-isolated.log" 2>&1; then echo D09_AUDIO_ISOLATED=PASS; else echo D09_AUDIO_ISOLATED=FAIL; failed=1; fi
+          if ./node_modules/.bin/vitest run src/lib/__tests__/stage-audio-library.test.ts src/lib/__tests__/stage-audio-project.test.ts src/lib/__tests__/stage-audio-document.test.ts src/lib/__tests__/stage-audio-transfer.test.ts src/lib/__tests__/stage-audio-native-transfer.test.ts src/lib/__tests__/stage-audio-player.test.ts src/lib/__tests__/stage-audio-action-runtime.test.ts src/integrations/pixel/character-file.test.ts src/components/workspace/__tests__/ExternalStageTransferPanel.test.tsx src/components/player/__tests__/ProjectPlayer.saved-stage-audio.test.tsx src/components/workspace/inspector/__tests__/StageAudioLibraryEditor.test.tsx src/lib/__tests__/stage-audio-rehearsal.test.ts src/hop-core/package/__tests__/package.test.ts --reporter=json --outputFile="$RUNNER_TEMP/hop-audio-isolated.json" >"$RUNNER_TEMP/hop-audio-isolated.log" 2>&1; then echo D09_AUDIO_ISOLATED=PASS; else echo D09_AUDIO_ISOLATED=FAIL; failed=1; fi
           python3 - "$RUNNER_TEMP/hop-test-result.json" "$RUNNER_TEMP/hop-audio-isolated.json" <<'PY'
           import re,sys,json
           from pathlib import Path
-          names={"stage-audio-library.test.ts","stage-audio-project.test.ts","stage-audio-document.test.ts","stage-audio-transfer.test.ts","stage-audio-native-transfer.test.ts","stage-audio-player.test.ts","character-file.test.ts","ExternalStageTransferPanel.test.tsx","ProjectPlayer.saved-stage-audio.test.tsx","StageAudioLibraryEditor.test.tsx","stage-audio-rehearsal.test.ts","package.test.ts"}
+          names={"stage-audio-library.test.ts","stage-audio-project.test.ts","stage-audio-document.test.ts","stage-audio-transfer.test.ts","stage-audio-native-transfer.test.ts","stage-audio-player.test.ts","stage-audio-action-runtime.test.ts","character-file.test.ts","ExternalStageTransferPanel.test.tsx","ProjectPlayer.saved-stage-audio.test.tsx","StageAudioLibraryEditor.test.tsx","stage-audio-rehearsal.test.ts","package.test.ts"}
           for mode,path in zip(("full","isolated"),sys.argv[1:]):
               p=Path(path)
               if not p.exists(): continue
@@ -389,9 +393,13 @@ jobs:
               integrity=[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="stage-audio-project.test.ts" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith("rejects missing, truncated and altered managed WAV bytes before issuing a verified export or save receipt")] if p.is_file() else []
               integrity_ok=integrity==["passed"]
               print("D09_SAVED_AUDIO_WAV_INTEGRITY_"+label+"="+("PASS" if integrity_ok else "FAIL"))
-              command_titles=["admits only bounded native audio command parameters without implicit source or lane fallback","executes only authorized prepared native lanes, restarts independently and rejects stale targets","rolls back selected lanes when a native synchronous start is rejected"]
+              command_titles=["admits only bounded native audio command parameters without implicit source or lane fallback","executes only authorized prepared native lanes, restarts independently and rejects stale targets","rolls back selected lanes when a native synchronous start is rejected","dispatches only to the current stage, never queues an unprepared command or authorizes play itself"]
               command_results=[[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="stage-audio-player.test.ts" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith(title)] for title in command_titles] if p.is_file() else []
               command_ok=command_results==[["passed"]]*len(command_titles)
+              runtime_titles=["uses the normal action order and conditions, without mutating the input state","fails closed for missing permission, target check, malformed params, hidden target or wrong scene","invalidates prior intent on hide, ancestor hide, scene transition or finish, including hide then show","repeated events have fresh tokens; acknowledgement cannot delete a newer command"]
+              runtime_results=[[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="stage-audio-action-runtime.test.ts" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith(title)] for title in runtime_titles] if p.is_file() else []
+              player_results=[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="ProjectPlayer.saved-stage-audio.test.tsx" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith("routes saved stop commands to prepared lanes, rejects synthetic play, and releases on hide then show")] if p.is_file() else []
+              command_ok=command_ok and runtime_results==[["passed"]]*len(runtime_titles) and player_results==["passed"]
               print("D09_SAVED_AUDIO_COMMAND_"+label+"="+("PASS" if command_ok else "FAIL"))
               good=good and ok and export_ok and canonical_ok and integrity_ok and command_ok
           if not good: sys.exit(1)
