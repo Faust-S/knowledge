@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d10-guide-crm-browser-qualification",
+  "prepared_sha": "8e8bd49b8f7a3b4fe6e3e2ce1c3b019fb789facc",
+  "profile": "d10-042-historical-marketing-analytics-witness",
+  "revisions": {
+    "site": "ae4d40efbcf1abdc14b5474ec6655d5c66d8ba21",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89"
+  }
+}
