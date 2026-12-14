@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "9ea0b8b61aa979edb00043c1d8bede4a8844a41b",
+  "profile": "internal-sou-native-019-scenarios",
+  "revisions": {
+    "subject": "6e08090b29e3ea3656af093b1d45326008240527"
+  },
+  "reason": "Qualify the original DIAG02 seven-category model scenario desk and preceding SOU commands."
+}
