@@ -1,0 +1,11 @@
+{
+  "schema": "iwxa.ci.once/1",
+  "workflow": "q11-d7-preparation-profile-085",
+  "sourceSha": "17ed9b703270c69dede0554ff1549b7b2ff09319",
+  "sourceTree": "ce430284211ebc83b8581508d646e88cfac465ef",
+  "fixSha": "dd3324014ed650940b975031d8e2fc4b3552e9f4",
+  "fixTree": "8a6ca43101c48cc9f9f2cb9eaea136f91c723d51",
+  "profile": "PUBLIC_CLASSIFICATION_AND_COMPILED_ARCHIVE_PHASES",
+  "reason": "LOCAL_EXACT_CHECKOUT_DNS_UNAVAILABLE_WINDOWS_DPAPI_REQUIRED_FOR_REAL_COMPILED_ROUTE",
+  "preparedSha": "4495e807eaccb150e82df67533ba56c68a019c0a"
+}
