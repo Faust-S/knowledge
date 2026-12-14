@@ -1,4 +1,4 @@
-name: D08 0.4.3 ArtBazy saved plan comparison qualification
+name: D08 0.4.3 ArtBazy comparison regression requalification
 on:
   push:
     branches: ['ci/once/d08-native-cabinet-qualification/**']
@@ -30,16 +30,16 @@ jobs:
           fetch-depth: 2
       - name: Verify exact one-time request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-native-cabinet-qualification --profile d08-043-exact-readonly-d03-source --revision site=958ecfa4750cbfdecd2162a8bc7d40d6b00e06eb --revision domain=26d1882f7e83f2c8756b02d6c215858d0cb9945c --revision d03=4e094cfe40a9cc04ec24cab3b1af5af17efc8f09 --revision core=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision kernel_support=49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-native-cabinet-qualification --profile d08-043-exact-readonly-d03-source --revision site=0872acf57d79ad2ef5c24378f24af3039be546e7 --revision domain=26d1882f7e83f2c8756b02d6c215858d0cb9945c --revision d03=4e094cfe40a9cc04ec24cab3b1af5af17efc8f09 --revision core=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision kernel_support=49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7
       - name: Checkout exact site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/market-ops.ru
-          ref: '958ecfa4750cbfdecd2162a8bc7d40d6b00e06eb'
+          ref: '0872acf57d79ad2ef5c24378f24af3039be546e7'
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
-          fetch-depth: 3
+          fetch-depth: 4
       - uses: actions/setup-node@v4
         with:
           node-version: '22.16.0'
@@ -66,10 +66,12 @@ jobs:
         working-directory: site
         run: |
           set -e
-          test "$(git rev-parse HEAD)" = '958ecfa4750cbfdecd2162a8bc7d40d6b00e06eb'
-          test "$(git rev-parse 'HEAD^{tree}')" = 'ccdbcc078157d12598ab07bc54971e6228cf2e58'
-          test "$(git rev-parse HEAD^)" = 'a8f179dc754a731e0f7bb94183929ae762202ee6'
-          test "$(git rev-parse HEAD^^)" = 'd824fd618a3372c3f2689e7e0c268e370a14bc45'
+          test "$(git rev-parse HEAD)" = '0872acf57d79ad2ef5c24378f24af3039be546e7'
+          test "$(git rev-parse 'HEAD^{tree}')" = 'f3d3724dcedf50b265678ec1abd931e7bfaf91f5'
+          test "$(git rev-parse HEAD^)" = '958ecfa4750cbfdecd2162a8bc7d40d6b00e06eb'
+          test "$(git rev-parse HEAD^^)" = 'a8f179dc754a731e0f7bb94183929ae762202ee6'
+          test "$(git rev-parse HEAD^^^)" = 'd824fd618a3372c3f2689e7e0c268e370a14bc45'
+          test "$(git diff --name-only HEAD^ HEAD)" = "$(printf '%s\n' tests/d08-t3-040-pin.test.mjs tests/marketops-offer-entry.test.mjs tests/marketops-t2-obligation-passport.test.mjs)"
           test "$(git -C ../domain rev-parse HEAD)" = '26d1882f7e83f2c8756b02d6c215858d0cb9945c'
           test "$(git -C ../d03 rev-parse HEAD)" = '4e094cfe40a9cc04ec24cab3b1af5af17efc8f09'
           python - <<'PY'
@@ -77,8 +79,8 @@ jobs:
           from pathlib import Path
           path = "t2-site-module/t2-config/marketops-workspace-passport.json"
           type_id = "ru.iwxa.artbazy.management-decision"
-          old = json.loads(subprocess.check_output(["git","show","HEAD^^:"+path],text=True))
-          assert subprocess.check_output(["git","show","HEAD^:"+path]) == Path(path).read_bytes()
+          old = json.loads(subprocess.check_output(["git","show","HEAD^^^:"+path],text=True))
+          assert subprocess.check_output(["git","show","HEAD^:"+path]) == subprocess.check_output(["git","show","HEAD^^:"+path]) == Path(path).read_bytes()
           new = json.loads(Path(path).read_text(encoding="utf-8"))
           original = json.loads(Path("../d03/runtime/t3-config/calculation-passport.json").read_text(encoding="utf-8"))["schemas"][type_id]
           assert new["schemas"][type_id] == original == json.loads(Path("t2-site-module/t2-config/d03-management-decision-input.json").read_text(encoding="utf-8"))
@@ -98,7 +100,7 @@ jobs:
       - name: Install original locked site dependencies
         working-directory: site
         run: |
-          test "$(git rev-parse HEAD)" = '958ecfa4750cbfdecd2162a8bc7d40d6b00e06eb'
+          test "$(git rev-parse HEAD)" = '0872acf57d79ad2ef5c24378f24af3039be546e7'
           npm ci --no-audit --no-fund > "$RUNNER_TEMP/d08-install.log" 2>&1 || { echo D08_INSTALL=FAIL; exit 1; }
           echo D08_INSTALL=PASS
       - name: Typecheck, targeted tests and full adapter regression
