@@ -1,0 +1,26 @@
+// Gate for a single explicitly requested source-only qualification.
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+const workflow='t3-original-private-owner';
+const file='.github/ci-requests/'+workflow+'.json';
+const base='100dcb40bfb95fbdd495a6b91c92dbc379e6e035';
+const source='162f699d69f63e1d54bc002465c28c9781bf62ae';
+const manifest='2c6c81f5150a6c911b015b8eb36c46f677f21902';
+const git=(...args)=>execFileSync('git',args,{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
+const event=JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH,'utf8'));
+const request=JSON.parse(readFileSync(file,'utf8'));
+const prepared=request.prepared_sha;
+assert.equal(process.env.GITHUB_REPOSITORY,'Faust-S/knowledge');
+assert.equal(process.env.GITHUB_EVENT_NAME,'push');
+assert.equal(event.created,false);assert.equal(event.deleted,false);assert.equal(event.forced,false);
+assert.match(prepared,/^[a-f0-9]{40}$/);
+assert.equal(event.ref,'refs/heads/ci/once/'+workflow+'/'+prepared);
+assert.equal(process.env.GITHUB_REF,event.ref);
+assert.equal(event.before,prepared);assert.equal(event.after,process.env.GITHUB_SHA);
+assert.deepEqual(request,{schema:'IWXA_ONCE_D3_JOINT_REAL_KERNEL/1',workflow,prepared_sha:prepared,knowledge_base_sha:base,private_source_sha:source,manifest_git_blob:manifest,kernel_archive_sha256:'3c7dbbb0fe4d2ee4ac24d4f90b9eccf3fd069ee2b8e708791bb92c94181f07cd',profile:'STAGE101_ORIGINAL_OWNER_REAL_BROWSER_KERNEL',reason:'REPLACE_TEST_KERNEL_WITH_PINNED_ORIGINAL_ARCHIVE'});
+assert.equal(git('rev-parse','HEAD'),event.after);
+assert.deepEqual(git('rev-list','--parents','-n','1','HEAD').split(' '),[event.after,prepared]);
+assert.equal(git('diff-tree','--no-commit-id','--name-status','-r',prepared,'HEAD'),'A\t'+file);
+assert.equal(git('rev-list','--parents','-n','1',prepared),prepared+' '+base);
+console.log('D3_ONCE_REQUEST_VALIDATED');
