@@ -1,0 +1,17 @@
+diff --git a/scripts/d11-live-operational-os.mjs b/scripts/d11-live-operational-os.mjs
+--- a/scripts/d11-live-operational-os.mjs
++++ b/scripts/d11-live-operational-os.mjs
+@@ -190,5 +190,5 @@
+  await check(p,brief,"Проверены сведения для дальнейшей работы");
+  const links=await p.$$eval(brief+" a",a=>a.map(x=>[x.getAttribute("href"),x.getAttribute("target"),x.getAttribute("rel")]));
+- assert.deepEqual(links,[["https://cehovod.ru/zakaz-v-ceh/","_blank","noopener noreferrer"],["https://komplektovod.ru/services/capacity-quantity/","_blank","noopener noreferrer"]]);
++ assert.deepEqual(links,[["https://cehovod.ru/zakaz-v-ceh/","_blank","noopener noreferrer"],["https://komplektovod.ru/services/required-outcome/","_blank","noopener noreferrer"]]);
+  // Read-only material, never click an external owner or simulate a write there.
+  console.log("D11_OS_"+tag+"_LOCAL_SUPPLY=PASS");
+@@ -586,5 +586,5 @@
+  await visible(p,links,false);await check(p,brief,"Проверены сведения для дальнейшей работы");await visible(p,links);
+  const routes=await p.$$eval(links+" a",xs=>xs.map(x=>[x.getAttribute("href"),x.getAttribute("target"),x.getAttribute("rel")]));
+- assert.deepEqual(routes,[["https://komplektovod.ru/services/capacity-quantity/","_blank","noopener noreferrer"],["https://komplektovod.ru/services/acquire-rent-lease-service/","_blank","noopener noreferrer"],["https://uslugovod.ru/uslugi/perevozki-dostavka-logistika/gruzoperevozka/brif/","_blank","noopener noreferrer"],["https://artbazy.ru/diagnostiki/ispolnenie-zakazov-dostavka-logisticheskie-poteri/","_blank","noopener noreferrer"]],"OS_RESOURCE_BRIEF_ORIGINAL_ROUTES");
++ assert.deepEqual(routes,[["https://uslugovod.ru/uslugi/perevozki-dostavka-logistika/gruzoperevozka/brif/","_blank","noopener noreferrer"],["https://komplektovod.ru/services/required-outcome/","_blank","noopener noreferrer"],["https://komplektovod.ru/services/acquire-rent-lease-service/","_blank","noopener noreferrer"],["https://artbazy.ru/diagnostiki/ispolnenie-zakazov-dostavka-logisticheskie-poteri/","_blank","noopener noreferrer"]],"OS_RESOURCE_BRIEF_ORIGINAL_ROUTES");
+  console.log("D11_OS_"+tag+"_RESOURCE_BRIEF=PASS");
+ }
