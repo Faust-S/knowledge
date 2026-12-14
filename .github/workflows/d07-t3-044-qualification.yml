@@ -1,4 +1,4 @@
-name: D07 0.4.3 exact release preflight and independent acceptance plan on T3 0.4.4
+name: D07 0.4.3 ordinary retained-input build and corrected guide gate
 on:
   push:
     branches:
@@ -30,7 +30,7 @@ jobs:
           path: request
       - name: Verify intentional one-shot request
         working-directory: request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d07-t3-044-qualification --profile d07-043-exact-release-preflight --revision site=53d53dadf8d18f1fb705423729545d23a5567d85 --revision tree=ce784bc007809f36a81e54549607b37cacb2bcbd --revision domain=043f60f8d6d70d40b4bc1c5cf4b2424ef37828dc --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 --revision d06=c3bce81e653fd514800ffed0dea25f07db3e3059 --revision d06_tree=7cbb325a7fa959d86aca2143a6bf1e2ce1df4bde
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d07-t3-044-qualification --profile d07-043-standard-hosting-preflight --revision site=53d53dadf8d18f1fb705423729545d23a5567d85 --revision tree=ce784bc007809f36a81e54549607b37cacb2bcbd --revision domain=043f60f8d6d70d40b4bc1c5cf4b2424ef37828dc --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 --revision d06=c3bce81e653fd514800ffed0dea25f07db3e3059 --revision d06_tree=7cbb325a7fa959d86aca2143a6bf1e2ce1df4bde
       - name: Check the existing private read grant
         shell: bash
         env:
@@ -257,7 +257,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          npm run t3:build -- "$RUNNER_TEMP/d07-host" "$RUNNER_TEMP/d07-kernel-support" "$RUNNER_TEMP/platform-inputs.zip" > "$RUNNER_TEMP/d07-t3-build.log" 2>&1
+          npm run t3:retain -- "$RUNNER_TEMP/d07-host" "$RUNNER_TEMP/d07-kernel-support" "$RUNNER_TEMP/platform-inputs.zip" > "$RUNNER_TEMP/d07-retained-inputs.log" 2>&1
+          grep -q '"status":"D07_T3_LOCAL_INPUTS_RETAINED"' "$RUNNER_TEMP/d07-retained-inputs.log"
+          echo D07_T3_RETAINED_ORIGINAL_INPUTS=PASS
+          npm run build > "$RUNNER_TEMP/d07-t3-build.log" 2>&1
+          echo D07_ORDINARY_BUILD=PASS
           test -f dist/t3-offline-manifest.json
           printf '%s  %s\n' '6faf7e4f8d2b0d986d3113e11a039ffa934d086735524bc59400e2ae387aac75' 'dist/_iwxa/runtime/0.3.6/runtime.js' | sha256sum -c --status
           echo D07_SECURITY_QUALIFIED_KERNEL_RUNTIME=PASS
@@ -315,7 +319,7 @@ jobs:
           node --import tsx scripts/audit-d07-engineering.mjs dist > "$log" 2>&1 || { grep -E '^D07_ENGINEERING_[A-Z_]+$' "$log" || true; echo D07_ENGINEERING_GATE=FAIL; exit 1; }
           grep -E '^D07_ENGINEERING=\{.*\}$' "$log"
           echo D07_ENGINEERING_GATE=PASS
-          node --import tsx --input-type=module > "$log" 2>&1 <<'JS' || { echo D07_GUIDE_EXACT_DIST=FAIL; exit 1; }
+          node --import tsx --input-type=module > "$log" 2>&1 <<'JS' || { grep -Eo 'D07_GUIDE_[A-Z_]{3,80}' "$log" | sort -u || true; echo D07_GUIDE_EXACT_DIST=FAIL; exit 1; }
           import assert from "node:assert/strict";
           import {readFileSync,readdirSync} from "node:fs";
           import {join,resolve,relative} from "node:path";
@@ -323,38 +327,54 @@ jobs:
           import {parse} from "node-html-parser";
           import {instructions,instructionPath} from "./src/data/instructions.ts";
           const root=resolve("dist"),manifest=JSON.parse(readFileSync(join(root,"t3-offline-manifest.json"),"utf8")),rows=new Map(manifest.files.map(x=>[x.path,x]));
-          assert.equal(rows.size,manifest.files.length);
-          assert.equal(instructions.length,32);
-          const index=parse(readFileSync(join(root,"instrukcii/index.html"),"utf8"));
-          const indexLinks=new Set(index.querySelectorAll("a[href]").map(a=>a.getAttribute("href")));
+          assert.equal(rows.size,manifest.files.length,"D07_GUIDE_MANIFEST_UNIQUE");
+          assert.equal(instructions.length,32,"D07_GUIDE_ARTICLE_COUNT");
+          const origin="https://uslugovod.ru";
+          assert.equal(manifest.domain_origin,origin,"D07_GUIDE_MANIFEST_ORIGIN");
+          const norm=href=>{const u=new URL(href,origin);return u.pathname.endsWith("/")?u.pathname:u.pathname+"/"};
+          const indexBytes=readFileSync(join(root,"instrukcii/index.html")),index=parse(indexBytes.toString("utf8"));
+          const indexLinks=new Set(index.querySelectorAll("main a[href]").map(a=>norm(a.getAttribute("href"))));
           const seen=new Set(),sha=buf=>createHash("sha256").update(buf).digest("hex");
           const checkResource=(path,source,bytes)=>{
             const row=rows.get(path);
-            assert.ok(row); assert.equal(row.source,source);
-            assert.equal(row.bytes,bytes.length); assert.equal(row.sha256,sha(bytes));
+            assert.ok(row,"D07_GUIDE_RESOURCE_MISSING");
+            // T3 0.4.4 defines source only for aliases. A physical row
+            // without source refers to its own path, not a missing file.
+            assert.equal(row.source??row.path,source,"D07_GUIDE_RESOURCE_SOURCE");
+            assert.equal(row.bytes,bytes.length,"D07_GUIDE_RESOURCE_BYTES");
+            assert.equal(row.sha256,sha(bytes),"D07_GUIDE_RESOURCE_SHA");
           };
+          checkResource("/instrukcii/","/instrukcii/index.html",indexBytes);
+          checkResource("/instrukcii/index.html","/instrukcii/index.html",indexBytes);
+          const listed=[...indexLinks].filter(p=>p.startsWith("/instrukcii/")&&p!=="/instrukcii/").sort();
+          assert.deepEqual(listed,instructions.map(g=>instructionPath(g.slug)).sort(),"D07_GUIDE_EXACT_INDEX");
           for(const guide of instructions){
             const route=instructionPath(guide.slug),path=route+"index.html";
-            assert.ok(indexLinks.has(route)||indexLinks.has(route.slice(0,-1)));
+            assert.ok(indexLinks.has(route),"D07_GUIDE_INDEX_LINK");
             const bytes=readFileSync(join(root,path.slice(1))),doc=parse(bytes.toString("utf8"));
-            assert.equal(doc.querySelector("article h1")?.text.trim(),guide.title);
+            assert.equal(doc.querySelector("article h1")?.text.trim(),guide.title,"D07_GUIDE_TITLE");
+            assert.equal(doc.querySelectorAll('article section[id^="shag-"]').length,guide.steps.length,"D07_GUIDE_STEPS");
+            assert.equal(doc.querySelectorAll("article img").length,guide.steps.flatMap(x=>x.illustrations??[]).length,"D07_GUIDE_PAGE_IMAGE_COUNT");
             checkResource(route,path,bytes);
+            checkResource(path,path,bytes);
             for(const step of guide.steps)for(const figure of step.illustrations??[]){
-              assert.match(figure.src,/^\/instructions\/[a-z0-9_-]+\/[a-z0-9_-]+\.png$/);
-              assert.ok(!seen.has(figure.src));seen.add(figure.src);
+              assert.match(figure.src,/^\/instructions\/[a-z0-9_-]+\/[a-z0-9_-]+\.png$/,"D07_GUIDE_IMAGE_SCOPE");
+              assert.ok(!seen.has(figure.src),"D07_GUIDE_IMAGE_DUPLICATE");seen.add(figure.src);
               const file=readFileSync(join(root,figure.src.slice(1)));
-              assert.equal(file.subarray(0,8).toString("hex"),"89504e470d0a1a0a");
-              assert.equal(file.toString("ascii",12,16),"IHDR");
-              assert.equal(file.readUInt32BE(16),figure.width);assert.equal(file.readUInt32BE(20),figure.height);
+              assert.equal(file.subarray(0,8).toString("hex"),"89504e470d0a1a0a","D07_GUIDE_PNG_SIGNATURE");
+              assert.equal(file.toString("ascii",12,16),"IHDR","D07_GUIDE_PNG_IHDR");
+              assert.equal(file.readUInt32BE(16),figure.width,"D07_GUIDE_PNG_WIDTH");
+              assert.equal(file.readUInt32BE(20),figure.height,"D07_GUIDE_PNG_HEIGHT");
               const images=doc.querySelectorAll("article img").filter(img=>img.getAttribute("src")===figure.src);
-              assert.equal(images.length,1);
-              assert.equal(images[0].getAttribute("alt"),figure.alt);
-              assert.equal(Number(images[0].getAttribute("width")),figure.width);
-              assert.equal(Number(images[0].getAttribute("height")),figure.height);
+              assert.equal(images.length,1,"D07_GUIDE_IMAGE_IN_HTML");
+              assert.equal(images[0].getAttribute("alt"),figure.alt,"D07_GUIDE_IMAGE_ALT");
+              assert.equal(Number(images[0].getAttribute("width")),figure.width,"D07_GUIDE_HTML_WIDTH");
+              assert.equal(Number(images[0].getAttribute("height")),figure.height,"D07_GUIDE_HTML_HEIGHT");
+              assert.equal(images[0].getAttribute("loading"),"lazy","D07_GUIDE_IMAGE_LAZY");
               checkResource(figure.src,figure.src,file);
             }
           }
-          assert.equal(seen.size,205);
+          assert.equal(seen.size,205,"D07_GUIDE_IMAGE_TOTAL");
           console.log("D07_GUIDE_EXACT_DIST=PASS");
           console.log("D07_GUIDE_ARTICLES=32");
           console.log("D07_GUIDE_PNG=205");
@@ -417,6 +437,6 @@ jobs:
           rm -rf "$RUNNER_TEMP/d07-guide-captures" "$RUNNER_TEMP/d07-guide-captures.zip" "$RUNNER_TEMP/d07-guide-encrypted" "$RUNNER_TEMP/d07-guide-preview.log" "$RUNNER_TEMP/d07-guide-browser.log" "$RUNNER_TEMP/d07-guide-capture-completeness.txt" "$RUNNER_TEMP/d07-guide-downloads"
           rm -f "$RUNNER_TEMP/d07-prior-evidence.json" "$RUNNER_TEMP/d07-prior-jobs.json"
           rm -f "$RUNNER_TEMP/d07-manual-entry-draft.private.json" "$RUNNER_TEMP/d06-d07-maintenance-draft.json" "$RUNNER_TEMP"/d06-test-maintenance-*.log "$RUNNER_TEMP/d07-d06-roundtrip.log" "$RUNNER_TEMP/d06-maintenance-types.log"
-          rm -f "$RUNNER_TEMP/d07-release-preflight.private.log" "$RUNNER_TEMP/d07-final-plan.log"
+          rm -f "$RUNNER_TEMP/d07-release-preflight.private.log" "$RUNNER_TEMP/d07-final-plan.log" "$RUNNER_TEMP/d07-retained-inputs.log"
           test ! -e "$GITHUB_WORKSPACE/private"
           echo D07_PRIVATE_CHECKOUT_CLEANUP=PASS
