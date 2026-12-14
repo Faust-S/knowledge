@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 85
     env:
-      SITE_PIN: d133164e0e66e5d69f0ad5cd08ae7b8090213239
-      SUBJECT_PIN: 40038208339974c17a43e830ac89d753844cd14d
+      SITE_PIN: 9149e221cfd983bca1b5a82bdfd1e9e1fa04de9e
+      SUBJECT_PIN: c9a59a9fd4c645756cb49559a3059b2f4344370d
       D09_HOP_051_RASTER_WITNESS: '1'
       D09_HOP_051_RGBA_WITNESS: '1'
       D09_HOP_051_COMPRESSED_WITNESS: '1'
@@ -56,7 +56,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: d133164e0e66e5d69f0ad5cd08ae7b8090213239
+          ref: 9149e221cfd983bca1b5a82bdfd1e9e1fa04de9e
           token: ${{ secrets.DOMEN }}
           path: private-site
           fetch-depth: 2
@@ -99,7 +99,7 @@ jobs:
           umask 077
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN" || { echo D09_PIN_SITE_COMMIT=FAIL; exit 1; }
           echo D09_PIN_SITE_COMMIT=PASS
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 6859a9d9205fe8dbec88588d00dacafc0b5e8def || { echo D09_PIN_SITE_TREE=FAIL; exit 1; }
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = bcb18b1dd93305e392dfcfd1013e9e42ae49ed28 || { echo D09_PIN_SITE_TREE=FAIL; exit 1; }
           echo D09_PIN_SITE_TREE=PASS
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ad4927ca6a70e7c227a5b09d1ee645313d46d366 || { echo D09_PIN_ASSISTANT_SKILLS_BLOB=FAIL; exit 1; }
           echo D09_PIN_ASSISTANT_SKILLS_BLOB=PASS
@@ -272,6 +272,11 @@ jobs:
           decoder_ok=decoder_results==[["passed"]]*len(decoder_titles)
           print("D09_SPEECH_DECODER_RECOVERY_"+"EARLY"+"="+("PASS" if decoder_ok else "FAIL"))
           command_ok=command_ok and decoder_ok
+          responsive_titles=["cancels a manual speech successor on responsive device change without interrupting current playback","cancels a continuous speech successor on responsive device change without interrupting current playback","cancels a pending speech successor on responsive device change without interrupting current playback"]
+          responsive_results=[[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="ProjectPlayer.saved-stage-audio.test.tsx" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith(title)] for title in responsive_titles] if p.is_file() else []
+          responsive_ok=responsive_results==[["passed"]]*len(responsive_titles)
+          print("D09_SPEECH_RESPONSIVE_"+"EARLY"+"="+("PASS" if responsive_ok else "FAIL"))
+          command_ok=command_ok and responsive_ok
           if not (ok and export_ok and canonical_ok and integrity_ok and command_ok): sys.exit(1)
           PY
           test "$early_failed" = 0
@@ -466,6 +471,11 @@ jobs:
               decoder_ok=decoder_results==[["passed"]]*len(decoder_titles)
               print("D09_SPEECH_DECODER_RECOVERY_"+label+"="+("PASS" if decoder_ok else "FAIL"))
               command_ok=command_ok and decoder_ok
+              responsive_titles=["cancels a manual speech successor on responsive device change without interrupting current playback","cancels a continuous speech successor on responsive device change without interrupting current playback","cancels a pending speech successor on responsive device change without interrupting current playback"]
+              responsive_results=[[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="ProjectPlayer.saved-stage-audio.test.tsx" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith(title)] for title in responsive_titles] if p.is_file() else []
+              responsive_ok=responsive_results==[["passed"]]*len(responsive_titles)
+              print("D09_SPEECH_RESPONSIVE_"+label+"="+("PASS" if responsive_ok else "FAIL"))
+              command_ok=command_ok and responsive_ok
               good=good and ok and export_ok and canonical_ok and integrity_ok and command_ok
           if not good: sys.exit(1)
           PY
@@ -503,6 +513,24 @@ jobs:
             grep -E '^D09_(CANVAS_HIT_DIAGNOSTIC|CANVAS_FOCUS_DIAGNOSTIC|WITNESS_FAILURE)=\{[A-Za-z0-9_" :,.-]+\}$|^D09_CANVAS_FOCUS_DIAGNOSTIC=UNAVAILABLE$' "$log" || true
             grep -E '^D09_PROJECT_T2_SAVE_DIAGNOSTIC=\{"phase":"(idle|workspace|export|lookup|commit|confirmed|newer-dirty|blocked|rejected|missing)","at":"(guard|draft|validation|workspace|export|lookup|commit|none)","exportCode":"(NO_SESSION|SESSION_INVALID|SESSION_CHANGED|PACKAGE_INVALID|EXPORT_VERIFY_FAILED|USER_CANCELLED|PERMISSION_DENIED|OUT_OF_MEMORY|UNSUPPORTED_FILE_API|SAVER_ERROR|none)","busy":(true|false)\}$' "$log" || true
             grep -oE '^D09_PROJECT_[A-Z0-9_]+=FAIL|D09_T3_[A-Z0-9_]{4,80}' "$log" | sort -u | tail -30 || true
+            python3 - "$log" <<'PY'
+          import json,sys
+          from pathlib import Path
+          prefix="D09_SPEECH_PLAYBACK_DIAGNOSTIC="
+          states={"idle","starting","playing","waiting","paused","ended","error","absent"}
+          visemes={"open","round","wide","closed","","other"}
+          def lane(v):
+              return isinstance(v,dict) and set(v)=={"state","position"} and v["state"] in states and (v["position"] is None or type(v["position"]) is int and 0<=v["position"]<=8000)
+          def actor(v):
+              return isinstance(v,dict) and set(v)=={"count","playing","viseme"} and type(v["count"]) is int and 0<=v["count"]<=3 and type(v["playing"]) is bool and v["viseme"] in visemes
+          for line in Path(sys.argv[1]).read_text(encoding="utf-8",errors="replace").splitlines():
+              if not line.startswith(prefix) or len(line)>1024: continue
+              try:
+                  v=json.loads(line[len(prefix):])
+                  if set(v)=={"background","effect","speech","actors"} and all(lane(v[k]) for k in ("background","effect","speech")) and isinstance(v["actors"],list) and len(v["actors"])==2 and all(actor(a) for a in v["actors"]):
+                      print(prefix+json.dumps(v,separators=(",",":")))
+              except (ValueError,TypeError,KeyError): pass
+          PY
             sleep 2
           }
           witness D09_T3_BROWSER tests/d09-t3-user.browser.mjs
@@ -553,6 +581,22 @@ jobs:
           for marker in SELECT DRAFT COMMIT STALE NEIGHBORS CONFIRM; do
             if ! grep -Fxq "D09_SAVED_AUDIO_STEP_INDIVIDUAL_AUTHOR_REAPPROVAL_${marker}=PASS" "$RUNNER_TEMP/hop-browser-D09_PROJECT_RECOVERY_EXCHANGE.log"; then
               echo "D09_SAVED_AUDIO_STEP_INDIVIDUAL_AUTHOR_REAPPROVAL_${marker}=FAIL"
+              failed=1
+            fi
+          done
+          for route in PREVIEW PREVIEW_READBACK OFFLINE PUBLIC_FILE; do
+            for mode in PREPARED CONTINUOUS; do
+              for ordinal in FIRST SECOND; do
+                marker="D09_${mode}_SPEECH_${route}_${ordinal}_VISEME"
+                if ! grep -Fxq "${marker}=PASS" "$RUNNER_TEMP/hop-browser-D09_PROJECT_RECOVERY_EXCHANGE.log"; then
+                  echo "${marker}=FAIL"
+                  failed=1
+                fi
+              done
+            done
+            marker="D09_CONTINUOUS_SPEECH_${route}_THIRD_VISEME"
+            if ! grep -Fxq "${marker}=PASS" "$RUNNER_TEMP/hop-browser-D09_PROJECT_RECOVERY_EXCHANGE.log"; then
+              echo "${marker}=FAIL"
               failed=1
             fi
           done
