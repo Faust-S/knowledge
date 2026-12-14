@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      SUBJECT_PIN: 28518bf0b4551fdc0a41202fb0b6844abf3698fd
-      SUBJECT_TREE: a339d5b63c218d79f5081d5bb79d85933ce70138
+      SUBJECT_PIN: 3218208d4063e08be6713bd2520e860581d52103
+      SUBJECT_TREE: 61b25b1f06c74f6faa80aecca1b8a994300e912e
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-native-010-desks-history-cash --revision subject=28518bf0b4551fdc0a41202fb0b6844abf3698fd --reason 'Qualify original SOU workplaces and linked history/cash commands with bounded markers and encrypted diagnostics.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-native-010a-review-localization --revision subject=3218208d4063e08be6713bd2520e860581d52103 --reason 'Localize remaining DIAG01 review desk failure using allowlisted exception and numeric markers.'
       - name: Check existing private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 28518bf0b4551fdc0a41202fb0b6844abf3698fd
+          ref: 3218208d4063e08be6713bd2520e860581d52103
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -69,10 +69,6 @@ jobs:
           dest=pathlib.Path(sys.argv[2])
           commands=[
             ("DESKS",["python3","verify-sou-workplaces-native.py"],17),
-            ("REUSE",["node","verify-sou-dps-prior-reuse.mjs"],12),
-            ("HISTORY",["node","verify-sou-dps02-history-work.mjs"],22),
-            ("CASH",["node","verify-sou-dps02-cash-work.mjs"],25),
-            ("LINKED_TERMINAL",["node","verify-sou-dps02-cash-native.mjs"],7),
           ]
           failed=False
           for name,cmd,expected in commands:
@@ -106,6 +102,8 @@ jobs:
                     j=json.loads(m.group(1))
                     if type(j.get("ordinal")) is int and 1<=j["ordinal"]<=100 and type(j.get("passed")) is int and 0<=j["passed"]<=17 and j.get("kind") in ["ISOLATED","INPUT","REPORT","REVIEW_UI","REVIEW_CORE","OTHER"]:
                       print("SOU_DESK_FAILED_COMMAND="+str(j["ordinal"])+" KIND="+j["kind"]+" PASSED="+str(j["passed"]),flush=True)
+                      if j.get("exception") in ["RuntimeError","KeyError","TypeError","ValueError","JSONDecodeError","AssertionError","UnicodeEncodeError","FileNotFoundError","PermissionError","IndexError","TimeoutExpired","OTHER"] and type(j.get("review_line")) is int and 0<=j["review_line"]<=1000 and type(j.get("reviewed")) is int and -1<=j["reviewed"]<=25:
+                        print("SOU_REVIEW_EXCEPTION="+j["exception"]+" LINE="+str(j["review_line"])+" RECORDED="+str(j["reviewed"]),flush=True)
                   except (ValueError,TypeError): pass
               if name=="LINKED_TERMINAL":
                 m=re.search(r"(?m)^SOU_CASH_NATIVE_COMMAND=(\d+)$",s)
