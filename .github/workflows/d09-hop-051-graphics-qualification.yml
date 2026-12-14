@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 85
     env:
-      SITE_PIN: eb19f6947ccce1b2a28496e4a697219bc5fc765f
-      SUBJECT_PIN: 670e230b2e75e83dabd09474fb31f3017cb8946a
+      SITE_PIN: 6c4526526cc6c02e113dbec8fe8f6cb39ebde074
+      SUBJECT_PIN: 622c4863b49f307d9c9b89ad8561e21f55da56e7
       D09_HOP_051_RASTER_WITNESS: '1'
       D09_HOP_051_RGBA_WITNESS: '1'
       D09_HOP_051_COMPRESSED_WITNESS: '1'
@@ -56,7 +56,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: eb19f6947ccce1b2a28496e4a697219bc5fc765f
+          ref: 6c4526526cc6c02e113dbec8fe8f6cb39ebde074
           token: ${{ secrets.DOMEN }}
           path: private-site
           fetch-depth: 2
@@ -99,7 +99,7 @@ jobs:
           umask 077
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN" || { echo D09_PIN_SITE_COMMIT=FAIL; exit 1; }
           echo D09_PIN_SITE_COMMIT=PASS
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = e315e6e2a644f2e87c949847587a007e55bcd8f3 || { echo D09_PIN_SITE_TREE=FAIL; exit 1; }
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 04e11162faf421f211449fd38c9a8742c934e1ea || { echo D09_PIN_SITE_TREE=FAIL; exit 1; }
           echo D09_PIN_SITE_TREE=PASS
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ad4927ca6a70e7c227a5b09d1ee645313d46d366 || { echo D09_PIN_ASSISTANT_SKILLS_BLOB=FAIL; exit 1; }
           echo D09_PIN_ASSISTANT_SKILLS_BLOB=PASS
@@ -183,6 +183,15 @@ jobs:
             echo D09_GUIDED_ARTWORK_INVENTORY_11=FAIL
             exit 1
           fi
+          node --check tests/support/d09-speech-route-topology.mjs
+          wrap HOP_SPEECH_ROUTE_TOPOLOGY node --test --test-reporter=tap tests/d09-speech-route-topology.test.mjs
+          route_log="$RUNNER_TEMP/hop-HOP_SPEECH_ROUTE_TOPOLOGY.log"
+          if grep -Fxq '# tests 23' "$route_log" && grep -Fxq '# pass 23' "$route_log" && test "$(grep -Ec '^ok [0-9]+ - physical speech route accepts ' "$route_log")" = 4 && test "$(grep -Ec '^ok [0-9]+ - physical speech route rejects ' "$route_log")" = 19; then
+            echo D09_SPEECH_ROUTE_TOPOLOGY_23=PASS
+          else
+            echo D09_SPEECH_ROUTE_TOPOLOGY_23=FAIL
+            exit 1
+          fi
           wrap HOP_SPEECH_TOPOLOGY node --experimental-strip-types --test --test-reporter=tap tests/d09-stage-speech-binding.test.mjs
           topology_log="$RUNNER_TEMP/hop-HOP_SPEECH_TOPOLOGY.log"
           if grep -Fxq '# tests 22' "$topology_log" && grep -Fxq '# pass 22' "$topology_log" && test "$(grep -Ec '^ok [0-9]+ - physical isolation topology ' "$topology_log")" = 14; then
@@ -194,6 +203,14 @@ jobs:
           test "$(git rev-parse HEAD:runtime/t3-platform/0.4.4/release.json)" = 8024d9a816075a2af9bacdc264af0f8764675172
           echo D09_T3_044_UNCHANGED_PIN=PASS
           wrap HOP_T3_INPUTS npm run t3:prepare
+          wrap HOP_REMIX_ACTION_IDENTITY ./node_modules/.bin/tsx --test --test-reporter=tap tests/d09-remix-asset-links.test.mjs
+          remix_log="$RUNNER_TEMP/hop-HOP_REMIX_ACTION_IDENTITY.log"
+          if grep -Fxq '# tests 4' "$remix_log" && grep -Fxq '# pass 4' "$remix_log" && test "$(grep -Ec '^ok [0-9]+ - expanded dialogue entrance action IDs follow native owners through repeated Remix$' "$remix_log")" = 1; then
+            echo D09_REMIX_ACTION_IDENTITY=PASS
+          else
+            echo D09_REMIX_ACTION_IDENTITY=FAIL
+            exit 1
+          fi
           unset D09_T3_CORE_SOURCE D09_T3_ASSISTANT_SOURCE D09_T3_PLATFORM_ARCHIVE
           # Generated featured/standalone inputs and the pinned platform must
           # exist before the focused tests. Full regression remains mandatory.
@@ -653,6 +670,12 @@ jobs:
           done
           for stage in AUTHOR SAVE READBACK; do
             marker="D09_GUIDED_ARTWORK_${stage}_INVENTORY"
+            if ! grep -Fxq "${marker}=PASS" "$RUNNER_TEMP/hop-browser-D09_PROJECT_RECOVERY_EXCHANGE.log"; then
+              echo "${marker}=FAIL"
+              failed=1
+            fi
+          done
+          for marker in D09_SPEECH_ROUTE_PHYSICAL_IWXA D09_SPEECH_ROUTE_REMIX; do
             if ! grep -Fxq "${marker}=PASS" "$RUNNER_TEMP/hop-browser-D09_PROJECT_RECOVERY_EXCHANGE.log"; then
               echo "${marker}=FAIL"
               failed=1
