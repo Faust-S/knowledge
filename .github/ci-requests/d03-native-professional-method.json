@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "757f4e605132d5a122909bf344da0f3bc1a4d996",
+  "profile": "internal-sou-dps01-native-operator-005c",
+  "revisions": {
+    "subject": "59bafa34e35f4194741e244615fe32f001c386d3"
+  },
+  "reason": "Qualify exact subject revision and native operator commands; publish only bounded counters and encrypted diagnostics."
+}
