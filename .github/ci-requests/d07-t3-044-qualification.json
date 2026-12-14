@@ -1,0 +1,14 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d07-t3-044-qualification",
+  "profile": "d07-044-enterprise-maintenance",
+  "prepared_sha": "70dfce7c41b73b41577e44175f354aa9e6bb3b9d",
+  "revisions": {
+    "site": "af4f42feb40152a86f769ae647813fc07e1b5416",
+    "tree": "0f738c8faba26aea7657996ee60fa6bc71373db4",
+    "domain": "f4fe404d08185b82bcf799fe6674d7c0d432a0d3",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "t2": "e70de29b72b83e2546f7ab74b17572685a728c17"
+  }
+}
