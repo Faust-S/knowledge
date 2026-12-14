@@ -189,29 +189,7 @@ jobs:
           grep -E '^# SOU_RESULT_REVIEW_METHODS=19 W5=17 W4=2$' "$report/NATIVE_VERIFY.log" | sort -u || true
           grep -E '^# SOU_RESULT_HOLD_REAL=19 T0=[0-9]{1,2}$' "$report/NATIVE_VERIFY.log" | sort -u || true
           grep -E '^# SOU_RESULT_ADDITIONAL_AUDITS=[0-9]{1,4}$' "$report/NATIVE_VERIFY.log" | sort -u || true
-          grep -E '^# SOU_QUALITY_PACKETS=19          exit "$failed"
-      - name: Seal bounded private diagnostics
-        id: seal
-        if: always()
-        shell: bash
-        run: |
-          set -euo pipefail
-          umask 077
-          mkdir -p "$RUNNER_TEMP/native-report" "$RUNNER_TEMP/native-sealed"
-          if ! node ci-harness/tools/ci/d03-native-research-seal.mjs "$RUNNER_TEMP/native-report" ci-harness/tools/ci/d03-native-research-report-public.pem "$RUNNER_TEMP/native-sealed/report.json" > /dev/null 2>&1; then
-            echo SEALED_REPORT=FAIL
-            exit 1
-          fi
-          echo SEALED_REPORT=PASS
-      - name: Upload encrypted diagnostics only
-        if: always() && steps.seal.outcome == 'success'
-        uses: actions/upload-artifact@v4
-        with:
-          name: d03-native-research-sealed-${{ github.run_id }}
-          path: ${{ runner.temp }}/native-sealed/report.json
-          if-no-files-found: error
-          retention-days: 3
- "$report/NATIVE_VERIFY.log" | sort -u || true
+          grep -E '^# SOU_QUALITY_PACKETS=19$' "$report/NATIVE_VERIFY.log" | sort -u || true
           rm -rf "$stage"
           exit "$failed"
       - name: Seal bounded private diagnostics
