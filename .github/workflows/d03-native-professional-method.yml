@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      SUBJECT_PIN: 8c81687787eb6f1f4bcae29a1c1370ef1b286ab9
-      SUBJECT_TREE: e65975ba065a8eac6114598a6b0d907b49e85cf6
+      SUBJECT_PIN: 6f2c7bde0cf190d3e2f681838b869def5ed8200d
+      SUBJECT_TREE: 3721abedff1a395185bb9d0cc56b5174e8808cc4
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-01-host-composition-focus --revision subject=8c81687787eb6f1f4bcae29a1c1370ef1b286ab9 --reason 'Qualify native focus selection and original Host composition with model-only Kernel responses; no production service admission.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-01-original-case-outline --revision subject=6f2c7bde0cf190d3e2f681838b869def5ed8200d --reason 'Qualify model-only case preparation over original research scope, exact source pins and original Host composition; no case writes or production grants.'
       - name: Check existing private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 8c81687787eb6f1f4bcae29a1c1370ef1b286ab9
+          ref: 6f2c7bde0cf190d3e2f681838b869def5ed8200d
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
