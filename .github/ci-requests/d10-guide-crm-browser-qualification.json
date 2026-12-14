@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d10-guide-crm-browser-qualification",
+  "prepared_sha": "c8d7429bf270dde8622dfb82c9648af73e5264f7",
+  "profile": "d10-042-historical-assistant-witness",
+  "revisions": {
+    "site": "fb1f3427a1d8f4b62ca322d26fa51cca66415c0c",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89"
+  }
+}
