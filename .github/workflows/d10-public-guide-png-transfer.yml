@@ -1,0 +1,73 @@
+name: D10 public guide PNG transfer (no build)
+on:
+  push:
+    branches: ['ci/once/d10-public-guide-png-transfer/*']
+    paths: ['.github/ci-requests/d10-public-guide-png-transfer.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  transfer:
+    if: ${{ github.event.created == false && github.event.deleted == false && github.event.forced == false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        slug: [assistant, client-contacts, today, create-client, import-inquiries, market-offer, proposal-revisions, task-filters]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify immutable request
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-public-guide-png-transfer --profile public-png-only --revision batch=37e71303dfc6b68c9afe4191b7e9a294b7f6ad34 --revision tasks=7794890062d3262c5688e2cfb2adf2bae7e71ccf
+      - name: Transfer only approved public illustration bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GUIDE_SLUG: ${{ matrix.slug }}
+        run: |
+          set -euo pipefail
+          if [ "$GUIDE_SLUG" = task-filters ]; then
+            artifact=16819234583
+            digest=81ecb5a155d508c5d7d1a15fa008c4d9e2bd87abe7162479f424ef220a95d90b
+            revision=7794890062d3262c5688e2cfb2adf2bae7e71ccf
+          else
+            artifact=16818224981
+            digest=8f2252e9070851f1ea0533e173023d9f4614224784c3cc089255a32b98fc91f5
+            revision=37e71303dfc6b68c9afe4191b7e9a294b7f6ad34
+          fi
+          archive="$RUNNER_TEMP/public-guide.zip"
+          trap 'rm -f "$archive"' EXIT
+          curl -fsSL --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/$artifact/zip" -o "$archive"
+          printf '%s  %s\n' "$digest" "$archive" | sha256sum --check --status
+          python3 - "$archive" "$GUIDE_SLUG" "$revision" <<'PY'
+          import base64, hashlib, json, re, struct, sys, zipfile
+          path, slug, revision = sys.argv[1:]
+          with zipfile.ZipFile(path) as z:
+              inv=json.loads(z.read("inventory.json"))
+              assert inv["revision"]==revision and slug in inv["verifiedGuides"]
+              entries={e["name"]:e for e in inv["files"]}
+              assert len(entries)==len(inv["files"])
+              assert set(z.namelist())==set(entries)|{"inventory.json"}
+              meta=json.loads(z.read(slug+"/screenshots.json"))
+              assert meta
+              names=set()
+              for key,m in meta.items():
+                  assert re.fullmatch(re.escape(slug)+r"/[a-z0-9-]+",key)
+                  name=key+".png"; names.add(name)
+                  assert m["revision"]==revision and m["src"]=="/assets/instructions/"+name
+                  raw=z.read(name); e=entries[name]
+                  assert raw[:8]==b"\x89PNG\r\n\x1a\n" and struct.unpack(">II",raw[16:24])==(m["width"],m["height"])
+                  assert len(raw)==e["bytes"] and hashlib.sha256(raw).hexdigest()==e["sha256"]
+              assert {n for n in entries if n.startswith(slug+"/") and n.endswith(".png")}==names
+              # These are the same already-published public help PNGs, not source code.
+              for name in sorted(names|{slug+"/screenshots.json"}):
+                  raw=z.read(name); e=entries[name]
+                  assert len(raw)==e["bytes"] and hashlib.sha256(raw).hexdigest()==e["sha256"]
+                  encoded=base64.b64encode(raw).decode("ascii")
+                  parts=[encoded[i:i+6000] for i in range(0,len(encoded),6000)]
+                  print("D10_PUBLIC_FILE="+json.dumps({"name":name,"sha256":e["sha256"],"bytes":len(raw),"parts":len(parts)},separators=(",",":")))
+                  for i,part in enumerate(parts): print(f"D10_PUBLIC_PART={name}:{i}:{part}")
+              print("D10_PUBLIC_TRANSFER="+slug+":PASS:"+str(len(names)))
+          PY
