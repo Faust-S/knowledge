@@ -1,0 +1,16 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d11-native-guide-49-t3-044-diagnostic",
+  "prepared_sha": "d7c8c3476635b9eba2ffd041c24449ddb4443012",
+  "profile": "d11-49-t3-044-diagnostic-chrome155-qwen-light",
+  "revisions": {
+    "site": "3847e38860042294459f76c3e3a243c384f2a58d",
+    "tree": "623fdca9fb962e39c456a7bfe47ce0797bc3e90a",
+    "witness": "fd24a98c97f91e8e48c07bce2766e18146f7d217",
+    "witness_tree": "aee37daa0b030b1eeeb7a9603755ff71bee99d1e",
+    "platform": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "model": "32ff081fe7e4dfe4ffb167b94c66fdf11e02b8ad",
+    "wasm": "5b7251f3bdce957be2a7bf73a6f6c560d9874df4"
+  }
+}
