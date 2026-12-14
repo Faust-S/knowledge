@@ -1,0 +1,9 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "8f771efbaaa1d8df5568e1ed9ae02c4aeaee9ac6",
+  "domain_sha": "1ab1f6d44039a1d46a3263d6c314504f7a530d86",
+  "projection_sha": "1729a3515f9ff7053187bd671b082b4a4fbc961b",
+  "akis_sha": "2da527e6508582c7f3f5b21316a73e111505f865",
+  "profile": "Q99_STATIONARY_RENEWAL",
+  "reason": "Reproduce Q98 exactly and test Q99 stationary working-state renewal with paid repair and same-owner funds"
+}
