@@ -1,0 +1,263 @@
+name: D08 0.4.3 final encrypted packaging
+on:
+  push:
+    branches: ['ci/once/d08-043-final-encrypted-package/**']
+    paths: ['.github/ci-requests/d08-043-final-encrypted-package.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: d08-043-final-encrypted-once
+  cancel-in-progress: false
+jobs:
+  package:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CI: 'true'
+      PYTHONDONTWRITEBYTECODE: '1'
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-harness
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify exact one-time request
+        working-directory: ci-harness
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-043-final-encrypted-package --profile exact-qualified-release-encrypted-delivery --revision site=7d42a172c714ed947066fecfb9ae89a8be1b205e --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision kernel_support=49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7
+      - name: Require the successful exact integrated qualification
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: ci-harness
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          m=json.loads(Path("tools/ci/d08-043-qualified-archive.json").read_text())
+          assert m["schema"]=="marketops.qualified-hosting-archive.v1"
+          assert m["site"]=="7d42a172c714ed947066fecfb9ae89a8be1b205e" and m["tree"]=="90fd275b57831e2442fbb472b47f0ab49ecbfea6"
+          assert m["qualificationRun"]==49395145142 and m["qualificationJob"]==152029583937
+          assert m["request"]=="ced6aeea0d2d42a1c01f2d18727445e9d98b4fa3"
+          assert m["conclusion"]=="success" and m["publicationAuthorized"] is False
+          assert set(m["gates"])=={"routerRelease","endpoints","archive","guideBrowser","guideEntry","cold","existingProjectBrowser","t0","d03ForeignPreview"}
+          assert all(v=="success" for v in m["gates"].values())
+          assert m["archiveSha256"]=="3eb54fcf1b7904ac6250d44e4fd8f1795f749dd70babf379233ad4472bae7691" and m["archiveBytes"]==24007119 and m["fileCount"]==1977
+          assert m["offlineManifestSha256"]=="194d6eefc8aa412c68a5360e6ed4313fe38ea1bbabdc48270c66474262ebc687"
+          PY
+          test "$(gh api repos/Faust-S/knowledge/actions/runs/49395145142 --jq '.conclusion')" = success
+          test "$(gh api repos/Faust-S/knowledge/actions/runs/49395145142 --jq '.head_sha')" = ced6aeea0d2d42a1c01f2d18727445e9d98b4fa3
+          echo D08_EXACT_QUALIFICATION=PASS
+      - name: Checkout exact site
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/market-ops.ru
+          ref: '7d42a172c714ed947066fecfb9ae89a8be1b205e'
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: site
+          fetch-depth: 12
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install original locked site dependencies
+        working-directory: site
+        run: |
+          test "$(git rev-parse HEAD)" = '7d42a172c714ed947066fecfb9ae89a8be1b205e'
+          test "$(git rev-parse 'HEAD^{tree}')" = '90fd275b57831e2442fbb472b47f0ab49ecbfea6'
+          test -z "$(git status --porcelain)"
+          npm ci --no-audit --no-fund > "$RUNNER_TEMP/d08-install.log" 2>&1 || { echo D08_INSTALL=FAIL; exit 1; }
+          echo D08_INSTALL=PASS
+      - name: Checkout exact public T3 0.4.4 source
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: '100dcb40bfb95fbdd495a6b91c92dbc379e6e035'
+          persist-credentials: false
+          path: original
+      - name: Checkout pinned original assistant
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: 'c9d83058f0b84f150379038819f3db7c680ce537'
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: assistant
+      - name: Checkout pinned Kernel support
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T2
+          ref: '49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7'
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: t2
+      - name: Authenticate exact owner-approved 0.4.4 outer archive and receipt
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(gh api repos/Faust-S/knowledge/actions/runs/48812869587 --jq '.conclusion')" = success
+          mkdir -p "$RUNNER_TEMP/d08-platform"
+          outer="$RUNNER_TEMP/d08-platform/owner.zip"
+          curl -fsSL --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/16537559858/zip -o "$outer"
+          printf '%s  %s\n' 3d452d512611c5f2c50cfac2903cba8dd6f5a8986c4c22753fa1ce36803c5a3a "$outer" | sha256sum -c --status
+          unzip -q "$outer" -d "$RUNNER_TEMP/d08-platform"
+          rm -f "$outer"
+          (cd "$RUNNER_TEMP/d08-platform" && sha256sum --check --status SHA256SUMS.txt)
+          printf '%s  %s\n' 9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb "$RUNNER_TEMP/d08-platform/platform-inputs.zip" | sha256sum -c --status
+          node -e 'const r=require(process.argv[1]);if(r.version!=="0.4.4"||r.sourceCommit!=="100dcb40bfb95fbdd495a6b91c92dbc379e6e035"||r.qualificationRun!==48812869587||r.privateDomainIncluded!==false||r.modelWeightsIncluded!==false||r.originalKernelReleaseAccepted!==true||r.archiveSha256!=="9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb"||r.manifestSha256!=="59960c6aed47a6aebbb55c9958c7282b70a7e13213a86c1ee715ea9ae37097c6")process.exit(1)' "$RUNNER_TEMP/d08-platform/candidate-receipt.json"
+          echo D08_T3_044_ORIGINAL_RECEIPT=PASS
+      - name: Verify and prepare original inputs
+        working-directory: site
+        run: |
+          set -e
+          mapfile -t inputs < <(find "$RUNNER_TEMP/d08-platform" -name platform-inputs.zip -type f)
+          test "${#inputs[@]}" = 1
+          archive="${inputs[0]}"
+          echo "9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb  $archive" | sha256sum -c --status
+          cp "$archive" "$RUNNER_TEMP/d08-inputs.zip"
+          run_check() {
+            name="$1"; shift
+            rc=0
+            "$@" > "$RUNNER_TEMP/d08-$name.log" 2>&1 || rc=$?
+            if [ "$rc" -ne 0 ]; then
+              echo "D08_${name}=FAIL"
+              grep -oE 'D08_[A-Z0-9_]+|T3_DOMAIN_OFFLINE_[A-Z0-9_]+|error TS[0-9]+' "$RUNNER_TEMP/d08-$name.log" | sort -u | head -30 || true
+              exit "$rc"
+            fi
+            echo "D08_${name}=PASS"
+          }
+          run_check INPUTS npm run check:t3:inputs -- "$RUNNER_TEMP/d08-inputs.zip"
+          run_check ORIGINAL_ENDPOINTS node scripts/verify-original-t3-endpoints.mjs "$GITHUB_WORKSPACE/original/packages/t3-core"
+          run_check ORIGINAL_AGENT_CONTRACT node --test "$GITHUB_WORKSPACE/original/packages/t3-core/tests/t3-agent-local-model.test.mjs"
+          # D08 must not acquire the exceptional company Exchange authority.
+          node --input-type=module -e 'import {pathToFileURL} from "node:url"; import assert from "node:assert/strict"; const api=await import(pathToFileURL(process.argv[1]).href); for(const service of ["ru.iwxa.marketops.workspace","ru.iwxa.artbazy.workspace"])assert.equal(api.companyExchangeServiceId(service),null); console.log("D08_D03_NO_COMPANY_EXCHANGE_AUTHORITY=PASS")' "$GITHUB_WORKSPACE/original/packages/t3-core/src/t3/company-exchange-profile.mjs"
+          run_check HOST npm run prepare:t3:host -- "$GITHUB_WORKSPACE/original/packages/t3-core" "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-inputs.zip" "$GITHUB_WORKSPACE/assistant"
+          run_check HOST_READBACK npm run check:t3:host -- "$RUNNER_TEMP/d08-host"
+          run_check KERNEL npm run prepare:t3:kernel -- "$GITHUB_WORKSPACE/t2" "$RUNNER_TEMP/d08-kernel" "$RUNNER_TEMP/d08-inputs.zip"
+          grep -q "D08_T3_KERNEL_SECURITY_SUCCESSOR_STAGED=PASS" "$RUNNER_TEMP/d08-KERNEL.log"
+          run_check RETAIN_INPUTS npm run retain:t3:inputs -- "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-kernel" "$RUNNER_TEMP/d08-inputs.zip"
+          run_check RETAIN_READBACK npm run check:t3:retained
+      - name: Build original integrated Host and verify exact source declaration
+        working-directory: site
+        run: |
+          set -e
+          export PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome || command -v chromium)"
+          npm run build > "$RUNNER_TEMP/d08-build.log" 2>&1 || { echo D08_BUILD=FAIL; grep -oE 'D08_[A-Z0-9_]+|MARKETOPS_[A-Z0-9_]+|error TS[0-9]+' "$RUNNER_TEMP/d08-build.log" | sort -u | head -30 || true; exit 1; }
+          echo D08_BUILD=PASS
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          type_id = "ru.iwxa.artbazy.management-decision"
+          p = json.loads(Path("dist/_iwxa/services/ru.iwxa.marketops.workspace.json").read_text(encoding="utf-8"))
+          original = json.loads(Path("t2-site-module/t2-config/d03-management-decision-input.json").read_text(encoding="utf-8"))
+          assert p["schemas"][type_id] == original
+          assert type_id in p["input_object_types"] and type_id in p["permissions"]["objects"]["read"]
+          assert type_id not in p["output_object_types"] + p["permissions"]["objects"]["write"] + p["permissions"]["objects"]["delete"]
+          assert p["permissions"]["packages"]["import_scope"] == "writable_objects"
+          print("D08_D03_DIST_SCOPE=PASS")
+          PY
+          test -z "$(git status --porcelain)"
+          echo D08_D03_SOURCE_INTEGRATION=PASS
+      - name: Independent original public Router package and upstream source bytes
+        id: router_release
+        working-directory: site
+        run: |
+          rc=0
+          node scripts/verify-d08-public-router-release.mjs > "$RUNNER_TEMP/d08-router-release.log" 2>&1 || rc=$?
+          grep -E '^D08_ROUTER_RELEASE_([A-Z_]+=PASS|VERSION=[0-9.]+|[A-Z_]+)$' "$RUNNER_TEMP/d08-router-release.log" | head -20 || true
+          test "$rc" = 0
+          grep -qx 'D08_ROUTER_RELEASE_WITNESS=PASS' "$RUNNER_TEMP/d08-router-release.log"
+      - name: Strict endpoint audit and reviewed exact-byte readback
+        id: endpoints
+        working-directory: site
+        run: |
+          rc=0
+          npm run check:no-localhost > "$RUNNER_TEMP/d08-scanner.log" 2>&1 || rc=$?
+          grep -E '^D08_LOCAL_ENDPOINT_(COUNTS files=[0-9]+ failed_files=[0-9]+ hits=[0-9]+ exact_t3=[0-9]+|FAILURE path_sha256=[a-f0-9]{64} content_sha256=[a-f0-9]{64} family=[A-Z0-9_]+ hits=[0-9]+)$' "$RUNNER_TEMP/d08-scanner.log" | head -51 || true
+          review=0
+          node scripts/verify-d08-t3-044-reviewed-endpoints.mjs dist > "$RUNNER_TEMP/d08-review.log" 2>&1 || review=$?
+          if [ "$rc" = 0 ] && [ "$review" = 0 ]; then
+            grep '^D08_T3_044_EXACT_REVIEW_READBACK=PASS' "$RUNNER_TEMP/d08-review.log"
+            echo D08_STRICT_ENDPOINTS=PASS
+          else
+            echo "D08_STRICT_ENDPOINTS=FAIL scanner=$rc review=$review"
+            exit 1
+          fi
+      - name: Build and package the exact qualified release
+        working-directory: site
+        run: |
+          set -euo pipefail
+          umask 077
+          chrome="$(command -v google-chrome || command -v chromium)"
+          export PUPPETEER_EXECUTABLE_PATH="$chrome"
+          test -d dist
+          echo D08_FINAL_BUILD=PASS
+          test -z "$(git status --porcelain)"
+          mkdir -m 700 "$RUNNER_TEMP/d08-final"
+          python scripts/package-hosting.py --platform t3 --expected-head '7d42a172c714ed947066fecfb9ae89a8be1b205e' --output "$RUNNER_TEMP/d08-final/MarketOps-hosting-7d42a172c714.zip" > "$RUNNER_TEMP/d08-package.log" 2>&1 || { echo D08_FINAL_PACKAGE=FAIL; exit 1; }
+          python - "$RUNNER_TEMP/d08-final" "$RUNNER_TEMP/d08-delivery.zip" <<'PY'
+          import hashlib, json, sys, zipfile
+          from pathlib import Path
+          root, delivery = map(Path, sys.argv[1:])
+          archive = root / "MarketOps-hosting-7d42a172c714.zip"
+          receipt = archive.with_suffix(".manifest.json")
+          m = json.loads(receipt.read_text(encoding="utf-8"))
+          actual = hashlib.sha256(archive.read_bytes()).hexdigest()
+          assert actual == "3eb54fcf1b7904ac6250d44e4fd8f1795f749dd70babf379233ad4472bae7691"
+          assert archive.stat().st_size == 24007119
+          assert m["site_head"] == "7d42a172c714ed947066fecfb9ae89a8be1b205e"
+          assert m["archive_name"] == archive.name and m["archive_sha256"] == actual
+          assert m["archive_bytes"] == 24007119 and m["file_count"] == 1977
+          assert m["verified_zip_readback"] is True and m["upload_performed"] is False
+          assert m["offline_manifest_sha256"]=="194d6eefc8aa412c68a5360e6ed4313fe38ea1bbabdc48270c66474262ebc687"
+          with zipfile.ZipFile(archive) as z:
+              assert len(z.namelist()) == len(set(z.namelist())) == 1977 and z.testzip() is None
+              assert hashlib.sha256(z.read("t3-offline-manifest.json")).hexdigest()==m["offline_manifest_sha256"]
+          assert set(p.name for p in root.iterdir()) == {archive.name, receipt.name}
+          with zipfile.ZipFile(delivery, "x", compression=zipfile.ZIP_STORED) as z:
+              for p in (archive, receipt): z.write(p, p.name)
+          print("D08_FINAL_ARCHIVE_IDENTITY=PASS")
+          print("D08_FINAL_ZIP_SHA256=" + actual)
+          PY
+      - name: Encrypt exact release for the local recipient
+        working-directory: ci-harness
+        run: |
+          set -euo pipefail
+          umask 077
+          fingerprint="$(openssl pkey -pubin -in tools/ci/d08-release-recipient.pem -outform DER | sha256sum | cut -d ' ' -f 1)"
+          test "$fingerprint" = '3f40c0866c362fb376bbf7c419f219d2816a1e684d0c5ffa175cf034feb00140'
+          node tools/ci/d08-043-release-transport.mjs encrypt "$RUNNER_TEMP/d08-delivery.zip" tools/ci/d08-release-recipient.pem "$RUNNER_TEMP/d08-encrypted" > "$RUNNER_TEMP/d08-encrypt.log" 2>&1 || { echo D08_ENCRYPTED_TRANSPORT=FAIL; exit 1; }
+          echo D08_ENCRYPTED_TRANSPORT=PASS
+      - name: Remove all private plaintext before transfer
+        if: always()
+        run: |
+          set -e
+          rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/original" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/t2" "$RUNNER_TEMP/d08-platform" "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-kernel" "$RUNNER_TEMP/d08-inputs.zip" "$RUNNER_TEMP/d08-final" "$RUNNER_TEMP/d08-delivery.zip"
+          rm -f "$RUNNER_TEMP"/d08-*.log
+          for p in site original assistant t2; do test ! -e "$GITHUB_WORKSPACE/$p"; done
+          for p in d08-final d08-delivery.zip d08-inputs.zip; do test ! -e "$RUNNER_TEMP/$p"; done
+          echo D08_PLAINTEXT_CLEANUP=PASS
+      - name: Transfer only authenticated encrypted parts
+        uses: actions/upload-artifact@v4
+        with:
+          name: d08-043-final-encrypted
+          path: |
+            ${{ runner.temp }}/d08-encrypted/transfer.json
+            ${{ runner.temp }}/d08-encrypted/part-*.bin
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+      - name: Remove local ciphertext
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/d08-encrypted"
