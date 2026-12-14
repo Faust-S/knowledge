@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      SUBJECT_PIN: 16b49d0e663d34a17f121eb0418c655f5c9b58dc
-      SUBJECT_TREE: d0b795940a6197da343e1038c9f76f201b8b01a8
+      SUBJECT_PIN: b79d91616fb0a263ebd6f388f2bd7fa8226d7bbb
+      SUBJECT_TREE: b9f285efed47920961605c492512273bc37895c7
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-native-016-fields --revision subject=16b49d0e663d34a17f121eb0418c655f5c9b58dc --reason 'Qualify executable DIAG02 field collection and report supplement with prior linked SOU commands.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-native-017-commercial --revision subject=b79d91616fb0a263ebd6f388f2bd7fa8226d7bbb --reason 'Qualify original DIAG02 product and channel economics through source-linked employee work and preceding SOU commands.'
       - name: Check existing private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 16b49d0e663d34a17f121eb0418c655f5c9b58dc
+          ref: b79d91616fb0a263ebd6f388f2bd7fa8226d7bbb
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -86,6 +86,8 @@ jobs:
             ("REPORT_TERMINAL",["node","verify-sou-dps02-report-native.mjs"],12),
             ("FIELDS",["node","verify-sou-dps02-fields-work.mjs"],34),
             ("FIELDS_TERMINAL",["node","verify-sou-dps02-fields-native.mjs"],18),
+            ("COMMERCIAL",["node","verify-sou-dps02-commercial.mjs"],36),
+            ("COMMERCIAL_TERMINAL",["node","verify-sou-dps02-commercial-native.mjs"],19),
           ]
           failed=False
           for name,cmd,expected in commands:
@@ -104,7 +106,7 @@ jobs:
                 if isinstance(count,list): count=len(count)
                 valid=type(count) is int and count==expected
                 if name=="DESKS": valid=valid and x.get("review_items")==25 and x.get("actual_human") is False and x.get("service_complete") is False
-                if name in ["LINKED_TERMINAL","CLAIMS_TERMINAL","SETTLEMENT_TERMINAL","INVENTORY_TERMINAL","COST_TERMINAL","REPORT_TERMINAL","FIELDS_TERMINAL"]: valid=valid and x.get("actual_human") is False and x.get("service_complete") is False
+                if name in ["LINKED_TERMINAL","CLAIMS_TERMINAL","SETTLEMENT_TERMINAL","INVENTORY_TERMINAL","COST_TERMINAL","REPORT_TERMINAL","FIELDS_TERMINAL","COMMERCIAL_TERMINAL"]: valid=valid and x.get("actual_human") is False and x.get("service_complete") is False
               except (ValueError,TypeError,AttributeError):
                 pass
             if valid:
@@ -143,6 +145,9 @@ jobs:
               if name=="FIELDS_TERMINAL":
                 m=re.search(r"(?m)^SOU_FIELDS_NATIVE_COMMAND=(\d+)$",s)
                 if m and 1<=int(m.group(1))<=30: print("SOU_FIELDS_FAILED_COMMAND="+m.group(1),flush=True)
+              if name=="COMMERCIAL_TERMINAL":
+                m=re.search(r"(?m)^SOU_COMMERCIAL_NATIVE_COMMAND=(\d+)$",s)
+                if m and 1<=int(m.group(1))<=40: print("SOU_COMMERCIAL_FAILED_COMMAND="+m.group(1),flush=True)
               category=next((k for k,v in [("ASSERT","AssertionError"),("COMMAND","WORKPLACE_COMMAND "),("SYNTAX","SyntaxError"),("TYPE","TypeError"),("JSON","JSONDecodeError"),("KEY","KeyError"),("TIMEOUT","TimeoutExpired")] if v in s),"OTHER")
               print("SOU_"+name+"_CATEGORY="+category,flush=True)
           raise SystemExit(1 if failed else 0)
