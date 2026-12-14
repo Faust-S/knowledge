@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 85
     env:
-      SITE_PIN: aceeaf8cfdf587f3b87fd681a28b8089d48c34e6
-      SUBJECT_PIN: 8e09c5c9acc2018aff293acd2df8211b7230a6c2
+      SITE_PIN: 0f6deb28e20f844e6eed90eb1403cfee7b05e5bc
+      SUBJECT_PIN: b9d12258087fd72b4e5b52e36b99172526cefdd8
       D09_HOP_051_RASTER_WITNESS: '1'
       D09_HOP_051_RGBA_WITNESS: '1'
       D09_HOP_051_COMPRESSED_WITNESS: '1'
@@ -53,7 +53,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: aceeaf8cfdf587f3b87fd681a28b8089d48c34e6
+          ref: 0f6deb28e20f844e6eed90eb1403cfee7b05e5bc
           token: ${{ secrets.DOMEN }}
           path: private-site
           fetch-depth: 2
@@ -95,7 +95,7 @@ jobs:
           set -euo pipefail
           umask 077
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 2b6ed81522a067ac412c8af7bd2f564500c4b9aa
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = f5b6e7b56b61825fb24b77d464dc53c5133e40b2
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ad4927ca6a70e7c227a5b09d1ee645313d46d366
           test "$(git -C original-platform rev-parse 'HEAD^{tree}')" = 6e6ab36a94bfe71fe4104573b7034e85127cc76d
           test "$(git -C original-platform rev-parse HEAD)" = "$T3_PIN"
@@ -219,7 +219,10 @@ jobs:
           canonical=[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="package.test.ts" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith("accepts reordered JSON members from native WAV metadata without accepting changed content")] if p.is_file() else []
           canonical_ok=canonical==["passed"]
           print("D09_SAVED_AUDIO_CANONICAL_ROUNDTRIP_EARLY="+("PASS" if canonical_ok else "FAIL"))
-          if not (ok and export_ok and canonical_ok): sys.exit(1)
+          integrity=[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="stage-audio-project.test.ts" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith("rejects missing, truncated and altered managed WAV bytes before issuing a verified export or save receipt")] if p.is_file() else []
+          integrity_ok=integrity==["passed"]
+          print("D09_SAVED_AUDIO_WAV_INTEGRITY_EARLY="+("PASS" if integrity_ok else "FAIL"))
+          if not (ok and export_ok and canonical_ok and integrity_ok): sys.exit(1)
           PY
           test "$early_failed" = 0
           wrap HOP_BUILD npm run build
@@ -379,7 +382,10 @@ jobs:
               canonical=[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="package.test.ts" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith("accepts reordered JSON members from native WAV metadata without accepting changed content")] if p.is_file() else []
               canonical_ok=canonical==["passed"]
               print("D09_SAVED_AUDIO_CANONICAL_ROUNDTRIP_"+label+"="+("PASS" if canonical_ok else "FAIL"))
-              good=good and ok and export_ok and canonical_ok
+              integrity=[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="stage-audio-project.test.ts" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith("rejects missing, truncated and altered managed WAV bytes before issuing a verified export or save receipt")] if p.is_file() else []
+              integrity_ok=integrity==["passed"]
+              print("D09_SAVED_AUDIO_WAV_INTEGRITY_"+label+"="+("PASS" if integrity_ok else "FAIL"))
+              good=good and ok and export_ok and canonical_ok and integrity_ok
           if not good: sys.exit(1)
           PY
           then :; else failed=1; fi
