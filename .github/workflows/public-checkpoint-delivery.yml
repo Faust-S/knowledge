@@ -1,0 +1,303 @@
+name: Public verified checkpoint delivery
+on:
+  push:
+    branches: ['ci/once/public-checkpoint-delivery/*']
+    paths: ['.github/ci-requests/public-checkpoint-delivery.json']
+permissions:
+  contents: read
+concurrency:
+  group: public-checkpoint-delivery
+  cancel-in-progress: false
+jobs:
+  delivery:
+    if: ${{ !github.event.created && !github.event.deleted && !github.event.forced }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      HF_HUB_DISABLE_XET: '1'
+      PYTHONUNBUFFERED: '1'
+      PIP_DISABLE_PIP_VERSION_CHECK: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify isolated public-only request
+        run: |
+          python3 - <<'PY'
+          import json,os,pathlib,re,subprocess
+          def git(*a): return subprocess.check_output(["git",*a],text=True).strip()
+          path=".github/ci-requests/public-checkpoint-delivery.json"
+          event=json.loads(pathlib.Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+          prepared=os.environ["GITHUB_REF"].removeprefix("refs/heads/ci/once/public-checkpoint-delivery/")
+          head=git("rev-parse","HEAD")
+          assert re.fullmatch(r"[0-9a-f]{40}",prepared)
+          assert head==os.environ["GITHUB_SHA"]==event["after"] and event["before"]==prepared
+          assert git("rev-list","--parents","-n","1","HEAD").split()==[head,prepared]
+          assert git("diff-tree","--no-commit-id","--name-status","-r",prepared,head)=="A\t"+path
+          req=json.loads(pathlib.Path(path).read_text())
+          pins={"research/public-batch-cohesion/acquire_modelscope.py":"7498f523f3bfd50b1710383beb6aff627bc258e1","research/public-batch-cohesion/acquire_verified.py":"bc05dfdafe0840ecb910c3d1ffc0306e1aed0b3f","research/public-batch-cohesion/checkpoint-manifest.json":"e8db3f7db44737da907b48b1e12143e26a3edb74","research/public-checkpoint-delivery/transport.py":"db94fd70b40b9e980487c49072e8b430c3cfd8cf"}
+          assert req=={"prepared_sha":prepared,"purpose":"PUBLIC_ORIGINAL_CHECKPOINT_DELIVERY","files":{**pins,".github/workflows/public-checkpoint-delivery.yml":git("hash-object",".github/workflows/public-checkpoint-delivery.yml")}}
+          for p,h in req["files"].items(): assert git("hash-object",p)==h
+          print("PUBLIC_DELIVERY_PINNED_INPUTS",len(req["files"]))
+          PY
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.5'
+      - name: Verify original public acquisition and transport
+        run: |
+          python research/public-batch-cohesion/acquire_verified.py check
+          python research/public-batch-cohesion/acquire_modelscope.py check
+          python -m py_compile research/public-checkpoint-delivery/transport.py
+          python research/public-checkpoint-delivery/transport.py check
+      - name: Acquire missing public CPU runtime wheels
+        run: |
+          mkdir "$RUNNER_TEMP/wheels"
+          python -m pip --isolated download --index-url https://pypi.org/simple --only-binary=:all: --no-deps --dest "$RUNNER_TEMP/wheels" 'tokenizers==0.22.2' 'peft==0.18.0' 'accelerate==1.12.0'
+          python - <<'PY'
+          import hashlib,json,os,pathlib,zipfile,email
+          p=pathlib.Path(os.environ["RUNNER_TEMP"])/"wheels"
+          expected={"tokenizers":"0.22.2","peft":"0.18.0","accelerate":"1.12.0"}
+          records={}
+          for f in sorted(p.glob("*.whl")):
+              with zipfile.ZipFile(f) as z:
+                  assert z.testzip() is None
+                  meta=[n for n in z.namelist() if n.endswith(".dist-info/METADATA")]
+                  assert len(meta)==1
+                  m=email.message_from_bytes(z.read(meta[0]))
+              name=m["Name"].lower()
+              assert name not in records and expected[name]==m["Version"]
+              with f.open("rb") as q: sha=hashlib.file_digest(q,"sha256").hexdigest()
+              records[name]={"name":f.name,"version":m["Version"],"bytes":f.stat().st_size,"sha256":sha}
+          assert set(records)==set(expected) and len(list(p.iterdir()))==3
+          (p/"manifest.json").write_text(json.dumps({"schema":"public-runtime-wheels-v1","files":records},indent=2,sort_keys=True)+"\n")
+          print("PUBLIC_RUNTIME_WHEELS",json.dumps(records,sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-checkpoint-runtime-wheels
+          path: ${{ runner.temp }}/wheels/
+          retention-days: 7
+          if-no-files-found: error
+      - name: Acquire exact original public model
+        run: timeout --kill-after=10s 30m python research/public-batch-cohesion/acquire_modelscope.py acquire "$RUNNER_TEMP/checkpoint"
+      - name: Split verified public model for bounded transport
+        run: python research/public-checkpoint-delivery/transport.py package "$RUNNER_TEMP/checkpoint" "$RUNNER_TEMP/delivery"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-checkpoint-metadata
+          path: ${{ runner.temp }}/delivery/metadata/
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-checkpoint-weight-000
+          path: ${{ runner.temp }}/delivery/parts/weight-000.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-checkpoint-weight-001
+          path: ${{ runner.temp }}/delivery/parts/weight-001.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-checkpoint-weight-002
+          path: ${{ runner.temp }}/delivery/parts/weight-002.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-checkpoint-weight-003
+          path: ${{ runner.temp }}/delivery/parts/weight-003.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-checkpoint-weight-004
+          path: ${{ runner.temp }}/delivery/parts/weight-004.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-checkpoint-weight-005
+          path: ${{ runner.temp }}/delivery/parts/weight-005.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-checkpoint-weight-006
+          path: ${{ runner.temp }}/delivery/parts/weight-006.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-checkpoint-weight-007
+          path: ${{ runner.temp }}/delivery/parts/weight-007.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-checkpoint-weight-008
+          path: ${{ runner.temp }}/delivery/parts/weight-008.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-checkpoint-weight-009
+          path: ${{ runner.temp }}/delivery/parts/weight-009.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-checkpoint-weight-010
+          path: ${{ runner.temp }}/delivery/parts/weight-010.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-checkpoint-weight-011
+          path: ${{ runner.temp }}/delivery/parts/weight-011.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-checkpoint-weight-012
+          path: ${{ runner.temp }}/delivery/parts/weight-012.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-checkpoint-weight-013
+          path: ${{ runner.temp }}/delivery/parts/weight-013.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-checkpoint-weight-014
+          path: ${{ runner.temp }}/delivery/parts/weight-014.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-checkpoint-weight-015
+          path: ${{ runner.temp }}/delivery/parts/weight-015.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-checkpoint-weight-016
+          path: ${{ runner.temp }}/delivery/parts/weight-016.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-checkpoint-weight-017
+          path: ${{ runner.temp }}/delivery/parts/weight-017.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-checkpoint-weight-018
+          path: ${{ runner.temp }}/delivery/parts/weight-018.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-checkpoint-weight-019
+          path: ${{ runner.temp }}/delivery/parts/weight-019.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-checkpoint-weight-020
+          path: ${{ runner.temp }}/delivery/parts/weight-020.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-checkpoint-weight-021
+          path: ${{ runner.temp }}/delivery/parts/weight-021.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-checkpoint-weight-022
+          path: ${{ runner.temp }}/delivery/parts/weight-022.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-checkpoint-weight-023
+          path: ${{ runner.temp }}/delivery/parts/weight-023.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-checkpoint-weight-024
+          path: ${{ runner.temp }}/delivery/parts/weight-024.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-checkpoint-weight-025
+          path: ${{ runner.temp }}/delivery/parts/weight-025.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-checkpoint-weight-026
+          path: ${{ runner.temp }}/delivery/parts/weight-026.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-checkpoint-weight-027
+          path: ${{ runner.temp }}/delivery/parts/weight-027.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-checkpoint-weight-028
+          path: ${{ runner.temp }}/delivery/parts/weight-028.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-checkpoint-weight-029
+          path: ${{ runner.temp }}/delivery/parts/weight-029.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
