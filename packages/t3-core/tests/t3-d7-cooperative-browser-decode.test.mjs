@@ -64,3 +64,39 @@ test('malformed late ciphertext refuses return and never resubmits',async()=>{
  const s=Buffer.alloc(2*MiB+1,0x5a).toString('base64url'),f=fixture(s.slice(0,-3)+'!'+s.slice(-2));
  try{await assert.rejects(f.send(),{code:'T3_D7_NATIVE_BYTES_INVALID'});assert.equal(f.posts,1);}finally{f.stop();}
 });
+
+// A caller-owned request object may change during the original epoch await.
+// Classification must match the captured transmitted profile, not that object.
+for(const initial of [H,'IWXA_T3_AGE_CARRIER/1']){
+ test('lost seal response classification follows captured profile '+initial,async()=>{
+   let signalEpoch,releaseEpoch,posts=0,sentProfile;
+   const epochRequested=new Promise(r=>signalEpoch=r);
+   const epochReply=new Promise(r=>releaseEpoch=r);
+   const fetchImpl=async(url,options)=>{
+     if(url===origin+'/api/t3/owner-events'){
+       let controller;
+       const stream=new ReadableStream({start(c){controller=c;c.enqueue(new TextEncoder().encode('event: ready\n\n'));}});
+       options.signal.addEventListener('abort',()=>{try{controller.close();}catch{}},{once:true});
+       return {ok:true,body:stream};
+     }
+     if(url===origin+'/api/t3/context-epoch'){
+       signalEpoch();await epochReply;return {ok:true,json:async()=>({contextEpoch:1})};
+     }
+     assert.equal(url,origin+'/api/t3/native-d7');posts++;
+     sentProfile=JSON.parse(options.body).payload.profile;
+     throw Error('SYNTHETIC_RESPONSE_LOST');
+   };
+   const client=createControlLoopbackOwner({origin,token,fetchImpl});
+   const stop=client.subscribeSignedAccessInvalidation(()=>{});
+   try{
+     const payload={profile:initial,archiveBytes:Uint8Array.of(1,2,3)};
+     const pending=client.nativeD7Request('age.seal',payload);
+     const denied=assert.rejects(pending,{code:initial===H?'T3_D7_NATIVE_OUTCOME_UNKNOWN':'T3_D7_ORIGINAL_NATIVE_OWNER_UNAVAILABLE'});
+     await epochRequested;
+     payload.profile=initial===H?'IWXA_T3_AGE_CARRIER/1':H;
+     releaseEpoch();
+     await denied;
+     assert.equal(sentProfile,initial);assert.equal(posts,1);
+   }finally{releaseEpoch();stop();}
+ });
+}

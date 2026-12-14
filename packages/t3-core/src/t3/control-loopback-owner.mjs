@@ -372,7 +372,7 @@ export function createControlLoopbackOwner({origin,token,fetchImpl=globalThis.fe
     // ACK is lost. Treat this as a write with an UNKNOWN outcome, exactly as
     // commitImport; never suggest that it is safe to replay the operation.
     const write=["publisher.apply","age.commitImport","age.cancelImport"]
-      .includes(verb)||(verb==="age.seal"&&payload.profile===HYBRID_D7_PROFILE);
+      .includes(verb)||(verb==="age.seal"&&wire.profile===HYBRID_D7_PROFILE);
     const validAfter=()=>{
       if(invalidationLost||generation!==selectionGeneration)
         fail(write?"T3_D7_NATIVE_OUTCOME_UNKNOWN":
