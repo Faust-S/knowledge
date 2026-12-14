@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d11-t3-044-release",
+  "prepared_sha": "966f3041952f1748af55ee0e0704debdf78c0a22",
+  "profile": "d11-full-catalog-and-operating-workflows-no-model-no-publish",
+  "revisions": {
+    "site": "667bb0844f8f5d8672d948eb91e9e5237b0b5edb",
+    "tree": "dd505b4bbbdc7bbec4cd99318d820dfdd919ee18",
+    "platform": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
