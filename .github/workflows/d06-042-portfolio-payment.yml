@@ -1,7 +1,7 @@
-name: d06-guides-99f5e89
+name: d06-guides-99f5e89-platform-retry
 on:
   push:
-    branches: ['ci/once/d06-guides-99f5e89/2026-12-14']
+    branches: ['ci/once/d06-guides-99f5e89-platform-retry/2026-12-14']
     paths: ['.github/workflows/d06-042-portfolio-payment.yml']
 permissions:
   contents: read
@@ -75,28 +75,6 @@ jobs:
           ref: 55bce290ae6ae46504ce3952112d9ec80792b2a3
           path: original-core
           persist-credentials: false
-      - name: Restore original production inputs
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(git -C private/assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
-          test "$(git -C original-core rev-parse HEAD:packages/t3-core)" = a47dcb97a932a9cc77b8870fdbba87bedd349ab3
-          curl -fsSL --retry 2 https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.4.0/platform-inputs.zip -o "$RUNNER_TEMP/d06-platform.zip"
-          echo "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964  $RUNNER_TEMP/d06-platform.zip" | sha256sum -c -
-          echo D06_042_ORIGINAL_PLATFORM=PASS
-      - name: Use qualified prerender environment
-        shell: bash
-        run: |
-          set -euo pipefail
-          log="$RUNNER_TEMP/d06-042-browser.private.log"
-          prefix="$RUNNER_TEMP/d06-fixed-browser"
-          npm install --prefix "$prefix" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.64.0 >> "$log" 2>&1 || { echo D06_042_BROWSER_SETUP=FAIL; exit 1; }
-          node "$prefix/node_modules/playwright-core/cli.js" install chromium >> "$log" 2>&1 || { echo D06_042_BROWSER_SETUP=FAIL; exit 1; }
-          executable="$(node -e 'process.stdout.write(require(process.argv[1]).chromium.executablePath())' "$prefix/node_modules/playwright-core")"
-          test -x "$executable"
-          [[ "$("$executable" --version)" == *156.0.8078.4* ]]
-          printf 'PLAYWRIGHT_CHROMIUM_EXECUTABLE=%s\nPUPPETEER_EXECUTABLE_PATH=%s\n' "$executable" "$executable" >> "$GITHUB_ENV"
-          echo D06_042_PRERENDER_ENV=PASS
       - name: Check registered instructions, document metadata, supplier guards and exact source types
         working-directory: private/site
         shell: bash
@@ -181,6 +159,62 @@ jobs:
           console.log("D06_GUIDE_PENDING=3/3 PASS");
           JS
           echo D06_GUIDE_REGISTERED=39/39 PASS
+      - name: Restore original production inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C private/assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
+          test "$(git -C original-core rev-parse HEAD:packages/t3-core)" = a47dcb97a932a9cc77b8870fdbba87bedd349ab3
+          archive="$RUNNER_TEMP/d06-platform.zip"
+          log="$RUNNER_TEMP/d06-042-platform.private.log"
+          digest=808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964
+          asset=805470807
+          api="repos/Faust-S/knowledge/releases/assets/$asset"
+          valid_archive() {
+            test -f "$archive" &&
+              test "$(wc -c < "$archive")" -eq 15170826 &&
+              printf '%s  %s\n' "$digest" "$archive" | sha256sum -c --status
+          }
+          rm -f "$archive"
+          # Use the same repository's read-only Actions token; never send DOMEN
+          # to the release CDN. The pinned bytes are the authority, not the URL.
+          if gh api "$api" > "$log" 2>&1 &&
+             python3 -c 'import json,sys; a=json.load(open(sys.argv[1])); assert a["id"]==805470807 and a["name"]=="platform-inputs.zip" and a["size"]==15170826 and a["digest"]=="sha256:"+sys.argv[2]' "$log" "$digest" &&
+             gh api "$api" -H 'Accept: application/octet-stream' > "$archive" 2>> "$log" &&
+             valid_archive; then
+            echo D06_042_PLATFORM_SOURCE=PINNED_API
+          else
+            rm -f "$archive"
+            if gh release download t3-platform-v0.4.0 --repo Faust-S/knowledge --pattern platform-inputs.zip --output "$archive" >> "$log" 2>&1 && valid_archive; then
+              echo D06_042_PLATFORM_SOURCE=AUTHENTICATED_RELEASE
+            else
+              rm -f "$archive"
+              if curl -fsSL --retry 2 --retry-all-errors --connect-timeout 20 --max-time 180 https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.4.0/platform-inputs.zip -o "$archive" >> "$log" 2>&1 && valid_archive; then
+                echo D06_042_PLATFORM_SOURCE=PUBLIC_RELEASE
+              else
+                echo D06_042_PLATFORM_DOWNLOAD=FAIL
+                exit 1
+              fi
+            fi
+          fi
+          valid_archive
+          echo D06_042_PLATFORM_DIGEST=PASS
+          echo D06_042_ORIGINAL_PLATFORM=PASS
+      - name: Use qualified prerender environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/d06-042-browser.private.log"
+          prefix="$RUNNER_TEMP/d06-fixed-browser"
+          npm install --prefix "$prefix" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.64.0 >> "$log" 2>&1 || { echo D06_042_BROWSER_SETUP=FAIL; exit 1; }
+          node "$prefix/node_modules/playwright-core/cli.js" install chromium >> "$log" 2>&1 || { echo D06_042_BROWSER_SETUP=FAIL; exit 1; }
+          executable="$(node -e 'process.stdout.write(require(process.argv[1]).chromium.executablePath())' "$prefix/node_modules/playwright-core")"
+          test -x "$executable"
+          [[ "$("$executable" --version)" == *156.0.8078.4* ]]
+          printf 'PLAYWRIGHT_CHROMIUM_EXECUTABLE=%s\nPUPPETEER_EXECUTABLE_PATH=%s\n' "$executable" "$executable" >> "$GITHUB_ENV"
+          echo D06_042_PRERENDER_ENV=PASS
       - name: Render original public website for instruction illustrations
         working-directory: private/site
         shell: bash
