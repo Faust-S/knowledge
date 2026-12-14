@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "b31c0389b578f0ac1d2dd5f2e43964697470c090",
+  "profile": "internal-sou-dps01-native-005d-corrected-composite",
+  "revisions": {
+    "subject": "beb35b03d871485d60992437f7be594a2628e738"
+  },
+  "reason": "Qualify the corrected verifier and one-field composite service intake on the exact distinct subject revision."
+}
