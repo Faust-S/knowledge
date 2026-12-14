@@ -1,4 +1,4 @@
-name: D10 offline guide trusted loopback qualification (historical 0.4.2)
+name: D10 offline guide optional storage denial (historical 0.4.2)
 on:
   push:
     branches: ['ci/once/d10-guide-crm-browser-qualification/**']
@@ -22,11 +22,11 @@ jobs:
           persist-credentials: false
       - name: Admit one pinned request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-crm-browser-qualification --profile d10-042-historical-offline-tls-witness --revision site=2f9a5123d20592f262979be1ee9f5319fb67d42b --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-crm-browser-qualification --profile d10-042-historical-offline-storage-denial --revision site=3f5ffaa59b633a22055b4af28308b341c792bd78 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 2f9a5123d20592f262979be1ee9f5319fb67d42b
+          ref: 3f5ffaa59b633a22055b4af28308b341c792bd78
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -42,8 +42,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C site rev-parse HEAD)" = "2f9a5123d20592f262979be1ee9f5319fb67d42b"
-          test "$(git -C site rev-parse 'HEAD^{tree}')" = "799973523aae6dfc3e70f73c87bdb7c99d68c38a"
+          test "$(git -C site rev-parse HEAD)" = "3f5ffaa59b633a22055b4af28308b341c792bd78"
+          test "$(git -C site rev-parse 'HEAD^{tree}')" = "7b577bb39365d3eb1283fa25b4f8e6be5a6ba198"
           test "$(git -C original rev-parse HEAD)" = "d055952b2fb56371dcf36559187d2afb9b70db89"
           echo INSTRUCTION_INPUT_PINS=PASS
       - name: Download exact original stable T3 platform
@@ -198,7 +198,7 @@ jobs:
             log="$RUNNER_TEMP/instruction-capture-$slug.log"
             extra=()
             if python3 -c 'import json,sys;sys.exit(0 if json.load(open(sys.argv[1])).get("syntheticWorkspace") is True else 1)' "scripts/instruction-captures/$slug.json"; then extra+=(--synthetic-workspace); fi
-            if python3 scripts/capture-instruction-fragments.py --origin https://127.0.0.1:4342 "${extra[@]}" --offline-test-ca "$RUNNER_TEMP/d10-offline-tls/ca.pem" --spec "scripts/instruction-captures/$slug.json" --output "$RUNNER_TEMP/instruction-batch/$slug" --revision 2f9a5123d20592f262979be1ee9f5319fb67d42b > "$log" 2>&1; then
+            if python3 scripts/capture-instruction-fragments.py --origin https://127.0.0.1:4342 "${extra[@]}" --offline-test-ca "$RUNNER_TEMP/d10-offline-tls/ca.pem" --offline-deny-persistence --spec "scripts/instruction-captures/$slug.json" --output "$RUNNER_TEMP/instruction-batch/$slug" --revision 3f5ffaa59b633a22055b4af28308b341c792bd78 > "$log" 2>&1; then
               echo "INSTRUCTION_GUIDE=$slug:PASS"
               passed=$((passed+1))
             else
@@ -209,7 +209,9 @@ jobs:
             grep -E '^INSTRUCTION_(CROP|SCENARIO|CAPTURE_COUNT|CAPTURE_STAGE)=[A-Za-z0-9:/-]+$' "$log" || true
             grep -E '^INSTRUCTION_COMMERCIAL_BOOKMARK_RESTORED=PASS$' "$log" || true
             grep -E '^INSTRUCTION_NATIVE_STAGE_ERROR=[a-z-]+$' "$log" || true
-            grep -E '^INSTRUCTION_OFFLINE_(TLS_PROFILE|CONFIRM_ACCEPTED)=PASS$' "$log" || true
+            grep -E '^INSTRUCTION_OFFLINE_(TLS_PROFILE|CONFIRM_ACCEPTED|STORAGE_DENIAL)=PASS$' "$log" || true
+            grep -E '^INSTRUCTION_OFFLINE_STORAGE_POLICY=DENY$' "$log" || true
+            grep -E '^INSTRUCTION_OFFLINE_REGISTRATION=(absent|foreign|active|waiting|installing|empty|unknown):[01]:(yes|no|unknown)$' "$log" || true
             grep -E '^INSTRUCTION_OFFLINE_DIAGNOSTIC=(installing|failed|apply-window|reloading|complete|conflict|unsupported|not-installed|unknown|unavailable):[01]:[01]:[01]$' "$log" || true
             grep -E '^INSTRUCTION_LIFECYCLE_DIAGNOSTIC=\{"cards": [0-9]+, "exportButton": (true|false), "readonly": (true|false), "softDelete": (true|false)\}$' "$log" || true
           done
