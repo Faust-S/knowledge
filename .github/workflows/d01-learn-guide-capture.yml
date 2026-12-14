@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      D01_CAPTURE_REVISION: b3787fd3a6e423fdc468e172c6a0a9c6ecc5e617
+      D01_CAPTURE_REVISION: d263039434273840ef40e3ca9b7f3893844b4060
       D01_CAPTURE_SUITE: career-business-club
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
       PUPPETEER_SKIP_DOWNLOAD: 'true'
@@ -29,11 +29,11 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-043-club --revision site=b3787fd3a6e423fdc468e172c6a0a9c6ecc5e617 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision club_site=c0d1b9f08e53321802fef9ae49e094d571f32fb3 --revision club_core=88642c3750ed1dd5f1977635d4378bb7c7a84d98 --revision club_support=e70de29b72b83e2546f7ab74b17572685a728c17
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-043-club --revision site=d263039434273840ef40e3ca9b7f3893844b4060 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision club_site=c0d1b9f08e53321802fef9ae49e094d571f32fb3 --revision club_core=88642c3750ed1dd5f1977635d4378bb7c7a84d98 --revision club_support=e70de29b72b83e2546f7ab74b17572685a728c17
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: b3787fd3a6e423fdc468e172c6a0a9c6ecc5e617
+          ref: d263039434273840ef40e3ca9b7f3893844b4060
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -80,14 +80,14 @@ jobs:
           set -euo pipefail
           umask 077
           test "$(git rev-parse HEAD)" = "$D01_CAPTURE_REVISION"
-          test "$(git rev-parse HEAD^{tree})" = "ce2d0012b2604deb203ce97f833752c993b5b4ab"
+          test "$(git rev-parse HEAD^{tree})" = "a3c14828df88777e359098008ca89500a07711c7"
           test "$(git -C ../../original/core rev-parse HEAD)" = "100dcb40bfb95fbdd495a6b91c92dbc379e6e035"
           test "$(git -C ../assistant rev-parse HEAD)" = "c9d83058f0b84f150379038819f3db7c680ce537"
           node --test --test-reporter=tap scripts/guide-illustrations.test.mjs scripts/test-preview-origin.mjs >"$RUNNER_TEMP/d01-test.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d01-test.log" | cut -c1-100 | head -30 || true; exit 1; }
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-test.log"
           node scripts/guide-illustrations.mjs check
           node scripts/guide-illustrations.mjs plan >"$RUNNER_TEMP/d01-plan.json"
-          python3 -c 'from pathlib import Path; [compile(Path(p).read_bytes(),p,"exec") for p in ["scripts/capture-guide-fragments-firefox.py","scripts/guide_calculator_scenarios.py","scripts/guide_material_scenarios.py","scripts/guide_lad_scenarios.py","scripts/guide_practice_scenarios.py","scripts/guide_practice_authoring.py","scripts/guide_practice_handoff.py","scripts/guide_mind_scenarios.py","scripts/guide_city_scenarios.py","scripts/guide_mind_leisure.py","scripts/guide_mind_tools.py","scripts/guide_mind_labs.py","scripts/guide_mind_documents.py","scripts/guide_career_first.py","scripts/guide_career_research.py","scripts/guide_career_trial.py","scripts/guide_career_entry.py","scripts/guide_career_evidence.py","scripts/guide_career_cycle.py","scripts/guide_career_business_local.py","scripts/guide_career_exchange.py","scripts/guide_career_marketops.py","scripts/guide_career_club.py"]]'
+          python3 -c 'from pathlib import Path; [compile(Path(p).read_bytes(),p,"exec") for p in ["scripts/capture-guide-fragments-firefox.py","scripts/guide_calculator_scenarios.py","scripts/guide_material_scenarios.py","scripts/guide_lad_scenarios.py","scripts/guide_practice_scenarios.py","scripts/guide_practice_authoring.py","scripts/guide_practice_handoff.py","scripts/guide_mind_scenarios.py","scripts/guide_city_scenarios.py","scripts/guide_mind_leisure.py","scripts/guide_mind_tools.py","scripts/guide_mind_labs.py","scripts/guide_mind_documents.py","scripts/guide_career_first.py","scripts/guide_career_research.py","scripts/guide_career_trial.py","scripts/guide_career_entry.py","scripts/guide_career_evidence.py","scripts/guide_career_cycle.py","scripts/guide_career_business_local.py","scripts/guide_career_exchange.py","scripts/guide_career_marketops.py","scripts/guide_career_club.py","scripts/guide_exchange_workspace_catalog.py","scripts/guide_coordination_evidence.py","scripts/test-guide-exchange-workspace-catalog.py","scripts/test-guide-coordination-evidence.py"]]'
           npm ci --ignore-scripts --no-audit --no-fund >"$RUNNER_TEMP/d01-npm.log" 2>&1 || { echo D01_NPM=FAIL; exit 1; }
           node --test --test-reporter=tap scripts/test-mind-editors.mjs >"$RUNNER_TEMP/d01-mind-editors.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d01-mind-editors.log" | cut -c1-150 | head -30 || true; echo D01_MIND_EDITORS=FAIL; exit 1; }
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-mind-editors.log"
