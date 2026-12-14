@@ -397,7 +397,7 @@ export async function readOriginalCompanyManagementTaskWorkspace({
   const fields=['taskId','executorId','taskRevisionId','taskPackageSha256'];
   requireThat([organizationId,workspaceId,actorId].every(id)&&
     !workspaceId.startsWith('workspace:registry:')&&hex(registryDigest)&&
-    Array.isArray(taskBindings)&&taskBindings.length<=256&&
+    Array.isArray(taskBindings)&&taskBindings.length<=512&&
     kernel?.sessionInfo?.contract_version==='1.3.0'&&
     typeof kernel.hasOperation==='function'&&
     ['getWorkspace','getObject','listEventsSince'].every(method=>

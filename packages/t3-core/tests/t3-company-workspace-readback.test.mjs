@@ -359,8 +359,12 @@ test('task scope is explicit, bounded, canonical and fails closed on ambiguous b
  const a=await readOriginalCompanyManagementTaskWorkspace({...x.input,taskBindings:[x.binding,second]});
  const b=await readOriginalCompanyManagementTaskWorkspace({...x.input,taskBindings:[second,x.binding]});
  assert.equal(a.taskScopeDigest,b.taskScopeDigest);
+ const full=Array.from({length:512},(_,i)=>i===511?x.binding:{...x.binding,taskId:'task:extra-'+i});
+ const fullRead=await readOriginalCompanyManagementTaskWorkspace({...x.input,taskBindings:full});
+ assert.equal(fullRead.taskScopeDigest.length,64);
+ assert.deepEqual(fullRead.records,a.records.filter(row=>row.taskId===x.binding.taskId));
  for(const taskBindings of [undefined,null,[x.binding,x.binding],[x.binding,{...x.binding,executorId:'person:other'}],
-   [{...x.binding,extra:true}],Array.from({length:257},(_,i)=>({...x.binding,taskId:'task:'+i}))]){
+   [{...x.binding,extra:true}],Array.from({length:513},(_,i)=>({...x.binding,taskId:'task:'+i}))]){
    await assert.rejects(readOriginalCompanyManagementTaskWorkspace({...x.input,taskBindings}));
  }
  await assert.rejects(readOriginalCompanyManagementTaskWorkspace({...x.input,registryDigest:'unsigned'}));
