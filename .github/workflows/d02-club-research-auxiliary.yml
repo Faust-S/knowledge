@@ -1,0 +1,130 @@
+name: D02 Club research independent auxiliary Work
+on:
+  workflow_dispatch:
+  push:
+    branches: ['ci/once/d02-club-research-auxiliary/**']
+    paths: ['.github/ci-requests/d02-club-research-auxiliary.json']
+permissions:
+  contents: read
+concurrency:
+  group: d02-club-research-auxiliary
+  cancel-in-progress: false
+jobs:
+  native:
+    if: github.event_name == 'workflow_dispatch' || (github.event.created == false && github.event.deleted == false && github.event.forced == false)
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          path: qualification
+      - name: Verify deliberate request before private reads
+        working-directory: qualification
+        run: |
+          set -euo pipefail
+          test "$(git hash-object tools/ci/verify_once_request.py)" = "8c06380074ed7584b855aaa02489a914af59c578"
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d02-club-research-auxiliary --profile auxiliary-native-091022 --revision club=0c63a2263f19c2858b11328f48fea793afb67f38 --revision akis=198dc49e9e39a2e7b76d54c159285ea59e036856 --reason NATIVE_PRIVATE_SOURCE_EXECUTION_UNAVAILABLE_LOCALLY
+          git config --global core.autocrlf false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Faust-S/club
+          ref: 0c63a2263f19c2858b11328f48fea793afb67f38
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: club
+          sparse-checkout: |
+            docs/research/empirical/v0_7_22_uncertainty
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Faust-S/iwxa
+          ref: 198dc49e9e39a2e7b76d54c159285ea59e036856
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: akis
+          sparse-checkout: |
+            research/akis/qualitative_mesa
+            architecture/tiers
+      - name: Verify exact pinned private inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C club rev-parse HEAD)" = "0c63a2263f19c2858b11328f48fea793afb67f38"
+          test "$(git -C akis rev-parse HEAD)" = "198dc49e9e39a2e7b76d54c159285ea59e036856"
+          test "$(git -C akis rev-parse HEAD:research/akis/qualitative_mesa)" = "400d0944bc053bf40de1e07508c31116f2bdb794"
+          cd club/docs/research/empirical/v0_7_22_uncertainty
+          test "$(git hash-object life_course_dynamic.py)" = "586e2787460bc1e27aa26194543e9a1a610a7224"
+          test "$(git hash-object life_course_result_fitness.py)" = "f928b99c9d5b0763c53f1733756a2c14ae11ab3e"
+          test "$(git hash-object life_course_fitness_lineage.py)" = "ac939d2e25548e01e564eef5132a991dbbe64ec2"
+          test "$(git hash-object life_course_active_restoration.py)" = "7efcb09f3471e2da86f96725829510eef9badd1c"
+          test "$(git hash-object life_course_auxiliary_restoration.mjs)" = "2f74b3c0abe8bfb100cd545045acab4c3a30fbff"
+          test "$(git hash-object life_course_auxiliary_restoration_evidence.json)" = "fb1f5ce3c10c3325bc5cebdb6803a890e133b2c6"
+          test "$(git hash-object life_course_auxiliary_restoration_native.py)" = "6841eeb6d6143dd298819f8a1b6f4f1e0b79ec2c"
+          echo D02_RESEARCH_SOURCE_IDENTITY=PASS
+      - name: Install pinned original dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/clubenv"
+          if ! "$RUNNER_TEMP/clubenv/bin/python" -m pip install --disable-pip-version-check --no-input -r akis/research/akis/qualitative_mesa/requirements.txt pytest==9.0.2 > "$RUNNER_TEMP/private-install.log" 2>&1; then
+            echo D02_RESEARCH_DEPENDENCIES=FAIL; exit 1
+          fi
+          echo "$RUNNER_TEMP/clubenv/bin" >> "$GITHUB_PATH"
+      - name: Reproduce exact preceding native evidence and conditional model
+        working-directory: club/docs/research/empirical/v0_7_22_uncertainty
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! python3 life_course_fitness_lineage.py "$GITHUB_WORKSPACE/akis" "$RUNNER_TEMP/private-prev-native.json" > "$RUNNER_TEMP/private-prev-native.log" 2>&1; then
+            echo D02_RESEARCH_PREVIOUS_NATIVE=FAIL; exit 1
+          fi
+          test "$(sha256sum "$RUNNER_TEMP/private-prev-native.json" | cut -d' ' -f1)" = "28c2f0a0f690c23532c9a5c89f47ca53577a97a52f5ba886ad1a0f5cc5363cf8"
+          echo D02_RESEARCH_PREVIOUS_NATIVE=PASS
+          if ! node life_course_auxiliary_restoration.mjs > "$RUNNER_TEMP/private-prev-conditional.json" 2> "$RUNNER_TEMP/private-prev-conditional.log"; then
+            echo D02_RESEARCH_PREVIOUS_CONDITIONAL=FAIL; exit 1
+          fi
+          cmp -s "$RUNNER_TEMP/private-prev-conditional.json" life_course_auxiliary_restoration_evidence.json
+          echo D02_RESEARCH_PREVIOUS_CONDITIONAL=PASS
+          node --version
+      - name: Compile and execute original direct and Mesa auxiliary contrasts
+        working-directory: club/docs/research/empirical/v0_7_22_uncertainty
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! python3 -m py_compile life_course_auxiliary_restoration_native.py > "$RUNNER_TEMP/private-compile.log" 2>&1; then
+            echo D02_RESEARCH_COMPILE=FAIL; exit 1
+          fi
+          echo D02_RESEARCH_COMPILE=PASS
+          if ! python3 life_course_auxiliary_restoration_native.py "$GITHUB_WORKSPACE/akis" "$RUNNER_TEMP/private-auxiliary.json" > "$RUNNER_TEMP/private-auxiliary.log" 2>&1; then
+            echo D02_RESEARCH_AUXILIARY=FAIL
+            python3 - <<'PY'
+          import os
+          from pathlib import Path
+          s=Path(os.environ["RUNNER_TEMP"],"private-auxiliary.log").read_text(errors="replace")
+          for k in ("exact Mesa parity","separate original history","no automatic resource restoration","original completed prefix and terms","original reservation preserved","active prefix","original initial denial","initial block no rewrite","auxiliary commitment","independent consent or capacity","auxiliary acceptance gate","circular recovery dependency","auxiliary result separate","final auxiliary result","no inferred original readiness","separate owner action required","original continuation","foreign owner denial","active review and release boundaries","owner restoration state","final original acceptance","open obligation preserved","original result distinction","original source recheck","independent original quality","no new original start","readiness interval","open exposure","terminal parity","frozen original package","Mesa version"):
+              if k in s: print("D02_RESEARCH_ASSERTION_CLASS="+k.replace(" ","_"))
+          for k in ("InputError","KeyError","TypeError","AttributeError","AssertionError","ImportError","ValueError"):
+              if k+":" in s: print("D02_RESEARCH_EXCEPTION_CLASS="+k)
+          PY
+            exit 1
+          fi
+          python3 - <<'PY'
+          import json,os,hashlib
+          from pathlib import Path
+          b=Path(os.environ["RUNNER_TEMP"],"private-auxiliary.json").read_bytes(); d=json.loads(b)
+          assert d["cases"] == 17 and d["auxAccepted"] == 7 and d["originalAccepted"] == 5
+          assert d["bothAccepted"] == 3 and d["ownerRestored"] == 7
+          assert d["verifiedOriginalBlobs"] == 614 and d["checks"] > 0
+          print("D02_RESEARCH_AUXILIARY=PASS")
+          for k in ("cases","checks","auxAccepted","originalAccepted","bothAccepted","ownerRestored","verifiedOriginalBlobs"):
+              assert type(d[k]) is int
+              print("D02_RESEARCH_"+k.upper()+"="+str(d[k]))
+          print("D02_RESEARCH_NATIVE_SHA256="+hashlib.sha256(b).hexdigest())
+          PY
+      - name: Discard temporary private inputs and outputs
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/club" "$GITHUB_WORKSPACE/akis" "$RUNNER_TEMP/clubenv"
+          rm -f "$RUNNER_TEMP"/private-*.log "$RUNNER_TEMP"/private-*.json
