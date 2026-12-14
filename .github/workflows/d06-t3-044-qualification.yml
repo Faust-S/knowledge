@@ -1,4 +1,4 @@
-name: D06 PD.19 native regression diagnostics and independent browser witness
+name: D06 PD.19 route regression and original Host witness retry
 on:
   push:
     branches: ['ci/once/d06-t3-044-qualification/*']
@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 100
     env:
-      SITE: 1d834bfca08ca2832cb34bdb86cf4573a44eba78
-      SITE_TREE: 1c468f7d7672cfcadf2f32ec77325787f4d8527a
+      SITE: 42a4c4bcc8d9a30d09bbac837ee6e92a42f5882b
+      SITE_TREE: 55299b03986e35988267d825468fb0f6d08b4444
       DOMAIN: c3bce81e653fd514800ffed0dea25f07db3e3059
       MODEL: b64524fc99804cfb850deeb165d9276888d87894
       FUNDING: 545c82532e3dc37d81d7a12f75fe21a760bbb83e
@@ -32,11 +32,11 @@ jobs:
           path: ci-harness
       - name: Validate deliberate immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d06-t3-044-qualification --profile d06-044-maintenance-native-diagnostics --revision site=1d834bfca08ca2832cb34bdb86cf4573a44eba78 --revision tree=1c468f7d7672cfcadf2f32ec77325787f4d8527a --revision domain=c3bce81e653fd514800ffed0dea25f07db3e3059 --revision domain_tree=7cbb325a7fa959d86aca2143a6bf1e2ce1df4bde --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d06-t3-044-qualification --profile d06-044-maintenance-witness-fixes --revision site=42a4c4bcc8d9a30d09bbac837ee6e92a42f5882b --revision tree=55299b03986e35988267d825468fb0f6d08b4444 --revision domain=c3bce81e653fd514800ffed0dea25f07db3e3059 --revision domain_tree=7cbb325a7fa959d86aca2143a6bf1e2ce1df4bde --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod.ru
-          ref: 1d834bfca08ca2832cb34bdb86cf4573a44eba78
+          ref: 42a4c4bcc8d9a30d09bbac837ee6e92a42f5882b
           token: ${{ secrets.DOMEN }}
           path: private/site
           fetch-depth: 32
@@ -67,7 +67,10 @@ jobs:
           test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '7cbb325a7fa959d86aca2143a6bf1e2ce1df4bde'
           test "$(git -C private/site rev-parse HEAD:src/rules/maintenance-service-requirement.ts)" = '29874bf4add24faa8afebebdda923b4732225e6c'
           cmp -s private/domain/src/rules/maintenance-service-requirement.ts private/site/src/rules/maintenance-service-requirement.ts
-          test "$(git -C private/site rev-list --parents -n 1 HEAD)" = "$SITE 3bbf69440f2a167b16754eedef0b6c0d6d4f05d9 87d9bd9dd11521089990d5958bb5ba7832ec41d7 2216399d537695b2902326698001d1e3c65ae002"
+          git -C private/site merge-base --is-ancestor 1d834bfca08ca2832cb34bdb86cf4573a44eba78 HEAD
+          test "$(git -C private/site rev-list --parents -n 1 1d834bfca08ca2832cb34bdb86cf4573a44eba78)" = "1d834bfca08ca2832cb34bdb86cf4573a44eba78 3bbf69440f2a167b16754eedef0b6c0d6d4f05d9 87d9bd9dd11521089990d5958bb5ba7832ec41d7 2216399d537695b2902326698001d1e3c65ae002"
+          test "$(git -C private/site diff --name-only 1d834bfca08ca2832cb34bdb86cf4573a44eba78 HEAD)" = "$(printf '%s\n' scripts/test-maintenance-handoff-browser.mjs tests/embeddedRoute.test.mjs)"
+          echo D06_HANDOFF_WITNESS_ONLY_DELTA=PASS
           python3 - <<'PY'
           import re,subprocess
           def tree(ref):
