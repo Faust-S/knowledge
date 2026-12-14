@@ -8,6 +8,7 @@ import {readFileSync} from "node:fs";
 import {resolve,join} from "node:path";
 import {pathToFileURL} from "node:url";
 import {createHash} from "node:crypto";
+import {spawnSync} from "node:child_process";
 const [mode,d03Arg,d08Arg,siteArg]=process.argv.slice(2);
 const need=(ok,code)=>{if(!ok)throw Error("D08_D03_WITNESS_"+code);};
 const load=(root,path)=>import(pathToFileURL(join(root,path)).href);
@@ -60,7 +61,9 @@ try{
   const sourceActive=json(d03,"runtime/t3-platform/active.json");
   const sourcePin=json(d03,"runtime/t3-platform/"+sourceActive.version+"/release.json");
   const siteActive=json(site,"runtime/t3-platform/candidate.json");
-  need(sourceActive.version===siteActive.version&&current.runtime_version==="0.3.6"&&current.contract_version==="1.3.0"&&current.runtime_url==="/_iwxa/runtime/0.3.6/runtime.js","RUNTIME_VERSION");
+  const sitePin=json(site,"runtime/t3-platform/"+siteActive.version+"/release.json");
+  need(sourceActive.version==="0.4.1"&&siteActive.version==="0.4.4"&&sitePin.kernelArtifact===sourcePin.kernelArtifact&&sitePin.originalRuntimeSha256===sourcePin.originalRuntimeSha256&&current.runtime_version==="0.3.6"&&current.contract_version==="1.3.0"&&current.runtime_url==="/_iwxa/runtime/0.3.6/runtime.js","RUNTIME_VERSION");
+  console.log("D08_D03_D08_SECURITY_KERNEL_IDENTITY=PASS");
   const runtimePath=current.runtime_url.slice(1),runtimeBytes=read(root,runtimePath);
   need(createHash("sha256").update(runtimeBytes).digest("hex")===sourcePin.originalRuntimeSha256,"RUNTIME_DIGEST");
   const assembled=json(root,"_iwxa/services/ru.iwxa.marketops.workspace.json");
@@ -78,11 +81,43 @@ try{
    stage="T0_CONNECT";
    const client=await kernel.connect({service_id:sourceService,required_levels:["T0"]},{domain:originalDomain,current,origin:originalDomain.origin});
    need(client.mode==="full"&&client.contract_version==="1.3.0"&&client.granted_levels.includes("T0"),"T0_GRANT");
-   stage="T0_VALIDATE";
-   const good=await client.t0.validate({objects:[row]});
-   need(good.ok===true,"T0_VALIDATION");
-   const bad=structuredClone(row);bad.data.unexpected_d08_qualification_field=true;
-   const rejected=await client.t0.validate({objects:[bad]});
+   stage="T0_DIAGNOSTICS";
+   const py=spawnSync("python3",["-c",`import json,sys,collections,jsonschema
+x=json.load(sys.stdin)
+V=jsonschema.validators.validator_for(x["schema"])
+V.check_schema(x["schema"])
+errors=list(V(x["schema"],format_checker=V.FORMAT_CHECKER).iter_errors(x["data"]))
+counts=collections.Counter()
+def collect(e):
+    counts[e.validator or "unknown"]+=1
+    for child in e.context: collect(child)
+for e in errors: collect(e)
+allowed={"type","required","additionalProperties","oneOf","anyOf","allOf","const","enum","pattern","format","minimum","maximum","minItems","maxItems","minLength","maxLength","uniqueItems","multipleOf","not","if","then","else"}
+print("D08_D03_JSON_SCHEMA="+("PASS" if not errors else "FAIL"))
+print("D08_D03_JSON_SCHEMA_ROOT_ERRORS="+str(len(errors)))
+print("D08_D03_JSON_SCHEMA_KEYWORDS="+",".join(k+":"+str(v) for k,v in sorted(counts.items()) if k in allowed))
+sys.exit(bool(errors))`],{input:JSON.stringify({schema:originalPassport.schemas[schema].json_schema,data}),encoding:"utf8"});
+   if(py.stdout)for(const line of py.stdout.split("\n"))if(/^D08_D03_JSON_SCHEMA[A-Z_]*=[A-Za-z0-9_,:]*$/.test(line))console.log(line);
+   const summarize=(label,res)=>{
+    const errors=Array.isArray(res?.errors)?res.errors:[];
+    const keys=new Set(),words=new Set(),known=["required","additionalProperties","oneOf","anyOf","allOf","const","enum","pattern","format","minimum","maximum","minItems","maxItems","type","schema","permission","unknown","invalid","object","workspace","revision"];
+    for(const e of errors){
+     if(typeof e?.code==="string"&&/^[A-Z][A-Z0-9_]{0,63}$/.test(e.code))keys.add(e.code);
+     const msg=typeof e?.message==="string"?e.message:"";
+     for(const word of known)if(msg.toLowerCase().includes(word.toLowerCase()))words.add(word);
+    }
+    console.log("D08_D03_T0_"+label+"="+(res?.ok===true?"PASS":"FAIL"));
+    console.log("D08_D03_T0_"+label+"_ERROR_COUNT="+errors.length);
+    console.log("D08_D03_T0_"+label+"_CODES="+[...keys].sort().join(","));
+    console.log("D08_D03_T0_"+label+"_KEYWORDS="+[...words].sort().join(","));
+   };
+   const good=await client.t0.validate({objects:[row]});summarize("READBACK_SHAPE",good);
+   const canonical=structuredClone(row);delete canonical.deleted;
+   const envelope=await client.t0.validate({objects:[canonical]});summarize("DECLARATION_SHAPE",envelope);
+   const bad=structuredClone(canonical);bad.data.unexpected_d08_qualification_field=true;
+   const rejected=await client.t0.validate({objects:[bad]});summarize("NEGATIVE",rejected);
+   need(py.status===0,"T0_SCHEMA_PAYLOAD");
+   need(envelope.ok===true,"T0_VALIDATION");
    need(rejected.ok===false,"T0_REJECT");
    console.log("D08_D03_ORIGINAL_KERNEL_T0=PASS");
   }finally{globalThis.fetch=originalFetch;}

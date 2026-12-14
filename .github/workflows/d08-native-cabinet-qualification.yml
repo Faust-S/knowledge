@@ -1,4 +1,4 @@
-name: D08 0.4.3 original ArtBazy organization source qualification
+name: D08 0.4.3 exact stable T3 0.4.4 combined qualification
 on:
   push:
     branches: ['ci/once/d08-native-cabinet-qualification/**']
@@ -30,12 +30,12 @@ jobs:
           fetch-depth: 2
       - name: Verify exact one-time request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-native-cabinet-qualification --profile d08-043-d03-organization-source --revision site=2dab72f633029b33ac022902d03f126e0716e9e7 --revision domain=7677824cc2e9b333a2b07cffe26cd8e2c45da25a --revision d03=4e094cfe40a9cc04ec24cab3b1af5af17efc8f09 --revision core=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision kernel_support=49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-native-cabinet-qualification --profile d08-043-t3-044-integration --revision site=7668fb7b54e60ecf2573ff05336801ab1bff476e --revision domain=7677824cc2e9b333a2b07cffe26cd8e2c45da25a --revision d03=4e094cfe40a9cc04ec24cab3b1af5af17efc8f09 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision kernel_support=49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7
       - name: Checkout exact site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/market-ops.ru
-          ref: '2dab72f633029b33ac022902d03f126e0716e9e7'
+          ref: '7668fb7b54e60ecf2573ff05336801ab1bff476e'
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
@@ -67,10 +67,10 @@ jobs:
         working-directory: site
         run: |
           set -e
-          test "$(git rev-parse HEAD)" = '2dab72f633029b33ac022902d03f126e0716e9e7'
-          test "$(git rev-parse 'HEAD^{tree}')" = 'cf20aee9dd2743fce57eb9bad1c6ac2d3f84a3f0'
-          test "$(git rev-parse HEAD^)" = '37641678e846518b43eac6f1c8c292adb1063756'
-          test "$(git rev-parse HEAD^^)" = 'f20bf6c6ffbd45cd1e37d56a10e085c005e77cd0'
+          test "$(git rev-parse HEAD)" = '7668fb7b54e60ecf2573ff05336801ab1bff476e'
+          test "$(git rev-parse 'HEAD^{tree}')" = '092ee43a2a69103b43286effbb3f6902d28949ed'
+          test "$(git rev-parse HEAD^1)" = '2dab72f633029b33ac022902d03f126e0716e9e7'
+          test "$(git rev-parse HEAD^2)" = 'c11199fcae5509dadcd2e2d09f18c41e624618ea'
           test "$(git -C ../domain rev-parse HEAD)" = '7677824cc2e9b333a2b07cffe26cd8e2c45da25a'
           test "$(git -C ../domain rev-parse 'HEAD^{tree}')" = 'a2e1fea7a1aa48c7dfef553cc92dbd17fa1c467e'
           test "$(git -C ../domain rev-parse HEAD^)" = '911c14dfddf6b644e71882a0516410eea2dbfd99'
@@ -80,11 +80,18 @@ jobs:
           from pathlib import Path
           def names(args):
               return set(subprocess.check_output(args,text=True).splitlines())
-          assert names(["git","diff","--name-only","HEAD^","HEAD"]) == {"src/lib/artbazy-native-decision-source.mjs","src/lib/artbazy-native-decision-source.d.mts","t2-site-module/marketops/decision/artbazy-native-decision-source.mjs","t2-site-module/marketops/decision/artbazy-native-decision-source.d.mts","tests/artbazy-native-decision-source.test.mjs","t2-site-module/marketops/app/ArtBazyNativeDecisionSource.tsx","t2-site-module/marketops/app/MarketOpsNativeWorkspace.tsx","tests/artbazy-development-ui.test.mjs","release/ARTBAZY_NATIVE_DECISION_043_RU.md"}
+          assert names(["git","diff","--name-only","HEAD^1","HEAD"]) == {".gitignore","AGENTS.md","release/ARTBAZY_NATIVE_DECISION_043_RU.md","runtime/t3-platform/0.4.4/ENDPOINT_REVIEW_RU.md","runtime/t3-platform/0.4.4/QUALIFICATION_RU.md","runtime/t3-platform/0.4.4/domain-assistant.json","runtime/t3-platform/0.4.4/domain-skills.json","runtime/t3-platform/0.4.4/release.json","runtime/t3-platform/README.md","runtime/t3-platform/candidate.json","scripts/build-d08-t3-release.mjs","scripts/check-no-localhost-in-dist.ts","scripts/diagnose-d08-host-endpoints.mjs","scripts/local-endpoint-scan.mjs","scripts/package-hosting.py","scripts/prepare-d08-kernel-support.mjs","scripts/prepare-d08-t3-host.mjs","scripts/t3-platform-inputs.mjs","scripts/t3_hosting_contract.py","scripts/verify-d08-t3-044-preparation.mjs","scripts/verify-d08-t3-044-reviewed-endpoints.mjs","scripts/verify-original-t3-endpoints.mjs","tests/d08-t3-040-pin.test.mjs","tests/d08-t3-no-agent-cold.browser.mjs","tests/d08-t3-release-browser.mjs","tests/d08-t3-release-build.test.mjs","tests/test_package_hosting.py"}
           assert names(["git","-C","../domain","diff","--name-only","HEAD^","HEAD"]) == {"model/artbazy-native-decision-source.mjs","model/artbazy-native-decision-source.d.mts","tests/artbazy-native-decision-source.test.mjs"}
           passport = "t2-site-module/t2-config/marketops-workspace-passport.json"
-          for path in (passport,"runtime/t3-platform/candidate.json","package-lock.json","t2-site-module/t2-config/domain.json","t2-site-module/t2-config/workspace.config.json","t2-site-module/t2-config/security/capability-control-plane.json"):
-              assert subprocess.check_output(["git","show","HEAD^:"+path]) == Path(path).read_bytes()
+          for path in (passport,"package-lock.json","t2-site-module/t2-config/domain.json","t2-site-module/t2-config/workspace.config.json","t2-site-module/t2-config/security/capability-control-plane.json","runtime/t3-platform/0.4.1/release.json","runtime/t3-platform/0.4.0/release.json"):
+              assert subprocess.check_output(["git","show","HEAD^1:"+path]) == Path(path).read_bytes()
+          for path in ["runtime/t3-platform/0.4.4/ENDPOINT_REVIEW_RU.md","runtime/t3-platform/0.4.4/QUALIFICATION_RU.md","runtime/t3-platform/0.4.4/domain-assistant.json","runtime/t3-platform/0.4.4/domain-skills.json","runtime/t3-platform/0.4.4/release.json","runtime/t3-platform/candidate.json","scripts/check-no-localhost-in-dist.ts","scripts/diagnose-d08-host-endpoints.mjs","scripts/local-endpoint-scan.mjs","scripts/prepare-d08-kernel-support.mjs","scripts/prepare-d08-t3-host.mjs","scripts/verify-d08-t3-044-preparation.mjs","scripts/verify-d08-t3-044-reviewed-endpoints.mjs","scripts/verify-original-t3-endpoints.mjs","tests/d08-t3-no-agent-cold.browser.mjs"]:
+              assert subprocess.check_output(["git","show","HEAD^2:"+path]) == Path(path).read_bytes()
+          active = json.loads(Path("runtime/t3-platform/candidate.json").read_text())
+          assert active["version"] == "0.4.4"
+          pin = json.loads(Path("runtime/t3-platform/0.4.4/release.json").read_text())
+          assert pin["sourceCommit"] == "100dcb40bfb95fbdd495a6b91c92dbc379e6e035"
+          assert pin["archiveSha256"] == "9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb"
           p = json.loads(Path(passport).read_text(encoding="utf-8"))
           type_id = "ru.iwxa.artbazy.management-decision"
           original = json.loads(Path("../d03/runtime/t3-config/calculation-passport.json").read_text(encoding="utf-8"))["schemas"][type_id]
@@ -100,7 +107,7 @@ jobs:
               assert Path("../domain/tests",test).read_text(encoding="utf-8").replace("../model/","../src/lib/") == Path("tests",test).read_text(encoding="utf-8")
           print("D08_D03_EXACT_READONLY_SCOPE=PASS")
           print("D08_D03_CANONICAL_COPIES=PASS")
-          print("D08_PLATFORM_AND_LOCK_UNCHANGED=PASS")
+          print("D08_T3_044_PIN_AND_PREVIOUS_CONTRACTS=PASS")
           PY
       - name: Canonical domain proposal and source tests
         working-directory: domain
@@ -120,7 +127,7 @@ jobs:
       - name: Install original locked site dependencies
         working-directory: site
         run: |
-          test "$(git rev-parse HEAD)" = '2dab72f633029b33ac022902d03f126e0716e9e7'
+          test "$(git rev-parse HEAD)" = '7668fb7b54e60ecf2573ff05336801ab1bff476e'
           npm ci --no-audit --no-fund > "$RUNNER_TEMP/d08-install.log" 2>&1 || { echo D08_INSTALL=FAIL; exit 1; }
           echo D08_INSTALL=PASS
       - name: Typecheck, targeted tests and full adapter regression
@@ -148,15 +155,18 @@ jobs:
             exit 1
           fi
           run_check HOSTING python -m unittest discover -s tests -p test_package_hosting.py
+          run_check RETENTION npm run test:d08:t3:retention
+          run_check PRERENDER npm run test:d08:prerender
+          run_check ASSISTANT npm run test:d08:t3:assistant
           # Only the tracked generated route tree may be touched by the generator.
           git restore --source=HEAD -- src/routeTree.gen.ts
           test -z "$(git status --porcelain)" || { echo D08_SOURCE_AFTER_TESTS=DIRTY; exit 1; }
           echo D08_SOURCE_AFTER_TESTS=CLEAN
-      - name: Checkout exact public T3 0.4.1 source
+      - name: Checkout exact public T3 0.4.4 source
         uses: actions/checkout@v4
         with:
           repository: Faust-S/knowledge
-          ref: 'd055952b2fb56371dcf36559187d2afb9b70db89'
+          ref: '100dcb40bfb95fbdd495a6b91c92dbc379e6e035'
           persist-credentials: false
           path: original
       - name: Checkout pinned original assistant
@@ -175,14 +185,23 @@ jobs:
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: t2
-      - name: Download original qualified platform input artifact
-        uses: actions/download-artifact@v4
-        with:
-          repository: Faust-S/knowledge
-          run-id: 47304096596
-          name: iwxa-t3-041-stable-release-ready
-          github-token: ${{ github.token }}
-          path: ${{ runner.temp }}/d08-platform
+      - name: Authenticate exact owner-approved 0.4.4 outer archive and receipt
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(gh api repos/Faust-S/knowledge/actions/runs/48812869587 --jq '.conclusion')" = success
+          mkdir -p "$RUNNER_TEMP/d08-platform"
+          outer="$RUNNER_TEMP/d08-platform/owner.zip"
+          curl -fsSL --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/16537559858/zip -o "$outer"
+          printf '%s  %s\n' 3d452d512611c5f2c50cfac2903cba8dd6f5a8986c4c22753fa1ce36803c5a3a "$outer" | sha256sum -c --status
+          unzip -q "$outer" -d "$RUNNER_TEMP/d08-platform"
+          rm -f "$outer"
+          (cd "$RUNNER_TEMP/d08-platform" && sha256sum --check --status SHA256SUMS.txt)
+          printf '%s  %s\n' 9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb "$RUNNER_TEMP/d08-platform/platform-inputs.zip" | sha256sum -c --status
+          node -e 'const r=require(process.argv[1]);if(r.version!=="0.4.4"||r.sourceCommit!=="100dcb40bfb95fbdd495a6b91c92dbc379e6e035"||r.qualificationRun!==48812869587||r.privateDomainIncluded!==false||r.modelWeightsIncluded!==false||r.originalKernelReleaseAccepted!==true||r.archiveSha256!=="9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb"||r.manifestSha256!=="59960c6aed47a6aebbb55c9958c7282b70a7e13213a86c1ee715ea9ae37097c6")process.exit(1)' "$RUNNER_TEMP/d08-platform/candidate-receipt.json"
+          echo D08_T3_044_ORIGINAL_RECEIPT=PASS
       - name: Verify and prepare original inputs
         working-directory: site
         run: |
@@ -190,7 +209,7 @@ jobs:
           mapfile -t inputs < <(find "$RUNNER_TEMP/d08-platform" -name platform-inputs.zip -type f)
           test "${#inputs[@]}" = 1
           archive="${inputs[0]}"
-          echo "26b66018765d9e14a4188dc37eafbfba95c364463d9970515d2b470671a1e172  $archive" | sha256sum -c --status
+          echo "9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb  $archive" | sha256sum -c --status
           cp "$archive" "$RUNNER_TEMP/d08-inputs.zip"
           run_check() {
             name="$1"; shift
@@ -204,14 +223,20 @@ jobs:
             echo "D08_${name}=PASS"
           }
           run_check INPUTS npm run check:t3:inputs -- "$RUNNER_TEMP/d08-inputs.zip"
+          run_check ORIGINAL_ENDPOINTS node scripts/verify-original-t3-endpoints.mjs "$GITHUB_WORKSPACE/original/packages/t3-core"
+          run_check ORIGINAL_AGENT_CONTRACT node --test "$GITHUB_WORKSPACE/original/packages/t3-core/tests/t3-agent-local-model.test.mjs"
           run_check HOST npm run prepare:t3:host -- "$GITHUB_WORKSPACE/original/packages/t3-core" "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-inputs.zip" "$GITHUB_WORKSPACE/assistant"
+          run_check HOST_READBACK npm run check:t3:host -- "$RUNNER_TEMP/d08-host"
           run_check KERNEL npm run prepare:t3:kernel -- "$GITHUB_WORKSPACE/t2" "$RUNNER_TEMP/d08-kernel" "$RUNNER_TEMP/d08-inputs.zip"
+          grep -q "D08_T3_KERNEL_SECURITY_SUCCESSOR_STAGED=PASS" "$RUNNER_TEMP/d08-KERNEL.log"
+          run_check RETAIN_INPUTS npm run retain:t3:inputs -- "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-kernel" "$RUNNER_TEMP/d08-inputs.zip"
+          run_check RETAIN_READBACK npm run check:t3:retained
       - name: Build original integrated Host and verify exact source declaration
         working-directory: site
         run: |
           set -e
           export PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome || command -v chromium)"
-          npm run build -- "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-kernel" "$RUNNER_TEMP/d08-inputs.zip" > "$RUNNER_TEMP/d08-build.log" 2>&1 || { echo D08_BUILD=FAIL; grep -oE 'D08_[A-Z0-9_]+|MARKETOPS_[A-Z0-9_]+|error TS[0-9]+' "$RUNNER_TEMP/d08-build.log" | sort -u | head -30 || true; exit 1; }
+          npm run build > "$RUNNER_TEMP/d08-build.log" 2>&1 || { echo D08_BUILD=FAIL; grep -oE 'D08_[A-Z0-9_]+|MARKETOPS_[A-Z0-9_]+|error TS[0-9]+' "$RUNNER_TEMP/d08-build.log" | sort -u | head -30 || true; exit 1; }
           echo D08_BUILD=PASS
           python - <<'PY'
           import json
@@ -227,13 +252,65 @@ jobs:
           PY
           test -z "$(git status --porcelain)"
           echo D08_D03_SOURCE_INTEGRATION=PASS
-      - name: Validate original D03 factory record with the assembled original Kernel T0
+      - name: Strict endpoint audit and reviewed exact-byte readback
+        id: endpoints
+        continue-on-error: true
+        working-directory: site
         run: |
+          rc=0
+          npm run check:no-localhost > "$RUNNER_TEMP/d08-scanner.log" 2>&1 || rc=$?
+          grep -oE 'D08_[A-Z0-9_]+(=PASS|=FAIL)?|HOST_OTHER|ORIGINAL_T3_[A-Z0-9_]+' "$RUNNER_TEMP/d08-scanner.log" | sort -u | head -30 || true
+          review=0
+          node scripts/verify-d08-t3-044-reviewed-endpoints.mjs dist > "$RUNNER_TEMP/d08-review.log" 2>&1 || review=$?
+          if [ "$rc" = 0 ] && [ "$review" = 0 ]; then
+            grep '^D08_T3_044_EXACT_REVIEW_READBACK=PASS' "$RUNNER_TEMP/d08-review.log"
+            echo D08_STRICT_ENDPOINTS=PASS
+          else
+            echo "D08_STRICT_ENDPOINTS=FAIL scanner=$rc review=$review"
+            exit 1
+          fi
+      - name: Exact private hosting ZIP and deterministic repeat
+        id: archive
+        continue-on-error: true
+        working-directory: site
+        run: |
+          set -e
+          for attempt in first second; do
+            python scripts/package-hosting.py --platform t3 --expected-head 7668fb7b54e60ecf2573ff05336801ab1bff476e --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-044-$attempt.zip" > "$RUNNER_TEMP/d08-zip-$attempt.log" 2>&1 || { echo D08_PRIVATE_ZIP=FAIL; grep -oE 'D08_[A-Z0-9_]+' "$RUNNER_TEMP/d08-zip-$attempt.log" | sort -u | head -30 || true; exit 1; }
+          done
+          cmp "$RUNNER_TEMP/d08-044-first.zip" "$RUNNER_TEMP/d08-044-second.zip" >/dev/null
+          echo D08_PRIVATE_ZIP_READBACK_REPEAT=PASS
+      - name: Original Chromium warm and cold no-Agent witness
+        id: cold
+        continue-on-error: true
+        working-directory: site
+        run: |
+          export IWXA_T3_CORE_SOURCE_DIR="$GITHUB_WORKSPACE/original/packages/t3-core"
+          export PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome || command -v chromium)"
+          rc=0
+          node tests/d08-t3-no-agent-cold.browser.mjs > "$RUNNER_TEMP/d08-cold.log" 2>&1 || rc=$?
+          grep -E '^D08_[A-Z0-9_]+=(PASS|FAIL|[0-9:]+)$' "$RUNNER_TEMP/d08-cold.log" | head -60 || true
+          test "$rc" = 0
+          echo D08_NO_AGENT_COLD_BROWSER=PASS
+      - name: Original Kernel T0 source diagnostics
+        id: t0
+        continue-on-error: true
+        run: |
+          python3 -m pip install 'jsonschema>=4,<5' --quiet
           node ci-harness/tools/ci/d08-d03-original-profile-witness.mjs kernel d03 domain site
+      - name: Require each independent release gate
+        env:
+          ENDPOINTS: ${{ steps.endpoints.outcome }}
+          ARCHIVE: ${{ steps.archive.outcome }}
+          COLD: ${{ steps.cold.outcome }}
+          T0: ${{ steps.t0.outcome }}
+        run: |
+          printf 'D08_GATE_ENDPOINTS=%s\nD08_GATE_ARCHIVE=%s\nD08_GATE_COLD=%s\nD08_GATE_T0=%s\n' "$ENDPOINTS" "$ARCHIVE" "$COLD" "$T0"
+          test "$ENDPOINTS" = success && test "$ARCHIVE" = success && test "$COLD" = success && test "$T0" = success
       - name: Remove private inputs and outputs
         if: always()
         run: |
           rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/domain" "$GITHUB_WORKSPACE/d03" "$GITHUB_WORKSPACE/original" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/t2" "$RUNNER_TEMP/d08-platform" "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-kernel" "$RUNNER_TEMP/d08-inputs.zip"
-          rm -f "$RUNNER_TEMP"/d08-*.log
+          rm -f "$RUNNER_TEMP"/d08-*.log "$RUNNER_TEMP"/d08-044-*.zip "$RUNNER_TEMP"/d08-044-*.zip.json "$RUNNER_TEMP"/d08-044-*.json
           for p in site domain d03 original assistant t2; do test ! -e "$GITHUB_WORKSPACE/$p"; done
           echo D08_CLEANUP=PASS
