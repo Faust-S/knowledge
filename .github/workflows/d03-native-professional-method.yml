@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      SUBJECT_PIN: 27c04ffdd446f5d9cafb3f83d2ce750de86facba
-      SUBJECT_TREE: e5e055e7bbe536996d8047af7773aefd08e8e616
+      SUBJECT_PIN: 7b30a85157d44d9f75cfde1093ca0b0a8a90d42c
+      SUBJECT_TREE: ca2d17268d3e59c13c00f850be9d346ffd3feac7
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-workflow-route-census-repair --revision subject=27c04ffdd446f5d9cafb3f83d2ce750de86facba --reason 'Requalify exact SOU route census, explicit model HOLD negatives, operation materials and original T3 structural preview; no live Workspace, installed Agent, actual Result, sharing or writes.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-original-stage-material-evidence --revision subject=7b30a85157d44d9f75cfde1093ca0b0a8a90d42c --reason 'Qualify explicit local stage material selection and exact original T3 in-memory source-owner observations with synthetic Object Asset and predecessor Result read ports; no live Workspace, installed Agent, sharing or grants.'
       - name: Check existing private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 27c04ffdd446f5d9cafb3f83d2ce750de86facba
+          ref: 7b30a85157d44d9f75cfde1093ca0b0a8a90d42c
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -80,7 +80,7 @@ jobs:
           report="$RUNNER_TEMP/native-report"
           dir="private-subject/PROGRAM/2026-12-14/SERVICE_OPERATIONS/intranet"
           failed=0
-          for group in projection verify workspace-binding http-preview operation-materials original-workflow-preview; do
+          for group in projection verify workspace-binding http-preview operation-materials original-workflow-preview original-stage-evidence; do
             if SOU_ORIGINAL_T3_ROOT="$GITHUB_WORKSPACE/original-platform" node --test "$dir/$group.test.mjs" >"$report/NATIVE_$(echo "$group" | tr "[:lower:]-" "[:upper:]_").log" 2>&1; then
               printf 'SOU_NATIVE_GROUP_%s=PASS\n' "$group"
             else
@@ -130,14 +130,14 @@ jobs:
           python3 - "$report" <<'PY'
           import pathlib,re,sys
           root=pathlib.Path(sys.argv[1])
-          for group in ("OPERATION_MATERIALS","ORIGINAL_WORKFLOW_PREVIEW"):
+          for group in ("OPERATION_MATERIALS","ORIGINAL_WORKFLOW_PREVIEW","ORIGINAL_STAGE_EVIDENCE"):
               p=root/f"NATIVE_{group}.log"
               if not p.is_file(): continue
               s=p.read_text(errors="replace")
               print("SOU_DIAGNOSTIC_"+group+"_FAILED_TESTS="+str(len(re.findall(r"^not ok \\d+",s,re.M))))
               for code in ("ERR_ASSERTION","ERR_MODULE_NOT_FOUND","SOU_OPERATION_MATERIAL_ROUTE_CLASSIFICATION","SOU_OPERATION_MATERIAL_HOLD_SOURCE","SOU_OPERATION_MATERIAL_HANDOFF_TOO_LARGE","SOU_OPERATION_MATERIAL_FIELD_OUTSIDE_ROUTE","METHOD_FIELD_INVALID","METHOD_ID_INVALID","METHOD_MATERIAL_UNBOUND","METHOD_MATERIAL_REVIEW_REQUIRED","METHOD_SELECTION_INVALID","SOU_MODEL_RESPONSE_INVALID","SOU_CASE_PREPARATION_INVALID","REVIEW_SESSION_STALE"):
                   if code in s: print("SOU_DIAGNOSTIC_"+group+"_CODE="+code)
-              for f in ("operation-materials.test.mjs","original-workflow-preview.test.mjs","operation-work-materials.mjs"):
+              for f in ("operation-materials.test.mjs","original-workflow-preview.test.mjs","operation-work-materials.mjs","original-stage-evidence.test.mjs","stage-material-selection.mjs"):
                   nums=sorted(set(re.findall(re.escape(f)+r":(\\d{1,4}):\\d{1,4}",s)),key=int)
                   if nums: print("SOU_DIAGNOSTIC_"+group+"_LINES_"+f.replace(".","_").replace("-","_")+"="+",".join(nums[:20]))
           PY
@@ -211,6 +211,9 @@ jobs:
           grep -E '^# SOU_OPERATION_REVIEW_HANDOFFS=19$' "$report/NATIVE_OPERATION_MATERIALS.log" | sort -u || true
           grep -E '^# SOU_ORIGINAL_WORKFLOW_ROUTES=85 PREVIEWS=[0-9]{1,2} HOLD=[0-9]{1,2} STEPS=[0-9]{1,4}$' "$report/NATIVE_ORIGINAL_WORKFLOW_PREVIEW.log" | sort -u || true
           grep -E '^# SOU_HOLD_NEGATIVE_WITNESSES=2$' "$report/NATIVE_OPERATION_MATERIALS.log" | sort -u || true
+          grep -E '^# SOU_STAGE_LOCAL_ROUTES=85 STAGES=714 FIELD_STAGES=136$' "$report/NATIVE_ORIGINAL_STAGE_EVIDENCE.log" | sort -u || true
+          grep -E '^# SOU_ORIGINAL_STAGE_EVIDENCE_METHODS=19 OBSERVATIONS=57 LOCAL_MATCHES=57 PREDECESSOR_BLOCKS=19$' "$report/NATIVE_ORIGINAL_STAGE_EVIDENCE.log" | sort -u || true
+          grep -E '^# SOU_ORIGINAL_PREDECESSOR_FIXTURE=PASS_NO_EXECUTION$' "$report/NATIVE_ORIGINAL_STAGE_EVIDENCE.log" | sort -u || true
           rm -rf "$stage"
           exit "$failed"
       - name: Seal bounded private diagnostics
