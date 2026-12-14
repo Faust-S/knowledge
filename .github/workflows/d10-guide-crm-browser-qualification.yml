@@ -1,4 +1,4 @@
-name: D10 assistant guide browser qualification (historical 0.4.2)
+name: D10 residual assistant guide browser qualification (historical 0.4.2)
 on:
   push:
     branches: ['ci/once/d10-guide-crm-browser-qualification/**']
@@ -22,11 +22,11 @@ jobs:
           persist-credentials: false
       - name: Admit one pinned request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-crm-browser-qualification --profile d10-042-historical-assistant-witness --revision site=fb1f3427a1d8f4b62ca322d26fa51cca66415c0c --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-crm-browser-qualification --profile d10-042-historical-assistant-residual-witness --revision site=5823e271a5a6069ac2fb14910b0d487d619c63e4 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: fb1f3427a1d8f4b62ca322d26fa51cca66415c0c
+          ref: 5823e271a5a6069ac2fb14910b0d487d619c63e4
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -42,8 +42,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C site rev-parse HEAD)" = "fb1f3427a1d8f4b62ca322d26fa51cca66415c0c"
-          test "$(git -C site rev-parse 'HEAD^{tree}')" = "b03893b59c1ce9f71fc4f201d09771c5c4f359b2"
+          test "$(git -C site rev-parse HEAD)" = "5823e271a5a6069ac2fb14910b0d487d619c63e4"
+          test "$(git -C site rev-parse 'HEAD^{tree}')" = "d09265683ea4107574585ae1f07b605f000b66f1"
           test "$(git -C original rev-parse HEAD)" = "d055952b2fb56371dcf36559187d2afb9b70db89"
           echo INSTRUCTION_INPUT_PINS=PASS
       - name: Download exact original stable T3 platform
@@ -99,6 +99,11 @@ jobs:
             echo INSTRUCTION_INCOMPLETE_RELEASE_GATE=PASS
           else
             echo "::error::INSTRUCTION_INCOMPLETE_RELEASE_GATE=UNVERIFIED"; exit 1
+          fi
+          if python3 scripts/test-crop-archive.py > "$RUNNER_TEMP/instruction-crop-import-tests.log" 2>&1; then
+            echo INSTRUCTION_CROP_IMPORT_TESTS=PASS
+          else
+            echo "::error::INSTRUCTION_CROP_IMPORT_TESTS=FAIL"; exit 1
           fi
           if python3 -m py_compile scripts/capture-instruction-fragments.py >/dev/null 2>&1; then
             echo "INSTRUCTION_CAPTURE_SYNTAX=PASS"
@@ -174,11 +179,11 @@ jobs:
           mkdir -p "$RUNNER_TEMP/instruction-batch"
           passed=0
           failed=0
-          for slug in assistant local-model offline personal-agent assistant-context assistant-troubleshooting; do
+          for slug in assistant offline assistant-context; do
             log="$RUNNER_TEMP/instruction-capture-$slug.log"
             extra=()
             if python3 -c 'import json,sys;sys.exit(0 if json.load(open(sys.argv[1])).get("syntheticWorkspace") is True else 1)' "scripts/instruction-captures/$slug.json"; then extra+=(--synthetic-workspace); fi
-            if python3 scripts/capture-instruction-fragments.py --origin https://127.0.0.1:4342 "${extra[@]}" --spec "scripts/instruction-captures/$slug.json" --output "$RUNNER_TEMP/instruction-batch/$slug" --revision fb1f3427a1d8f4b62ca322d26fa51cca66415c0c > "$log" 2>&1; then
+            if python3 scripts/capture-instruction-fragments.py --origin https://127.0.0.1:4342 "${extra[@]}" --spec "scripts/instruction-captures/$slug.json" --output "$RUNNER_TEMP/instruction-batch/$slug" --revision 5823e271a5a6069ac2fb14910b0d487d619c63e4 > "$log" 2>&1; then
               echo "INSTRUCTION_GUIDE=$slug:PASS"
               passed=$((passed+1))
             else
@@ -189,12 +194,13 @@ jobs:
             grep -E '^INSTRUCTION_(CROP|SCENARIO|CAPTURE_COUNT|CAPTURE_STAGE)=[A-Za-z0-9:/-]+$' "$log" || true
             grep -E '^INSTRUCTION_COMMERCIAL_BOOKMARK_RESTORED=PASS$' "$log" || true
             grep -E '^INSTRUCTION_NATIVE_STAGE_ERROR=[a-z-]+$' "$log" || true
+            grep -E '^INSTRUCTION_OFFLINE_DIAGNOSTIC=(installing|failed|apply-window|reloading|complete|conflict|unsupported|not-installed|unknown|unavailable):[01]:[01]:[01]$' "$log" || true
             grep -E '^INSTRUCTION_LIFECYCLE_DIAGNOSTIC=\{"cards": [0-9]+, "exportButton": (true|false), "readonly": (true|false), "softDelete": (true|false)\}$' "$log" || true
           done
           echo "INSTRUCTION_GUIDES_PASSED=$passed"
           echo "INSTRUCTION_GUIDES_FAILED=$failed"
           echo "INSTRUCTION_IMAGE_DELIVERY=NOT_ATTEMPTED"
-          test "$passed" -eq 6 && test "$failed" -eq 0
+          test "$passed" -eq 3 && test "$failed" -eq 0
       - name: Remove all private source, screenshots and temporary logs
         if: always()
         shell: bash
