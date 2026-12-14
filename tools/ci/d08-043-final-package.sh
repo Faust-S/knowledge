@@ -34,7 +34,8 @@ assert m["schema"]=="marketops.qualified-hosting-archive.v1"
 assert m["site"]==sys.argv[2] and m["tree"]==sys.argv[3]
 assert m["qualificationRun"]==int(sys.argv[4]) and m["request"]==sys.argv[5]
 assert m["conclusion"]=="success" and m["publicationAuthorized"] is False
-assert len(m["gates"])==9 and all(v=="success" for v in m["gates"].values())
+assert set(m["gates"])=={"routerRelease","endpoints","archive","guideBrowser","guideEntry","cold","existingProjectBrowser","t0","d03ForeignPreview"}
+assert all(v=="success" for v in m["gates"].values())
 for k in ("archiveSha256","offlineManifestSha256"):
     assert re.fullmatch(r"[a-f0-9]{64}",m[k])
 for k in ("archiveBytes","fileCount"):
@@ -77,7 +78,7 @@ checkout(){
   [[ $(git -C "$dest" rev-parse HEAD) == "$pin" ]] || fail "Wrong checkout: $repo"
   [[ -z $(git -C "$dest" status --porcelain) ]] || fail "Dirty checkout: $repo"
 }
-checkout market-ops.ru "$SITE_SHA" "$scratch/site" 3
+checkout market-ops.ru "$SITE_SHA" "$scratch/site" 12
 [[ $(git -C "$scratch/site" rev-parse 'HEAD^{tree}') == "$SITE_TREE" ]] || fail 'Wrong site tree'
 checkout knowledge "$CORE_SHA" "$scratch/core" 1
 checkout T3 "$ASSISTANT_SHA" "$scratch/assistant" 1
