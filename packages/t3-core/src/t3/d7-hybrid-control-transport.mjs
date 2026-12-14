@@ -71,16 +71,16 @@ async function boundedBytes(encoded,limit){
     return {raw,digest:hash.digest("hex")};
   }catch(e){raw.fill(0);throw e;}
 }
-// Keep chunk boundaries divisible by three: only the final chunk can have
-// unused base64url bits. The string remains private until the final live gate.
-async function boundedCiphertext(raw){
-  const step=PREVIEW_CHUNK/4*3,hash=createHash("sha256"),parts=[];
+// Large seals yield during hashing, but use the original one-shot native
+// base64url encoding to avoid retaining a second array of encoded chunks.
+const SEAL_COOPERATIVE_MIN=16*1024*1024;
+async function boundedCiphertextDigest(raw){
+  const step=PREVIEW_CHUNK/4*3,hash=createHash("sha256");
   for(let start=0;start<raw.length;start+=step){
-    const part=raw.subarray(start,start+step);
-    hash.update(part);parts.push(part.toString("base64url"));
+    hash.update(raw.subarray(start,start+step));
     if(start+step<raw.length)await yieldControl();
   }
-  return {digest:hash.digest("hex"),encoded:parts.join("")};
+  return hash.digest("hex");
 }
 function exportInput(p,max){
   need(p?.profile===H&&ref(p.workspaceId)&&hex(p.archiveSha256)&&
@@ -184,7 +184,7 @@ export function createHybridD7ControlTransport(){
       let raw,dispatched=false;
       try{
         let archiveDigest;
-        if(encoded.length>PREVIEW_CHUNK){
+        if(expected.archiveSize>SEAL_COOPERATIVE_MIN){
           const decoded=await boundedBytes(encoded,expected.archiveSize);
           raw=decoded.raw;archiveDigest=decoded.digest;
         }else{raw=bytes(encoded,expected.archiveSize);archiveDigest=sha(raw);}
@@ -205,10 +205,10 @@ export function createHybridD7ControlTransport(){
           requireHybridCarrier(cipher,plan.recipientIds.length);
           const ownerDigest=result.ciphertextSha256;
           let ciphertextSha256,ciphertextBase64url;
-          if(cipher.length>PREVIEW_CHUNK/4*3){
-            const preparedOutput=await boundedCiphertext(cipher);
-            ciphertextSha256=preparedOutput.digest;ciphertextBase64url=preparedOutput.encoded;
+          if(cipher.length>SEAL_COOPERATIVE_MIN){
+            ciphertextSha256=await boundedCiphertextDigest(cipher);
             need(ownerDigest===ciphertextSha256,"T3_D7_AGE_OWNER_RECEIPT_MISMATCH");
+            ciphertextBase64url=cipher.toString("base64url");
             // The additional yield must not extend authority to release bytes.
             await refresh(plan,digest,expected);
           }else{
