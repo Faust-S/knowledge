@@ -1,6 +1,5 @@
-name: D01 Learn career workflow source qualification
+name: D01 guide 043 original owner schema and factory qualification
 on:
-  workflow_dispatch:
   push:
     branches:
       - 'ci/once/d01-career-source/**'
@@ -8,12 +7,13 @@ on:
       - '.github/ci-requests/d01-career-source.json'
 permissions:
   contents: read
+  actions: read
 concurrency:
-  group: d01-career-source
+  group: d01-guide-043-source-qualification
   cancel-in-progress: false
 jobs:
-  career:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false)
+  source:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -24,66 +24,62 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-career-source --profile learn-career-source --revision site=d6dffa3d4da543a7e54d4e7cc32a0e1781fd56aa --revision subject=80e4872651ac0ab99160877dc2d0cf367ace6dd1
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-career-source --profile learn-guide-043-owner-contracts --revision site=5e66424dd3edb6759da75b2885fc3a3a0306a35b --revision marketops=7677824cc2e9b333a2b07cffe26cd8e2c45da25a --revision marketops_site=b811ba4ec94fa2bdcdb9e77d09bac9bd1364286a --revision club=7a46b457808d8f64b244f772d61d0d611b1eb96c --revision club_site=c0d1b9f08e53321802fef9ae49e094d571f32fb3
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: d6dffa3d4da543a7e54d4e7cc32a0e1781fd56aa
+          ref: 5e66424dd3edb6759da75b2885fc3a3a0306a35b
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
       - uses: actions/checkout@v4
         with:
-          repository: Faust-S/learn
-          ref: 80e4872651ac0ab99160877dc2d0cf367ace6dd1
-          path: private/domain
+          repository: Faust-S/market-ops
+          ref: 7677824cc2e9b333a2b07cffe26cd8e2c45da25a
+          path: private/marketops
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/market-ops.ru
+          ref: b811ba4ec94fa2bdcdb9e77d09bac9bd1364286a
+          path: private/marketops_site
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/club
+          ref: 7a46b457808d8f64b244f772d61d0d611b1eb96c
+          path: private/club
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/club.iwxa.ru
+          ref: c0d1b9f08e53321802fef9ae49e094d571f32fb3
+          path: private/club_site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
       - uses: actions/setup-node@v4
         with:
           node-version: '24.18.1'
-      - name: Exact subject and site source identity
-        shell: bash
-        run: |
-          set -eu
-          test "$(git -C private/site rev-parse HEAD)" = d6dffa3d4da543a7e54d4e7cc32a0e1781fd56aa
-          test "$(git -C private/domain rev-parse HEAD)" = 80e4872651ac0ab99160877dc2d0cf367ace6dd1
-          for module in vacancy application interview job-search economics; do
-            cmp --silent "private/domain/learning-journey/career-${module}.mjs" "private/site/career/assets-r5/career-${module}.mjs"
-          done
-          echo D01_CAREER_INPUTS=PASS
-      - name: Career subject native tests
-        working-directory: private/domain
-        shell: bash
-        run: |
-          set -eu
-          if ! node --test --test-reporter=tap learning-journey/career-*.test.mjs >"$RUNNER_TEMP/career-subject.log" 2>&1; then
-            grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/career-subject.log" || true
-            grep -Eo '^not ok [0-9]+|AssertionError|SyntaxError|TypeError|ReferenceError|ERR_MODULE_NOT_FOUND' "$RUNNER_TEMP/career-subject.log" | sort -u | head -50 || true
-            exit 1
-          fi
-          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/career-subject.log"
-          echo D01_CAREER_SUBJECT=PASS
-      - name: Site dependencies and native career regression
+      - name: Exact read-only source contracts
         working-directory: private/site
         shell: bash
         run: |
-          set -eu
-          npm ci --no-audit --no-fund >"$RUNNER_TEMP/career-deps.log" 2>&1 || { echo D01_CAREER_DEPS_FAILED; exit 1; }
-          for file in career/assets-r5/career-*.mjs career/assets-r5/career-*-panel.js career/assets-r5/career-workbench.js career/assets-r5/StageLayout-tsAxUTA7.js career/assets-r5/EntryPage-Dmqj9p-w.js career/assets-r5/MapPage-DT3PY6CS.js career/assets-r5/index-B6cIU7u-.js; do
-            node --check "$file" >"$RUNNER_TEMP/career-syntax.log" 2>&1 || { echo D01_CAREER_SYNTAX_FAILED; basename "$file"; exit 1; }
-          done
-          echo D01_CAREER_SYNTAX=PASS
-          if ! node --test --test-reporter=tap scripts/test-career-*.mjs >"$RUNNER_TEMP/career-site.log" 2>&1; then
-            grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/career-site.log" || true
-            grep -Eo '^not ok [0-9]+|AssertionError|SyntaxError|TypeError|ReferenceError|ERR_MODULE_NOT_FOUND|scripts/test-career-[a-z-]+\.mjs' "$RUNNER_TEMP/career-site.log" | sort -u | head -60 || true
-            exit 1
-          fi
-          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/career-site.log"
-          echo D01_CAREER_SITE=PASS
-      - name: Remove private checkout and private logs
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = "5e66424dd3edb6759da75b2885fc3a3a0306a35b"
+          test "$(git rev-parse HEAD^{tree})" = "6d419bba1635de321c85e73be7c4848f07e63300"
+          rc=0
+          node --experimental-strip-types scripts/verify-guide-043-source-contract.mjs ../marketops ../marketops_site ../club ../club_site >"$RUNNER_TEMP/d01-043-source.log" 2>&1 || rc=$?
+          grep -E '^D01_(043|D02|D08)_[A-Z_]+=(PASS|FAIL|[0-9]+)$' "$RUNNER_TEMP/d01-043-source.log" || true
+          test "$rc" = 0
+          grep -Fxq D01_043_OWNER_SCHEMA_READ_ONLY=PASS "$RUNNER_TEMP/d01-043-source.log"
+          grep -Fxq D01_043_ORIGINAL_SOURCE=PASS "$RUNNER_TEMP/d01-043-source.log"
+      - name: Remove private checkouts and private logs
         if: always()
         shell: bash
         run: |
           rm -rf "$GITHUB_WORKSPACE/private"
-          rm -f "$RUNNER_TEMP/"career-{subject,deps,syntax,site}.log
+          rm -f "$RUNNER_TEMP/d01-043-source.log"
