@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "3bd4e9df5c67a8d11b5ee5591ef5be0967f4fb5a",
+  "profile": "internal-sou-human-stage-model-drafts",
+  "revisions": {
+    "subject": "e3e029c274d4d9393a61cf0b417f55c45020f498"
+  },
+  "reason": "Qualify all 85 original routes with human SOU-01 and SOU-02 model drafts, explicit decision states, exact predecessor binding and original D03 authority boundary; no human acceptance, live Workspace, signed Task, actual Agent or writes."
+}
