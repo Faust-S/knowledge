@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "4d9c1aae560f70f84fc198e0b2ee579f39988292",
+  "profile": "internal-sou-native-016-fields",
+  "revisions": {
+    "subject": "16b49d0e663d34a17f121eb0418c655f5c9b58dc"
+  },
+  "reason": "Qualify executable DIAG02 field collection and report supplement with prior linked SOU commands."
+}
