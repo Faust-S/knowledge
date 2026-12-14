@@ -1,0 +1,93 @@
+name: Orbital homepage mobile touch qualification
+on:
+  push:
+    branches: ['ci/once/orbital-home-touch-20261214/*']
+    paths: ['.github/ci-requests/orbital-home-touch-20261214.json']
+permissions:
+  contents: read
+concurrency:
+  group: orbital-home-touch-20261214
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: github.event_name == 'push' && !github.event.created && !github.event.deleted && !github.event.forced
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      LOVABLE_BUILD_TARGET: static
+      NITRO_PRESET: node-server
+      SERVER_PRESET: node-server
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          path: request
+      - name: Verify one-time request
+        working-directory: request
+        run: |
+          set -euo pipefail
+          parent="$(git rev-parse HEAD^)"
+          test "$(git rev-list --parents -n1 HEAD | wc -w)" -eq 2
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$GITHUB_REF_NAME" = "ci/once/orbital-home-touch-20261214/$parent"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/orbital-home-touch-20261214.json')"
+          export PREPARED="$parent"
+          node -e 'const fs=require("node:fs"),r=JSON.parse(fs.readFileSync(".github/ci-requests/orbital-home-touch-20261214.json","utf8")),e=JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH,"utf8"));if(Object.keys(r).sort().join(",")!=="prepared_sha,profile,reason,site_sha,workflow"||r.reason!=="native full homepage interaction unavailable in local source-fragment harness"||r.workflow!=="orbital-home-touch-20261214"||r.prepared_sha!==process.env.PREPARED||e.before!==process.env.PREPARED||e.after!==process.env.GITHUB_SHA||r.site_sha!=="9ba7d0ec51286ca9c71f680ff9e98a5a9504a5c9"||r.profile!=="homepage-orbital-native-mobile-gestures")process.exit(1)'
+          echo "ORBITAL_REQUEST=PASS"
+      - name: Checkout exact site candidate
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-ru-1
+          ref: 9ba7d0ec51286ca9c71f680ff9e98a5a9504a5c9
+          token: ${{ secrets.DOMEN }}
+          path: site
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Pure gesture and timing tests
+        working-directory: site
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "9ba7d0ec51286ca9c71f680ff9e98a5a9504a5c9"
+          node --check scripts/check-orbital-home-browser.mjs
+          node --test scripts/check-orbital-motion.test.mjs > "$RUNNER_TEMP/orbital-unit.log" 2>&1 || { grep -E '^not ok [0-9]+|^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/orbital-unit.log" || true; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/orbital-unit.log"
+          echo "ORBITAL_UNIT=PASS"
+      - uses: oven-sh/setup-bun@v2
+      - name: Locked dependencies and Chromium
+        working-directory: site
+        run: |
+          set -euo pipefail
+          bun install --frozen-lockfile > "$RUNNER_TEMP/orbital-install.log" 2>&1 || { echo "ORBITAL_INSTALL=FAIL"; exit 1; }
+          bunx puppeteer browsers install chrome > "$RUNNER_TEMP/orbital-chrome.log" 2>&1 || { echo "ORBITAL_CHROME=FAIL"; exit 1; }
+          echo "ORBITAL_INSTALL=PASS"
+      - name: Build and typecheck exact candidate
+        working-directory: site
+        run: |
+          set -euo pipefail
+          node scripts/sync-akis-scientific-basis.mjs --check > "$RUNNER_TEMP/orbital-basis.log" 2>&1
+          node scripts/sync-route-tree.mjs > "$RUNNER_TEMP/orbital-routes.log" 2>&1
+          npx tsx scripts/generate-sitemap.ts > "$RUNNER_TEMP/orbital-sitemap.log" 2>&1
+          npx vite build > "$RUNNER_TEMP/orbital-build.log" 2>&1 || { echo "ORBITAL_BUILD=FAIL"; exit 1; }
+          echo "ORBITAL_BUILD=PASS"
+          npx tsc --noEmit > "$RUNNER_TEMP/orbital-types.log" 2>&1 || { echo "ORBITAL_TYPES=FAIL"; grep -Eo 'error TS[0-9]+' "$RUNNER_TEMP/orbital-types.log" | sort | uniq -c || true; exit 1; }
+          echo "ORBITAL_TYPES=PASS"
+      - name: Prerender homepage
+        working-directory: site
+        env:
+          IWXA_PRERENDER_ROUTES: /
+        run: |
+          set -euo pipefail
+          npx tsx scripts/prerender.ts > "$RUNNER_TEMP/orbital-prerender.log" 2>&1 || { echo "ORBITAL_PRERENDER=FAIL"; exit 1; }
+          echo "ORBITAL_PRERENDER=PASS"
+      - name: Native touch gestures on full homepage
+        working-directory: site
+        run: |
+          set -euo pipefail
+          node scripts/check-orbital-home-browser.mjs > "$RUNNER_TEMP/orbital-browser.log" 2>&1 || { grep '^ORBITAL_HOME_BROWSER=' "$RUNNER_TEMP/orbital-browser.log" || true; echo "ORBITAL_BROWSER_RUN=FAIL"; exit 1; }
+          grep '^ORBITAL_HOME_BROWSER=PASS' "$RUNNER_TEMP/orbital-browser.log"
+      # Private checkout, logs and browser data stay in the runner.
+      # No artifacts, deployment or changes to private repository.
