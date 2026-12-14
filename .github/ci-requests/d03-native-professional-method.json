@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "10499712de05b5106d2dc920b4a0259c8ca53d5f",
+  "profile": "internal-sou-native-013-inventory",
+  "revisions": {
+    "subject": "2f8ca71a6a27937e63283c667823238a6dd19962"
+  },
+  "reason": "Qualify the original inventory and owner alternative workplace and preceding linked SOU commands."
+}
