@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      SUBJECT_PIN: d2aea49be91179927ba5255671a5c9bf37766007
-      SUBJECT_TREE: e9a42609752505429a0ad8bbc3863d90d977c5fe
+      SUBJECT_PIN: c61564bb72fe08f1af31ac977dd17f1b0be264c4
+      SUBJECT_TREE: 7eea806d842f4c3080a7d05776e4e61a6366c8f9
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-independent-method-materials --revision subject=d2aea49be91179927ba5255671a5c9bf37766007 --reason 'Qualify ordinary local model-only method text materials, exact source byte recovery and bounded inventory selection; no new carrier, installed Agent, client data, external sharing or grants.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-original-workflow-preparation --revision subject=c61564bb72fe08f1af31ac977dd17f1b0be264c4 --reason 'Qualify route-scoped model operation materials and exact original T3 structural method preview; no live Workspace objects, actual predecessor Results, installed Agent, client records, sharing or writes.'
       - name: Check existing private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: d2aea49be91179927ba5255671a5c9bf37766007
+          ref: c61564bb72fe08f1af31ac977dd17f1b0be264c4
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -80,8 +80,8 @@ jobs:
           report="$RUNNER_TEMP/native-report"
           dir="private-subject/PROGRAM/2026-12-14/SERVICE_OPERATIONS/intranet"
           failed=0
-          for group in projection verify workspace-binding http-preview; do
-            if node --test "$dir/$group.test.mjs" >"$report/NATIVE_$(echo "$group" | tr "[:lower:]-" "[:upper:]_").log" 2>&1; then
+          for group in projection verify workspace-binding http-preview operation-materials original-workflow-preview; do
+            if SOU_ORIGINAL_T3_ROOT="$GITHUB_WORKSPACE/original-platform" node --test "$dir/$group.test.mjs" >"$report/NATIVE_$(echo "$group" | tr "[:lower:]-" "[:upper:]_").log" 2>&1; then
               printf 'SOU_NATIVE_GROUP_%s=PASS\n' "$group"
             else
               printf 'SOU_NATIVE_GROUP_%s=FAIL\n' "$group"
@@ -193,6 +193,9 @@ jobs:
           grep -E '^# SOU_AGENT_MODEL_PREVIEWS=19$' "$report/NATIVE_VERIFY.log" | sort -u || true
           grep -E '^# SOU_AGENT_0614_TARGET_METHODS=19$' "$report/NATIVE_VERIFY.log" | sort -u || true
           grep -E '^# SOU_WORK_MATERIAL_METHODS=19 FIELDS=733 ROUTES=85 SOURCES=133 FILES=[0-9]{1,5} BYTES=[0-9]{1,10}$' "$report/NATIVE_VERIFY.log" | sort -u || true
+          grep -E '^# SOU_OPERATION_ROUTES=85 ORDINARY=[0-9]{1,2} SCOPE=[0-9]{1,2} HOLD=[0-9]{1,2} FIELD_FACETS=[0-9]{1,5} REVIEW_ROUTES=19$' "$report/NATIVE_OPERATION_MATERIALS.log" | sort -u || true
+          grep -E '^# SOU_OPERATION_REVIEW_HANDOFFS=19$' "$report/NATIVE_OPERATION_MATERIALS.log" | sort -u || true
+          grep -E '^# SOU_ORIGINAL_WORKFLOW_ROUTES=85 PREVIEWS=[0-9]{1,2} HOLD=[0-9]{1,2} STEPS=[0-9]{1,4}$' "$report/NATIVE_ORIGINAL_WORKFLOW_PREVIEW.log" | sort -u || true
           rm -rf "$stage"
           exit "$failed"
       - name: Seal bounded private diagnostics
