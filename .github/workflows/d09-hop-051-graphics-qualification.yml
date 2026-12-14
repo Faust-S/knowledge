@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 85
     env:
-      SITE_PIN: 1634dded7a850736b332b562edf49f563258250c
-      SUBJECT_PIN: 0fd11a4fc4ed835cbb0a2a466429ad3b2d145bf5
+      SITE_PIN: d7698209cda4c73e71316e7793241d86745e036d
+      SUBJECT_PIN: 07c550dfdc6f7e6a085ee16eb9dffbf26b965adc
       D09_HOP_051_RASTER_WITNESS: '1'
       D09_HOP_051_RGBA_WITNESS: '1'
       D09_HOP_051_COMPRESSED_WITNESS: '1'
@@ -56,7 +56,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 1634dded7a850736b332b562edf49f563258250c
+          ref: d7698209cda4c73e71316e7793241d86745e036d
           token: ${{ secrets.DOMEN }}
           path: private-site
           fetch-depth: 2
@@ -99,8 +99,10 @@ jobs:
           umask 077
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN" || { echo D09_PIN_SITE_COMMIT=FAIL; exit 1; }
           echo D09_PIN_SITE_COMMIT=PASS
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = d10584207a17bddc971c27a06492bd13a42a7bd2 || { echo D09_PIN_SITE_TREE=FAIL; exit 1; }
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 66d25ba5de89fcf62c2a6dd28586b11e54bb5eb5 || { echo D09_PIN_SITE_TREE=FAIL; exit 1; }
           echo D09_PIN_SITE_TREE=PASS
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/stage-audio-document.test.ts)" = 4047cf62de1df67f3693b4edf472023efc34308f || { echo D09_PIN_LINE_SPEECH_DOCUMENT_TEST=FAIL; exit 1; }
+          echo D09_PIN_LINE_SPEECH_DOCUMENT_TEST=PASS
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ad4927ca6a70e7c227a5b09d1ee645313d46d366 || { echo D09_PIN_ASSISTANT_SKILLS_BLOB=FAIL; exit 1; }
           echo D09_PIN_ASSISTANT_SKILLS_BLOB=PASS
           test "$(git -C original-platform rev-parse 'HEAD^{tree}')" = 6e6ab36a94bfe71fe4104573b7034e85127cc76d || { echo D09_PIN_T3_TREE=FAIL; exit 1; }
@@ -357,6 +359,26 @@ jobs:
           print("D09_DIALOGUE_NATIVE_CACHE_EARLY="+("PASS" if ok else "FAIL"))
           if not ok: sys.exit(1)
           PY
+          python3 - EARLY "$RUNNER_TEMP/hop-audio-early.json" <<'PY'
+          import json,sys
+          from pathlib import Path
+          expected=["canonicalizes fixed lanes and preserves multiple distinct uses of one asset","rejects unknown schemas/slots and wrong lane kinds; retains known malformed references for repair","requires a unique matching WAV descriptor within existing workspace limits","admits the same canonical speech slot without introducing an asset path","rejects all stage-wide background and effect combinations for a line","rejects malformed document envelopes before admitting the line","rejects wrong clip kinds and invalid saved clip fields","admits relative articulation keys matching the exact saved clip duration","rejects a mismatched duration or malformed articulation timeline","preserves input and returns detached canonical metadata on repeated reads","requires a uniquely matching WAV descriptor rather than a valid clip alone"]
+          good=True
+          for label,filename in zip(sys.argv[1::2],sys.argv[2::2]):
+              try:
+                  report=json.loads(Path(filename).read_text())
+                  entries=[entry for suite in report.get("testResults",[]) if Path(suite.get("name","")).name=="stage-audio-document.test.ts" for entry in suite.get("assertionResults",[])]
+                  statuses={title:[entry.get("status") for entry in entries if entry.get("title")==title or (not entry.get("title") and (entry.get("fullName") or "").endswith(title))] for title in expected}
+                  passed=sum(status==["passed"] for status in statuses.values())
+                  ok=len(entries)==len(expected) and passed==len(expected)
+              except (OSError,ValueError,TypeError,AttributeError):
+                  passed=0
+                  ok=False
+              print("D09_LINE_SPEECH_DOCUMENT_"+label+"_COUNTS="+json.dumps({"required":len(expected),"passed":passed}))
+              print("D09_LINE_SPEECH_DOCUMENT_"+label+"="+("PASS" if ok else "FAIL"))
+              good=good and ok
+          if not good: sys.exit(1)
+          PY
           wrap HOP_BUILD npm run build
           grep -qx 'D09_T3_RETAINED_HOST_SOURCE_AND_BYTES=PASS' "$RUNNER_TEMP/hop-HOP_BUILD.log"
       - name: Verify full retained inventory and exact original T3 bytes
@@ -495,6 +517,27 @@ jobs:
           PY
           # Isolated native audio regression, with only bounded numerical diagnostics.
           if ./node_modules/.bin/vitest run src/lib/__tests__/stage-audio-library.test.ts src/lib/__tests__/stage-audio-project.test.ts src/lib/__tests__/stage-audio-document.test.ts src/lib/__tests__/stage-audio-transfer.test.ts src/lib/__tests__/stage-audio-native-transfer.test.ts src/lib/__tests__/stage-audio-player.test.ts src/lib/__tests__/stage-audio-action-runtime.test.ts src/lib/__tests__/variable-references.test.ts src/integrations/pixel/character-file.test.ts src/components/workspace/__tests__/ExternalStageTransferPanel.test.tsx src/components/player/__tests__/ProjectPlayer.saved-stage-audio.test.tsx src/components/workspace/inspector/__tests__/StageAudioLibraryEditor.test.tsx src/lib/__tests__/stage-audio-rehearsal.test.ts src/hop-core/package/__tests__/package.test.ts --reporter=json --outputFile="$RUNNER_TEMP/hop-audio-isolated.json" >"$RUNNER_TEMP/hop-audio-isolated.log" 2>&1; then echo D09_AUDIO_ISOLATED=PASS; else echo D09_AUDIO_ISOLATED=FAIL; failed=1; fi
+          if python3 - FULL "$RUNNER_TEMP/hop-test-result.json" ISOLATED "$RUNNER_TEMP/hop-audio-isolated.json" <<'PY'
+          import json,sys
+          from pathlib import Path
+          expected=["canonicalizes fixed lanes and preserves multiple distinct uses of one asset","rejects unknown schemas/slots and wrong lane kinds; retains known malformed references for repair","requires a unique matching WAV descriptor within existing workspace limits","admits the same canonical speech slot without introducing an asset path","rejects all stage-wide background and effect combinations for a line","rejects malformed document envelopes before admitting the line","rejects wrong clip kinds and invalid saved clip fields","admits relative articulation keys matching the exact saved clip duration","rejects a mismatched duration or malformed articulation timeline","preserves input and returns detached canonical metadata on repeated reads","requires a uniquely matching WAV descriptor rather than a valid clip alone"]
+          good=True
+          for label,filename in zip(sys.argv[1::2],sys.argv[2::2]):
+              try:
+                  report=json.loads(Path(filename).read_text())
+                  entries=[entry for suite in report.get("testResults",[]) if Path(suite.get("name","")).name=="stage-audio-document.test.ts" for entry in suite.get("assertionResults",[])]
+                  statuses={title:[entry.get("status") for entry in entries if entry.get("title")==title or (not entry.get("title") and (entry.get("fullName") or "").endswith(title))] for title in expected}
+                  passed=sum(status==["passed"] for status in statuses.values())
+                  ok=len(entries)==len(expected) and passed==len(expected)
+              except (OSError,ValueError,TypeError,AttributeError):
+                  passed=0
+                  ok=False
+              print("D09_LINE_SPEECH_DOCUMENT_"+label+"_COUNTS="+json.dumps({"required":len(expected),"passed":passed}))
+              print("D09_LINE_SPEECH_DOCUMENT_"+label+"="+("PASS" if ok else "FAIL"))
+              good=good and ok
+          if not good: sys.exit(1)
+          PY
+          then :; else failed=1; fi
           python3 - "$RUNNER_TEMP/hop-test-result.json" "$RUNNER_TEMP/hop-audio-isolated.json" <<'PY'
           import re,sys,json
           from pathlib import Path
