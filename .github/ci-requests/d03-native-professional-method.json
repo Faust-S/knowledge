@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "22d794eec6fbd76f432b142d82e98261abf21511",
+  "profile": "internal-sou-native-010-desks-history-cash",
+  "revisions": {
+    "subject": "28518bf0b4551fdc0a41202fb0b6844abf3698fd"
+  },
+  "reason": "Qualify original SOU workplaces and linked history/cash commands with bounded markers and encrypted diagnostics."
+}
