@@ -60,6 +60,50 @@ function makeCodec({to=Uint8Array.prototype.toBase64,from=Uint8Array.fromBase64}
   return {encode,decode};
 }
 const controlCodec=makeCodec();
+// Cooperative decoder. Only the complete canonical byte array leaves this function.
+const COOPERATIVE_CHUNK=256*1024;
+const COOPERATIVE_BUDGET_MS=8;
+const yieldBrowserTask=()=>typeof globalThis.scheduler?.yield==='function'
+  ?globalThis.scheduler.yield():new Promise(resolve=>setTimeout(resolve,0));
+function makeCooperativeDecoder(codec,{chunkChars=COOPERATIVE_CHUNK,budgetMs=COOPERATIVE_BUDGET_MS,yieldTask=yieldBrowserTask,now=()=>performance.now()}={}){
+  const invalid=()=>{const error=new Error('T3_D7_NATIVE_BYTES_INVALID');error.code='T3_D7_NATIVE_BYTES_INVALID';throw error;};
+  return async function decode(encoded,limit,guard){
+    guard();
+    if(typeof encoded!=='string'||encoded.length===0||encoded.length>Math.ceil(limit/3)*4+4)invalid();
+    const length=Math.floor(encoded.length*3/4),syntax=encoded.length%4===1;
+    if(!syntax&&(!length||length>limit))invalid();
+    const output=syntax?null:new Uint8Array(length);
+    let offset=0,deadline=now()+budgetMs;
+    try{
+      for(let start=0;start<encoded.length;start+=chunkChars){
+        const part=encoded.slice(start,start+chunkChars);
+        if(syntax){if(/[^A-Za-z0-9_-]/.test(part))invalid();}
+        else{
+          const bytes=codec.decode(part,Math.ceil(part.length*3/4));
+          try{output.set(bytes,offset);offset+=bytes.byteLength;}
+          finally{bytes.fill(0);}
+        }
+        if(start+chunkChars<encoded.length&&now()>=deadline){
+          await yieldTask();guard();deadline=now()+budgetMs;
+        }
+      }
+      guard();
+      // Reproduce the original atob exception without decoding a giant malformed string.
+      if(syntax)return codec.decode('A',limit);
+      if(offset!==length)invalid();
+      return output;
+    }catch(error){output?.fill(0);throw error;}
+  };
+}
+// Timer tasks, rather than prioritized scheduler.yield, let ordinary browser
+// tasks run between blocks. Thresholds are experimental encoded-character counts.
+const nativeBrowserCodec=typeof Uint8Array.prototype.toBase64==="function"&&
+  typeof Uint8Array.fromBase64==="function";
+const cooperativeSealThreshold=nativeBrowserCodec?1024*1024:256*1024;
+const decodeLargeSeal=makeCooperativeDecoder(controlCodec,{
+  chunkChars:nativeBrowserCodec?COOPERATIVE_CHUNK:64*1024,
+  yieldTask:()=>new Promise(resolve=>setTimeout(resolve,0))
+});
 const validObject=value=>value!==null&&typeof value==="object"&&!Array.isArray(value);
 
 export function createControlLoopbackOwner({origin,token,fetchImpl=globalThis.fetch}={}){
@@ -366,6 +410,16 @@ export function createControlLoopbackOwner({origin,token,fetchImpl=globalThis.fe
     if(verb==="age.seal"){
       check(validObject(result),"T3_D7_ORIGINAL_NATIVE_RESPONSE_INVALID");
       const {ciphertextBase64url,...meta}=result;
+      if(wire.profile===HYBRID_D7_PROFILE&&typeof ciphertextBase64url==="string"&&
+          ciphertextBase64url.length>cooperativeSealThreshold){
+        let ciphertext;
+        try{
+          ciphertext=await decodeLargeSeal(ciphertextBase64url,33*1024*1024,validAfter);
+          // Also cover invalidation after the decoder resolves, before release.
+          validAfter();
+          return {...meta,ciphertext};
+        }catch(error){ciphertext?.fill(0);throw error;}
+      }
       return {...meta,ciphertext:controlCodec.decode(ciphertextBase64url,33*1024*1024)};
     }
     if(verb==="age.open"){
