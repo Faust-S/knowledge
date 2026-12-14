@@ -1,0 +1,212 @@
+name: D10 guide integration on original T3 0.4.4 (no publication)
+on:
+  push:
+    branches: ['ci/once/d10-guide-t3-044-integration/*']
+    paths: ['.github/ci-requests/d10-guide-t3-044-integration.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: d10-t3-release-qualification
+  cancel-in-progress: false
+jobs:
+  guide:
+    if: ${{ github.event.created == false && github.event.deleted == false && github.event.forced == false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          path: ci-harness
+      - name: Exact immutable request before private access
+        working-directory: ci-harness
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-t3-044-integration --profile d10-044-guide-integration-no-publication --revision site=6feb4659922cd5c1697737f4d69be7b3b7485700 --revision tree=8670cc93d5800b0fe851e3b56ee59d72b9f03f48 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+      - name: Checkout exact D10 guide candidate
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazi.ru
+          ref: 6feb4659922cd5c1697737f4d69be7b3b7485700
+          fetch-depth: 32
+          token: ${{ secrets.DOMEN }}
+          path: site
+          persist-credentials: false
+      - name: Checkout original T3 release source
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+          path: original
+          persist-credentials: false
+      - name: Verify exact site delta and authenticate original owner-approved 0.4.4 archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git -C site rev-parse HEAD)" = '6feb4659922cd5c1697737f4d69be7b3b7485700'
+          test "$(git -C site rev-parse HEAD^{tree})" = '8670cc93d5800b0fe851e3b56ee59d72b9f03f48'
+          git -C site diff --exit-code 7d152d77519943bc780df33a05141659e80a49f9 HEAD -- runtime src/services src/features public/artbazi-ui.js bun.lock >/dev/null
+          echo D10_GUIDE_ORIGINAL_PRODUCT_AND_PLATFORM_PRESERVED=PASS
+          test "$(git -C original rev-parse HEAD)" = '100dcb40bfb95fbdd495a6b91c92dbc379e6e035'
+          test "$(git -C original rev-parse HEAD^{tree})" = '6e6ab36a94bfe71fe4104573b7034e85127cc76d'
+          test "$(git -C original rev-parse HEAD:packages/t3-core)" = 'a1ea4a5939b409572f8c5c6b4410031728e70665'
+          echo D10_EXACT_PUBLIC_LAYOUT_DELTA=PASS
+          test "$(gh api repos/Faust-S/knowledge/actions/runs/48812869587 --jq .conclusion)" = success
+          test "$(gh api repos/Faust-S/knowledge/actions/runs/48946874066 --jq .conclusion)" = success
+          test "$(gh api repos/Faust-S/knowledge/actions/runs/48946874066 --jq .head_sha)" = 1042ed869354186031bfdbf3f0af79e190953220
+          echo D10_EXACT_PRIOR_ENGINEERING=PASS
+          mkdir -p "$RUNNER_TEMP/d10-portable"
+          outer="$RUNNER_TEMP/d10-portable/owner.zip"
+          curl -fsSL --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/16537559858/zip -o "$outer"
+          printf '%s  %s\n' 3d452d512611c5f2c50cfac2903cba8dd6f5a8986c4c22753fa1ce36803c5a3a "$outer" | sha256sum --check --status
+          unzip -q "$outer" -d "$RUNNER_TEMP/d10-portable"
+          rm -f "$outer"
+          (cd "$RUNNER_TEMP/d10-portable" && sha256sum --check --status SHA256SUMS.txt)
+          node -e 'const r=require(process.argv[1]);if(r.version!=="0.4.4"||r.sourceCommit!=="100dcb40bfb95fbdd495a6b91c92dbc379e6e035"||r.qualificationRun!==48812869587||r.privateDomainIncluded!==false||r.modelWeightsIncluded!==false||r.originalKernelReleaseAccepted!==true||r.archiveSha256!=="9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb"||r.manifestSha256!=="59960c6aed47a6aebbb55c9958c7282b70a7e13213a86c1ee715ea9ae37097c6")process.exit(1)' "$RUNNER_TEMP/d10-portable/candidate-receipt.json"
+          echo D10_T3_044_ORIGINAL_RECEIPT=PASS
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.2"
+      - name: Frozen D10 dependencies
+        working-directory: site
+        shell: bash
+        run: |
+          if bun install --frozen-lockfile > "$RUNNER_TEMP/d10-t3-install.log" 2>&1; then
+            echo "D10_T3_INSTALL=PASS"
+          else
+            echo "::error::D10_T3_INSTALL=FAIL"; exit 1
+          fi
+      - name: Verify guide structure, original source contracts and types
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          for gate in check:materials check:t3:source check:t2-host-route check:types; do
+            log="$RUNNER_TEMP/d10-t3-${gate//:/-}.log"
+            if npm run "$gate" > "$log" 2>&1; then
+              echo "D10_GUIDE_$gate=PASS"
+              grep -E '^# (tests|pass|fail) [0-9]+$|^D10_GUIDE_STRUCTURAL_REGISTERED=[0-9]+:[0-9]+$' "$log" || true
+            else
+              echo "::error::D10_GUIDE_$gate=FAIL"
+              grep -E '^# (tests|pass|fail) [0-9]+$' "$log" || true
+              grep -E '^not ok [0-9]+ ' "$log" | sed -E 's/^not ok ([0-9]+) .*/D10_GUIDE_FAILED_ORDINAL=\1/' | head -30 || true
+              grep -oE 'TS[0-9]{4}' "$log" | sort | uniq -c | head -20 || true
+              exit 1
+            fi
+          done
+          if npm run check:guide-release > "$RUNNER_TEMP/d10-t3-guide-release.log" 2>&1; then
+            echo "::error::D10_GUIDE_RELEASE_GATE_UNEXPECTED_PASS"; exit 1
+          fi
+          if grep -Fq 'Instruction release blocked: 386 missing screenshots' "$RUNNER_TEMP/d10-t3-guide-release.log" &&
+             grep -Fxq '# fail 1' "$RUNNER_TEMP/d10-t3-guide-release.log"; then
+            echo D10_GUIDE_INCOMPLETE_RELEASE_GATE=PASS
+          else
+            echo "::error::D10_GUIDE_INCOMPLETE_RELEASE_GATE=FAIL"; exit 1
+          fi
+      - name: Compile original T3 Host with D10 and one original BLI engine
+        working-directory: site
+        shell: bash
+        run: |
+          if npm run prepare:t3:host -- "$GITHUB_WORKSPACE/original" "$RUNNER_TEMP/d10-portable/platform-inputs.zip" "$RUNNER_TEMP/d10-prepared-host" > "$RUNNER_TEMP/d10-t3-prepare.log" 2>&1; then
+            echo "D10_ORIGINAL_T3_HOST_COMPILE=PASS"
+          else
+            echo "::error::D10_ORIGINAL_T3_HOST_COMPILE=FAIL"
+            # Coordinates and diagnostic codes only; never compiler message text.
+            python3 -c 'import re,sys,zlib; p=re.compile(r"([A-Za-z0-9_-]+\.(?:tsx?|mts))\((\d{1,6}),(\d{1,6})\): error (TS\d{4})"); s=open(sys.argv[1],encoding="utf8",errors="replace").read(); print("\n".join("D10_HOST_TYPE_LOCATION="+format(zlib.crc32(m.group(1).encode()),"08x")+":"+m.group(2)+":"+m.group(3)+":"+m.group(4) for m in p.finditer(s)))' "$RUNNER_TEMP/d10-t3-prepare.log" || true
+            grep -oE 'TS[0-9]{4}|D10_T3_INPUT_[A-Z0-9_]+|ERR_[A-Z0-9_]+|MODULE_NOT_FOUND|ENOENT|ERESOLVE' "$RUNNER_TEMP/d10-t3-prepare.log" | sort | uniq -c | head -40 || true
+            exit 1
+          fi
+      - name: Retain verified inputs within temporary D10 checkout
+        working-directory: site
+        shell: bash
+        run: |
+          if python3 scripts/verify-d10-t3-inputs.py "$RUNNER_TEMP/d10-portable/platform-inputs.zip" --retain > "$RUNNER_TEMP/d10-t3-retain.log" 2>&1; then
+            mv "$RUNNER_TEMP/d10-prepared-host" runtime/t3-platform/0.4.4/prepared-host
+            test -z "$(git status --porcelain)"
+            echo "D10_LOCAL_ORIGINAL_INPUTS=PASS"
+          else
+            echo "::error::D10_LOCAL_ORIGINAL_INPUTS=FAIL"; exit 1
+          fi
+      - name: Remove preparation checkout and downloaded archive
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/original" "$RUNNER_TEMP/d10-portable"
+          test ! -e "$GITHUB_WORKSPACE/original"
+          test ! -e "$RUNNER_TEMP/d10-portable"
+          echo "D10_EXTERNAL_PREPARATION_INPUTS_REMOVED=PASS"
+      - name: Assemble exact original inputs for isolated HTTPS qualification
+        id: production_dist
+        working-directory: site
+        shell: bash
+        run: |
+          if ARTBAZI_LOCAL_HTTPS_ORIGIN=https://127.0.0.1:4342 npm run build > "$RUNNER_TEMP/d10-t3-build.log" 2>&1; then
+            echo "D10_T3_LOOPBACK_DIST=PASS"
+          else
+            echo "::error::D10_T3_ONE_REPO_DIST=FAIL"
+            grep -oE 'MATERIAL_[A-Z_]+|D10_HOME_[A-Z_]+|D10_UX_[A-Z_]+|check-materials-dist\.mjs:[0-9]+:[0-9]+' "$RUNNER_TEMP/d10-t3-build.log" | sort -u | head -20 || true
+            grep -E '^D10_MATERIAL_LINK_(FROM|TO)=/([a-z0-9-]+/)*$' "$RUNNER_TEMP/d10-t3-build.log" || true
+            grep -oE 'D10_T3_(BUILD|ASSEMBLY)_PHASE=[A-Z_]+|\[prerender:ssr-fail\]|\[prerender\] SSR done\. ok=[0-9]+ fail=[0-9]+' "$RUNNER_TEMP/d10-t3-build.log" | tail -30 || true
+            grep -oE 'TS[0-9]{4}|D10_T3_(INPUT|SHELL)_[A-Z0-9_]+|T3_DOMAIN_OFFLINE_[A-Z0-9_]+|T3_PWA_[A-Z0-9_]+|ERR_[A-Z0-9_]+|MODULE_NOT_FOUND|ENOENT|ERESOLVE' "$RUNNER_TEMP/d10-t3-build.log" | sort | uniq -c | head -40 || true
+            grep -E '^D10_(HOME|MATERIALS|UNIFIED_UX)_[A-Z_]+=(PASS|NOT_RUN|[0-9]+)$' "$RUNNER_TEMP/d10-t3-build.log" || true
+            exit 1
+          fi
+      - name: Check exact isolated snapshot and original kernel before browser
+        working-directory: site
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          import {readFileSync} from "node:fs";
+          import {createHash} from "node:crypto";
+          const read=p=>JSON.parse(readFileSync("dist/"+p,"utf8"));
+          const r=read("artbazi-t3-build.json"),d=read("_iwxa/domain.json"),m=read("t3-offline-manifest.json");
+          assert.equal(r.origin,"https://127.0.0.1:4342");
+          assert.equal(r.qualificationOnly,true);
+          assert.equal(r.platformVersion,"0.4.4");
+          assert.equal(r.sourceCommit,"100dcb40bfb95fbdd495a6b91c92dbc379e6e035");
+          assert.equal(r.productionGrantsIssued,false);
+          assert.equal(r.publication,"NOT_ACTIVATED");
+          assert.equal(d.origin,r.origin);
+          assert.equal(d.runtime.artifactId,"iwxa-kernel-k036-security-20261204-qualified.1");
+          assert.equal(m.domain_origin,r.origin);
+          assert.equal(m.complete_static_tree,true);
+          const sha=b=>createHash("sha256").update(b).digest("hex");
+          assert.equal(sha(readFileSync("dist/_iwxa/runtime/0.3.6/runtime.js")),"6faf7e4f8d2b0d986d3113e11a039ffa934d086735524bc59400e2ae387aac75");
+          for(const f of m.files){const b=readFileSync("dist"+(f.source||f.path));assert.equal(b.length,f.bytes);assert.equal(sha(b),f.sha256)}
+          console.log("D10_LOOPBACK_ORIGINAL_SNAPSHOT=PASS");
+          JS
+      - name: Check real instruction pages and offline inventory
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/d10-t3-guide-dist.log"
+          if npm run check:materials:dist > "$log" 2>&1; then
+            grep -E '^D10_(INSTRUCTION_(STATIC_PAGES|OFFLINE_PAGES)|MATERIALS_DIST)=(PASS|[0-9]+)$' "$log"
+          else
+            echo "::error::D10_GUIDE_DIST=FAIL"
+            grep -oE '(INSTRUCTION|MATERIAL)_[A-Z_]+' "$log" | sort -u | head -25 || true
+            exit 1
+          fi
+          test -z "$(git diff --name-only -- src/routeTree.gen.ts)"
+          echo D10_GUIDE_GENERATED_ROUTE_TREE=PASS
+          echo D10_GUIDE_BROWSER=NOT_RUN
+          echo D10_GUIDE_IMAGE_DELIVERY=NOT_RUN
+      - name: Delete all private inputs, output and logs
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$RUNNER_TEMP/d10-prepared-host" "$RUNNER_TEMP/d10-portable" "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/original"
+          rm -f "$RUNNER_TEMP"/d10-t3-*.log
+          echo D10_PRIVATE_UPLOADS=0
+          echo DEPLOYMENT=NOT_RUN
+          echo ARCHIVE_PUBLICATION=NOT_RUN
