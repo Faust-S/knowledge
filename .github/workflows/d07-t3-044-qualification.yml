@@ -1,4 +1,4 @@
-name: D07 Uslugovod 0.4.3 on T3 0.4.4 engineering and recovery qualification
+name: D07 enterprise maintenance and facility passport on T3 0.4.4
 on:
   push:
     branches:
@@ -30,7 +30,7 @@ jobs:
           path: request
       - name: Verify intentional one-shot request
         working-directory: request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d07-t3-044-qualification --profile d07-044-engineering-recovery --revision site=4b43dc234525aa8b76de48bb43b9fdd70b803996 --revision tree=24b40a2938861c8c20c642547e5dff7f50f66358 --revision domain=6f55a59af5bb349fce18579cb617f757f0b44e5d --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d07-t3-044-qualification --profile d07-044-enterprise-maintenance-facility --revision site=42101f48458e816af299008b59fda7c6c0617833 --revision tree=88adbe92f0905a0e389787e46a5e9f9fa668a9e4 --revision domain=9d1c7b1c7b47c7bed0f7f89cfbda7c0506651794 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17
       - name: Check the existing private read grant
         shell: bash
         env:
@@ -41,14 +41,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod
-          ref: 6f55a59af5bb349fce18579cb617f757f0b44e5d
+          ref: 9d1c7b1c7b47c7bed0f7f89cfbda7c0506651794
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: private/domain
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: 4b43dc234525aa8b76de48bb43b9fdd70b803996
+          ref: 42101f48458e816af299008b59fda7c6c0617833
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 60
@@ -57,12 +57,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = '4b43dc234525aa8b76de48bb43b9fdd70b803996'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '24b40a2938861c8c20c642547e5dff7f50f66358'
-          test "$(git -C private/site diff --name-only 17011d9bac202c434886a212a0738f0e4f7bdc1e HEAD)" = "$(printf '%s\n' 'runtime/t3-platform/0.4.4/QUALIFICATION_RU.md' 'runtime/t3-platform/0.4.4/domain-assistant.json' 'runtime/t3-platform/0.4.4/domain-skills.json' 'runtime/t3-platform/0.4.4/release.json' 'runtime/t3-platform/active.json' 'scripts/assemble-d07-t3-dist.mjs' 'scripts/lib/d07-offline-presentation.mjs' 'scripts/lib/d07-stage-host-restore.mjs' 'scripts/prepare-d07-t3-host.mjs' 'scripts/t3-platform-inputs.mjs' 'scripts/tests/d07-audit-release-firefox.py' 'scripts/tests/d07-stage-host-restore.test.mjs' 'scripts/tests/d07-t3-041-platform.test.mjs')"
+          test "$(git -C private/site rev-parse HEAD)" = '42101f48458e816af299008b59fda7c6c0617833'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '88adbe92f0905a0e389787e46a5e9f9fa668a9e4'
+          test "$(git -C private/site diff --name-only 17011d9bac202c434886a212a0738f0e4f7bdc1e dcba9447d4d45d415418684ac505e0b27fe6e29c)" = "$(printf '%s\n' 'runtime/t3-platform/0.4.4/QUALIFICATION_RU.md' 'runtime/t3-platform/0.4.4/domain-assistant.json' 'runtime/t3-platform/0.4.4/domain-skills.json' 'runtime/t3-platform/0.4.4/release.json' 'runtime/t3-platform/active.json' 'scripts/assemble-d07-t3-dist.mjs' 'scripts/lib/d07-offline-presentation.mjs' 'scripts/lib/d07-stage-host-restore.mjs' 'scripts/prepare-d07-t3-host.mjs' 'scripts/t3-platform-inputs.mjs' 'scripts/tests/d07-audit-release-firefox.py' 'scripts/tests/d07-stage-host-restore.test.mjs' 'scripts/tests/d07-t3-041-platform.test.mjs')"
           echo D07_T3_044_PIN_AND_WITNESS_ONLY_DELTA=PASS
-          test "$(git -C private/domain rev-parse HEAD)" = '6f55a59af5bb349fce18579cb617f757f0b44e5d'
-          test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = 'd2ca46a42adaca29f2be61c8029ceec17f8a2c7f'
+          test "$(git -C private/site diff --name-only dcba9447d4d45d415418684ac505e0b27fe6e29c HEAD)" = "$(printf '%s\n' 'scripts/tests/d07-business-facility-passport.test.mjs' 'scripts/tests/d07-business-maintenance.test.mjs' 'src/domain/business-facility-passport.d.mts' 'src/domain/business-facility-passport.mjs' 'src/domain/business-maintenance.d.mts' 'src/domain/business-maintenance.mjs' 't2-site-module/uslugovod/BusinessFacilityPanel.tsx' 't2-site-module/uslugovod/BusinessMaintenancePanel.tsx' 't2-site-module/uslugovod/BusinessPortfolioPanel.tsx' 't2-site-module/uslugovod/business-facility-passport.d.mts' 't2-site-module/uslugovod/business-facility-passport.mjs' 't2-site-module/uslugovod/business-maintenance.d.mts' 't2-site-module/uslugovod/business-maintenance.mjs')"
+          echo D07_FACILITY_MAINTENANCE_SOURCE_ONLY_DELTA=PASS
+          test "$(git -C private/domain rev-parse HEAD)" = '9d1c7b1c7b47c7bed0f7f89cfbda7c0506651794'
+          test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '33a34db5ee1ffefc303b81a1591b8365cd8c0df5'
           python3 - <<'PY'
           import subprocess
           def trees(root):
@@ -77,15 +79,15 @@ jobs:
           domain,site = trees('private/domain'),trees('private/site')
           assert len(domain) == 445 and all(site.get(p) == h for p,h in domain.items())
           print('D07_SUBJECT_SOURCE_PARITY=445/445')
-          names = ['service-offer-history.mjs','service-offer-history.d.mts','service-offer-comparison.mjs','service-offer-comparison.d.mts','service-attention.ts','service-order-identity.ts','order-contract.ts','business-order-context.mjs','business-order-context.d.mts','business-service-demand.mjs','business-service-demand.d.mts','business-service-budget.mjs','business-service-budget.d.mts','service-offer-alignment.mjs','service-offer-alignment.d.mts','service-lifecycle.ts','service-schedule.mjs','service-schedule.d.mts','service-schedule-review.ts','service-work-dependencies.mjs','service-work-dependencies.d.mts','service-quality.ts','service-execution.ts','service-changes.ts','service-operation-review.mjs','service-operation-review.d.mts','service-payment-readiness.mjs','service-payment-readiness.d.mts','service-payment-review.ts','service-settlement.ts','service-payment-conditions.mjs','service-payment-conditions.d.mts','service-work-forecast.mjs','service-work-forecast.d.mts','atlas-planning/planning.mjs','atlas-planning/vendor/toposort.mjs','atlas-planning/LICENSE','atlas-planning/vendor/LICENSE-toposort.txt','atlas-planning/UPSTREAM.md','service-deviation.mjs','service-deviation.d.mts','service-deviation-review.ts','service-final-review.mjs','service-final-review.d.mts','service-final.ts']
+          names = ['service-offer-history.mjs','service-offer-history.d.mts','service-offer-comparison.mjs','service-offer-comparison.d.mts','service-attention.ts','service-order-identity.ts','order-contract.ts','business-order-context.mjs','business-order-context.d.mts','business-service-demand.mjs','business-service-demand.d.mts','business-service-budget.mjs','business-service-budget.d.mts','service-offer-alignment.mjs','service-offer-alignment.d.mts','service-lifecycle.ts','service-schedule.mjs','service-schedule.d.mts','service-schedule-review.ts','service-work-dependencies.mjs','service-work-dependencies.d.mts','service-quality.ts','service-execution.ts','service-changes.ts','service-operation-review.mjs','service-operation-review.d.mts','service-payment-readiness.mjs','service-payment-readiness.d.mts','service-payment-review.ts','service-settlement.ts','service-payment-conditions.mjs','service-payment-conditions.d.mts','service-work-forecast.mjs','service-work-forecast.d.mts','atlas-planning/planning.mjs','atlas-planning/vendor/toposort.mjs','atlas-planning/LICENSE','atlas-planning/vendor/LICENSE-toposort.txt','atlas-planning/UPSTREAM.md','service-deviation.mjs','service-deviation.d.mts','service-deviation-review.ts','service-final-review.mjs','service-final-review.d.mts','service-final.ts','business-maintenance.mjs','business-maintenance.d.mts','business-facility-passport.mjs','business-facility-passport.d.mts']
           def blob(repo,path):
               return subprocess.check_output(['git','-C',repo,'rev-parse','HEAD:'+path]).strip()
           for name in names:
               assert blob('private/domain','src/domain/'+name) == blob('private/site','src/domain/'+name)
               if name != 'order-contract.ts':
                   assert blob('private/site','src/domain/'+name) == blob('private/site','t2-site-module/uslugovod/'+name)
-          print('D07_ORDER_DOMAIN_SOURCE_PARITY=45/45')
-          print('D07_ORDER_HOST_SOURCE_PARITY=44/44')
+          print('D07_ORDER_DOMAIN_SOURCE_PARITY=49/49')
+          print('D07_ORDER_HOST_SOURCE_PARITY=48/48')
           assert blob('private/domain','models/assistant-skills.json') == blob('private/site','public/assets/d07-assistant-skills.json') == b'f9848d846b8d2c0f76c3984ad8004c4390e1c84f'
           print('D07_ASSISTANT_SOURCE_PARITY=PASS')
           PY
@@ -141,7 +143,7 @@ jobs:
         working-directory: private/domain
         run: |
           set -euo pipefail
-          node --test tests/business-order-context.test.mjs tests/business-service-demand.test.mjs tests/business-service-budget.test.mjs tests/service-claim-chronology.test.mjs > "$RUNNER_TEMP/d07-business-domain.log" 2>&1 || { grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/d07-business-domain.log"; exit 1; }
+          node --test tests/business-order-context.test.mjs tests/business-service-demand.test.mjs tests/business-service-budget.test.mjs tests/service-claim-chronology.test.mjs tests/business-maintenance.test.mjs tests/business-facility-passport.test.mjs > "$RUNNER_TEMP/d07-business-domain.log" 2>&1 || { grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/d07-business-domain.log"; exit 1; }
           grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/d07-business-domain.log"
           echo D07_BUSINESS_DOMAIN=PASS
       - name: Check TypeScript for exact release candidate
@@ -178,11 +180,26 @@ jobs:
             scripts/tests/d07-startable-catalog.test.mjs \
             scripts/tests/d07-legacy-workspace-nav.test.mjs \
             scripts/tests/d07-stage-host-restore.test.mjs \
+            scripts/tests/d07-business-maintenance.test.mjs \
+            scripts/tests/d07-business-facility-passport.test.mjs \
+            scripts/tests/d07-service-regular.test.mjs \
             scripts/tests/d07-service-settlement.test.mjs > "$report" 2>&1 || result=$?
           grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$report" || true
           grep -E '^(not ok [0-9]+|# Error: (ERR_[A-Z0-9_]+|D07_[A-Z0-9_]+))' "$report" | sed -E 's/^((not ok [0-9]+)|(# Error: [A-Z0-9_]+)).*/\1/' || true
           if test "$result" -ne 0; then echo D07_TARGETED_SITE=FAIL; exit "$result"; fi
           echo D07_TARGETED_SITE=PASS
+
+      - name: Run accumulated product regression
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/d07-accumulated.log"
+          result=0
+          npm run test:product-first > "$report" 2>&1 || result=$?
+          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$report" || true
+          if test "$result" -ne 0; then echo D07_ACCUMULATED_REGRESSION=FAIL; exit "$result"; fi
+          echo D07_ACCUMULATED_REGRESSION=PASS
 
       - uses: actions/checkout@v4
         with:
