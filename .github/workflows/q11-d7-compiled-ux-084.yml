@@ -1,0 +1,151 @@
+name: Q11 paired compiled Windows protected exchange 0.84
+on:
+  push:
+    branches: ['ci/once/q11-d7-compiled-ux-084/*']
+    paths: ['.github/ci-requests/q11-d7-compiled-ux-084.json']
+permissions:
+  contents: read
+concurrency:
+  group: q11-d7-control
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: windows-2022
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      npm_config_registry: https://registry.npmjs.org
+    steps:
+      - name: Preserve exact source bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 10
+          persist-credentials: false
+      - name: Verify exact one-shot request and source comparison
+        env:
+          BEFORE: ${{ github.event.before }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          @'
+          import json, os, subprocess
+          def git(*args): return subprocess.check_output(['git',*args],text=True).strip()
+          prepared=os.environ['BEFORE']
+          expected=json.loads('{"schema":"iwxa.ci.once/1","workflow":"q11-d7-compiled-ux-084","sourceSha":"4fb566d92eb95c58283f5d426731be58ba1cf802","sourceTree":"3a2003d92b573e07de7217a33ed61a655c3e6602","baselineSha":"adfdd38943f1bc2b9dd937a91e60e0c8a3e37522","baselineTree":"8f5787075e79c5e6f43ecfd6dcbb4290239ace92","probeBlob":"42d9d4ade96b0b33690d4225ac65919168603ff2","profile":"PUBLIC_PAIRED_COMPILED_WINDOWS_D7_UX","reason":"LOCAL_BROWSER_HTTP_BLOCKED_AND_WINDOWS_PROVIDER_UNAVAILABLE"}')
+          expected['preparedSha']=prepared
+          assert json.load(open('.github/ci-requests/q11-d7-compiled-ux-084.json',encoding='utf-8'))==expected
+          assert os.environ['BRANCH']=='ci/once/q11-d7-compiled-ux-084/'+prepared
+          assert git('rev-list','--parents','-n','1','HEAD').split()[1:]==[prepared]
+          assert git('diff','--name-status',prepared,'HEAD')=='A\t.github/ci-requests/q11-d7-compiled-ux-084.json'
+          assert git('rev-list','--parents','-n','1',prepared).split()[1:]==['4fb566d92eb95c58283f5d426731be58ba1cf802']
+          assert git('diff','--name-status','4fb566d92eb95c58283f5d426731be58ba1cf802',prepared)=='A\t.github/workflows/q11-d7-compiled-ux-084.yml'
+          assert git('rev-parse','4fb566d92eb95c58283f5d426731be58ba1cf802^{tree}')=='3a2003d92b573e07de7217a33ed61a655c3e6602'
+          assert git('rev-parse','adfdd38943f1bc2b9dd937a91e60e0c8a3e37522^{tree}')=='8f5787075e79c5e6f43ecfd6dcbb4290239ace92'
+          pins=json.loads('{"src/t3/control-loopback-owner.mjs":"7c354cd4b70c0bce6cd40e45095a957835e7c1af","src/t3/d7-hybrid-control-transport.mjs":"cd2eb283af418b0ff747eb53c08d9f76ddba4ed2","src/t3/original-control-http-handler.mjs":"cadb576647a68d037917d4d955f353c7204496c4","scripts/probe-public-windows-d7-compiled-export.mjs":"1c2e3857c0a7cb175c79830edd2a81fd0464488c","scripts/probe-public-windows-q11-compiled-exchange-084.mjs":"42d9d4ade96b0b33690d4225ac65919168603ff2","tests/support/t3-original-personal-authority.mjs":"5ffb7cc3c853236e08949466003bd463f3ce377e","package-lock.json":"b8d6166b7ffc5717813ca748fb30ca96766abc27","qualified-runtime/iwxa-kernel-k036-security-20261204-qualified.1.zip":"a0b5068344c4ac56da4f72ae374ad206af999a0c"}')
+          for path,h in pins.items(): assert git('hash-object','--no-filters','packages/t3-core/'+path)==h,path
+          paths=git('diff','--name-only','adfdd38943f1bc2b9dd937a91e60e0c8a3e37522','4fb566d92eb95c58283f5d426731be58ba1cf802','--','packages/t3-core/src').splitlines()
+          assert set(paths)=={'packages/t3-core/src/t3/'+n for n in ['control-loopback-owner.mjs','d7-hybrid-control-transport.mjs','original-control-http-handler.mjs']},paths
+          for p in ['qualified-runtime','qualified-runtime-source','package.json','package-lock.json','scripts/assemble-signed-control-dist.mjs','scripts/real-kernel-e2e.mjs','tests/support/t3-original-personal-authority.mjs']:
+              p='packages/t3-core/'+p
+              assert git('rev-parse','adfdd38943f1bc2b9dd937a91e60e0c8a3e37522:'+p)==git('rev-parse','4fb566d92eb95c58283f5d426731be58ba1cf802:'+p),p
+          print('Q11_PAIRED_EXACT_SOURCE=PASS')
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'Q11_SOURCE_PIN_FAILED' }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Obtain exact official Windows age
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $archive = Join-Path $env:RUNNER_TEMP 'age-v1.4.0-windows-amd64.zip'
+          curl.exe --proto '=https' --tlsv1.2 --fail --silent --show-error --location --max-time 90 'https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-windows-amd64.zip' -o "$archive"
+          if ($LASTEXITCODE -ne 0) { throw 'AGE_DOWNLOAD_FAILED' }
+          @'
+          import os,zipfile,hashlib
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])
+          archive=root/'age-v1.4.0-windows-amd64.zip'
+          assert hashlib.sha256(archive.read_bytes()).hexdigest()=='127128b0b996b289f83515cf623665c720260cbfbb3546fbf5954e5f50b7b45f'
+          pins={'age.exe':'9524968f96e3295ff5366c722aa60270e6833f3e4f6886660558fba34fc377a7','age-keygen.exe':'79a2c0a7be8146525a883ce1e2614289f158bc33607e4d5d7f9b4cad6056ef43'}
+          dest=root/'age-windows-fixture';dest.mkdir()
+          with zipfile.ZipFile(archive) as z:
+              for name,pin in pins.items():
+                  rows=[i for i in z.infolist() if i.filename.rsplit('/',1)[-1]==name and not i.is_dir()]
+                  assert len(rows)==1 and rows[0].file_size<=32*1024*1024
+                  data=z.read(rows[0]);assert hashlib.sha256(data).hexdigest()==pin
+                  (dest/name).write_bytes(data)
+          print('EXACT_OFFICIAL_WINDOWS_AGE=PASS')
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'AGE_PIN_FAILED' }
+      - name: Install locked public browser tooling
+        working-directory: packages/t3-core
+        run: |
+          $ErrorActionPreference = 'Stop'
+          npm.cmd ci --ignore-scripts --include=dev --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { throw 'LOCKED_DEPS_FAILED' }
+          node node_modules/playwright/cli.js install chromium
+          if ($LASTEXITCODE -ne 0) { throw 'CHROMIUM_INSTALL_FAILED' }
+      - name: Qualify original export state and protected exchange regressions
+        working-directory: packages/t3-core
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & node node_modules/vitest/vitest.mjs run --config vitest.t3-product.config.mjs tests/exchange/export-signed-whole-workspace.dom.test.tsx tests/exchange/export-confirm-preserves-artifact.test.ts tests/exchange/export-package-freshness.test.ts tests/exchange/export-package-snapshot.test.ts tests/exchange/export-preview-snapshot.test.ts tests/export-blob-url-lifecycle.test.ts tests/export-confirm-after-download.test.ts tests/export-package-artifact-validation.test.ts tests/export-stale-preview-blocks-kernel.test.ts tests/t3-d7-pwa-age-file.dom.test.tsx tests/t3-d7-isolated-entry.dom.test.tsx tests/t3-d7-app-entry-binding.dom.test.tsx tests/workspace-host-runtime.test.ts tests/t3-d1-signed-selected-workspace.dom.test.tsx tests/host-router-cross-base.test.ts
+          if ($LASTEXITCODE -ne 0) { throw 'EXPORT_REGRESSION_FAILED' }
+          node --input-type=module -e "import fs from 'node:fs';let r=JSON.parse(fs.readFileSync('artifacts/t3-product-test-report.json','utf8'));if(!r.success||r.numFailedTests||r.numPendingTests)process.exit(1);console.log('D7_COMPILED_EXPORT_REGRESSION '+JSON.stringify({tests:r.numTotalTests,pass:r.numPassedTests,fail:r.numFailedTests,skip:r.numPendingTests}));"
+          if ($LASTEXITCODE -ne 0) { throw 'REGRESSION_REPORT_FAILED' }
+      - name: Paired compiled interface and real age exchange
+        working-directory: packages/t3-core
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:IWXA_D7_AGE = Join-Path $env:RUNNER_TEMP 'age-windows-fixture/age.exe'
+          $env:IWXA_D7_KEYGEN = Join-Path $env:RUNNER_TEMP 'age-windows-fixture/age-keygen.exe'
+          node --version
+          node --check scripts/probe-public-windows-q11-compiled-exchange-084.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'PROBE_SYNTAX_FAILED' }
+          foreach ($arm in @('candidate','baseline')) {
+            $env:IWXA_Q11_ARM = $arm
+            if ($arm -eq 'baseline') {
+              git restore --source=adfdd38943f1bc2b9dd937a91e60e0c8a3e37522 -- src/t3/control-loopback-owner.mjs src/t3/d7-hybrid-control-transport.mjs src/t3/original-control-http-handler.mjs
+              if ($LASTEXITCODE -ne 0) { throw 'BASELINE_MATERIALIZATION_FAILED' }
+              git diff --exit-code adfdd38943f1bc2b9dd937a91e60e0c8a3e37522 -- src
+              if ($LASTEXITCODE -ne 0) { throw 'BASELINE_SOURCE_DIFFERS' }
+            } else {
+              git diff --exit-code 4fb566d92eb95c58283f5d426731be58ba1cf802 -- src
+              if ($LASTEXITCODE -ne 0) { throw 'CANDIDATE_SOURCE_DIFFERS' }
+            }
+            npm.cmd run typecheck
+            if ($LASTEXITCODE -ne 0) { throw "TYPECHECK_FAILED_$arm" }
+            npm.cmd run build
+            if ($LASTEXITCODE -ne 0) { throw "BUILD_FAILED_$arm" }
+            node scripts/probe-public-windows-q11-compiled-exchange-084.mjs "$env:RUNNER_TEMP/q11-$arm.json"
+            if ($LASTEXITCODE -ne 0) { throw "BROWSER_WITNESS_FAILED_$arm" }
+          }
+          @'
+          import json,os
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])
+          rows={}
+          for arm in ['candidate','baseline']:
+              r=json.load(open(root/('q11-'+arm+'.json'),encoding='utf-8'))
+              assert r['status']=='PASS_SCOPED_PUBLIC_WINDOWS_D7_COMPILED_EXPORT'
+              assert len(r['checks'])==95,len(r['checks'])
+              assert r['actualAge'] and r['actualDPAPI'] and r['actualChromium'] and r['actualBrowserIndexedDB'] and r['compiledAppShell']
+              assert not r['actualPrivateOwner'] and not r['actualHumanReview'] and not r['productionActivation']
+              e=r['observations']['compiledExport']
+              assert e['actualDownloadedFiles']==1 and e['originalKernelParserVerified'] and e['unlistedRecipientDenied']
+              assert e['lateRevocation']['additionalDownloads']==0 and not e['lateRevocation']['returnedCiphertext']
+              assert e['nativeReviews']==2 and e['realSealCalls']==2 and e['preliminaryRefusals']==1 and e['preliminaryConfirmations']==2
+              q={k:r['observations']['q11'+k] for k in ['Navigation','Package','Export']}
+              assert q['Export']['archiveBytes']>=1024*1024 and q['Export']['fixtureRecords']==25
+              assert q['Export']['nativeReviews']==1 and q['Export']['nativeSealCalls']==1
+              assert q['Export']['frames'][0]['timerSamples']>0
+              rows[arm]={'checks':len(r['checks']),'measurements':q,'originalKernelParserVerified':True,'lateReleaseDenied':True}
+          print('Q11_PAIRED_COMPILED_UI='+json.dumps(rows,separators=(',',':')))
+          print('Q11_PAIRED_COMPILED_FUNCTIONAL_PASS=TRUE; PERFORMANCE_GATE_OPEN')
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'Q11_PAIRED_WITNESS_GATE_FAILED' }
+          Remove-Item -LiteralPath "$env:RUNNER_TEMP/q11-candidate.json","$env:RUNNER_TEMP/q11-baseline.json" -Force
