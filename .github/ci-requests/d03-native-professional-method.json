@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "89bd07b28d53c87876c00969532a70201e25a73a",
+  "profile": "internal-sou-native-017-commercial",
+  "revisions": {
+    "subject": "b79d91616fb0a263ebd6f388f2bd7fa8226d7bbb"
+  },
+  "reason": "Qualify original DIAG02 product and channel economics through source-linked employee work and preceding SOU commands."
+}
