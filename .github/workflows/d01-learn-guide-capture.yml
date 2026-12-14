@@ -1,4 +1,4 @@
-name: D01 Learn business preparation 043 Study qualification (8 of 13, no image return)
+name: D01 guide 043 original Club week and route transfer (10 of 13, no image return)
 on:
   push:
     branches:
@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      D01_CAPTURE_REVISION: aed9cac885ba38cfb8b039d8d3ec561faa58edb9
-      D01_CAPTURE_SUITE: career-business-study
+      D01_CAPTURE_REVISION: b3787fd3a6e423fdc468e172c6a0a9c6ecc5e617
+      D01_CAPTURE_SUITE: career-business-club
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
       PUPPETEER_SKIP_DOWNLOAD: 'true'
     steps:
@@ -29,11 +29,11 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-043-study --revision site=aed9cac885ba38cfb8b039d8d3ec561faa58edb9 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-043-club --revision site=b3787fd3a6e423fdc468e172c6a0a9c6ecc5e617 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision club_site=c0d1b9f08e53321802fef9ae49e094d571f32fb3 --revision club_core=88642c3750ed1dd5f1977635d4378bb7c7a84d98 --revision club_support=e70de29b72b83e2546f7ab74b17572685a728c17
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: aed9cac885ba38cfb8b039d8d3ec561faa58edb9
+          ref: b3787fd3a6e423fdc468e172c6a0a9c6ecc5e617
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -50,6 +50,26 @@ jobs:
           path: private/assistant
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/club.iwxa.ru
+          ref: c0d1b9f08e53321802fef9ae49e094d571f32fb3
+          path: private/club
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 88642c3750ed1dd5f1977635d4378bb7c7a84d98
+          path: original/club-core
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T2
+          ref: e70de29b72b83e2546f7ab74b17572685a728c17
+          path: private/club-support
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
       - uses: actions/setup-node@v4
         with:
           node-version: '24.18.1'
@@ -60,14 +80,14 @@ jobs:
           set -euo pipefail
           umask 077
           test "$(git rev-parse HEAD)" = "$D01_CAPTURE_REVISION"
-          test "$(git rev-parse HEAD^{tree})" = "df751e545f6540f3d1df8a65c0b39958ff10cdd6"
+          test "$(git rev-parse HEAD^{tree})" = "ce2d0012b2604deb203ce97f833752c993b5b4ab"
           test "$(git -C ../../original/core rev-parse HEAD)" = "100dcb40bfb95fbdd495a6b91c92dbc379e6e035"
           test "$(git -C ../assistant rev-parse HEAD)" = "c9d83058f0b84f150379038819f3db7c680ce537"
           node --test --test-reporter=tap scripts/guide-illustrations.test.mjs scripts/test-preview-origin.mjs >"$RUNNER_TEMP/d01-test.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d01-test.log" | cut -c1-100 | head -30 || true; exit 1; }
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-test.log"
           node scripts/guide-illustrations.mjs check
           node scripts/guide-illustrations.mjs plan >"$RUNNER_TEMP/d01-plan.json"
-          python3 -c 'from pathlib import Path; [compile(Path(p).read_bytes(),p,"exec") for p in ["scripts/capture-guide-fragments-firefox.py","scripts/guide_calculator_scenarios.py","scripts/guide_material_scenarios.py","scripts/guide_lad_scenarios.py","scripts/guide_practice_scenarios.py","scripts/guide_practice_authoring.py","scripts/guide_practice_handoff.py","scripts/guide_mind_scenarios.py","scripts/guide_city_scenarios.py","scripts/guide_mind_leisure.py","scripts/guide_mind_tools.py","scripts/guide_mind_labs.py","scripts/guide_mind_documents.py","scripts/guide_career_first.py","scripts/guide_career_research.py","scripts/guide_career_trial.py","scripts/guide_career_entry.py","scripts/guide_career_evidence.py","scripts/guide_career_cycle.py","scripts/guide_career_business_local.py"]]'
+          python3 -c 'from pathlib import Path; [compile(Path(p).read_bytes(),p,"exec") for p in ["scripts/capture-guide-fragments-firefox.py","scripts/guide_calculator_scenarios.py","scripts/guide_material_scenarios.py","scripts/guide_lad_scenarios.py","scripts/guide_practice_scenarios.py","scripts/guide_practice_authoring.py","scripts/guide_practice_handoff.py","scripts/guide_mind_scenarios.py","scripts/guide_city_scenarios.py","scripts/guide_mind_leisure.py","scripts/guide_mind_tools.py","scripts/guide_mind_labs.py","scripts/guide_mind_documents.py","scripts/guide_career_first.py","scripts/guide_career_research.py","scripts/guide_career_trial.py","scripts/guide_career_entry.py","scripts/guide_career_evidence.py","scripts/guide_career_cycle.py","scripts/guide_career_business_local.py","scripts/guide_career_exchange.py","scripts/guide_career_marketops.py","scripts/guide_career_club.py"]]'
           npm ci --ignore-scripts --no-audit --no-fund >"$RUNNER_TEMP/d01-npm.log" 2>&1 || { echo D01_NPM=FAIL; exit 1; }
           node --test --test-reporter=tap scripts/test-mind-editors.mjs >"$RUNNER_TEMP/d01-mind-editors.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d01-mind-editors.log" | cut -c1-150 | head -30 || true; echo D01_MIND_EDITORS=FAIL; exit 1; }
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-mind-editors.log"
@@ -151,7 +171,54 @@ jobs:
           fi
           npm run verify:hosting-dist >"$RUNNER_TEMP/d01-hosting.log" 2>&1 || { echo D01_DIST_VERIFY=FAIL; exit 1; }
           echo D01_DIST=PASS
-      - name: Capture real UI elements at isolated original HTTPS origin
+      - name: Authenticate original Club T3 0.4.3 distribution
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(gh api repos/Faust-S/knowledge/actions/runs/48779041789 --jq '.conclusion')" = success
+          outer="$RUNNER_TEMP/d01-club-outer.zip"
+          archive="$RUNNER_TEMP/d01-club-platform.zip"
+          gh api repos/Faust-S/knowledge/actions/artifacts/16518434606/zip >"$outer" 2>"$RUNNER_TEMP/d01-club-download.log"
+          printf '%s  %s\n' faed0d9d690c4dd247791e3df53aeacb95f3c133c133133fec4c934557d64169 "$outer" | sha256sum -c --status
+          unzip -p "$outer" platform-inputs.zip >"$archive"
+          printf '%s  %s\n' c8bdcf768484442e08f9ddba33fa78ed6813b77f5e2e73971cb73fb1dd31fb62 "$archive" | sha256sum -c --status
+          echo D01_043_D02_OFFICIAL_INPUT=PASS
+      - name: Build original Club dist using its own exact retained inputs
+        working-directory: private/club
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = "c0d1b9f08e53321802fef9ae49e094d571f32fb3"
+          test "$(git rev-parse HEAD^{tree})" = "1f460802247b0847c546ea9f2f82bbf35c2393d1"
+          test "$(git -C ../../original/club-core rev-parse HEAD)" = "88642c3750ed1dd5f1977635d4378bb7c7a84d98"
+          test "$(git -C ../club-support rev-parse HEAD)" = "e70de29b72b83e2546f7ab74b17572685a728c17"
+          export IWXA_T2_SOURCE_DIR="$GITHUB_WORKSPACE/private/club-support"
+          archive="$RUNNER_TEMP/d01-club-platform.zip"
+          run_check() {
+            name="$1"; shift
+            rc=0
+            "$@" >"$RUNNER_TEMP/d01-d02-$name.log" 2>&1 || rc=$?
+            if [ "$rc" != 0 ]; then
+              grep -Eo 'CLUB_[A-Z0-9_]+|T2_[A-Z0-9_]+|T3_[A-Z0-9_]+|error TS[0-9]+|AssertionError|TypeError|ReferenceError|SyntaxError' "$RUNNER_TEMP/d01-d02-$name.log" | sort -u | head -30 || true
+              echo "D01_043_D02_BUILD_$name=FAIL"
+              exit "$rc"
+            fi
+            echo "D01_043_D02_BUILD_$name=PASS"
+          }
+          run_check INSTALL npm ci --no-audit --no-fund
+          run_check INPUT npm run t3:platform:verify -- "$archive"
+          run_check HOST npm run t3:host:prepare -- "$GITHUB_WORKSPACE/original/club-core/packages/t3-core" "$RUNNER_TEMP/d01-club-host" "$archive" "$GITHUB_WORKSPACE/private/assistant"
+          run_check BASELINE npm run build:t2:site
+          run_check KERNEL npm run t3:kernel-support:prepare -- "$PWD/dist" "$IWXA_T2_SOURCE_DIR" "$RUNNER_TEMP/d01-club-kernel" "$archive"
+          run_check RETAIN npm run t3:inputs:retain -- "$RUNNER_TEMP/d01-club-host" "$RUNNER_TEMP/d01-club-kernel" "$archive"
+          run_check PRODUCT npm run build:t3:site -- "$RUNNER_TEMP/d01-club-host" "$RUNNER_TEMP/d01-club-kernel" "$archive"
+          run_check RELEASE npm run check:club-release
+          node --input-type=module -e 'import{readFileSync}from"node:fs";import assert from"node:assert/strict";const p=JSON.parse(readFileSync("dist/_iwxa/services/ru.iwxa.club.workspace.json","utf8")),q=JSON.parse(readFileSync("../site/_iwxa/services/ru.iwxa.learn.career.json","utf8")),id="ru.iwxa.club.project-draft";assert.deepEqual(p.schemas[id],q.schemas[id]);assert.ok(p.permissions.objects.write.includes(id));assert.ok(q.permissions.objects.read.includes(id)&&!q.permissions.objects.write.includes(id)&&!q.permissions.objects.delete.includes(id));console.log("D01_043_D02_OWNER_DIST_SCHEMA=PASS")'
+      - name: Capture real UI elements at isolated Learn and original Club preview
         id: capture
         working-directory: private/site
         shell: bash
@@ -172,9 +239,21 @@ jobs:
           await serveProduct({...p,transport:{https:true,host:'127.0.0.1',port:18443,key:readFileSync(process.env.RUNNER_TEMP+'/d01-tls.key'),cert:readFileSync(process.env.RUNNER_TEMP+'/d01-tls.crt')}});
           JS
           server=$!
+          club_port=18743
+          (cd ../club && PORT="$club_port" node scripts/serve-current-static.mjs dist --t3-loopback) >"$RUNNER_TEMP/d01-club-preview.log" 2>&1 &
+          club_server=$!
+          trap 'kill "$server" "$club_server" 2>/dev/null || true; sudo iptables -t nat -D OUTPUT -d 127.0.0.1/32 -p tcp --dport 443 -j REDIRECT --to-ports 18443 || true' EXIT
+          club_ready=0
+          for i in $(seq 1 40); do
+            if curl -fsS --noproxy '*' --max-time 3 -D "$RUNNER_TEMP/d01-club-headers" "http://localhost:$club_port/_iwxa/domain.json" -o "$RUNNER_TEMP/d01-club-domain.json" && grep -qi '^x-club-local-preview: not-for-deployment' "$RUNNER_TEMP/d01-club-headers"; then club_ready=1; break; fi
+            sleep 1
+          done
+          test "$club_ready" = 1 || { echo D01_043_D02_ISOLATED_ORIGIN=FAIL; exit 1; }
+          node --input-type=module -e 'import{readFileSync}from"node:fs";const d=JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/d01-club-domain.json","utf8"));if(d.origin!=="http://localhost:18743")throw Error("D02_DOMAIN");console.log("D01_043_D02_ISOLATED_ORIGIN=PASS")'
+          export D01_043_CLUB_PORT="$club_port" D01_043_CLUB_ISOLATED=1
           geckodriver --host 127.0.0.1 --port 4444 >"$RUNNER_TEMP/d01-gecko.log" 2>&1 &
           driver=$!
-          trap 'kill "$server" "$driver" 2>/dev/null || true; sudo iptables -t nat -D OUTPUT -d 127.0.0.1/32 -p tcp --dport 443 -j REDIRECT --to-ports 18443 || true' EXIT
+          trap 'kill "$server" "$club_server" "$driver" 2>/dev/null || true; sudo iptables -t nat -D OUTPUT -d 127.0.0.1/32 -p tcp --dport 443 -j REDIRECT --to-ports 18443 || true' EXIT
           ready=0
           for i in $(seq 1 40); do
             if curl -fsSk --noproxy '*' --resolve learn.iwxa.ru:443:127.0.0.1 --max-time 3 -D "$RUNNER_TEMP/d01-origin-headers" https://learn.iwxa.ru/ -o /dev/null && grep -qi '^X-IWXA-Product: full-t3' "$RUNNER_TEMP/d01-origin-headers"; then ready=1; break; fi
@@ -187,7 +266,16 @@ jobs:
           "$RUNNER_TEMP/d01-venv/bin/python" scripts/capture-guide-fragments-firefox.py >"$RUNNER_TEMP/d01-browser.log" 2>&1 || rc=$?
           grep -E '^D01_(CAPTURE_BROWSER=Firefox|CAPTURE_STAGE=[a-z-]+|CAPTURE_GROUP_BLOCKED=[a-z-]+:[A-Za-z0-9_]+|CAPTURE_DIAGNOSTIC=[a-z-]+:[A-Za-z0-9_]+:[0-9]+|GUIDE_CROP=[0-9]{3}/[a-z0-9-]+\.webp:[0-9]+x[0-9]+|GUIDE_MISSING=[0-9]{3}/[a-z0-9-]+\.webp:[A-Z_a-z0-9]+|GUIDE_CAPTURED=[0-9]+|GUIDE_ATTEMPTED=[0-9]+)$' "$RUNNER_TEMP/d01-browser.log" || true
           grep -E '^D01_(CAREER_BUSINESS_BASELINE_READBACK=PASS|CAREER_BUSINESS_PLAN_READBACK=PASS|CAREER_BUSINESS_COMPARISON_READBACK=PASS|CAREER_BUSINESS_STUDY_HANDOFF=PASS|CAREER_BUSINESS_WORK_READBACK=PASS|CAREER_BUSINESS_WORK_HISTORY=PASS|CAREER_BUSINESS_TASK_READBACK=PASS)$' "$RUNNER_TEMP/d01-browser.log" || true
+          grep -E '^D01_043_(D02_ROUTE_PREPARED|D02_WEEK_PREPARED|D02_OWNER_RECORDS|NATIVE_EXPORT|NATIVE_IMPORT|D02_IMPORTED_SOURCE|D02_WEEK_ROUTE_READBACK|D02_SOURCE_UNCHANGED)=PASS$' "$RUNNER_TEMP/d01-browser.log" || true
           test -s "$D01_CAPTURE_OUTPUT/manifest.json" && test "$rc" -eq 0 || { echo D01_CAPTURE=FAIL; exit 1; }
+          grep -Fxq D01_043_D02_ROUTE_PREPARED=PASS "$RUNNER_TEMP/d01-browser.log"
+          grep -Fxq D01_043_D02_WEEK_PREPARED=PASS "$RUNNER_TEMP/d01-browser.log"
+          grep -Fxq D01_043_D02_OWNER_RECORDS=PASS "$RUNNER_TEMP/d01-browser.log"
+          grep -Fxq D01_043_NATIVE_EXPORT=PASS "$RUNNER_TEMP/d01-browser.log"
+          grep -Fxq D01_043_NATIVE_IMPORT=PASS "$RUNNER_TEMP/d01-browser.log"
+          grep -Fxq D01_043_D02_IMPORTED_SOURCE=PASS "$RUNNER_TEMP/d01-browser.log"
+          grep -Fxq D01_043_D02_WEEK_ROUTE_READBACK=PASS "$RUNNER_TEMP/d01-browser.log"
+          grep -Fxq D01_043_D02_SOURCE_UNCHANGED=PASS "$RUNNER_TEMP/d01-browser.log"
           grep -Fxq D01_CAREER_BUSINESS_BASELINE_READBACK=PASS "$RUNNER_TEMP/d01-browser.log"
           grep -Fxq D01_CAREER_BUSINESS_PLAN_READBACK=PASS "$RUNNER_TEMP/d01-browser.log"
           grep -Fxq D01_CAREER_BUSINESS_COMPARISON_READBACK=PASS "$RUNNER_TEMP/d01-browser.log"
@@ -199,9 +287,9 @@ jobs:
           node --input-type=module <<'JS'
           import {readFileSync} from "node:fs";
           const rows=JSON.parse(readFileSync(process.env.D01_CAPTURE_OUTPUT+"/manifest.json","utf8"));
-          const expected=["01-business.webp","02-experience.webp","03-save.webp","06-personal.webp","07-reserve.webp","08-learning.webp","09-results.webp","13-next.webp"].sort();
-          if(!Array.isArray(rows)||rows.length!==8||rows.some(r=>r.guide!=="043"||r.sourceRevision!==process.env.D01_CAPTURE_REVISION)||JSON.stringify(rows.map(r=>r.file).sort())!==JSON.stringify(expected))throw Error("D01_043_LOCAL_INVENTORY");
-          console.log("D01_043_STUDY_ONLY=8/13");
+          const expected=["01-business.webp","02-experience.webp","03-save.webp","06-personal.webp","07-reserve.webp","08-learning.webp","09-results.webp","10-club.webp","11-week.webp","13-next.webp"].sort();
+          if(!Array.isArray(rows)||rows.length!==10||rows.some(r=>r.guide!=="043"||r.sourceRevision!==process.env.D01_CAPTURE_REVISION)||JSON.stringify(rows.map(r=>r.file).sort())!==JSON.stringify(expected))throw Error("D01_043_LOCAL_INVENTORY");
+          console.log("D01_043_CLUB_ONLY=10/13");
           JS
       - name: Verify actual WebP bytes and guide integration
         id: verify
@@ -222,7 +310,7 @@ jobs:
           set -euo pipefail
           umask 077
           node scripts/guide-illustrations.mjs status >"$RUNNER_TEMP/d01-guide-status.json"
-          node --input-type=module -e 'import{readFileSync}from"node:fs";const r=JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/d01-guide-status.json","utf8"));if(r.guides!==66||r.planned!==564||r.integrated!==258||r.remaining!==306||r.completeGuides!==18)throw Error("D01_TRANSIENT_GUIDE_INVENTORY");console.log("D01_TRANSIENT_GUIDES="+JSON.stringify({guides:r.guides,planned:r.planned,integrated:r.integrated,remaining:r.remaining,completeGuides:r.completeGuides,returned:0}))'
+          node --input-type=module -e 'import{readFileSync}from"node:fs";const r=JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/d01-guide-status.json","utf8"));if(r.guides!==66||r.planned!==564||r.integrated!==260||r.remaining!==304||r.completeGuides!==18)throw Error("D01_TRANSIENT_GUIDE_INVENTORY");console.log("D01_TRANSIENT_GUIDES="+JSON.stringify({guides:r.guides,planned:r.planned,integrated:r.integrated,remaining:r.remaining,completeGuides:r.completeGuides,returned:0}))'
           echo D01_IMAGE_RETURN=DISABLED_NO_PRIVATE_KEY_LOCATOR
       - name: Clean private source and temporary outputs
         if: always()
