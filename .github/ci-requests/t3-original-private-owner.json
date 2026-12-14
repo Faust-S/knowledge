@@ -1,0 +1,14 @@
+{
+  "schema": "IWXA_ONCE_D3_LOCAL_SOURCE_HANDOFF/1",
+  "workflow": "t3-original-private-owner",
+  "prepared_sha": "005bd5264b056cdc15730ffc4b81bb09cdebf145",
+  "knowledge_base_sha": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+  "private_source_sha": "162f699d69f63e1d54bc002465c28c9781bf62ae",
+  "manifest_git_blob": "2c6c81f5150a6c911b015b8eb36c46f677f21902",
+  "kernel_archive_sha256": "3c7dbbb0fe4d2ee4ac24d4f90b9eccf3fd069ee2b8e708791bb92c94181f07cd",
+  "public_support_stage104_sha": "a74340f1abc088af018d3dd5c2410db41ae995e9",
+  "recipient_sha256": "766ec451e2477b319d771b15815abdf69b539c3cdbf7f89efbc86ea71d56ee03",
+  "recipient_spki": "MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAzcV224mdXeMmTIvoklt+o/j+9fYEMTicJryJ1AmqeB5QtEhECxKBJn/+OA2npE42b2Iew9U8gLrLAb7HBtRWv3zrQLfo2tekiiti8KsDH1CoDlfmK5hso9o6zYauXpN1GmPqu/ptBu8CzBTQXhMcfZjV81z4dz4ncbjCTkZ8w7sfyp5Y+Yy3q1LA0vbx4iS4lgrJvcw8B4VLaYccXddT5U6x7dn60a21EE1VP6vuMaBmUuA53D9R66mhZNsbs5cc/qS7pDfi81IMUgkVmZTC3IONwnC/7vqBSDrd7DM8RSJOhTmOgXsSqS5GZuLe9BRcH8K/yQDyrbUR6ONsOAA0eazbg/speJg7FdfDQZ/QHlXrRidkHoJRn2H4S9FJjPmDoDjOnhw+YlpKuzGB4mAAAVvXLCA6oqzyFHJWz2x0smQEQfo6iH+nujQBQpXgALkWXFhmfNl8TsPhefJGg+tBdYkk7J63C0Re+1+lduIH7nw+WKLZY2xnWTjZdQOjPQ6vAgMBAAE=",
+  "profile": "STAGE109_EXACT_LOCAL_SOURCE_HANDOFF",
+  "reason": "RESTORE_ORIGINAL_OWNER_LOCALLY_WITH_PRIVATE_WITNESS"
+}
