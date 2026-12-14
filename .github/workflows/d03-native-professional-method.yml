@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      SUBJECT_PIN: c61564bb72fe08f1af31ac977dd17f1b0be264c4
-      SUBJECT_TREE: 7eea806d842f4c3080a7d05776e4e61a6366c8f9
+      SUBJECT_PIN: 27c04ffdd446f5d9cafb3f83d2ce750de86facba
+      SUBJECT_TREE: e5e055e7bbe536996d8047af7773aefd08e8e616
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-original-workflow-preparation --revision subject=c61564bb72fe08f1af31ac977dd17f1b0be264c4 --reason 'Qualify route-scoped model operation materials and exact original T3 structural method preview; no live Workspace objects, actual predecessor Results, installed Agent, client records, sharing or writes.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-workflow-route-census-repair --revision subject=27c04ffdd446f5d9cafb3f83d2ce750de86facba --reason 'Requalify exact SOU route census, explicit model HOLD negatives, operation materials and original T3 structural preview; no live Workspace, installed Agent, actual Result, sharing or writes.'
       - name: Check existing private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: c61564bb72fe08f1af31ac977dd17f1b0be264c4
+          ref: 27c04ffdd446f5d9cafb3f83d2ce750de86facba
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -127,6 +127,20 @@ jobs:
             echo SOU_ORIGINAL_STAGING=FAIL
             failed=1
           fi
+          python3 - "$report" <<'PY'
+          import pathlib,re,sys
+          root=pathlib.Path(sys.argv[1])
+          for group in ("OPERATION_MATERIALS","ORIGINAL_WORKFLOW_PREVIEW"):
+              p=root/f"NATIVE_{group}.log"
+              if not p.is_file(): continue
+              s=p.read_text(errors="replace")
+              print("SOU_DIAGNOSTIC_"+group+"_FAILED_TESTS="+str(len(re.findall(r"^not ok \\d+",s,re.M))))
+              for code in ("ERR_ASSERTION","ERR_MODULE_NOT_FOUND","SOU_OPERATION_MATERIAL_ROUTE_CLASSIFICATION","SOU_OPERATION_MATERIAL_HOLD_SOURCE","SOU_OPERATION_MATERIAL_HANDOFF_TOO_LARGE","SOU_OPERATION_MATERIAL_FIELD_OUTSIDE_ROUTE","METHOD_FIELD_INVALID","METHOD_ID_INVALID","METHOD_MATERIAL_UNBOUND","METHOD_MATERIAL_REVIEW_REQUIRED","METHOD_SELECTION_INVALID","SOU_MODEL_RESPONSE_INVALID","SOU_CASE_PREPARATION_INVALID","REVIEW_SESSION_STALE"):
+                  if code in s: print("SOU_DIAGNOSTIC_"+group+"_CODE="+code)
+              for f in ("operation-materials.test.mjs","original-workflow-preview.test.mjs","operation-work-materials.mjs"):
+                  nums=sorted(set(re.findall(re.escape(f)+r":(\\d{1,4}):\\d{1,4}",s)),key=int)
+                  if nums: print("SOU_DIAGNOSTIC_"+group+"_LINES_"+f.replace(".","_").replace("-","_")+"="+",".join(nums[:20]))
+          PY
           exit "$failed"
       - name: Execute original Host typecheck and module DOM integration
         shell: bash
@@ -196,6 +210,7 @@ jobs:
           grep -E '^# SOU_OPERATION_ROUTES=85 ORDINARY=[0-9]{1,2} SCOPE=[0-9]{1,2} HOLD=[0-9]{1,2} FIELD_FACETS=[0-9]{1,5} REVIEW_ROUTES=19$' "$report/NATIVE_OPERATION_MATERIALS.log" | sort -u || true
           grep -E '^# SOU_OPERATION_REVIEW_HANDOFFS=19$' "$report/NATIVE_OPERATION_MATERIALS.log" | sort -u || true
           grep -E '^# SOU_ORIGINAL_WORKFLOW_ROUTES=85 PREVIEWS=[0-9]{1,2} HOLD=[0-9]{1,2} STEPS=[0-9]{1,4}$' "$report/NATIVE_ORIGINAL_WORKFLOW_PREVIEW.log" | sort -u || true
+          grep -E '^# SOU_HOLD_NEGATIVE_WITNESSES=2$' "$report/NATIVE_OPERATION_MATERIALS.log" | sort -u || true
           rm -rf "$stage"
           exit "$failed"
       - name: Seal bounded private diagnostics
