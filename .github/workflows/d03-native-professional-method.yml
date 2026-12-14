@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      SUBJECT_PIN: cd48cd0182bddf5eefa023fe0306f7cd46c8c268
-      SUBJECT_TREE: 27ec7c91f3dc453d66554d0a96e4cc8508ced1e0
+      SUBJECT_PIN: beb35b03d871485d60992437f7be594a2628e738
+      SUBJECT_TREE: f5924a3e29c8e648d69a9392af724fc332aaebe4
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-dps01-native-005c-bounded-localization --revision subject=cd48cd0182bddf5eefa023fe0306f7cd46c8c268 --reason 'Localize the recorded native failure on the distinct subject revision with bounded failure metadata and sealed diagnostics.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-dps01-native-005d-corrected-composite --revision subject=beb35b03d871485d60992437f7be594a2628e738 --reason 'Qualify the corrected verifier and one-field composite service intake on the exact distinct subject revision.'
       - name: Check existing private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: cd48cd0182bddf5eefa023fe0306f7cd46c8c268
+          ref: beb35b03d871485d60992437f7be594a2628e738
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -98,13 +98,13 @@ jobs:
             echo NATIVE_QUALIFICATION=FAIL
             exit 1
           fi
-          if ! node -e 'const x=JSON.parse(require("node:fs").readFileSync(process.argv[1],"utf8"));if(x.schema!=="ARTBAZY_SOU_NATIVE_RECEIPT/1"||x.node!=="v22.16.0"||x.regression_checks!==106||x.legacy_replays!==3||x.command_checks!==16||x.independent_professional_review!==false||x.small_model!==false)process.exit(1);' "$log" >>"$RUNNER_TEMP/native-report/VALIDATION.log" 2>&1; then
+          if ! node -e 'const x=JSON.parse(require("node:fs").readFileSync(process.argv[1],"utf8"));if(x.schema!=="ARTBAZY_SOU_NATIVE_RECEIPT/1"||x.node!=="v22.16.0"||x.regression_checks!==122||x.legacy_replays!==3||x.command_checks!==17||x.independent_professional_review!==false||x.small_model!==false)process.exit(1);' "$log" >>"$RUNNER_TEMP/native-report/VALIDATION.log" 2>&1; then
             echo NATIVE_RECEIPT=FAIL
             exit 1
           fi
-          echo NATIVE_REGRESSION_CHECKS=106
+          echo NATIVE_REGRESSION_CHECKS=122
           echo NATIVE_LEGACY_REPLAYS=3
-          echo NATIVE_COMMAND_CHECKS=16
+          echo NATIVE_COMMAND_CHECKS=17
           echo NATIVE_QUALIFICATION=PASS
       - name: Seal bounded private diagnostics
         id: seal
