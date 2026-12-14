@@ -1,0 +1,12 @@
+{
+  "schema": "iwxa.ci.once/1",
+  "workflow": "q11-d7-compiled-ux-084",
+  "sourceSha": "4fb566d92eb95c58283f5d426731be58ba1cf802",
+  "sourceTree": "3a2003d92b573e07de7217a33ed61a655c3e6602",
+  "baselineSha": "adfdd38943f1bc2b9dd937a91e60e0c8a3e37522",
+  "baselineTree": "8f5787075e79c5e6f43ecfd6dcbb4290239ace92",
+  "probeBlob": "42d9d4ade96b0b33690d4225ac65919168603ff2",
+  "profile": "PUBLIC_PAIRED_COMPILED_WINDOWS_D7_UX",
+  "reason": "LOCAL_BROWSER_HTTP_BLOCKED_AND_WINDOWS_PROVIDER_UNAVAILABLE",
+  "preparedSha": "d59671a043726033143718ba3eefeb01ee089f4c"
+}
