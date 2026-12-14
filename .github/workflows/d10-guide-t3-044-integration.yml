@@ -29,6 +29,27 @@ jobs:
       - name: Validate redacted diagnostic classifier before private access
         working-directory: ci-harness
         run: python3 tools/ci/diagnose_d10_guide_build.py --self-test
+      - name: Validate subprocess telemetry before private access
+        working-directory: ci-harness
+        shell: bash
+        run: |
+          set -euo pipefail
+          export D10_BUILD_TRACE_FILE="$RUNNER_TEMP/d10-t3-trace-self-test.log"
+          node --require "$PWD/tools/ci/trace_d10_build.cjs" <<'JS'
+          const assert=require("node:assert/strict");
+          const cp=require("node:child_process");
+          const fs=require("node:fs");
+          const {classify}=require("./tools/ci/trace_d10_build.cjs");
+          assert.equal(classify("npm",["run","check:materials:dist"]),"MATERIALS_DIST");
+          assert.equal(classify("node",["scripts/check-instructions-dist.mjs"]),"GUIDE_DIST");
+          assert.equal(classify("private-sentinel",[]),"OTHER");
+          assert.equal(cp.spawnSync(process.execPath,["-e","process.exit(7)"]).status,7);
+          cp.execFileSync(process.execPath,["-e","process.exit(0)"]);
+          const lines=fs.readFileSync(process.env.D10_BUILD_TRACE_FILE,"utf8").trim().split("\n");
+          assert.deepEqual(lines,["SPAWNSYNC:OTHER:START:0","SPAWNSYNC:OTHER:FAIL:7","EXECFILESYNC:OTHER:START:0","EXECFILESYNC:OTHER:PASS:0"]);
+          JS
+          rm -f "$D10_BUILD_TRACE_FILE"
+          echo D10_GUIDE_TRACE_SELF_TEST=PASS
       - name: Checkout exact D10 guide candidate
         uses: actions/checkout@v4
         with:
@@ -151,11 +172,34 @@ jobs:
         working-directory: site
         shell: bash
         run: |
-          if ARTBAZI_LOCAL_HTTPS_ORIGIN=https://127.0.0.1:4342 npm run build > "$RUNNER_TEMP/d10-t3-build.log" 2>&1; then
+          export D10_BUILD_TRACE_FILE="$RUNNER_TEMP/d10-t3-build-trace.log"
+          umask 077
+          : > "$D10_BUILD_TRACE_FILE"
+          if ARTBAZI_LOCAL_HTTPS_ORIGIN=https://127.0.0.1:4342 NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--require=$GITHUB_WORKSPACE/ci-harness/tools/ci/trace_d10_build.cjs" npm run build > "$RUNNER_TEMP/d10-t3-build.log" 2>&1; then
             echo "D10_T3_LOOPBACK_DIST=PASS"
           else
             echo "::error::D10_T3_ONE_REPO_DIST=FAIL"
             python3 "$GITHUB_WORKSPACE/ci-harness/tools/ci/diagnose_d10_guide_build.py" "$RUNNER_TEMP/d10-t3-build.log"
+            python3 - "$D10_BUILD_TRACE_FILE" <<'PY'
+            import re
+            import sys
+            from pathlib import Path
+            from collections import Counter
+            allowed = re.compile(r"(EXECFILESYNC|EXECSYNC|SPAWNSYNC|SPAWN|EXECFILE|EXEC):(MATERIALS_DIST|HOME_DIST|GUIDE_DIST|UNIFIED_UX|SITEMAP|LINKS|PRERENDER|VITE|STATIC_BUILD|ASSEMBLY|RELEASE|TYPECHECK|OTHER):(START|PASS|FAIL):([0-9]{1,3})")
+            records = []
+            for line in Path(sys.argv[1]).read_text(encoding="utf8", errors="replace").splitlines():
+                match = allowed.fullmatch(line)
+                if match:
+                    records.append(match.groups())
+            print("D10_GUIDE_TRACE_EVENTS=" + str(len(records)))
+            counts = Counter((label,state) for _,label,state,_ in records)
+            for (label,state),n in sorted(counts.items()):
+                print("D10_GUIDE_TRACE_" + label + "_" + state + "=" + str(n))
+            # Preserve failure sequence without process commands or source text.
+            for i,(_,label,state,code) in enumerate((r for r in records if r[2]=="FAIL"),1):
+                if i <= 24:
+                    print("D10_GUIDE_TRACE_FAILURE_" + str(i) + "=" + label + ":" + code)
+            PY
             for name in index.html t3-offline-manifest.json; do
               if test -f "dist/$name"; then
                 case "$name" in index.html) echo D10_GUIDE_DIAG_AFTER_FAILURE_DIST_INDEX=1 ;; *) echo D10_GUIDE_DIAG_AFTER_FAILURE_DIST_OFFLINE_MANIFEST=1 ;; esac
