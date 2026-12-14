@@ -1,0 +1,16 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d07-t3-044-qualification",
+  "profile": "d07-044-manual-text-readiness",
+  "prepared_sha": "281d833227ab8274f7a86bc79778a9beb6f0dd6e",
+  "revisions": {
+    "site": "7228c832216cce4742021e52e6845b822117b0c3",
+    "tree": "cbb585f0d1e4fc22ae5950a44ebf43ba4d6b0a74",
+    "domain": "043f60f8d6d70d40b4bc1c5cf4b2424ef37828dc",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "t2": "e70de29b72b83e2546f7ab74b17572685a728c17",
+    "d06": "c3bce81e653fd514800ffed0dea25f07db3e3059",
+    "d06_tree": "7cbb325a7fa959d86aca2143a6bf1e2ce1df4bde"
+  }
+}
