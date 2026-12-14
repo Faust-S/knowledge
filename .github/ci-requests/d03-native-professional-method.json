@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "6dca25939deff7908059fb283cfbdaebbd37a8be",
+  "profile": "internal-sou-independent-method-materials",
+  "revisions": {
+    "subject": "d2aea49be91179927ba5255671a5c9bf37766007"
+  },
+  "reason": "Qualify ordinary local model-only method text materials, exact source byte recovery and bounded inventory selection; no new carrier, installed Agent, client data, external sharing or grants."
+}
