@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "05827d46066430dd00d017b25fa1b90ff6e64d30",
+  "profile": "internal-sou-native-012-settlement",
+  "revisions": {
+    "subject": "6d351585273f533c9800e8176f4f4a0b8e675540"
+  },
+  "reason": "Qualify the original multi-period settlement workplace and the preceding linked SOU commands."
+}
