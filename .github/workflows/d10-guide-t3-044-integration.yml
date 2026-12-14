@@ -152,6 +152,46 @@ jobs:
             echo "D10_T3_LOOPBACK_DIST=PASS"
           else
             echo "::error::D10_T3_ONE_REPO_DIST=FAIL"
+            # Diagnose the static-to-assembly boundary without printing private
+            # log lines, paths, HTML, source text, or exception messages.
+            python3 - "$RUNNER_TEMP/d10-t3-build.log" <<'PY'
+            import re
+            import sys
+            from pathlib import Path
+
+            log = Path(sys.argv[1]).read_text(encoding="utf-8", errors="replace")
+            lines = log.splitlines()
+            # The names below are fixed diagnostic classes, never captured text.
+            checks = {
+                "INSTRUCTION_CHECK": r"INSTRUCTION_|D10_GUIDE_|check[-:]instructions?|check[-:]guides?",
+                "MATERIALS_CHECK": r"check-materials-dist\\.mjs|check:materials:dist",
+                "OFFLINE_MANIFEST": r"t3-offline-manifest\\.json|INSTRUCTION_OFFLINE|OFFLINE_MANIFEST",
+                "MISSING_FILE": r"\\bENOENT\\b|no such file or directory",
+                "ASSERTION": r"AssertionError|ERR_ASSERTION|assertion failed",
+                "TYPE_ERROR": r"TypeError|ReferenceError|SyntaxError",
+                "RELEASE_GUARD": r"ARTBAZY_(?:LOCAL_)?RELEASE_|D10_T3_(?:INPUT|SHELL|ASSEMBLY)_",
+                "UNIFIED_UX": r"D10_UNIFIED_UX_|D10_UX_|check-unified",
+                "INSTRUCTION_STATIC_PASS": r"^D10_INSTRUCTION_STATIC_PAGES=[0-9]+$",
+                "INSTRUCTION_OFFLINE_PASS": r"^D10_INSTRUCTION_OFFLINE_PAGES=[0-9]+$",
+                "ASSEMBLY_PHASE": r"D10_T3_(?:BUILD|ASSEMBLY)_PHASE=ASSEMBLY",
+            }
+            # Anchor the second window to actual error/exception lines, not
+            # arbitrary content. Emit only fixed labels and bounded counts.
+            error = re.compile(r"Error:|Error \\[|Exception|\\bENOENT\\b|\\bERR_ASSERTION\\b|^not ok |npm (?:ERR!|error)", re.I)
+            indices = [i for i, line in enumerate(lines) if error.search(line)]
+            window = "\\n".join(lines[max(0, indices[-1]-12):indices[-1]+13]) if indices else ""
+            print("D10_GUIDE_DIAG_ERROR_LINES=" + str(min(len(indices), 9999)))
+            for name, pattern in checks.items():
+                print("D10_GUIDE_DIAG_" + name + "=" + ("1" if re.search(pattern, log, re.I | re.M) else "0"))
+                print("D10_GUIDE_DIAG_NEAR_ERROR_" + name + "=" + ("1" if re.search(pattern, window, re.I | re.M) else "0"))
+            # The failed build may roll back dist; absence is not proof of the
+            # original failure. These probes are metadata only.
+            for name, file in {
+                "DIST_INDEX": "dist/index.html",
+                "DIST_OFFLINE_MANIFEST": "dist/t3-offline-manifest.json",
+            }.items():
+                print("D10_GUIDE_DIAG_AFTER_FAILURE_" + name + "=" + ("1" if Path(file).is_file() else "0"))
+            PY
             grep -oE 'MATERIAL_[A-Z_]+|D10_HOME_[A-Z_]+|D10_UX_[A-Z_]+|check-materials-dist\.mjs:[0-9]+:[0-9]+' "$RUNNER_TEMP/d10-t3-build.log" | sort -u | head -20 || true
             grep -E '^D10_MATERIAL_LINK_(FROM|TO)=/([a-z0-9-]+/)*$' "$RUNNER_TEMP/d10-t3-build.log" || true
             grep -oE 'D10_T3_(BUILD|ASSEMBLY)_PHASE=[A-Z_]+|\[prerender:ssr-fail\]|\[prerender\] SSR done\. ok=[0-9]+ fail=[0-9]+' "$RUNNER_TEMP/d10-t3-build.log" | tail -30 || true
