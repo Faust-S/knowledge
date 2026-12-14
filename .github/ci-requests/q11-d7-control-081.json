@@ -1,0 +1,9 @@
+{
+  "schema": "iwxa.ci.once/1",
+  "workflow": "q11-d7-control-081",
+  "preparedSha": "5a69418cc6379774218bb04bbbee6d7252ae07f3",
+  "sourceSha": "8d93bd789e25366758710a74c12fa3c7d4bbadb3",
+  "sourceTree": "73380b8bf6e96b1731b8e2d0e1b7329179740236",
+  "profile": "PUBLIC_ORIGINAL_CONTROL_SCOPED_REGRESSION",
+  "reason": "LOCAL_FULL_CHECKOUT_DNS_UNAVAILABLE"
+}
