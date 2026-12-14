@@ -1,0 +1,14 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d01-learn-guide-capture",
+  "profile": "learn-guide-firefox-043-club",
+  "prepared_sha": "283893b446bfca2c3e8a12851072977dff413edd",
+  "revisions": {
+    "site": "b3787fd3a6e423fdc468e172c6a0a9c6ecc5e617",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "club_site": "c0d1b9f08e53321802fef9ae49e094d571f32fb3",
+    "club_core": "88642c3750ed1dd5f1977635d4378bb7c7a84d98",
+    "club_support": "e70de29b72b83e2546f7ab74b17572685a728c17"
+  }
+}
