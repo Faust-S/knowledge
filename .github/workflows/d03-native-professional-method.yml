@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      SUBJECT_PIN: 06ccc803b4dee304bf4a2d4fbe09428bb84b1211
-      SUBJECT_TREE: 1028c6567b047d680fab91460db32a67cfd7bec1
+      SUBJECT_PIN: d2aea49be91179927ba5255671a5c9bf37766007
+      SUBJECT_TREE: e9a42609752505429a0ad8bbc3863d90d977c5fe
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-agent-0614-target --revision subject=06ccc803b4dee304bf4a2d4fbe09428bb84b1211 --reason 'Qualify model-only Agent 0.6.14 target metadata, invalidation of older candidate bindings and private Host display; no installed Agent, signed Task, actual client data or writes.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-independent-method-materials --revision subject=d2aea49be91179927ba5255671a5c9bf37766007 --reason 'Qualify ordinary local model-only method text materials, exact source byte recovery and bounded inventory selection; no new carrier, installed Agent, client data, external sharing or grants.'
       - name: Check existing private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 06ccc803b4dee304bf4a2d4fbe09428bb84b1211
+          ref: d2aea49be91179927ba5255671a5c9bf37766007
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -192,6 +192,7 @@ jobs:
           grep -E '^# SOU_QUALITY_PACKETS=19$' "$report/NATIVE_VERIFY.log" | sort -u || true
           grep -E '^# SOU_AGENT_MODEL_PREVIEWS=19$' "$report/NATIVE_VERIFY.log" | sort -u || true
           grep -E '^# SOU_AGENT_0614_TARGET_METHODS=19$' "$report/NATIVE_VERIFY.log" | sort -u || true
+          grep -E '^# SOU_WORK_MATERIAL_METHODS=19 FIELDS=733 ROUTES=85 SOURCES=133 FILES=[0-9]{1,5} BYTES=[0-9]{1,10}$' "$report/NATIVE_VERIFY.log" | sort -u || true
           rm -rf "$stage"
           exit "$failed"
       - name: Seal bounded private diagnostics
