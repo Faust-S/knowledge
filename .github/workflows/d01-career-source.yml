@@ -24,11 +24,11 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-career-source --profile learn-guide-043-owner-contracts --revision site=5e66424dd3edb6759da75b2885fc3a3a0306a35b --revision marketops=7677824cc2e9b333a2b07cffe26cd8e2c45da25a --revision marketops_site=b811ba4ec94fa2bdcdb9e77d09bac9bd1364286a --revision club=7a46b457808d8f64b244f772d61d0d611b1eb96c --revision club_site=c0d1b9f08e53321802fef9ae49e094d571f32fb3
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-career-source --profile learn-guide-043-owner-contracts --revision site=e417b8560bf2a6a21838f3f673120c2dc0a5063c --revision marketops=7677824cc2e9b333a2b07cffe26cd8e2c45da25a --revision marketops_site=b811ba4ec94fa2bdcdb9e77d09bac9bd1364286a --revision club=7a46b457808d8f64b244f772d61d0d611b1eb96c --revision club_site=c0d1b9f08e53321802fef9ae49e094d571f32fb3
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 5e66424dd3edb6759da75b2885fc3a3a0306a35b
+          ref: e417b8560bf2a6a21838f3f673120c2dc0a5063c
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -69,13 +69,16 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          test "$(git rev-parse HEAD)" = "5e66424dd3edb6759da75b2885fc3a3a0306a35b"
-          test "$(git rev-parse HEAD^{tree})" = "6d419bba1635de321c85e73be7c4848f07e63300"
+          test "$(git rev-parse HEAD)" = "e417b8560bf2a6a21838f3f673120c2dc0a5063c"
+          test "$(git rev-parse HEAD^{tree})" = "63b5d73a24d24f4c17dea91440a8e2971d298157"
           rc=0
           node --experimental-strip-types scripts/verify-guide-043-source-contract.mjs ../marketops ../marketops_site ../club ../club_site >"$RUNNER_TEMP/d01-043-source.log" 2>&1 || rc=$?
-          grep -E '^D01_(043|D02|D08)_[A-Z_]+=(PASS|FAIL|[0-9]+)$' "$RUNNER_TEMP/d01-043-source.log" || true
+          grep -E '^D01_(043|D02|D08)_[A-Z_]+=(PASS|FAIL|[0-9]+)$|^D01_043_FAIL_STAGE=[A-Z_]+$|^D01_043_CHILD_ERROR=(AssertionError|TypeError|ReferenceError|SyntaxError|Error)$' "$RUNNER_TEMP/d01-043-source.log" || true
           test "$rc" = 0
           grep -Fxq D01_043_OWNER_SCHEMA_READ_ONLY=PASS "$RUNNER_TEMP/d01-043-source.log"
+          grep -Fxq D01_043_MARKETOPS_FACTORY=PASS "$RUNNER_TEMP/d01-043-source.log"
+          grep -Fxq D01_043_CLUB_TIME_FACTORY=PASS "$RUNNER_TEMP/d01-043-source.log"
+          grep -Fxq D01_D02_TIME_CASES=18 "$RUNNER_TEMP/d01-043-source.log"
           grep -Fxq D01_043_ORIGINAL_SOURCE=PASS "$RUNNER_TEMP/d01-043-source.log"
       - name: Remove private checkouts and private logs
         if: always()
