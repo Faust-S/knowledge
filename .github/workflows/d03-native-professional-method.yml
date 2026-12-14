@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      SUBJECT_PIN: 6d351585273f533c9800e8176f4f4a0b8e675540
-      SUBJECT_TREE: 18d88c0e4ef6e4bb548ad93bb9cac83c0ca7b240
+      SUBJECT_PIN: 2f8ca71a6a27937e63283c667823238a6dd19962
+      SUBJECT_TREE: ebc030c3da57fd697f8df9ca192684b92fb27935
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-native-012-settlement --revision subject=6d351585273f533c9800e8176f4f4a0b8e675540 --reason 'Qualify the original multi-period settlement workplace and the preceding linked SOU commands.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-native-013-inventory --revision subject=2f8ca71a6a27937e63283c667823238a6dd19962 --reason 'Qualify the original inventory and owner alternative workplace and preceding linked SOU commands.'
       - name: Check existing private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 6d351585273f533c9800e8176f4f4a0b8e675540
+          ref: 2f8ca71a6a27937e63283c667823238a6dd19962
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -78,6 +78,8 @@ jobs:
             ("CLAIMS_TERMINAL",["node","verify-sou-dps02-claims-native.mjs"],9),
             ("SETTLEMENT",["node","verify-sou-dps02-settlement-work.mjs"],30),
             ("SETTLEMENT_TERMINAL",["node","verify-sou-dps02-settlement-native.mjs"],10),
+            ("INVENTORY",["node","verify-sou-dps02-inventory-work.mjs"],35),
+            ("INVENTORY_TERMINAL",["node","verify-sou-dps02-inventory-native.mjs"],12),
           ]
           failed=False
           for name,cmd,expected in commands:
@@ -96,7 +98,7 @@ jobs:
                 if isinstance(count,list): count=len(count)
                 valid=type(count) is int and count==expected
                 if name=="DESKS": valid=valid and x.get("review_items")==25 and x.get("actual_human") is False and x.get("service_complete") is False
-                if name in ["LINKED_TERMINAL","CLAIMS_TERMINAL","SETTLEMENT_TERMINAL"]: valid=valid and x.get("actual_human") is False and x.get("service_complete") is False
+                if name in ["LINKED_TERMINAL","CLAIMS_TERMINAL","SETTLEMENT_TERMINAL","INVENTORY_TERMINAL"]: valid=valid and x.get("actual_human") is False and x.get("service_complete") is False
               except (ValueError,TypeError,AttributeError):
                 pass
             if valid:
@@ -123,6 +125,9 @@ jobs:
               if name=="SETTLEMENT_TERMINAL":
                 m=re.search(r"(?m)^SOU_SETTLEMENT_NATIVE_COMMAND=(\d+)$",s)
                 if m and 1<=int(m.group(1))<=20: print("SOU_SETTLEMENT_FAILED_COMMAND="+m.group(1),flush=True)
+              if name=="INVENTORY_TERMINAL":
+                m=re.search(r"(?m)^SOU_INVENTORY_NATIVE_COMMAND=(\d+)$",s)
+                if m and 1<=int(m.group(1))<=20: print("SOU_INVENTORY_FAILED_COMMAND="+m.group(1),flush=True)
               category=next((k for k,v in [("ASSERT","AssertionError"),("COMMAND","WORKPLACE_COMMAND "),("SYNTAX","SyntaxError"),("TYPE","TypeError"),("JSON","JSONDecodeError"),("KEY","KeyError"),("TIMEOUT","TimeoutExpired")] if v in s),"OTHER")
               print("SOU_"+name+"_CATEGORY="+category,flush=True)
           raise SystemExit(1 if failed else 0)
