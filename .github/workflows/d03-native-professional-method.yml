@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      SUBJECT_PIN: 6f2c7bde0cf190d3e2f681838b869def5ed8200d
-      SUBJECT_TREE: 3721abedff1a395185bb9d0cc56b5174e8808cc4
+      SUBJECT_PIN: 0b046f101c13dba059f5413d4e98887a717aaf35
+      SUBJECT_TREE: 10a80b6a8c755417d2bbc70efb429e8e556ecf3b
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-01-original-case-outline --revision subject=6f2c7bde0cf190d3e2f681838b869def5ed8200d --reason 'Qualify model-only case preparation over original research scope, exact source pins and original Host composition; no case writes or production grants.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-01-questionnaire-preview --revision subject=0b046f101c13dba059f5413d4e98887a717aaf35 --reason 'Qualify original questionnaire preview and scope-only routes, isolate DOM failure with bounded diagnostics; no client data, case writes or production grants.'
       - name: Check existing private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 6f2c7bde0cf190d3e2f681838b869def5ed8200d
+          ref: 0b046f101c13dba059f5413d4e98887a717aaf35
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -176,6 +176,53 @@ jobs:
             echo SOU_HOST_DOM=FAIL
             failed=1
           fi
+          # Only allow fixed, non-sensitive stage names and numeric aggregate counts.
+          grep -E '^SOU_DOM_CHECK_(CASE_ROUTE|CASE_PREPARE|QUESTIONNAIRE|METHOD_RESET|SCOPE_ONLY|ROUTE_RESET|FOCUS_RESET)=(PASS|FAIL)
+      - name: Seal bounded private diagnostics
+        id: seal
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "$RUNNER_TEMP/native-report" "$RUNNER_TEMP/native-sealed"
+          if ! node ci-harness/tools/ci/d03-native-research-seal.mjs "$RUNNER_TEMP/native-report" ci-harness/tools/ci/d03-native-research-report-public.pem "$RUNNER_TEMP/native-sealed/report.json" > /dev/null 2>&1; then
+            echo SEALED_REPORT=FAIL
+            exit 1
+          fi
+          echo SEALED_REPORT=PASS
+      - name: Upload encrypted diagnostics only
+        if: always() && steps.seal.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: d03-native-research-sealed-${{ github.run_id }}
+          path: ${{ runner.temp }}/native-sealed/report.json
+          if-no-files-found: error
+          retention-days: 3
+ "$report/HOST_DOM.log" | sort -u || true
+          grep -E '^# SOU_ROUTE_TOTAL=85 QUESTIONNAIRE=[0-9]{1,2} SCOPE_ONLY=[0-9]{1,2} HOLD=[0-9]{1,2}
+      - name: Seal bounded private diagnostics
+        id: seal
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "$RUNNER_TEMP/native-report" "$RUNNER_TEMP/native-sealed"
+          if ! node ci-harness/tools/ci/d03-native-research-seal.mjs "$RUNNER_TEMP/native-report" ci-harness/tools/ci/d03-native-research-report-public.pem "$RUNNER_TEMP/native-sealed/report.json" > /dev/null 2>&1; then
+            echo SEALED_REPORT=FAIL
+            exit 1
+          fi
+          echo SEALED_REPORT=PASS
+      - name: Upload encrypted diagnostics only
+        if: always() && steps.seal.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: d03-native-research-sealed-${{ github.run_id }}
+          path: ${{ runner.temp }}/native-sealed/report.json
+          if-no-files-found: error
+          retention-days: 3
+ "$report/NATIVE_VERIFY.log" | sort -u || true
           rm -rf "$stage"
           exit "$failed"
       - name: Seal bounded private diagnostics
