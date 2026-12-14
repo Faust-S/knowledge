@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "6fe94735579b96107b890cd8e93eadae84f3cabd",
+  "profile": "internal-sou-dps01-007b-offline-hybrid-model",
+  "revisions": {
+    "subject": "518427bf462e7976d0a76b696c858ceda62f2acc"
+  },
+  "reason": "Execute the private model-only service route with the exact public Qwen checkpoint and bounded operator fallback metrics."
+}
