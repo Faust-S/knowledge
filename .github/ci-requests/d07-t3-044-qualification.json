@@ -1,0 +1,14 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d07-t3-044-qualification",
+  "profile": "d07-044-enterprise-budget-registry",
+  "prepared_sha": "8eaf6b521b8a77e088b93e68272bf6e8c1194273",
+  "revisions": {
+    "site": "5639b28ced0ae945e630180d7b13c36b813b69db",
+    "tree": "8917df1a98449a4d1a2c02a5307cbf5dda9f985c",
+    "domain": "99ecf2f34ebd5cd108e4a84877c64ef40a4cd20d",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "t2": "e70de29b72b83e2546f7ab74b17572685a728c17"
+  }
+}
