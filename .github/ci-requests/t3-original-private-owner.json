@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_ONCE_D3_JOINT_SOURCE/1",
+  "workflow": "t3-original-private-owner",
+  "prepared_sha": "cb5b50d16c101a01b0911856cfdba1a4b620091d",
+  "knowledge_base_sha": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+  "private_source_sha": "162f699d69f63e1d54bc002465c28c9781bf62ae",
+  "manifest_git_blob": "2c6c81f5150a6c911b015b8eb36c46f677f21902",
+  "profile": "STAGE98_ORIGINAL_OWNER_TEST_KERNEL",
+  "reason": "PRIMARY_TOKEN_UNAVAILABLE_RESTORE_EXISTING_LEGACY_CHANNEL"
+}
