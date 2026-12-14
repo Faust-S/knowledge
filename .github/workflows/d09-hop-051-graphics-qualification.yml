@@ -408,30 +408,7 @@ jobs:
             if timeout 30m node "$script" >"$log" 2>&1; then echo "$label=PASS"; else echo "$label=FAIL"; failed=1; fi
             grep -E '^D09_[A-Z0-9_]+=(PASS|FAIL)$|^D09_T3_043_FULL_STATUS_MS=[0-9]+$|^D09_RGBA_GRADIENT_COLORS=[0-9]+$' "$log" || true
             grep -E '^D09_(CANVAS_HIT_DIAGNOSTIC|CANVAS_FOCUS_DIAGNOSTIC|WITNESS_FAILURE)=\{[A-Za-z0-9_" :,.-]+\}$|^D09_CANVAS_FOCUS_DIAGNOSTIC=UNAVAILABLE$' "$log" || true
-            grep -E '^D09_PROJECT_T2_SAVE_DIAGNOSTIC=\{"phase":"(idle|workspace|export|lookup|commit|confirmed|newer-dirty|blocked|rejected|missing)","at":"(guard|draft|validation|workspace|export|lookup|commit|none)","exportCode":"(NO_SESSION|SESSION_INVALID|SESSION_CHANGED|PACKAGE_INVALID|EXPORT_VERIFY_FAILED|USER_CANCELLED|PERMISSION_DENIED|OUT_OF_MEMORY|UNSUPPORTED_FILE_API|SAVER_ERROR|none)","busy":(true|false)\}
-            sleep 2
-          }
-          witness D09_T3_BROWSER tests/d09-t3-user.browser.mjs
-          witness D09_PROJECT_RECOVERY_EXCHANGE tests/d09-original-t2-project-save.browser.mjs
-          # Require every new end-to-end marker, not only process exit.
-          for marker in VISEME_PREVIEW ARTICULATION_MANUAL ARTICULATION_CLOCK SPEECH_ARTICULATION_EVENTS WAV_ADMISSION WAV_CLOCK REACTION_PRESET_AUTHOR REACTION_PRESET_READBACK SCENARIO_AUTHOR SCENARIO_PHYSICAL_IWXA SCENARIO_PREVIEW SCENARIO_PREVIEW_READBACK SCENARIO_OFFLINE SCENARIO_PUBLIC_FILE; do
-            if ! grep -Fxq "D09_DETAILED_512_${marker}=PASS" "$RUNNER_TEMP/hop-browser-D09_PROJECT_RECOVERY_EXCHANGE.log"; then
-              echo "D09_DETAILED_512_${marker}=FAIL"
-              failed=1
-            fi
-          done
-          for marker in AUTHOR PHYSICAL_IWXA PREVIEW PREVIEW_READBACK OFFLINE PUBLIC_FILE REMIX; do
-            if ! grep -Fxq "D09_SAVED_STAGE_AUDIO_${marker}=PASS" "$RUNNER_TEMP/hop-browser-D09_PROJECT_RECOVERY_EXCHANGE.log"; then
-              echo "D09_SAVED_STAGE_AUDIO_${marker}=FAIL"
-              failed=1
-            fi
-          done
-          test "$failed" = 0
-      - name: Remove all private inputs and outputs
-        if: always()
-        shell: bash
-        run: rm -rf private-site private-assistant original-platform "$RUNNER_TEMP/hop-input" "$RUNNER_TEMP/hop-tls" "$RUNNER_TEMP"/hop-*.log "$RUNNER_TEMP"/hop-*.json
- "$log" || true
+            grep -E '^D09_PROJECT_T2_SAVE_DIAGNOSTIC=\{"phase":"(idle|workspace|export|lookup|commit|confirmed|newer-dirty|blocked|rejected|missing)","at":"(guard|draft|validation|workspace|export|lookup|commit|none)","exportCode":"(NO_SESSION|SESSION_INVALID|SESSION_CHANGED|PACKAGE_INVALID|EXPORT_VERIFY_FAILED|USER_CANCELLED|PERMISSION_DENIED|OUT_OF_MEMORY|UNSUPPORTED_FILE_API|SAVER_ERROR|none)","busy":(true|false)\}$' "$log" || true
             grep -oE '^D09_PROJECT_[A-Z0-9_]+=FAIL|D09_T3_[A-Z0-9_]{4,80}' "$log" | sort -u | tail -30 || true
             sleep 2
           }
