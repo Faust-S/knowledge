@@ -1,4 +1,4 @@
-name: D06 PD.19 manual maintenance requirement on original T3 0.4.4
+name: D06 PD.19 native regression diagnostics and independent browser witness
 on:
   push:
     branches: ['ci/once/d06-t3-044-qualification/*']
@@ -32,7 +32,7 @@ jobs:
           path: ci-harness
       - name: Validate deliberate immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d06-t3-044-qualification --profile d06-044-maintenance-handoff --revision site=1d834bfca08ca2832cb34bdb86cf4573a44eba78 --revision tree=1c468f7d7672cfcadf2f32ec77325787f4d8527a --revision domain=c3bce81e653fd514800ffed0dea25f07db3e3059 --revision domain_tree=7cbb325a7fa959d86aca2143a6bf1e2ce1df4bde --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d06-t3-044-qualification --profile d06-044-maintenance-native-diagnostics --revision site=1d834bfca08ca2832cb34bdb86cf4573a44eba78 --revision tree=1c468f7d7672cfcadf2f32ec77325787f4d8527a --revision domain=c3bce81e653fd514800ffed0dea25f07db3e3059 --revision domain_tree=7cbb325a7fa959d86aca2143a6bf1e2ce1df4bde --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod.ru
@@ -134,7 +134,45 @@ jobs:
           }
           run_stage SUBJECT node --experimental-strip-types --test "$GITHUB_WORKSPACE/private/domain/scripts/test-maintenance-plan.mjs" "$GITHUB_WORKSPACE/private/domain/scripts/test-maintenance-service-requirement.mjs"
           run_stage SITE node --experimental-strip-types --test scripts/test-maintenance-plan.mjs scripts/test-maintenance-service-requirement.mjs scripts/test-native-maintenance-requirement.mjs
-          run_stage NATIVE npm run test:native
+          native=PASS
+          if ! run_stage NATIVE npm run test:native; then
+            native=FAIL
+            # Report only tracked test file coordinates, never test data, actual
+            # values, expected values, raw stack traces or private sources.
+            python3 - "$RUNNER_TEMP/d06-042-NATIVE.private.log" <<'PY'
+          import json,re,shlex,sys
+          from pathlib import Path
+          script=json.loads(Path("package.json").read_text())["scripts"]["test:native"]
+          allowed={p for p in shlex.split(script) if re.fullmatch(r"(?:tests|scripts)/[A-Za-z0-9_./-]+\.(?:mjs|ts)",p) and Path(p).is_file()}
+          text=Path(sys.argv[1]).read_text(errors="replace")
+          hits={(p,l,c or "0") for p,l,c in re.findall(r"((?:tests|scripts)/[A-Za-z0-9_./-]+\.(?:mjs|ts)):(\d+)(?::(\d+))?",text) if p in allowed}
+          for p,l,c in sorted(hits)[:40]:
+              print("D06_NATIVE_FAILURE_COORD="+p+":"+l+":"+c)
+          if not hits: print("D06_NATIVE_FAILURE_COORD=UNAVAILABLE")
+          PY
+            # Repeat per file only if the original runner gave no coordinate.
+            if ! grep -Eq '((tests|scripts)/[A-Za-z0-9_./-]+\.(mjs|ts)):[0-9]+' "$RUNNER_TEMP/d06-042-NATIVE.private.log"; then
+              python3 - <<'PY'
+          import json,shlex,subprocess,re,os
+          from pathlib import Path
+          script=json.loads(Path("package.json").read_text())["scripts"]["test:native"]
+          groups=script.split(" && ")
+          assert len(groups)==2
+          for group in groups:
+              tokens=shlex.split(group)
+              index=tokens.index("--test")
+              prefix=tokens[:index+1]
+              if prefix[0]=="tsx": prefix[0]="./node_modules/.bin/tsx"
+              assert prefix[0] in ("node","./node_modules/.bin/tsx")
+              for file in tokens[index+1:]:
+                  assert re.fullmatch(r"(?:tests|scripts)/[A-Za-z0-9_./-]+\.(?:mjs|ts)",file) and Path(file).is_file()
+                  with open(Path(os.environ["RUNNER_TEMP"])/"d06-042-native-isolation.private.log","w") as log:
+                      result=subprocess.run(prefix+[file],stdout=log,stderr=subprocess.STDOUT)
+                  if result.returncode: print("D06_NATIVE_ISOLATED_FAILURE="+file)
+          PY
+            fi
+          fi
+          printf 'D06_NATIVE_GATE=%s\n' "$native" >> "$GITHUB_ENV"
           run_stage TYPE npm run check:type
           run_stage WITNESS_SYNTAX node --check scripts/test-maintenance-handoff-browser.mjs
       - uses: actions/checkout@v4
@@ -206,8 +244,13 @@ jobs:
           for marker in D06_HANDOFF_SAVED_REQUIREMENT D06_HANDOFF_REOPEN D06_HANDOFF_FACT_REQUIRES_EXPLICIT_LINK D06_HANDOFF_CLOSED_TASKS_NOT_OFFERED D06_HANDOFF_ORIGINAL_HOST_WITNESS; do
             grep -Fxq "$marker=PASS" "$RUNNER_TEMP/d06-042-BROWSER.private.log"
           done
-          echo D06_HANDOFF_FOCUSED_QUALIFICATION=PASS
+          echo D06_HANDOFF_BROWSER_WITNESS=PASS
           echo D06_FULL_RELEASE_QUALIFICATION=NOT_RUN
+          if [ "$D06_NATIVE_GATE" != PASS ]; then
+            echo D06_HANDOFF_FOCUSED_QUALIFICATION=FAIL
+            exit 1
+          fi
+          echo D06_HANDOFF_FOCUSED_QUALIFICATION=PASS
       - name: Privacy boundary
         if: always()
         shell: bash
