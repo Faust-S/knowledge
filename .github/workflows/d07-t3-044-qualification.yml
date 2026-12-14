@@ -1,4 +1,4 @@
-name: D07 service boundary and corrected budget exchange on T3 0.4.4
+name: D07 scoped service result excerpt and budget reopen witness on T3 0.4.4
 on:
   push:
     branches:
@@ -30,7 +30,7 @@ jobs:
           path: request
       - name: Verify intentional one-shot request
         working-directory: request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d07-t3-044-qualification --profile d07-044-service-boundary-and-budget-exchange --revision site=49e9fc75f993a665c1f673f7251d825d5983d446 --revision tree=2e16c1797356e16fc8757d0ff23b30ac24ef14a4 --revision domain=454c5f4253e933567aa91809154691a2f20d01d0 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d07-t3-044-qualification --profile d07-044-service-result-handoff-and-budget-scope --revision site=1e1811e69c3bf7d205eaafd143cc2031d9fb601a --revision tree=d3f83837a190d3b058da635a6e94a370e5b944d0 --revision domain=043f60f8d6d70d40b4bc1c5cf4b2424ef37828dc --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17
       - name: Check the existing private read grant
         shell: bash
         env:
@@ -41,14 +41,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod
-          ref: 454c5f4253e933567aa91809154691a2f20d01d0
+          ref: 043f60f8d6d70d40b4bc1c5cf4b2424ef37828dc
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: private/domain
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: 49e9fc75f993a665c1f673f7251d825d5983d446
+          ref: 1e1811e69c3bf7d205eaafd143cc2031d9fb601a
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 60
@@ -57,14 +57,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = '49e9fc75f993a665c1f673f7251d825d5983d446'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '2e16c1797356e16fc8757d0ff23b30ac24ef14a4'
+          test "$(git -C private/site rev-parse HEAD)" = '1e1811e69c3bf7d205eaafd143cc2031d9fb601a'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = 'd3f83837a190d3b058da635a6e94a370e5b944d0'
           test "$(git -C private/site diff --name-only 17011d9bac202c434886a212a0738f0e4f7bdc1e dcba9447d4d45d415418684ac505e0b27fe6e29c)" = "$(printf '%s\n' 'runtime/t3-platform/0.4.4/QUALIFICATION_RU.md' 'runtime/t3-platform/0.4.4/domain-assistant.json' 'runtime/t3-platform/0.4.4/domain-skills.json' 'runtime/t3-platform/0.4.4/release.json' 'runtime/t3-platform/active.json' 'scripts/assemble-d07-t3-dist.mjs' 'scripts/lib/d07-offline-presentation.mjs' 'scripts/lib/d07-stage-host-restore.mjs' 'scripts/prepare-d07-t3-host.mjs' 'scripts/t3-platform-inputs.mjs' 'scripts/tests/d07-audit-release-firefox.py' 'scripts/tests/d07-stage-host-restore.test.mjs' 'scripts/tests/d07-t3-041-platform.test.mjs')"
           echo D07_T3_044_PIN_AND_WITNESS_ONLY_DELTA=PASS
-          test "$(git -C private/site diff --name-only dcba9447d4d45d415418684ac505e0b27fe6e29c HEAD)" = "$(printf '%s\n' 'runtime/t2-config/d07-workspace-passport.json' 'runtime/t2-config/domain.json' 'runtime/t2-config/workspace.config.json' 'scripts/audit-d07-hosting-package.mjs' 'scripts/build-d07-integrated-site.mjs' 'scripts/tests/d07-audit-release-firefox.py' 'scripts/tests/d07-budget-event-history.test.mjs' 'scripts/tests/d07-budget-registry-commands.test.mjs' 'scripts/tests/d07-budget-workspace-commands.test.mjs' 'scripts/tests/d07-budget-workspace-panel.test.mjs' 'scripts/tests/d07-business-budget-limits.test.mjs' 'scripts/tests/d07-business-budget-registry.test.mjs' 'scripts/tests/d07-business-facility-passport.test.mjs' 'scripts/tests/d07-business-maintenance.test.mjs' 'scripts/tests/d07-business-provider-review.test.mjs' 'scripts/tests/d07-cabinet-overview.test.mjs' 'scripts/tests/d07-hosting-package.test.mjs' 'scripts/tests/d07-public-navigation-integrity.test.mjs' 'src/data/instructions.ts' 'src/domain/business-budget-limits.d.mts' 'src/domain/business-budget-limits.mjs' 'src/domain/business-budget-registry.d.mts' 'src/domain/business-budget-registry.mjs' 'src/domain/business-facility-passport.d.mts' 'src/domain/business-facility-passport.mjs' 'src/domain/business-maintenance.d.mts' 'src/domain/business-maintenance.mjs' 'src/domain/business-provider-review.d.mts' 'src/domain/business-provider-review.mjs' 't2-site-module/uslugovod/BusinessBudgetPanel.tsx' 't2-site-module/uslugovod/BusinessBudgetRegistryPanel.tsx' 't2-site-module/uslugovod/BusinessFacilityPanel.tsx' 't2-site-module/uslugovod/BusinessMaintenancePanel.tsx' 't2-site-module/uslugovod/BusinessPortfolioPanel.tsx' 't2-site-module/uslugovod/BusinessProviderPanel.tsx' 't2-site-module/uslugovod/SavedBudgetLimitsPanel.tsx' 't2-site-module/uslugovod/UslugovodWorkspace.tsx' 't2-site-module/uslugovod/budget-commands.ts' 't2-site-module/uslugovod/budget-event-history.d.mts' 't2-site-module/uslugovod/budget-event-history.mjs' 't2-site-module/uslugovod/business-budget-limits.d.mts' 't2-site-module/uslugovod/business-budget-limits.mjs' 't2-site-module/uslugovod/business-budget-registry.d.mts' 't2-site-module/uslugovod/business-budget-registry.mjs' 't2-site-module/uslugovod/business-facility-passport.d.mts' 't2-site-module/uslugovod/business-facility-passport.mjs' 't2-site-module/uslugovod/business-maintenance.d.mts' 't2-site-module/uslugovod/business-maintenance.mjs' 't2-site-module/uslugovod/business-provider-review.d.mts' 't2-site-module/uslugovod/business-provider-review.mjs' 't2-site-module/uslugovod/manifest.json' 't2-site-module/uslugovod/module.ts')"
+          test "$(git -C private/site diff --name-only dcba9447d4d45d415418684ac505e0b27fe6e29c HEAD)" = "$(printf '%s\n' 'runtime/t2-config/d07-workspace-passport.json' 'runtime/t2-config/domain.json' 'runtime/t2-config/workspace.config.json' 'scripts/audit-d07-hosting-package.mjs' 'scripts/build-d07-integrated-site.mjs' 'scripts/tests/d07-audit-release-firefox.py' 'scripts/tests/d07-budget-event-history.test.mjs' 'scripts/tests/d07-budget-registry-commands.test.mjs' 'scripts/tests/d07-budget-workspace-commands.test.mjs' 'scripts/tests/d07-budget-workspace-panel.test.mjs' 'scripts/tests/d07-business-budget-limits.test.mjs' 'scripts/tests/d07-business-budget-registry.test.mjs' 'scripts/tests/d07-business-facility-passport.test.mjs' 'scripts/tests/d07-business-maintenance.test.mjs' 'scripts/tests/d07-business-provider-review.test.mjs' 'scripts/tests/d07-cabinet-overview.test.mjs' 'scripts/tests/d07-hosting-package.test.mjs' 'scripts/tests/d07-public-navigation-integrity.test.mjs' 'scripts/tests/d07-service-result-handoff.test.mjs' 'src/data/instructions.ts' 'src/domain/business-budget-limits.d.mts' 'src/domain/business-budget-limits.mjs' 'src/domain/business-budget-registry.d.mts' 'src/domain/business-budget-registry.mjs' 'src/domain/business-facility-passport.d.mts' 'src/domain/business-facility-passport.mjs' 'src/domain/business-maintenance.d.mts' 'src/domain/business-maintenance.mjs' 'src/domain/business-provider-review.d.mts' 'src/domain/business-provider-review.mjs' 'src/domain/service-result-handoff.ts' 't2-site-module/uslugovod/BusinessBudgetPanel.tsx' 't2-site-module/uslugovod/BusinessBudgetRegistryPanel.tsx' 't2-site-module/uslugovod/BusinessFacilityPanel.tsx' 't2-site-module/uslugovod/BusinessMaintenancePanel.tsx' 't2-site-module/uslugovod/BusinessPortfolioPanel.tsx' 't2-site-module/uslugovod/BusinessProviderPanel.tsx' 't2-site-module/uslugovod/SavedBudgetLimitsPanel.tsx' 't2-site-module/uslugovod/ServiceResultHandoffPanel.tsx' 't2-site-module/uslugovod/UslugovodWorkspace.tsx' 't2-site-module/uslugovod/budget-commands.ts' 't2-site-module/uslugovod/budget-event-history.d.mts' 't2-site-module/uslugovod/budget-event-history.mjs' 't2-site-module/uslugovod/business-budget-limits.d.mts' 't2-site-module/uslugovod/business-budget-limits.mjs' 't2-site-module/uslugovod/business-budget-registry.d.mts' 't2-site-module/uslugovod/business-budget-registry.mjs' 't2-site-module/uslugovod/business-facility-passport.d.mts' 't2-site-module/uslugovod/business-facility-passport.mjs' 't2-site-module/uslugovod/business-maintenance.d.mts' 't2-site-module/uslugovod/business-maintenance.mjs' 't2-site-module/uslugovod/business-provider-review.d.mts' 't2-site-module/uslugovod/business-provider-review.mjs' 't2-site-module/uslugovod/manifest.json' 't2-site-module/uslugovod/module.ts' 't2-site-module/uslugovod/service-result-handoff.ts')"
           echo D07_ENTERPRISE_SOURCE_ONLY_DELTA=PASS
-          test "$(git -C private/domain rev-parse HEAD)" = '454c5f4253e933567aa91809154691a2f20d01d0'
-          test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '2c29698c2b3690cf90a6cc7cc6918f83a3a36301'
+          test "$(git -C private/domain rev-parse HEAD)" = '043f60f8d6d70d40b4bc1c5cf4b2424ef37828dc'
+          test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '2f9e40c5ddedb7a9fd8dab97ab0a9cc3ae940d98'
           python3 - <<'PY'
           import subprocess
           def trees(root):
@@ -79,15 +79,15 @@ jobs:
           domain,site = trees('private/domain'),trees('private/site')
           assert len(domain) == 445 and all(site.get(p) == h for p,h in domain.items())
           print('D07_SUBJECT_SOURCE_PARITY=445/445')
-          names = ['service-offer-history.mjs','service-offer-history.d.mts','service-offer-comparison.mjs','service-offer-comparison.d.mts','service-attention.ts','service-order-identity.ts','order-contract.ts','business-order-context.mjs','business-order-context.d.mts','business-service-demand.mjs','business-service-demand.d.mts','business-service-budget.mjs','business-service-budget.d.mts','service-offer-alignment.mjs','service-offer-alignment.d.mts','service-lifecycle.ts','service-schedule.mjs','service-schedule.d.mts','service-schedule-review.ts','service-work-dependencies.mjs','service-work-dependencies.d.mts','service-quality.ts','service-execution.ts','service-changes.ts','service-operation-review.mjs','service-operation-review.d.mts','service-payment-readiness.mjs','service-payment-readiness.d.mts','service-payment-review.ts','service-settlement.ts','service-payment-conditions.mjs','service-payment-conditions.d.mts','service-work-forecast.mjs','service-work-forecast.d.mts','atlas-planning/planning.mjs','atlas-planning/vendor/toposort.mjs','atlas-planning/LICENSE','atlas-planning/vendor/LICENSE-toposort.txt','atlas-planning/UPSTREAM.md','service-deviation.mjs','service-deviation.d.mts','service-deviation-review.ts','service-final-review.mjs','service-final-review.d.mts','service-final.ts','business-maintenance.mjs','business-maintenance.d.mts','business-facility-passport.mjs','business-facility-passport.d.mts','business-provider-review.mjs','business-provider-review.d.mts','business-budget-limits.mjs','business-budget-limits.d.mts','business-budget-registry.mjs','business-budget-registry.d.mts']
+          names = ['service-offer-history.mjs','service-offer-history.d.mts','service-offer-comparison.mjs','service-offer-comparison.d.mts','service-attention.ts','service-order-identity.ts','order-contract.ts','business-order-context.mjs','business-order-context.d.mts','business-service-demand.mjs','business-service-demand.d.mts','business-service-budget.mjs','business-service-budget.d.mts','service-offer-alignment.mjs','service-offer-alignment.d.mts','service-lifecycle.ts','service-schedule.mjs','service-schedule.d.mts','service-schedule-review.ts','service-work-dependencies.mjs','service-work-dependencies.d.mts','service-quality.ts','service-execution.ts','service-changes.ts','service-operation-review.mjs','service-operation-review.d.mts','service-payment-readiness.mjs','service-payment-readiness.d.mts','service-payment-review.ts','service-settlement.ts','service-payment-conditions.mjs','service-payment-conditions.d.mts','service-work-forecast.mjs','service-work-forecast.d.mts','atlas-planning/planning.mjs','atlas-planning/vendor/toposort.mjs','atlas-planning/LICENSE','atlas-planning/vendor/LICENSE-toposort.txt','atlas-planning/UPSTREAM.md','service-deviation.mjs','service-deviation.d.mts','service-deviation-review.ts','service-final-review.mjs','service-final-review.d.mts','service-final.ts','business-maintenance.mjs','business-maintenance.d.mts','business-facility-passport.mjs','business-facility-passport.d.mts','business-provider-review.mjs','business-provider-review.d.mts','business-budget-limits.mjs','business-budget-limits.d.mts','business-budget-registry.mjs','business-budget-registry.d.mts','service-result-handoff.ts']
           def blob(repo,path):
               return subprocess.check_output(['git','-C',repo,'rev-parse','HEAD:'+path]).strip()
           for name in names:
               assert blob('private/domain','src/domain/'+name) == blob('private/site','src/domain/'+name)
               if name != 'order-contract.ts':
                   assert blob('private/site','src/domain/'+name) == blob('private/site','t2-site-module/uslugovod/'+name)
-          print('D07_ORDER_DOMAIN_SOURCE_PARITY=55/55')
-          print('D07_ORDER_HOST_SOURCE_PARITY=54/54')
+          print('D07_ORDER_DOMAIN_SOURCE_PARITY=56/56')
+          print('D07_ORDER_HOST_SOURCE_PARITY=55/55')
           assert blob('private/domain','models/assistant-skills.json') == blob('private/site','public/assets/d07-assistant-skills.json') == b'f9848d846b8d2c0f76c3984ad8004c4390e1c84f'
           print('D07_ASSISTANT_SOURCE_PARITY=PASS')
           PY
@@ -145,6 +145,9 @@ jobs:
           set -euo pipefail
           node --test tests/business-order-context.test.mjs tests/business-service-demand.test.mjs tests/business-service-budget.test.mjs tests/service-claim-chronology.test.mjs tests/business-maintenance.test.mjs tests/business-facility-passport.test.mjs tests/business-provider-review.test.mjs tests/business-budget-limits.test.mjs tests/business-budget-registry.test.mjs > "$RUNNER_TEMP/d07-business-domain.log" 2>&1 || { grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/d07-business-domain.log"; exit 1; }
           grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/d07-business-domain.log"
+          node --import "$GITHUB_WORKSPACE/private/site/node_modules/tsx/dist/loader.mjs" --test tests/service-result-handoff.test.mjs > "$RUNNER_TEMP/d07-service-result-domain.log" 2>&1 || { grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/d07-service-result-domain.log"; exit 1; }
+          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/d07-service-result-domain.log"
+          echo D07_SERVICE_RESULT_DOMAIN=PASS
           echo D07_BUSINESS_DOMAIN=PASS
       - name: Check TypeScript for exact release candidate
         if: ${{ always() && steps.install.outcome == 'success' }}
@@ -189,6 +192,7 @@ jobs:
             scripts/tests/d07-budget-event-history.test.mjs \
             scripts/tests/d07-business-budget-registry.test.mjs \
             scripts/tests/d07-budget-registry-commands.test.mjs \
+            scripts/tests/d07-service-result-handoff.test.mjs \
             scripts/tests/d07-cabinet-overview.test.mjs \
             scripts/tests/d07-hosting-package.test.mjs \
             scripts/tests/d07-public-navigation-integrity.test.mjs \
