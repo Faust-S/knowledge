@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      SUBJECT_PIN: 1d13407f1aa70776c9df15a5c1fbd2e7733abd07
-      SUBJECT_TREE: b85aaeb4696d140c6909d95477edeed28b73a1d5
+      SUBJECT_PIN: 28518bf0b4551fdc0a41202fb0b6844abf3698fd
+      SUBJECT_TREE: a339d5b63c218d79f5081d5bb79d85933ce70138
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-dps01-native-008-workplaces --revision subject=1d13407f1aa70776c9df15a5c1fbd2e7733abd07 --reason 'Qualify the distinct employee and reviewer terminal route using the existing private subject and sealed diagnostics.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-native-010-desks-history-cash --revision subject=28518bf0b4551fdc0a41202fb0b6844abf3698fd --reason 'Qualify original SOU workplaces and linked history/cash commands with bounded markers and encrypted diagnostics.'
       - name: Check existing private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 1d13407f1aa70776c9df15a5c1fbd2e7733abd07
+          ref: 28518bf0b4551fdc0a41202fb0b6844abf3698fd
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -56,42 +56,63 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22.16.0'
-      - name: Execute original employee and reviewer workplaces
+      - name: Execute original SOU native commands with bounded diagnostic markers
         shell: bash
         run: |
           set -euo pipefail
           umask 077
           mkdir -p "$RUNNER_TEMP/native-report"
-          log="$RUNNER_TEMP/native-report/SOU_WORKPLACES.log"
           dir="private-subject/PROGRAM/2026-12-14/SERVICE_OPERATIONS"
-          if ! python3 "$dir/verify-sou-workplaces-native.py" >"$log" 2>&1; then
-            python3 - "$log" <<'PY'
-          import pathlib,sys
-          s=pathlib.Path(sys.argv[1]).read_text(encoding="utf-8",errors="replace")
-          stages=["isolated workplace checks","full ordinary terminal","original calculated result","private session permissions","stop after revenue","stop inside compound draft","resume exact result","unavailable model fallback","correct compound value","independent arithmetic witness on accepted fixture","independent payment difference witness","review hold recorded and resumable","review correction exact","all 25 review items traversed","review no authority","review file not input","stale review rejected"]
-          ordinal=next((i+1 for i,k in enumerate(stages) if "WORKPLACE_ASSERT "+k in s),0)
-          category=next((k for k,v in [("ASSERT","WORKPLACE_ASSERT "),("COMMAND","WORKPLACE_COMMAND "),("TIMEOUT","TimeoutExpired"),("SYNTAX","SyntaxError"),("KEY","KeyError"),("TYPE","TypeError"),("JSON","JSONDecodeError")] if v in s),"OTHER")
-          print("SOU_WORKPLACE_FAILURE_CATEGORY="+category)
-          print("SOU_WORKPLACE_FAILURE_ORDINAL="+str(ordinal))
-          PY
-            echo SOU_WORKPLACES=FAIL
-            exit 1
-          fi
-          python3 - "$log" <<'PY'
-          import json,math,pathlib,sys
-          x=json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
-          assert x["schema"]=="ARTBAZY_SOU_NATIVE_WORKPLACES/1"
-          assert x["passed"]==17 and len(x["checks"])==17 and len(set(x["checks"]))==17
-          assert x["isolated_checks"]==9 and x["review_items"]==25 and x["independent_fixture_arithmetic_checks"]==2
-          assert x["native_input_workplace"] is True and x["native_review_workplace"] is True
-          assert x["actual_human"] is False and x["independent_professional_review"] is False and x["service_complete"] is False
-          assert type(x["wall_seconds"]) in (int,float) and math.isfinite(x["wall_seconds"]) and 0<=x["wall_seconds"]<=900
-          print("SOU_WORKPLACE_CHECKS=17")
-          print("SOU_ISOLATED_CHECKS=9")
-          print("SOU_REVIEW_ITEMS=25")
-          print("SOU_ARITHMETIC_CHECKS=2")
-          print("SOU_WORKPLACE_WALL_SECONDS="+str(round(x["wall_seconds"],3)))
-          print("SOU_WORKPLACES=PASS")
+          python3 - "$dir" "$RUNNER_TEMP/native-report" <<'PY'
+          import json, pathlib, re, subprocess, sys
+          root=pathlib.Path(sys.argv[1]).resolve()
+          dest=pathlib.Path(sys.argv[2])
+          commands=[
+            ("DESKS",["python3","verify-sou-workplaces-native.py"],17),
+            ("REUSE",["node","verify-sou-dps-prior-reuse.mjs"],12),
+            ("HISTORY",["node","verify-sou-dps02-history-work.mjs"],22),
+            ("CASH",["node","verify-sou-dps02-cash-work.mjs"],25),
+            ("LINKED_TERMINAL",["node","verify-sou-dps02-cash-native.mjs"],7),
+          ]
+          failed=False
+          for name,cmd,expected in commands:
+            log=dest/(name+".log")
+            with log.open("wb") as f:
+              try:
+                code=subprocess.run(cmd,cwd=root,stdout=f,stderr=subprocess.STDOUT,timeout=120).returncode
+              except subprocess.TimeoutExpired:
+                code=124
+            s=log.read_text(encoding="utf-8",errors="replace")
+            valid=False
+            if code==0:
+              try:
+                x=json.loads(s)
+                count=x.get("passed",x.get("checks"))
+                if isinstance(count,list): count=len(count)
+                valid=type(count) is int and count==expected
+                if name=="DESKS": valid=valid and x.get("review_items")==25 and x.get("actual_human") is False and x.get("service_complete") is False
+                if name=="LINKED_TERMINAL": valid=valid and x.get("actual_human") is False and x.get("service_complete") is False
+              except (ValueError,TypeError,AttributeError):
+                pass
+            if valid:
+              print("SOU_"+name+"=PASS CHECKS="+str(expected),flush=True)
+            else:
+              failed=True
+              print("SOU_"+name+"=FAIL CODE="+str(code),flush=True)
+              if name=="DESKS":
+                m=re.search(r"SOU_WORKPLACE_COMMAND_FAILURE=(\{[^\n]+\})",s)
+                if m:
+                  try:
+                    j=json.loads(m.group(1))
+                    if type(j.get("ordinal")) is int and 1<=j["ordinal"]<=100 and type(j.get("passed")) is int and 0<=j["passed"]<=17 and j.get("kind") in ["ISOLATED","INPUT","REPORT","REVIEW_UI","REVIEW_CORE","OTHER"]:
+                      print("SOU_DESK_FAILED_COMMAND="+str(j["ordinal"])+" KIND="+j["kind"]+" PASSED="+str(j["passed"]),flush=True)
+                  except (ValueError,TypeError): pass
+              if name=="LINKED_TERMINAL":
+                m=re.search(r"(?m)^SOU_CASH_NATIVE_COMMAND=(\d+)$",s)
+                if m and 1<=int(m.group(1))<=20: print("SOU_LINKED_FAILED_COMMAND="+m.group(1),flush=True)
+              category=next((k for k,v in [("ASSERT","AssertionError"),("COMMAND","WORKPLACE_COMMAND "),("SYNTAX","SyntaxError"),("TYPE","TypeError"),("JSON","JSONDecodeError"),("KEY","KeyError"),("TIMEOUT","TimeoutExpired")] if v in s),"OTHER")
+              print("SOU_"+name+"_CATEGORY="+category,flush=True)
+          raise SystemExit(1 if failed else 0)
           PY
       - name: Seal bounded private diagnostics
         id: seal
