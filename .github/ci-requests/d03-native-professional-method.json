@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "bfebd1c6c2a103d2571e7007d8e190c17ae90a16",
+  "profile": "internal-sou-09-agent-model-preview",
+  "revisions": {
+    "subject": "f62ecbdfd4b97c8f02b686d113d29d7bf9e0f71b"
+  },
+  "reason": "Qualify bounded single-card model Agent previews, explicit evidence selection and non-authoritative reply validation; no signed Task, actual Agent execution, client data, writes or grants."
+}
