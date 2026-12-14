@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_ONCE_D3_REGISTRY_CURRENTNESS_STAGE104/1",
+  "workflow": "t3-original-private-owner",
+  "prepared_sha": "a9bf7b86916aa1bc387e4654d33df6dbdabc25af",
+  "knowledge_base_sha": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+  "private_source_sha": "162f699d69f63e1d54bc002465c28c9781bf62ae",
+  "manifest_git_blob": "2c6c81f5150a6c911b015b8eb36c46f677f21902",
+  "kernel_archive_sha256": "3c7dbbb0fe4d2ee4ac24d4f90b9eccf3fd069ee2b8e708791bb92c94181f07cd",
+  "profile": "STAGE104_ORIGINAL_VERIFIED_REGISTRY_OBSERVATION",
+  "reason": "CORRECT_FAILED_ORIGINAL_REGISTRY_DELIVERY_OBSERVATION"
+}
