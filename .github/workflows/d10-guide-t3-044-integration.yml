@@ -209,6 +209,7 @@ jobs:
           fi
           echo D10_GUIDE_NATIVE_BUILD_AND_LINKS=PASS
       - name: Capture exact rendered elements in isolated synthetic Firefox profiles
+        id: guide_capture
         working-directory: site
         shell: bash
         run: |
@@ -238,12 +239,13 @@ jobs:
           mkdir -p "$RUNNER_TEMP/instruction-batch"
           passed=0
           failed=0
-          for slug in assistant client-contacts; do
+          for slug in assistant client-contacts today create-client import-inquiries team-capacity market-offer proposal-revisions; do
             log="$RUNNER_TEMP/instruction-capture-$slug.log"
             extra=()
             if python3 -c 'import json,sys;sys.exit(0 if json.load(open(sys.argv[1])).get("syntheticWorkspace") is True else 1)' "scripts/instruction-captures/$slug.json"; then extra+=(--synthetic-workspace); fi
             if python3 scripts/capture-instruction-fragments.py --origin https://127.0.0.1:4342 "${extra[@]}" --spec "scripts/instruction-captures/$slug.json" --output "$RUNNER_TEMP/instruction-batch/$slug" --revision 37e71303dfc6b68c9afe4191b7e9a294b7f6ad34 > "$log" 2>&1; then
               echo "INSTRUCTION_GUIDE=$slug:PASS"
+              touch "$RUNNER_TEMP/instruction-batch/$slug/.verified"
               passed=$((passed+1))
             else
               failed=$((failed+1))
@@ -258,8 +260,82 @@ jobs:
           done
           echo "INSTRUCTION_GUIDES_PASSED=$passed"
           echo "INSTRUCTION_GUIDES_FAILED=$failed"
-          echo "INSTRUCTION_IMAGE_DELIVERY=NOT_ATTEMPTED"
-          test "$passed" -eq 2 && test "$failed" -eq 0
+          test "$passed" -eq 8 && test "$failed" -eq 0
+      - name: Encrypt only verified synthetic crops for return to private repository
+        id: seal_crops
+        if: ${{ !cancelled() && (steps.guide_capture.outcome == 'success' || steps.guide_capture.outcome == 'failure') }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          cat > "$RUNNER_TEMP/d10-shot-public.pem" <<'PEM'
+          -----BEGIN PUBLIC KEY-----
+          MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAwM0pPEkFQmMA7P/YZfLQ
+          WAsLactB/gHv46Yjooyolfw/O9gb2HcLXaZTjIXmJF8cN2OPmqxyb+dhwfZorTcH
+          Fa97rbGJCiW3C2py+T7bZsodqsGC7QMag/48RjFN19Xz0EUeIdEzHm0FASRlVjA4
+          KTxgQP5GzydYUBp7hEYVnvCSFQQM8NMamHfWJ4s4pG8ynyS0no1RRcYg6UD5qA8n
+          iCpBNtSOnEZC1BuXuLM0gMX9wrra1UxhUFI7dOveKl1BwjK9N6sb5VEyYKrnt5Eb
+          prZ/kKXFuN2T1Ofud7hLzic5kwUPq9ns+plTFVXun4Zdfh09JJ6Uy5aqwTsLwSZj
+          dGi1Qq4Q8wTgXAgPe6odwQ3gIyMd/v1zHdxJTjzJX0xwL8nyQAcBaawNd4noHNUH
+          5srR8UOq6vLnd14Ax+oGxnAXU96NMN1vUWAMWVOBFrR5/5nyd36XfT+q2C25k78B
+          6CpR00d7SbWaWVKOt5/KuZHLUcpUgn7aHJC/JAncRpFBAgMBAAE=
+          -----END PUBLIC KEY-----
+          PEM
+          echo "0c3bed782cda7926449ccb4ed3e4214586f52f040c7e2baef89039b6d313c4ae  $RUNNER_TEMP/d10-shot-public.pem" | sha256sum -c --status
+          python3 - <<'PY'
+          import os, pathlib, secrets, base64, hashlib, hmac, subprocess, json
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])
+          source=root/"instruction-batch"
+          key=secrets.token_bytes(32)
+          enc_key=hmac.digest(key,b"d10-crops-encryption-v1","sha256")
+          mac_key=hmac.digest(key,b"d10-crops-authentication-v1","sha256")
+          wrapped=subprocess.run(["openssl","pkeyutl","-encrypt","-pubin","-inkey",str(root/"d10-shot-public.pem"),"-pkeyopt","rsa_padding_mode:oaep","-pkeyopt","rsa_oaep_md:sha256","-pkeyopt","rsa_mgf1_md:sha256"],input=key,capture_output=True,check=True).stdout
+          approved={slug:[s["id"] for s in json.loads((pathlib.Path(os.environ["GITHUB_WORKSPACE"])/"site"/"scripts/instruction-captures"/(slug+".json")).read_text(encoding="utf-8"))["shots"]] for slug in ["assistant","client-contacts","today","create-client","import-inquiries","team-capacity","market-offer","proposal-revisions"]}
+          sealed=root/"d10-sealed-crops"
+          sealed.mkdir()
+          (sealed/"wrapped-key.b64").write_text(base64.b64encode(wrapped).decode()+"\n")
+          inventory=[]
+          completed=[]
+          for slug, ids in approved.items():
+              folder=source/slug
+              if not (folder/".verified").is_file():
+                  continue
+              metadata=json.loads((folder/"screenshots.json").read_text(encoding="utf-8"))
+              if set(metadata)!=set(slug+"/"+sid for sid in ids):
+                  raise RuntimeError("INSTRUCTION_CAPTURE_INVENTORY")
+              if any(entry.get("revision") != "37e71303dfc6b68c9afe4191b7e9a294b7f6ad34" or entry.get("src") != "/assets/instructions/"+name+".png" for name,entry in metadata.items()):
+                  raise RuntimeError("INSTRUCTION_CAPTURE_REVISION_OR_PATH")
+              if set(p.name for p in folder.iterdir()) != {sid+".png" for sid in ids}|{"screenshots.json",".verified"}:
+                  raise RuntimeError("INSTRUCTION_CAPTURE_EXTRA_FILE")
+              for filename in [sid+".png" for sid in ids]+["screenshots.json"]:
+                  name=slug+"/"+filename
+                  raw=(folder/filename).read_bytes()
+                  iv=b"\x00"*8+secrets.token_bytes(8)
+                  cipher=subprocess.run(["openssl","enc","-chacha20","-K",enc_key.hex(),"-iv",iv.hex()],input=raw,capture_output=True,check=True).stdout
+                  target=sealed/(name+".enc")
+                  target.parent.mkdir(parents=True,exist_ok=True)
+                  target.write_bytes(cipher)
+                  tag=hmac.digest(mac_key,b"d10-crop-v1\0"+name.encode()+b"\0"+iv+cipher,"sha256").hex()
+                  inventory.append({"name":name,"iv":iv.hex(),"sha256":hashlib.sha256(raw).hexdigest(),"bytes":len(raw),"hmac":tag})
+              completed.append(slug)
+          if not completed:
+              raise RuntimeError("INSTRUCTION_NO_VERIFIED_CROPS")
+          manifest=json.dumps({"revision":"37e71303dfc6b68c9afe4191b7e9a294b7f6ad34","verifiedGuides":completed,"files":inventory},ensure_ascii=True,sort_keys=True,separators=(",",":")).encode()
+          (sealed/"inventory.json").write_bytes(manifest)
+          (sealed/"inventory.hmac").write_text(hmac.digest(mac_key,b"d10-inventory-v1\0"+manifest,"sha256").hex()+"\n")
+          print("INSTRUCTION_ENCRYPTED_GUIDES="+str(len(completed)))
+          print("INSTRUCTION_ENCRYPTED_PNG="+str(sum(x["name"].endswith(".png") for x in inventory)))
+          print("INSTRUCTION_ENCRYPTED_METADATA="+str(sum(x["name"].endswith("/screenshots.json") for x in inventory)))
+          print("D10_SHOTS_ENCRYPTED=PASS")
+          PY
+      - name: Return encrypted verified crops only
+        if: ${{ !cancelled() && steps.seal_crops.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: d10-sealed-guide-crops-37e71303-t3-044-batch01
+          path: ${{ runner.temp }}/d10-sealed-crops
+          if-no-files-found: error
+          retention-days: 7
       - name: Check generated route tree reproducibility independently
         if: ${{ !cancelled() && steps.production_dist.outcome == 'success' }}
         working-directory: site
@@ -282,8 +358,8 @@ jobs:
         shell: bash
         run: |
           rm -rf "$RUNNER_TEMP/d10-prepared-host" "$RUNNER_TEMP/d10-portable" "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/original"
-          rm -rf "$RUNNER_TEMP/instruction-batch"
-          rm -f "$RUNNER_TEMP"/d10-t3-*.log "$RUNNER_TEMP"/instruction-*.log "$RUNNER_TEMP/d10-local-cert.pem" "$RUNNER_TEMP/d10-local-key.pem"
-          echo D10_PRIVATE_UPLOADS=0
+          rm -rf "$RUNNER_TEMP/instruction-batch" "$RUNNER_TEMP/d10-sealed-crops"
+          rm -f "$RUNNER_TEMP"/d10-t3-*.log "$RUNNER_TEMP"/instruction-*.log "$RUNNER_TEMP/d10-local-cert.pem" "$RUNNER_TEMP/d10-local-key.pem" "$RUNNER_TEMP/d10-shot-public.pem"
+          echo D10_PRIVATE_PLAINTEXT_UPLOADS=0
           echo DEPLOYMENT=NOT_RUN
           echo ARCHIVE_PUBLICATION=NOT_RUN
