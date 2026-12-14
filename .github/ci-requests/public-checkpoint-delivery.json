@@ -1,0 +1,11 @@
+{
+  "prepared_sha": "29fa4c5561325d916a9a803e00eaa5d26bf11da8",
+  "purpose": "PUBLIC_ORIGINAL_CHECKPOINT_DELIVERY",
+  "files": {
+    "research/public-batch-cohesion/acquire_modelscope.py": "7498f523f3bfd50b1710383beb6aff627bc258e1",
+    "research/public-batch-cohesion/acquire_verified.py": "bc05dfdafe0840ecb910c3d1ffc0306e1aed0b3f",
+    "research/public-batch-cohesion/checkpoint-manifest.json": "e8db3f7db44737da907b48b1e12143e26a3edb74",
+    "research/public-checkpoint-delivery/transport.py": "db94fd70b40b9e980487c49072e8b430c3cfd8cf",
+    ".github/workflows/public-checkpoint-delivery.yml": "de7a2cd9594afaa83fbd3ba28c44bdc2c85e4ca8"
+  }
+}
