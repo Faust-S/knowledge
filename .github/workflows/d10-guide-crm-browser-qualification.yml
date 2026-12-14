@@ -1,4 +1,4 @@
-name: D10 residual assistant guide browser qualification (historical 0.4.2)
+name: D10 offline guide trusted loopback qualification (historical 0.4.2)
 on:
   push:
     branches: ['ci/once/d10-guide-crm-browser-qualification/**']
@@ -22,11 +22,11 @@ jobs:
           persist-credentials: false
       - name: Admit one pinned request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-crm-browser-qualification --profile d10-042-historical-assistant-residual-witness --revision site=5823e271a5a6069ac2fb14910b0d487d619c63e4 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-crm-browser-qualification --profile d10-042-historical-offline-tls-witness --revision site=2f9a5123d20592f262979be1ee9f5319fb67d42b --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 5823e271a5a6069ac2fb14910b0d487d619c63e4
+          ref: 2f9a5123d20592f262979be1ee9f5319fb67d42b
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -42,8 +42,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C site rev-parse HEAD)" = "5823e271a5a6069ac2fb14910b0d487d619c63e4"
-          test "$(git -C site rev-parse 'HEAD^{tree}')" = "d09265683ea4107574585ae1f07b605f000b66f1"
+          test "$(git -C site rev-parse HEAD)" = "2f9a5123d20592f262979be1ee9f5319fb67d42b"
+          test "$(git -C site rev-parse 'HEAD^{tree}')" = "799973523aae6dfc3e70f73c87bdb7c99d68c38a"
           test "$(git -C original rev-parse HEAD)" = "d055952b2fb56371dcf36559187d2afb9b70db89"
           echo INSTRUCTION_INPUT_PINS=PASS
       - name: Download exact original stable T3 platform
@@ -75,6 +75,16 @@ jobs:
           else
             echo "::error::INSTRUCTION_INSTALL=FAIL"; exit 1
           fi
+      - name: Ensure isolated Firefox certificate database utility
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v certutil >/dev/null; then
+            sudo apt-get update > "$RUNNER_TEMP/instruction-nss-install.log" 2>&1
+            sudo apt-get install -y --no-install-recommends libnss3-tools >> "$RUNNER_TEMP/instruction-nss-install.log" 2>&1
+          fi
+          command -v certutil >/dev/null
+          echo INSTRUCTION_OFFLINE_NSS_TOOL=PASS
       - name: Check instructions and source types
         working-directory: site
         shell: bash
@@ -105,7 +115,12 @@ jobs:
           else
             echo "::error::INSTRUCTION_CROP_IMPORT_TESTS=FAIL"; exit 1
           fi
-          if python3 -m py_compile scripts/capture-instruction-fragments.py >/dev/null 2>&1; then
+          if python3 scripts/test-instruction-offline-tls.py > "$RUNNER_TEMP/instruction-offline-tls-tests.log" 2>&1; then
+            echo INSTRUCTION_OFFLINE_TLS_TESTS=PASS
+          else
+            echo "::error::INSTRUCTION_OFFLINE_TLS_TESTS=FAIL"; exit 1
+          fi
+          if python3 -m py_compile scripts/capture-instruction-fragments.py scripts/instruction_offline_tls.py >/dev/null 2>&1; then
             echo "INSTRUCTION_CAPTURE_SYNTAX=PASS"
           else
             echo "::error::INSTRUCTION_CAPTURE_SYNTAX=FAIL"; exit 1
@@ -157,8 +172,8 @@ jobs:
           umask 077
           command -v firefox >/dev/null || { echo "::error::FIREFOX_MISSING"; exit 1; }
           command -v geckodriver >/dev/null || { echo "::error::GECKODRIVER_MISSING"; exit 1; }
-          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=127.0.0.1 -addext subjectAltName=IP:127.0.0.1 -keyout "$RUNNER_TEMP/d10-local-key.pem" -out "$RUNNER_TEMP/d10-local-cert.pem" >/dev/null 2>&1
-          setsid npm run preview -- "$RUNNER_TEMP/d10-local-cert.pem" "$RUNNER_TEMP/d10-local-key.pem" > "$RUNNER_TEMP/instruction-site.log" 2>&1 &
+          python3 scripts/instruction_offline_tls.py --create "$RUNNER_TEMP/d10-offline-tls"
+          setsid npm run preview -- "$RUNNER_TEMP/d10-offline-tls/server.pem" "$RUNNER_TEMP/d10-offline-tls/server-key.pem" > "$RUNNER_TEMP/instruction-site.log" 2>&1 &
           server=$!
           stop_server() {
             kill -TERM -- "-$server" 2>/dev/null || true
@@ -172,18 +187,18 @@ jobs:
           trap stop_server EXIT
           ready=0
           for i in $(seq 1 100); do
-            if curl -kfs --max-time 10 https://127.0.0.1:4342/artbazi-t3-build.json >/dev/null 2>&1; then ready=1; break; fi
+            if curl --cacert "$RUNNER_TEMP/d10-offline-tls/ca.pem" -fs --max-time 10 https://127.0.0.1:4342/artbazi-t3-build.json >/dev/null 2>&1; then ready=1; break; fi
             sleep 2
           done
           test "$ready" -eq 1 || { echo "::error::INSTRUCTION_LOCAL_SITE_START=FAIL"; exit 1; }
           mkdir -p "$RUNNER_TEMP/instruction-batch"
           passed=0
           failed=0
-          for slug in assistant offline assistant-context; do
+          for slug in offline; do
             log="$RUNNER_TEMP/instruction-capture-$slug.log"
             extra=()
             if python3 -c 'import json,sys;sys.exit(0 if json.load(open(sys.argv[1])).get("syntheticWorkspace") is True else 1)' "scripts/instruction-captures/$slug.json"; then extra+=(--synthetic-workspace); fi
-            if python3 scripts/capture-instruction-fragments.py --origin https://127.0.0.1:4342 "${extra[@]}" --spec "scripts/instruction-captures/$slug.json" --output "$RUNNER_TEMP/instruction-batch/$slug" --revision 5823e271a5a6069ac2fb14910b0d487d619c63e4 > "$log" 2>&1; then
+            if python3 scripts/capture-instruction-fragments.py --origin https://127.0.0.1:4342 "${extra[@]}" --offline-test-ca "$RUNNER_TEMP/d10-offline-tls/ca.pem" --spec "scripts/instruction-captures/$slug.json" --output "$RUNNER_TEMP/instruction-batch/$slug" --revision 2f9a5123d20592f262979be1ee9f5319fb67d42b > "$log" 2>&1; then
               echo "INSTRUCTION_GUIDE=$slug:PASS"
               passed=$((passed+1))
             else
@@ -194,15 +209,16 @@ jobs:
             grep -E '^INSTRUCTION_(CROP|SCENARIO|CAPTURE_COUNT|CAPTURE_STAGE)=[A-Za-z0-9:/-]+$' "$log" || true
             grep -E '^INSTRUCTION_COMMERCIAL_BOOKMARK_RESTORED=PASS$' "$log" || true
             grep -E '^INSTRUCTION_NATIVE_STAGE_ERROR=[a-z-]+$' "$log" || true
+            grep -E '^INSTRUCTION_OFFLINE_(TLS_PROFILE|CONFIRM_ACCEPTED)=PASS$' "$log" || true
             grep -E '^INSTRUCTION_OFFLINE_DIAGNOSTIC=(installing|failed|apply-window|reloading|complete|conflict|unsupported|not-installed|unknown|unavailable):[01]:[01]:[01]$' "$log" || true
             grep -E '^INSTRUCTION_LIFECYCLE_DIAGNOSTIC=\{"cards": [0-9]+, "exportButton": (true|false), "readonly": (true|false), "softDelete": (true|false)\}$' "$log" || true
           done
           echo "INSTRUCTION_GUIDES_PASSED=$passed"
           echo "INSTRUCTION_GUIDES_FAILED=$failed"
           echo "INSTRUCTION_IMAGE_DELIVERY=NOT_ATTEMPTED"
-          test "$passed" -eq 3 && test "$failed" -eq 0
+          test "$passed" -eq 1 && test "$failed" -eq 0
       - name: Remove all private source, screenshots and temporary logs
         if: always()
         shell: bash
         run: |
-          rm -rf site original "$RUNNER_TEMP/d10-original-platform" "$RUNNER_TEMP/d10-prepared-host" "$RUNNER_TEMP/instruction-batch" "$RUNNER_TEMP/d10-local-key.pem" "$RUNNER_TEMP/d10-local-cert.pem" "$RUNNER_TEMP"/instruction-*.log "$RUNNER_TEMP/d10-instruction-install.log"
+          rm -rf site original "$RUNNER_TEMP/d10-original-platform" "$RUNNER_TEMP/d10-prepared-host" "$RUNNER_TEMP/instruction-batch" "$RUNNER_TEMP/d10-offline-tls" "$RUNNER_TEMP"/instruction-*.log "$RUNNER_TEMP/d10-instruction-install.log"
