@@ -48,13 +48,16 @@ function bytes(encoded,limit){
 // valid alphabet, length modulo four, and zero unused bits in the final sextet.
 const PREVIEW_CHUNK=256*1024;
 const B64URL="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
-async function boundedPreviewBytes(encoded,limit){
+function decodedLength(encoded,limit){
   need(typeof encoded==="string"&&encoded.length>0&&encoded.length<=Math.ceil(limit/3)*4+4,
     "T3_D7_NATIVE_BYTES_INVALID");
   const r=encoded.length%4,last=B64URL.indexOf(encoded[encoded.length-1]),length=Math.floor(encoded.length*3/4);
   need(r!==1&&last>=0&&(r!==2||(last&15)===0)&&(r!==3||(last&3)===0)&&length>0&&length<=limit,
     "T3_D7_NATIVE_BYTES_INVALID");
-  const raw=Buffer.alloc(length),hash=createHash("sha256");
+  return length;
+}
+async function boundedBytes(encoded,limit){
+  const length=decodedLength(encoded,limit),raw=Buffer.alloc(length),hash=createHash("sha256");
   try{
     let offset=0;
     for(let start=0;start<encoded.length;start+=PREVIEW_CHUNK){
@@ -68,6 +71,17 @@ async function boundedPreviewBytes(encoded,limit){
     return {raw,digest:hash.digest("hex")};
   }catch(e){raw.fill(0);throw e;}
 }
+// Keep chunk boundaries divisible by three: only the final chunk can have
+// unused base64url bits. The string remains private until the final live gate.
+async function boundedCiphertext(raw){
+  const step=PREVIEW_CHUNK/4*3,hash=createHash("sha256"),parts=[];
+  for(let start=0;start<raw.length;start+=step){
+    const part=raw.subarray(start,start+step);
+    hash.update(part);parts.push(part.toString("base64url"));
+    if(start+step<raw.length)await yieldControl();
+  }
+  return {digest:hash.digest("hex"),encoded:parts.join("")};
+}
 function exportInput(p,max){
   need(p?.profile===H&&ref(p.workspaceId)&&hex(p.archiveSha256)&&
     Number.isSafeInteger(p.archiveSize)&&p.archiveSize>0&&p.archiveSize<=max,
@@ -77,10 +91,14 @@ function exportInput(p,max){
 function binding(v){
   const b=snapshotNativeBinding(v);exact(v,Object.keys(b));return b;
 }
-async function planAndDigest(raw,expected,digest){
+function exactSealPlan(raw,expected){
   const plan=snapshotSealPlan(raw,expected);
   exact(raw,Object.keys(plan));
   for(const r of raw.recipients)exact(r,["recipientId","keyVersion","keySha256"]);
+  return plan;
+}
+async function planAndDigest(raw,expected,digest){
+  const plan=exactSealPlan(raw,expected);
   need(hex(digest)&&await approvalDigest({operation:"SEAL",plan})===digest,
     "T3_D7_EXACT_HUMAN_CONFIRMATION_REQUIRED");
   return plan;
@@ -95,7 +113,10 @@ function matchingReceipt(receipt,pd,sd,mode){
 // persistent replay protection; the original Host/Kernel owns durable effects.
 export function createHybridD7ControlTransport(){
   const claims=new Map(),prepared=new Map(),usedPreviews=new Set(),usedSeals=new Set(),inFlight=new Set();
-  let previewBusy=false;
+  let previewBusy=false,sealBytesReserved=0;
+  // Candidate admission bound for Control-owned archive and ciphertext copies,
+  // not an RSS or HTTP-body limit. Allows two maximum-size seals concurrently.
+  const sealBytesLimit=2*(MAX+SEALED);
   function bound(set){need(set.size<4096,"T3_D7_HYBRID_SESSION_LIMIT");}
   function prune(epoch){
     for(const rows of [claims,prepared])for(const [k,v] of rows)
@@ -150,19 +171,29 @@ export function createHybridD7ControlTransport(){
     }
     if(verb==="seal"){
       exact(p,["profile","workspaceId","archiveSha256","archiveSize","recipientIds","protectionPlan","approvalDigest","archiveBytesBase64url"]);
-      const expected=exportInput(p,cap.maxArchiveBytes),raw=bytes(p.archiveBytesBase64url,cap.maxArchiveBytes);
-      let key,locked=false,dispatched=false;
+      // Freeze the exact intent and reserve admission before decoding can yield.
+      const expected=exportInput(p,cap.maxArchiveBytes),plan=exactSealPlan(p.protectionPlan,expected),
+        digest=p.approvalDigest,encoded=p.archiveBytesBase64url,key="seal:"+plan.planRef;
+      need(hex(digest),"T3_D7_EXACT_HUMAN_CONFIRMATION_REQUIRED");
+      need(sameIds(p.recipientIds,plan.recipientIds),"T3_D7_PROTECTION_PLAN_MISMATCH");
+      need(decodedLength(encoded,cap.maxArchiveBytes)===expected.archiveSize,"T3_D7_PROTECTION_PLAN_MISMATCH");
+      need(!inFlight.has(key)&&!usedSeals.has(key),"T3_D7_NATIVE_OUTCOME_UNKNOWN");bound(usedSeals);
+      const reservation=expected.archiveSize+SEALED;
+      need(sealBytesReserved+reservation<=sealBytesLimit,"T3_D7_HYBRID_SESSION_LIMIT");
+      sealBytesReserved+=reservation;inFlight.add(key);
+      let raw,dispatched=false;
       try{
-        need(raw.length===expected.archiveSize&&sha(raw)===expected.archiveSha256,"T3_D7_PROTECTION_PLAN_MISMATCH");
-        const plan=await planAndDigest(p.protectionPlan,expected,p.approvalDigest),digest=p.approvalDigest;
-        need(sameIds(p.recipientIds,plan.recipientIds),"T3_D7_PROTECTION_PLAN_MISMATCH");
-        key="seal:"+plan.planRef;
-        need(!inFlight.has(key)&&!usedSeals.has(key),"T3_D7_NATIVE_OUTCOME_UNKNOWN");bound(usedSeals);
-        inFlight.add(key);locked=true;
+        let archiveDigest;
+        if(encoded.length>PREVIEW_CHUNK){
+          const decoded=await boundedBytes(encoded,expected.archiveSize);
+          raw=decoded.raw;archiveDigest=decoded.digest;
+        }else{raw=bytes(encoded,expected.archiveSize);archiveDigest=sha(raw);}
+        need(raw.length===expected.archiveSize&&archiveDigest===expected.archiveSha256,"T3_D7_PROTECTION_PLAN_MISMATCH");
+        need(await approvalDigest({operation:"SEAL",plan})===digest,"T3_D7_EXACT_HUMAN_CONFIRMATION_REQUIRED");
         await refresh(plan,digest,expected);
         await review("authorizeAgeSeal",{operation:"SEAL",plan},digest,{...expected,recipientIds:[...plan.recipientIds],protectionPlan:plan});
         await refresh(plan,digest,expected);
-        usedSeals.add(key);dispatched=true;
+        bound(usedSeals);usedSeals.add(key);dispatched=true;
         const result=await age.seal({...expected,archiveBytes:raw,recipientIds:[...plan.recipientIds],protectionPlan:plan,approvalDigest:digest});
         await refresh(plan,digest,expected);
         need(result?.format==="age-encryption.org/v1"&&result.profile===H&&result.planRef===plan.planRef&&
@@ -172,14 +203,25 @@ export function createHybridD7ControlTransport(){
         const cipher=Buffer.from(result.ciphertext);
         try{
           requireHybridCarrier(cipher,plan.recipientIds.length);
-          const ciphertextSha256=sha(cipher);need(result.ciphertextSha256===ciphertextSha256,"T3_D7_AGE_OWNER_RECEIPT_MISMATCH");
+          const ownerDigest=result.ciphertextSha256;
+          let ciphertextSha256,ciphertextBase64url;
+          if(cipher.length>PREVIEW_CHUNK/4*3){
+            const preparedOutput=await boundedCiphertext(cipher);
+            ciphertextSha256=preparedOutput.digest;ciphertextBase64url=preparedOutput.encoded;
+            need(ownerDigest===ciphertextSha256,"T3_D7_AGE_OWNER_RECEIPT_MISMATCH");
+            // The additional yield must not extend authority to release bytes.
+            await refresh(plan,digest,expected);
+          }else{
+            ciphertextSha256=sha(cipher);need(ownerDigest===ciphertextSha256,"T3_D7_AGE_OWNER_RECEIPT_MISMATCH");
+            ciphertextBase64url=cipher.toString("base64url");
+          }
           await live();
           return {format:"age-encryption.org/v1",profile:H,planRef:plan.planRef,approvalDigest:digest,
             archiveSha256:expected.archiveSha256,recipientIds:[...plan.recipientIds],ciphertextSha256,
-            ciphertextBase64url:cipher.toString("base64url")};
+            ciphertextBase64url};
         }finally{cipher.fill(0);}
       }catch(e){if(dispatched)fail("T3_D7_NATIVE_OUTCOME_UNKNOWN");throw e;}
-      finally{raw.fill(0);if(locked)inFlight.delete(key);}
+      finally{raw?.fill(0);inFlight.delete(key);sealBytesReserved-=reservation;}
     }
     if(verb==="previewImport"){
       exact(p,["profile","recipientId","protectionBinding","ciphertextSha256","ciphertextBase64url"]);
@@ -195,7 +237,7 @@ export function createHybridD7ControlTransport(){
       try{
         let digest;
         if(typeof encoded==="string"&&encoded.length>PREVIEW_CHUNK){
-          const decoded=await boundedPreviewBytes(encoded,SEALED);
+          const decoded=await boundedBytes(encoded,SEALED);
           cipher=decoded.raw;digest=decoded.digest;
         }else{cipher=bytes(encoded,SEALED);digest=sha(cipher);}
         need(digest===ciphertextSha256,"T3_D7_HYBRID_PREVIEW_BINDING_INVALID");
