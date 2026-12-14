@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 85
     env:
-      SITE_PIN: c53dc7af02731f843f9f40da0aab5e803e2a782e
-      SUBJECT_PIN: ecd5224d591fe5c4e535737ac79d6507f8f7d174
+      SITE_PIN: 27d0ed9b2d5b3be48efe2cb1f1ac58ec706adb70
+      SUBJECT_PIN: 4443c05e5826ba8d798964c88e59d4df3c05f6f8
       D09_HOP_051_RASTER_WITNESS: '1'
       D09_HOP_051_RGBA_WITNESS: '1'
       D09_HOP_051_COMPRESSED_WITNESS: '1'
@@ -56,7 +56,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: c53dc7af02731f843f9f40da0aab5e803e2a782e
+          ref: 27d0ed9b2d5b3be48efe2cb1f1ac58ec706adb70
           token: ${{ secrets.DOMEN }}
           path: private-site
           fetch-depth: 2
@@ -99,7 +99,7 @@ jobs:
           umask 077
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN" || { echo D09_PIN_SITE_COMMIT=FAIL; exit 1; }
           echo D09_PIN_SITE_COMMIT=PASS
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 863a7a85fad11513140e2cb8da1a56f3e89745ce || { echo D09_PIN_SITE_TREE=FAIL; exit 1; }
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = a53c9d61e039d5a89899328167d95d36de8e9dc2 || { echo D09_PIN_SITE_TREE=FAIL; exit 1; }
           echo D09_PIN_SITE_TREE=PASS
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ad4927ca6a70e7c227a5b09d1ee645313d46d366 || { echo D09_PIN_ASSISTANT_SKILLS_BLOB=FAIL; exit 1; }
           echo D09_PIN_ASSISTANT_SKILLS_BLOB=PASS
@@ -513,6 +513,12 @@ jobs:
           for marker in AUTHOR PHYSICAL_IWXA PREVIEW PREVIEW_READBACK OFFLINE PUBLIC_FILE REMIX; do
             if ! grep -Fxq "D09_CONTINUOUS_SPEECH_${marker}=PASS" "$RUNNER_TEMP/hop-browser-D09_PROJECT_RECOVERY_EXCHANGE.log"; then
               echo "D09_CONTINUOUS_SPEECH_${marker}=FAIL"
+              failed=1
+            fi
+          done
+          for marker in AUTHOR PHYSICAL_IWXA PREVIEW PREVIEW_READBACK OFFLINE PUBLIC_FILE REMIX; do
+            if ! grep -Fxq "D09_PREPARED_SPEECH_ISOLATION_${marker}=PASS" "$RUNNER_TEMP/hop-browser-D09_PROJECT_RECOVERY_EXCHANGE.log"; then
+              echo "D09_PREPARED_SPEECH_ISOLATION_${marker}=FAIL"
               failed=1
             fi
           done
