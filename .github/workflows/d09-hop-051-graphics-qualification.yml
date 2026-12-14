@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 85
     env:
-      SITE_PIN: 9149e221cfd983bca1b5a82bdfd1e9e1fa04de9e
-      SUBJECT_PIN: c9a59a9fd4c645756cb49559a3059b2f4344370d
+      SITE_PIN: dc0e7043ad7f476e2c533f77fef60822575d081f
+      SUBJECT_PIN: 69543ed0168b0778db7c1907fc5a7fa95bdd37bd
       D09_HOP_051_RASTER_WITNESS: '1'
       D09_HOP_051_RGBA_WITNESS: '1'
       D09_HOP_051_COMPRESSED_WITNESS: '1'
@@ -56,7 +56,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 9149e221cfd983bca1b5a82bdfd1e9e1fa04de9e
+          ref: dc0e7043ad7f476e2c533f77fef60822575d081f
           token: ${{ secrets.DOMEN }}
           path: private-site
           fetch-depth: 2
@@ -99,7 +99,7 @@ jobs:
           umask 077
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN" || { echo D09_PIN_SITE_COMMIT=FAIL; exit 1; }
           echo D09_PIN_SITE_COMMIT=PASS
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = bcb18b1dd93305e392dfcfd1013e9e42ae49ed28 || { echo D09_PIN_SITE_TREE=FAIL; exit 1; }
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = ed45945ffb8be4dafe7874ffe5d530aadfdbeb79 || { echo D09_PIN_SITE_TREE=FAIL; exit 1; }
           echo D09_PIN_SITE_TREE=PASS
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ad4927ca6a70e7c227a5b09d1ee645313d46d366 || { echo D09_PIN_ASSISTANT_SKILLS_BLOB=FAIL; exit 1; }
           echo D09_PIN_ASSISTANT_SKILLS_BLOB=PASS
@@ -280,6 +280,27 @@ jobs:
           if not (ok and export_ok and canonical_ok and integrity_ok and command_ok): sys.exit(1)
           PY
           test "$early_failed" = 0
+          retry_failed=0
+          if npm test -- src/components/workspace/__tests__/SceneRenderer.motion.test.tsx -t 'repaints a cached late viseme once on a single-pose actor and drops superseded or hidden cues' --reporter=json --outputFile="$RUNNER_TEMP/hop-viseme-retry.json" >"$RUNNER_TEMP/hop-viseme-retry.log" 2>&1; then :; else retry_failed=1; fi
+          python3 - "$RUNNER_TEMP/hop-viseme-retry.json" EARLY <<'PY'
+          import json,sys,re
+          from pathlib import Path
+          p=Path(sys.argv[1]); label=sys.argv[2]
+          results=[]
+          if p.is_file():
+              r=json.loads(p.read_text())
+              results=[entry for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="SceneRenderer.motion.test.tsx" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith("repaints a cached late viseme once on a single-pose actor and drops superseded or hidden cues")]
+          ok=[entry.get("status") for entry in results]==["passed"]
+          print("D09_CACHED_VISEME_RETRY_"+label+"="+("PASS" if ok else "FAIL"))
+          if not ok:
+              for entry in results:
+                  messages="\n".join(str(m) for m in entry.get("failureMessages",[]))
+                  category=next((x for x in ("TypeError","ReferenceError","RangeError","AssertionError","SyntaxError","TimeoutError") if x in messages),"other")
+                  locations=sorted(set((int(line),int(col)) for line,col in re.findall(r"SceneRenderer\.motion\.test\.tsx:(\d{1,5}):(\d{1,5})",messages)))[:8]
+                  print("D09_CACHED_VISEME_FAILURE="+json.dumps({"mode":label,"category":category,"locations":locations}))
+              sys.exit(1)
+          PY
+          test "$retry_failed" = 0
           wrap HOP_BUILD npm run build
           grep -qx 'D09_T3_RETAINED_HOST_SOURCE_AND_BYTES=PASS' "$RUNNER_TEMP/hop-HOP_BUILD.log"
       - name: Verify full retained inventory and exact original T3 bytes
@@ -337,6 +358,25 @@ jobs:
           umask 077
           failed=0
           if npm test -- --reporter=json --outputFile="$RUNNER_TEMP/hop-test-result.json" >"$RUNNER_TEMP/hop-tests.log" 2>&1; then echo D09_REGRESSION=PASS; else echo D09_REGRESSION=FAIL; failed=1; fi
+          if python3 - "$RUNNER_TEMP/hop-test-result.json" FULL <<'PY'
+          import json,sys,re
+          from pathlib import Path
+          p=Path(sys.argv[1]); label=sys.argv[2]
+          results=[]
+          if p.is_file():
+              r=json.loads(p.read_text())
+              results=[entry for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="SceneRenderer.motion.test.tsx" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith("repaints a cached late viseme once on a single-pose actor and drops superseded or hidden cues")]
+          ok=[entry.get("status") for entry in results]==["passed"]
+          print("D09_CACHED_VISEME_RETRY_"+label+"="+("PASS" if ok else "FAIL"))
+          if not ok:
+              for entry in results:
+                  messages="\n".join(str(m) for m in entry.get("failureMessages",[]))
+                  category=next((x for x in ("TypeError","ReferenceError","RangeError","AssertionError","SyntaxError","TimeoutError") if x in messages),"other")
+                  locations=sorted(set((int(line),int(col)) for line,col in re.findall(r"SceneRenderer\.motion\.test\.tsx:(\d{1,5}):(\d{1,5})",messages)))[:8]
+                  print("D09_CACHED_VISEME_FAILURE="+json.dumps({"mode":label,"category":category,"locations":locations}))
+              sys.exit(1)
+          PY
+          then :; else failed=1; fi
           python3 - "$RUNNER_TEMP/hop-test-result.json" <<'PY'
           import json,sys
           from pathlib import Path
