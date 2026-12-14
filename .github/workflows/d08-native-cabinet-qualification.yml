@@ -1,4 +1,4 @@
-name: D08 0.4.3 T3 0.4.4 corrected Exchange and changed endpoint evidence
+name: D08 0.4.3 T3 0.4.4 reviewed Host, public provenance and original D03 Exchange boundary
 on:
   push:
     branches: ['ci/once/d08-native-cabinet-qualification/**']
@@ -30,16 +30,16 @@ jobs:
           fetch-depth: 2
       - name: Verify exact one-time request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-native-cabinet-qualification --profile d08-043-t3-044-exchange-endpoint-witness --revision site=e281a2b4a31db324124120b24a01711a48ef6f2a --revision domain=7677824cc2e9b333a2b07cffe26cd8e2c45da25a --revision d03=4e094cfe40a9cc04ec24cab3b1af5af17efc8f09 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision kernel_support=49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-native-cabinet-qualification --profile d08-043-t3-044-reviewed-host-public-boundary --revision site=bad3bdadd8a3e1804fedfd51f93ea4a810f822c7 --revision domain=7677824cc2e9b333a2b07cffe26cd8e2c45da25a --revision d03=4e094cfe40a9cc04ec24cab3b1af5af17efc8f09 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision kernel_support=49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7
       - name: Checkout exact site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/market-ops.ru
-          ref: 'e281a2b4a31db324124120b24a01711a48ef6f2a'
+          ref: 'bad3bdadd8a3e1804fedfd51f93ea4a810f822c7'
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
-          fetch-depth: 3
+          fetch-depth: 5
       - uses: actions/setup-node@v4
         with:
           node-version: '22.16.0'
@@ -67,11 +67,13 @@ jobs:
         working-directory: site
         run: |
           set -e
-          test "$(git rev-parse HEAD)" = 'e281a2b4a31db324124120b24a01711a48ef6f2a'
-          test "$(git rev-parse 'HEAD^{tree}')" = '3b7c5a1cbbe1eb707cf767cd1e2df4ad2f6bb5e8'
-          test "$(git rev-parse HEAD^1)" = '7668fb7b54e60ecf2573ff05336801ab1bff476e'
-          test "$(git rev-parse HEAD^1^1)" = '2dab72f633029b33ac022902d03f126e0716e9e7'
-          test "$(git rev-parse HEAD^1^2)" = 'c11199fcae5509dadcd2e2d09f18c41e624618ea'
+          test "$(git rev-parse HEAD)" = 'bad3bdadd8a3e1804fedfd51f93ea4a810f822c7'
+          test "$(git rev-parse 'HEAD^{tree}')" = '42b593fad3038bd4b545a78d5676e89375e0102b'
+          test "$(git rev-parse HEAD^1)" = 'c2a1c2aec16539eacb84a234efd0af342775b045'
+          test "$(git rev-parse HEAD~2)" = 'e281a2b4a31db324124120b24a01711a48ef6f2a'
+          test "$(git rev-parse HEAD~3)" = '7668fb7b54e60ecf2573ff05336801ab1bff476e'
+          test "$(git rev-parse HEAD~4)" = '2dab72f633029b33ac022902d03f126e0716e9e7'
+          test "$(git rev-parse HEAD~3^2)" = 'c11199fcae5509dadcd2e2d09f18c41e624618ea'
           test "$(git -C ../domain rev-parse HEAD)" = '7677824cc2e9b333a2b07cffe26cd8e2c45da25a'
           test "$(git -C ../domain rev-parse 'HEAD^{tree}')" = 'a2e1fea7a1aa48c7dfef553cc92dbd17fa1c467e'
           test "$(git -C ../domain rev-parse HEAD^)" = '911c14dfddf6b644e71882a0516410eea2dbfd99'
@@ -81,13 +83,14 @@ jobs:
           from pathlib import Path
           def names(args):
               return set(subprocess.check_output(args,text=True).splitlines())
-          assert names(["git","diff","--name-only","HEAD^1","HEAD"]) == {"tests/d08-t3-release-browser.mjs","scripts/diagnose-d08-host-endpoints.mjs","scripts/prepare-d08-t3-host.mjs","tests/d08-t3-release-build.test.mjs","release/ARTBAZY_NATIVE_DECISION_043_RU.md"}
+          assert names(["git","diff","--name-only","HEAD~2","HEAD"]) == {"tests/d08-t3-release-browser.mjs","scripts/local-endpoint-scan.mjs","scripts/verify-d08-t3-044-reviewed-endpoints.mjs","tests/local-endpoint-scan.test.mjs","tests/d08-t3-release-build.test.mjs","runtime/t3-platform/0.4.4/ENDPOINT_REVIEW_RU.md","release/ARTBAZY_NATIVE_DECISION_043_RU.md","scripts/diagnose-d08-public-endpoints.mjs"}
+          assert names(["git","diff","--name-only","HEAD^1","HEAD"]) == {"scripts/diagnose-d08-public-endpoints.mjs"}
           assert names(["git","-C","../domain","diff","--name-only","HEAD^","HEAD"]) == {"model/artbazy-native-decision-source.mjs","model/artbazy-native-decision-source.d.mts","tests/artbazy-native-decision-source.test.mjs"}
           passport = "t2-site-module/t2-config/marketops-workspace-passport.json"
           for path in (passport,"package-lock.json","t2-site-module/t2-config/domain.json","t2-site-module/t2-config/workspace.config.json","t2-site-module/t2-config/security/capability-control-plane.json","runtime/t3-platform/0.4.1/release.json","runtime/t3-platform/0.4.0/release.json"):
               assert subprocess.check_output(["git","show","HEAD^1:"+path]) == Path(path).read_bytes()
-          for path in ["runtime/t3-platform/0.4.4/ENDPOINT_REVIEW_RU.md","runtime/t3-platform/0.4.4/QUALIFICATION_RU.md","runtime/t3-platform/0.4.4/domain-assistant.json","runtime/t3-platform/0.4.4/domain-skills.json","runtime/t3-platform/0.4.4/release.json","runtime/t3-platform/candidate.json","scripts/check-no-localhost-in-dist.ts","scripts/local-endpoint-scan.mjs","scripts/prepare-d08-kernel-support.mjs","scripts/verify-d08-t3-044-preparation.mjs","scripts/verify-d08-t3-044-reviewed-endpoints.mjs","scripts/verify-original-t3-endpoints.mjs","tests/d08-t3-no-agent-cold.browser.mjs"]:
-              assert subprocess.check_output(["git","show","HEAD^1^2:"+path]) == Path(path).read_bytes()
+          for path in ["runtime/t3-platform/0.4.4/QUALIFICATION_RU.md","runtime/t3-platform/0.4.4/domain-assistant.json","runtime/t3-platform/0.4.4/domain-skills.json","runtime/t3-platform/0.4.4/release.json","runtime/t3-platform/candidate.json","scripts/check-no-localhost-in-dist.ts","scripts/prepare-d08-kernel-support.mjs","scripts/verify-d08-t3-044-preparation.mjs","scripts/verify-original-t3-endpoints.mjs","tests/d08-t3-no-agent-cold.browser.mjs"]:
+              assert subprocess.check_output(["git","show","HEAD~3^2:"+path]) == Path(path).read_bytes()
           active = json.loads(Path("runtime/t3-platform/candidate.json").read_text())
           assert active["version"] == "0.4.4"
           pin = json.loads(Path("runtime/t3-platform/0.4.4/release.json").read_text())
@@ -128,7 +131,7 @@ jobs:
       - name: Install original locked site dependencies
         working-directory: site
         run: |
-          test "$(git rev-parse HEAD)" = 'e281a2b4a31db324124120b24a01711a48ef6f2a'
+          test "$(git rev-parse HEAD)" = 'bad3bdadd8a3e1804fedfd51f93ea4a810f822c7'
           npm ci --no-audit --no-fund > "$RUNNER_TEMP/d08-install.log" 2>&1 || { echo D08_INSTALL=FAIL; exit 1; }
           echo D08_INSTALL=PASS
       - name: Checkout pinned original assistant
@@ -165,6 +168,8 @@ jobs:
           fi
           run_check HOSTING python -m unittest discover -s tests -p test_package_hosting.py
           run_check WITNESS_SYNTAX node --check scripts/diagnose-d08-host-endpoints.mjs
+          run_check PUBLIC_WITNESS_SYNTAX node --check scripts/diagnose-d08-public-endpoints.mjs
+          run_check D03_EXCHANGE_WITNESS_SYNTAX node --check "$GITHUB_WORKSPACE/ci-harness/tools/ci/d08-d03-native-exchange-boundary.mjs"
           run_check BROWSER_SYNTAX node --check tests/d08-t3-release-browser.mjs
           run_check RETENTION npm run test:d08:t3:retention
           run_check PRERENDER npm run test:d08:prerender
@@ -282,12 +287,26 @@ jobs:
         continue-on-error: true
         working-directory: site
         run: |
+          if ! grep -q 'family=HOST_' "$RUNNER_TEMP/d08-scanner.log"; then echo D08_CURRENT_HOST_NEW_FAILURE=NOT_OBSERVED; exit 0; fi
           rc=0
           D08_CURRENT_HOST_ENDPOINT_WITNESS_DIR="$GITHUB_WORKSPACE/site/dist/workspace" npm run prepare:t3:host -- "$GITHUB_WORKSPACE/original/packages/t3-core" "$RUNNER_TEMP/d08-current-diagnostic-host" "$RUNNER_TEMP/d08-inputs.zip" "$GITHUB_WORKSPACE/assistant" > "$RUNNER_TEMP/d08-current-endpoint.log" 2>&1 || rc=$?
           grep -E '^D08_CURRENT_ENDPOINT_(FILE path_sha256=[a-f0-9]{64} content_sha256=[a-f0-9]{64} family=[A-Z0-9_]+ hits=[0-9]+|[A-Z_]+=[A-Za-z0-9_:/.+= -]+)$' "$RUNNER_TEMP/d08-current-endpoint.log" | head -100 || true
           test ! -e "$RUNNER_TEMP/d08-current-diagnostic-host"
           test "$rc" = 0
           echo D08_CURRENT_DIAGNOSTIC_ONLY=PASS
+          echo D08_STRICT_GATE_REMAINS_FAILED=TRUE
+      - name: Fresh provenance of changed physical public chunk (not approval)
+        if: steps.endpoints.outcome == 'failure'
+        id: public_provenance
+        continue-on-error: true
+        working-directory: site
+        run: |
+          if ! grep -q 'family=PUBLIC_' "$RUNNER_TEMP/d08-scanner.log"; then echo D08_PUBLIC_ENDPOINT_NEW_FAILURE=NOT_OBSERVED; exit 0; fi
+          rc=0
+          npm_execpath="$(command -v npm)" node scripts/diagnose-d08-public-endpoints.mjs > "$RUNNER_TEMP/d08-public-endpoint.log" 2>&1 || rc=$?
+          grep -E '^D08_PUBLIC_ENDPOINT_(FILE path_sha256=[a-f0-9]{64} content_sha256=[a-f0-9]{64} hits=[0-9]+|COUNTS files=[0-9]+ reproduced=[0-9]+ hits=[0-9]+ mapped=[0-9]+ unproven=[0-9]+|SOURCE=[a-f0-9]{64}:[0-9]+:[A-Za-z0-9_@/:.+-]+|IDENTITY=[a-f0-9]{64}:NOT_REPRODUCED|[A-Z_]+=(PASS|NOT_GRANTED|NOT_ESTABLISHED))$' "$RUNNER_TEMP/d08-public-endpoint.log" | head -80 || true
+          test "$rc" = 0
+          echo D08_PUBLIC_DIAGNOSTIC_ONLY=PASS
           echo D08_STRICT_GATE_REMAINS_FAILED=TRUE
       - name: Exact private hosting ZIP and deterministic repeat
         id: archive
@@ -296,7 +315,7 @@ jobs:
         run: |
           set -e
           for attempt in first second; do
-            python scripts/package-hosting.py --platform t3 --expected-head e281a2b4a31db324124120b24a01711a48ef6f2a --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-044-$attempt.zip" > "$RUNNER_TEMP/d08-zip-$attempt.log" 2>&1 || { echo D08_PRIVATE_ZIP=FAIL; grep -oE 'D08_[A-Z0-9_]+' "$RUNNER_TEMP/d08-zip-$attempt.log" | sort -u | head -30 || true; exit 1; }
+            python scripts/package-hosting.py --platform t3 --expected-head bad3bdadd8a3e1804fedfd51f93ea4a810f822c7 --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-044-$attempt.zip" > "$RUNNER_TEMP/d08-zip-$attempt.log" 2>&1 || { echo D08_PRIVATE_ZIP=FAIL; grep -oE 'D08_[A-Z0-9_]+' "$RUNNER_TEMP/d08-zip-$attempt.log" | sort -u | head -30 || true; exit 1; }
           done
           cmp "$RUNNER_TEMP/d08-044-first.zip" "$RUNNER_TEMP/d08-044-second.zip" >/dev/null
           echo D08_PRIVATE_ZIP_READBACK_REPEAT=PASS
@@ -331,6 +350,17 @@ jobs:
         run: |
           python3 -m pip install 'jsonschema>=4,<5' --quiet
           node ci-harness/tools/ci/d08-d03-original-profile-witness.mjs kernel d03 domain site
+      - name: Original D03 owner physical archive and D08 foreign preview-cancel boundary
+        id: d03_exchange
+        continue-on-error: true
+        run: |
+          export PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome || command -v chromium)"
+          rc=0
+          node ci-harness/tools/ci/d08-d03-native-exchange-boundary.mjs site d03 domain original/packages/t3-core > "$RUNNER_TEMP/d08-d03-exchange.log" 2>&1 || rc=$?
+          grep -E '^D08_D03_EXCHANGE_[A-Z_]+=(PASS|NOT_ESTABLISHED|NOT_RUN|[A-Z_]+)$' "$RUNNER_TEMP/d08-d03-exchange.log" | head -45 || true
+          test "$rc" = 0
+          echo D08_D03_FOREIGN_PREVIEW_BOUNDARY=PASS
+          echo D08_D03_POSITIVE_TRANSFER=NOT_ESTABLISHED
       - name: Require each independent release gate
         env:
           ENDPOINTS: ${{ steps.endpoints.outcome }}
@@ -338,14 +368,17 @@ jobs:
           COLD: ${{ steps.cold.outcome }}
           PROJECT_BROWSER: ${{ steps.project_browser.outcome }}
           T0: ${{ steps.t0.outcome }}
+          D03_EXCHANGE: ${{ steps.d03_exchange.outcome }}
         run: |
           printf 'D08_GATE_ENDPOINTS=%s\nD08_GATE_ARCHIVE=%s\nD08_GATE_COLD=%s\nD08_GATE_T0=%s\n' "$ENDPOINTS" "$ARCHIVE" "$COLD" "$T0"
           printf 'D08_GATE_EXISTING_PROJECT_BROWSER=%s\n' "$PROJECT_BROWSER"
-          test "$ENDPOINTS" = success && test "$ARCHIVE" = success && test "$COLD" = success && test "$T0" = success && test "$PROJECT_BROWSER" = success
+          printf 'D08_GATE_D03_FOREIGN_PREVIEW=%s\n' "$D03_EXCHANGE"
+          test "$ENDPOINTS" = success && test "$ARCHIVE" = success && test "$COLD" = success && test "$T0" = success && test "$PROJECT_BROWSER" = success && test "$D03_EXCHANGE" = success
       - name: Remove private inputs and outputs
         if: always()
         run: |
           rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/domain" "$GITHUB_WORKSPACE/d03" "$GITHUB_WORKSPACE/original" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/t2" "$RUNNER_TEMP/d08-platform" "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-kernel" "$RUNNER_TEMP/d08-current-diagnostic-host" "$RUNNER_TEMP/d08-inputs.zip"
+          find "$GITHUB_WORKSPACE" -maxdepth 1 -type d -name '.d08-public-endpoint-*' -exec rm -rf -- {} +
           rm -f "$RUNNER_TEMP"/d08-*.log "$RUNNER_TEMP"/d08-044-*.zip "$RUNNER_TEMP"/d08-044-*.zip.json "$RUNNER_TEMP"/d08-044-*.json
           for p in site domain d03 original assistant t2; do test ! -e "$GITHUB_WORKSPACE/$p"; done
           echo D08_CLEANUP=PASS
