@@ -1,0 +1,16 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d07-t3-044-qualification",
+  "profile": "d07-044-d06-native-roundtrip",
+  "prepared_sha": "cbffcd353a0fe759513083f612e5c03d2455b555",
+  "revisions": {
+    "site": "059e43dd167a74acf3c2f766cfceaa3a098e178d",
+    "tree": "f2c28eb13cb0090cbd977b67ab184d16661208f1",
+    "domain": "043f60f8d6d70d40b4bc1c5cf4b2424ef37828dc",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "t2": "e70de29b72b83e2546f7ab74b17572685a728c17",
+    "d06": "c3bce81e653fd514800ffed0dea25f07db3e3059",
+    "d06_tree": "7cbb325a7fa959d86aca2143a6bf1e2ce1df4bde"
+  }
+}
