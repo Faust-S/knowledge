@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 85
     env:
-      SITE_PIN: 026c5cb04ec546b616f961c85e2fbe17d3f6e0b0
-      SUBJECT_PIN: 94bc2d58f864ae95e9c7b3bc951eadc02396953e
+      SITE_PIN: f8bfe353c468b12f3332cca1d6e616a005b4c3b4
+      SUBJECT_PIN: e264ba63494f8cda2143885e9ba3d63eaa520ab2
       D09_HOP_051_RASTER_WITNESS: '1'
       D09_HOP_051_RGBA_WITNESS: '1'
       D09_HOP_051_COMPRESSED_WITNESS: '1'
@@ -55,7 +55,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 026c5cb04ec546b616f961c85e2fbe17d3f6e0b0
+          ref: f8bfe353c468b12f3332cca1d6e616a005b4c3b4
           token: ${{ secrets.DOMEN }}
           path: private-site
           fetch-depth: 2
@@ -98,7 +98,7 @@ jobs:
           umask 077
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN" || { echo D09_PIN_SITE_COMMIT=FAIL; exit 1; }
           echo D09_PIN_SITE_COMMIT=PASS
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 41347b0fc141643c90e127e9570f3dde0ca9ce17 || { echo D09_PIN_SITE_TREE=FAIL; exit 1; }
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 326a983ba0ea4cb7d14793641916d7091473f07f || { echo D09_PIN_SITE_TREE=FAIL; exit 1; }
           echo D09_PIN_SITE_TREE=PASS
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ad4927ca6a70e7c227a5b09d1ee645313d46d366 || { echo D09_PIN_ASSISTANT_SKILLS_BLOB=FAIL; exit 1; }
           echo D09_PIN_ASSISTANT_SKILLS_BLOB=PASS
@@ -248,6 +248,11 @@ jobs:
           transition_ok=transition_results==[["passed"]]*len(transition_titles)
           print("D09_SPEECH_TRANSITION_"+"EARLY"+"="+("PASS" if transition_ok else "FAIL"))
           command_ok=command_ok and transition_ok
+          continuous_titles=["rolls one opted-in silent successor across three committed lines without replaying shared channels","does not rearm continuous preparation after cancel","does not rearm continuous preparation after stop","does not rearm continuous preparation after denied","does not rearm continuous preparation after hidden","releases a late continuous decoder after opt-out without playing or scheduling another"]
+          continuous_results=[[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="ProjectPlayer.saved-stage-audio.test.tsx" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith(title)] for title in continuous_titles] if p.is_file() else []
+          continuous_ok=continuous_results==[["passed"]]*len(continuous_titles)
+          print("D09_CONTINUOUS_SPEECH_"+"EARLY"+"="+("PASS" if continuous_ok else "FAIL"))
+          command_ok=command_ok and continuous_ok
           if not (ok and export_ok and canonical_ok and integrity_ok and command_ok): sys.exit(1)
           PY
           test "$early_failed" = 0
@@ -427,6 +432,11 @@ jobs:
               transition_ok=transition_results==[["passed"]]*len(transition_titles)
               print("D09_SPEECH_TRANSITION_"+label+"="+("PASS" if transition_ok else "FAIL"))
               command_ok=command_ok and transition_ok
+              continuous_titles=["rolls one opted-in silent successor across three committed lines without replaying shared channels","does not rearm continuous preparation after cancel","does not rearm continuous preparation after stop","does not rearm continuous preparation after denied","does not rearm continuous preparation after hidden","releases a late continuous decoder after opt-out without playing or scheduling another"]
+              continuous_results=[[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="ProjectPlayer.saved-stage-audio.test.tsx" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith(title)] for title in continuous_titles] if p.is_file() else []
+              continuous_ok=continuous_results==[["passed"]]*len(continuous_titles)
+              print("D09_CONTINUOUS_SPEECH_"+label+"="+("PASS" if continuous_ok else "FAIL"))
+              command_ok=command_ok and continuous_ok
               good=good and ok and export_ok and canonical_ok and integrity_ok and command_ok
           if not good: sys.exit(1)
           PY
