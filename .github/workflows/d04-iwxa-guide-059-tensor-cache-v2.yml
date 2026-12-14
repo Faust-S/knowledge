@@ -1,0 +1,193 @@
+name: D04 tokenizer and tensor cache Linux
+on:
+  push:
+    branches:
+      - 'ci/once/d04-iwxa-guide-059-tensor-cache-v2/35253e232da91785684c05415fa4146f150519d7'
+    paths:
+      - '.github/ci-requests/d04-iwxa-guide-059-tensor-cache-v2.json'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  journey:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      SITE_PIN: 35253e232da91785684c05415fa4146f150519d7
+      SITE_TREE: 6f5ebb5866ea7bdd3e70624ecc9941c2ef6e4292
+      CORE_PIN: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+      ASSISTANT_PIN: b17abe5b8224a93e80c438d726e5f2c06f5c5855
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-control
+          fetch-depth: 2
+          persist-credentials: false
+          show-progress: false
+      - name: Verify exact one-time request
+        working-directory: ci-control
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$BEFORE"
+          test "$(git diff --name-status HEAD^ HEAD)" = "$(printf 'A\t.github/ci-requests/d04-iwxa-guide-059-tensor-cache-v2.json')"
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          const q=JSON.parse(readFileSync('.github/ci-requests/d04-iwxa-guide-059-tensor-cache-v2.json','utf8')),e=process.env;
+          if(q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.core!==e.CORE_PIN||q.assistant!==e.ASSISTANT_PIN||q.profile!=='d04-iwxa-guide-059-tensor-cache-v2'||e.GITHUB_REF_NAME!=='ci/once/d04-iwxa-guide-059-tensor-cache-v2/35253e232da91785684c05415fa4146f150519d7')process.exit(1);
+          console.log('ONE_TIME_REQUEST=PASS');
+          JS
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/bazmed.ru
+          ref: 35253e232da91785684c05415fa4146f150519d7
+          token: ${{ secrets.DOMEN }}
+          path: private-site
+          persist-credentials: false
+          show-progress: false
+          fetch-depth: 1
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+          path: original-t3
+          sparse-checkout: packages/t3-core
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: b17abe5b8224a93e80c438d726e5f2c06f5c5855
+          token: ${{ secrets.DOMEN }}
+          path: original-assistant
+          sparse-checkout: browser-local-inference/domain-assistant
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Verify exact source revisions and original portable platform
+        shell: bash
+        env:
+          PLATFORM_ARTIFACT_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d04-verify"
+          mkdir -p "$stage"
+          test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
+          test "$(git -C private-site rev-parse HEAD^{tree})" = "$SITE_TREE"
+          test "$(git -C original-t3 rev-parse HEAD)" = "$CORE_PIN"
+          test "$(git -C original-assistant rev-parse HEAD)" = "$ASSISTANT_PIN"
+          test "$(git -C original-t3 rev-parse HEAD^{tree})" = '6e6ab36a94bfe71fe4104573b7034e85127cc76d'
+          test "$(git -C original-t3 rev-parse HEAD:packages/t3-core/src)" = '553fb6c2878f462a879443c2a6950b33dcea459f'
+          echo EXACT_SOURCE_PINS=PASS
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          const paths=new Set(['main.mjs','device-policy.mjs','field-policy.mjs','skill-runtime.mjs']);
+          const read=(name)=>JSON.parse(readFileSync('private-site/runtime/t3-platform/0.4.4/'+name,'utf8'));
+          try {
+            const release=read('release.json'), manifest=read('domain-assistant.json'), e=process.env;
+            const root='browser-local-inference/domain-assistant';
+            if(release.assistantSourceCommit!==e.ASSISTANT_PIN||manifest.sourceCommit!==e.ASSISTANT_PIN||
+               manifest.sourceRoot!==root||manifest.sharedEngineSource!==e.CORE_PIN||release.sourceCommit!==e.CORE_PIN||
+               manifest.webllm!==release.webllm||manifest.files.length!==paths.size) throw Error('PIN');
+            for(const row of manifest.files){
+              if(!paths.delete(row.path)||!/^[0-9a-f]{40}$/.test(row.blob))throw Error('PATH');
+              const sha=execFileSync('git',['-C','original-assistant','rev-parse','HEAD:'+root+'/'+row.path],
+                                     {encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim();
+              if(sha!==row.blob)throw Error('BLOB');
+            }
+            if(paths.size)throw Error('LEFTOVER');
+            console.log('ASSISTANT_COMPOSITION=PASS');
+          } catch {
+            console.log('ASSISTANT_COMPOSITION=FAIL');
+            process.exitCode=1;
+          }
+          JS
+          curl -fsSL --retry 2 -H "Authorization: Bearer $PLATFORM_ARTIFACT_TOKEN" -H 'Accept: application/vnd.github+json' -o "$stage/release-artifact.zip" https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/16537559858/zip
+          printf '%s  %s\n' 3d452d512611c5f2c50cfac2903cba8dd6f5a8986c4c22753fa1ce36803c5a3a "$stage/release-artifact.zip" | sha256sum --check --status
+          unzip -p "$stage/release-artifact.zip" platform-inputs.zip > "$stage/platform-inputs.zip"
+          printf '%s  %s\n' 9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb "$stage/platform-inputs.zip" | sha256sum --check --status
+          test "$(git -C original-t3 rev-parse HEAD:packages/t3-core)" = 'a1ea4a5939b409572f8c5c6b4410031728e70665'
+          unzip -p "$stage/platform-inputs.zip" t3-platform-inputs.json >"$stage/platform-manifest.json"
+          printf '%s  %s\n' 59960c6aed47a6aebbb55c9958c7282b70a7e13213a86c1ee715ea9ae37097c6 "$stage/platform-manifest.json" | sha256sum --check --status
+          cd private-site
+          if node scripts/bazmed-t3-platform-inputs.mjs import "$stage/platform-inputs.zip" >"$stage/platform.log" 2>&1; then echo ORIGINAL_PLATFORM=PASS; else echo ORIGINAL_PLATFORM=FAIL; exit 1; fi
+      - name: Build
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d04-verify"
+          phase() {
+            local label="$1"; shift
+            if "$@" >"$stage/$label.log" 2>&1; then echo "$label=PASS"; else echo "$label=FAIL"; exit 1; fi
+          }
+          phase SITE_DEPENDENCIES npm ci --no-audit --no-fund --include=dev
+          phase SOURCE_TESTS node --test tests/care-organization.test.mjs tests/care-scope.test.mjs tests/personal-goal-profile.test.mjs tests/bazmed-areas-light-contrast.test.mjs tests/bazmed-exchange-light-contrast.test.mjs
+          phase GUIDES_AND_IMAGES node --test tests/bazmed-instructions.test.mjs
+          phase SITE_TYPES ./node_modules/.bin/tsc --noEmit --pretty false
+          phase ORIGINAL_HOST npm run t3:host:prepare -- "$GITHUB_WORKSPACE/original-t3/packages/t3-core" runtime/t3-platform/0.4.4/prepared-host runtime/t3-platform/0.4.4/platform-inputs.zip "$GITHUB_WORKSPACE/original-assistant/browser-local-inference/domain-assistant"
+          phase ONE_DIST npm run build
+          phase DIST_CHECK npm run release:check-dist -- --manifest "$stage/dist-inventory.json"
+      - name: Check model installation only
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d04-verify"
+          command -v firefox >/dev/null
+          command -v geckodriver >/dev/null
+          if ! command -v vulkaninfo >/dev/null || ! command -v xvfb-run >/dev/null || ! compgen -G '/usr/share/vulkan/icd.d/lvp_icd*.json' >/dev/null; then
+            sudo apt-get update >"$stage/mesa-install.log" 2>&1
+            sudo apt-get install -y --no-install-recommends xvfb xauth mesa-vulkan-drivers vulkan-tools >>"$stage/mesa-install.log" 2>&1
+          fi
+          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -name 'lvp_icd*.json' -print -quit)"
+          test -n "$icd" || { echo D04_MESA_ICD_MISSING; exit 1; }
+          mkdir -m 700 "$stage/display"
+          export VK_DRIVER_FILES="$icd" VK_ICD_FILENAMES="$icd" XDG_RUNTIME_DIR="$stage/display"
+          export MOZ_ENABLE_WAYLAND=0 LIBGL_ALWAYS_SOFTWARE=1
+          vulkaninfo --summary >"$stage/vulkan.log" 2>&1
+          grep -Eqi 'deviceName.*(llvmpipe|lavapipe)' "$stage/vulkan.log"
+          echo D04_MESA=PASS
+          setsid python3 qualification/bazmed-instruction-local-origin.py --dist dist --proxy-port 18123 --offline-file "$stage/offline" --model-window "$stage/model-delivery" --delivery-diagnostics >"$stage/server.log" 2>&1 &
+          pid=$!
+          trap 'kill -- "-$pid" 2>/dev/null || true' EXIT
+          ready=0
+          for n in $(seq 1 40); do
+            if curl -fsSk --noproxy "" --proxy http://127.0.0.1:18123 --max-time 3 https://bazmed.ru/zhurnal/instruktsii/ >/dev/null 2>&1; then ready=1; break; fi
+            sleep 1
+          done
+          test "$ready" = 1 || { echo D04_LOCAL_ORIGIN_UNAVAILABLE; exit 1; }
+          denied="$(curl -sk --noproxy "" --proxy http://127.0.0.1:18123 --max-time 3 https://example.invalid/ -o /dev/null -w '%{http_connect}' || true)"
+          test "$denied" = 403 || { echo D04_ORIGIN_ISOLATION_FAILED; exit 1; }
+          log="$stage/model-install.log"
+          result=0
+          timeout 1500 xvfb-run -a -s "-screen 0 1600x1200x24" python3 qualification/capture-bazmed-instruction-fragments.py --assembled-batch offline-guide59 --guide59-install-only --offline-file "$stage/offline" --model-window "$stage/model-delivery" --origin https://bazmed.ru --local-proxy-port 18123 --revision "$SITE_PIN" --output "$stage/model-install" >"$log" 2>&1 || result=$?
+          grep -E '^D04_GUIDE59_WORKER_PREFLIGHT=(NO_WORKER_GPU|NO_ADAPTER|BUFFER_LIMIT|BINDING_LIMIT|WORKGROUP_STORAGE_LIMIT|SHADER_BUFFER_LIMIT|ADAPTER_INFO_UNAVAILABLE|LIMITS_PASS|PROBE_UNAVAILABLE|PROBE_TIMEOUT)$' "$log" || true
+          grep -E '^D04_CAPTURE_ERROR=D04_GUIDE59_GPU_PREFLIGHT_(NO_WORKER_GPU|NO_ADAPTER|BUFFER_LIMIT|BINDING_LIMIT|WORKGROUP_STORAGE_LIMIT|SHADER_BUFFER_LIMIT|ADAPTER_INFO_UNAVAILABLE|LIMITS_PASS|PROBE_UNAVAILABLE|PROBE_TIMEOUT)$' "$log" || true
+          grep -E '^D04_GUIDE59_MODEL_STATE=(READY|PREPARING|TRANSFER_OR_INIT|FILES_OR_LEASE|CACHE|QUOTA|GPU_INIT|GPU_DEVICE|WORKER|LEASE_CLOSE|CANCELLED|OTHER_INSTALL|UNKNOWN):(NA|[0-9]|[1-9][0-9]|100):[01]:[01]$' "$log" || true
+          grep -E '^D04_GUIDE59_(CONTROLLER=PASS|MODEL_CONSENT=PASS|EXTERNAL_DELIVERY_CLOSED=PASS|INSTALL_ONLY=PASS|INSTALL_STAGE=(INSTALL_MODULE|INSTALL_PERMISSION|ENGINE_MODULE|ENGINE_LOAD|READY|STOPPED|INSTALL_MODULE_FAILED|INSTALL_PERMISSION_FAILED|ENGINE_MODULE_FAILED|ENGINE_LOAD_FAILED|INSTALL_FINISH_FAILED))$' "$log" || true
+          grep -E '^D04_CAPTURE_ERROR=D04_(GUIDE59_(EXPECTED_CLEAN_BROWSER_MODEL|ORIGINAL_WORKER_NOT_CONTROLLING|MODEL_CONSENT_CONTENT|EXPECTED_INSTALL_STAGE_MISSING|EXTERNAL_DELIVERY_NOT_CLOSED|MODEL_FAILED_(INSTALL_MODULE_FAILED|INSTALL_PERMISSION_FAILED|ENGINE_MODULE_FAILED|ENGINE_LOAD_FAILED|INSTALL_FINISH_FAILED|FILES_OR_LEASE|CACHE|QUOTA|GPU_INIT|GPU_DEVICE|WORKER|LEASE_CLOSE|CANCELLED|OTHER_INSTALL))|CAPTURE_TIMEOUT_(COLD_WORKER_READY|COLD_WORKER_RESTORED|COLD_INSTALL_CONSENT|D04_GUIDE59_(MODEL_CONSENT|COMPATIBILITY|LIGHT_MODEL|BROWSER_MODEL_READY)))$' "$log" || true
+          grep -E '^D04_GUIDE59_ASSET_CACHE=(BEFORE|AFTER)(:(HIT|MISS|NON_OK|UNKNOWN)){4}$' "$log" || true
+          grep -E '^D04_GUIDE59_MODEL_CACHE=(BEFORE|AFTER)(:(HIT|MISS|NON_OK|UNKNOWN)){6}$' "$log" || true
+          grep -E '^D04_GUIDE59_TRANSPORT=(MODEL_PROVIDER|WASM_PROVIDER|MODEL_ASSET_CDN|OTHER):(REQUEST|WINDOW_CLOSED|NOT_ALLOWED|UPSTREAM_UNREACHABLE|TUNNEL_OPEN|TLS_BYTES|TUNNEL_CLOSED_BY_WINDOW)$' "$stage/server.log" || true
+          test ! -e "$stage/model-delivery" || { echo D04_EXTERNAL_DELIVERY=FAIL; exit 1; }
+          test "$result" = 0 || { echo D04_INSTALL_DIAGNOSTIC=FAIL; exit 1; }
+          grep -Fxq D04_GUIDE59_INSTALL_ONLY=PASS "$log"
+          grep -Fxq D04_GUIDE59_EXTERNAL_DELIVERY_CLOSED=PASS "$log"
+          test -z "$(find "$stage/model-install" -type f -iname '*.png' -print -quit)"
+          echo D04_INSTALL_DIAGNOSTIC=PASS
+      - name: Clean temporary inputs and outputs
+        if: ${{ always() }}
+        run: rm -rf private-site original-assistant original-t3 "$RUNNER_TEMP/d04-verify"
