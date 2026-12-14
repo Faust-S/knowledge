@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d02-club-research-auxiliary",
+  "prepared_sha": "81c2767e448b3aa800d6b1d4d2e235ef49c579e1",
+  "profile": "auxiliary-native-091022",
+  "revisions": {
+    "club": "0c63a2263f19c2858b11328f48fea793afb67f38",
+    "akis": "198dc49e9e39a2e7b76d54c159285ea59e036856"
+  },
+  "reason": "NATIVE_PRIVATE_SOURCE_EXECUTION_UNAVAILABLE_LOCALLY"
+}
