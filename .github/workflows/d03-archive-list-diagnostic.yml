@@ -1,0 +1,77 @@
+name: D03 archive list reference diagnostic
+on:
+  push:
+    branches:
+      - 'ci/once/d03-archive-list-diagnostic/b74041987e5028855182df1333fd60be28cbd71c'
+    paths:
+      - '.github/ci-requests/d03-archive-list-diagnostic.json'
+permissions:
+  contents: read
+jobs:
+  native:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      SITE_PIN: b74041987e5028855182df1333fd60be28cbd71c
+      SITE_TREE: c3075b82b12d5dc4c69ffba54d592f9b6fe48d98
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-control
+          fetch-depth: 2
+          persist-credentials: false
+          show-progress: false
+      - name: Admit immutable single request
+        working-directory: ci-control
+        shell: bash
+        env:
+          EXPECTED_BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$EXPECTED_BEFORE"
+          test "$(git rev-list --parents -n 1 HEAD | wc -w)" = 2
+          test "$(git diff --name-status HEAD^ HEAD)" = "$(printf 'A\t.github/ci-requests/d03-archive-list-diagnostic.json')"
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          const q=JSON.parse(readFileSync('.github/ci-requests/d03-archive-list-diagnostic.json','utf8')),e=process.env;
+          if(q.workflow!=='d03-archive-list-diagnostic'||q.prepared!==e.EXPECTED_BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.build!==false||q.profile!=='addressed-native-no-host-no-delivery'||e.GITHUB_REF_NAME!=='ci/once/d03-archive-list-diagnostic/b74041987e5028855182df1333fd60be28cbd71c')process.exit(1);
+          console.log('ONE_TIME_REQUEST=PASS');
+          JS
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazy.ru
+          ref: b74041987e5028855182df1333fd60be28cbd71c
+          token: ${{ secrets.DOMEN }}
+          path: private-site
+          persist-credentials: false
+          show-progress: false
+          fetch-depth: 1
+      - name: Verify exact original checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = "$SITE_TREE"
+          echo SITE_IDENTITY=PASS
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Locate remaining withdrawn archive list references
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import {readdirSync,readFileSync} from 'node:fs';
+          const dir='runtime/artbazy-module',own=new Set(['w5-payment-fact-record.mjs','w5-management-decision-record.mjs','w5-decision-effect-record.mjs']);
+          for(const name of readdirSync(dir)){
+            if(!/\.(?:mjs|ts|tsx)$/.test(name)||/\.test\.|\.d\.mts$|(?:audit|fixture|verify)[.-]/.test(name)||own.has(name))continue;
+            const lines=readFileSync(dir+'/'+name,'utf8').split('\n');
+            for(const [i,l] of lines.entries())if(/\b(?:PAYMENT_FACT_COMMANDS|DECISION_RECORD_COMMANDS|DECISION_EFFECT_COMMANDS)\.list\b|ru\.iwxa\.artbazy\.command\.(?:payment-fact|decision|decision-effect)\.list(?!-historical)\b/.test(l))console.log('ACTIVE_ARCHIVE_LIST_REF='+name+':'+(i+1));
+          }
+          JS
+      - name: Remove private inputs and raw logs
+        if: always()
+        run: rm -rf -- "$GITHUB_WORKSPACE/private-site" "$RUNNER_TEMP/d03-archive-list-diagnostic.log"
