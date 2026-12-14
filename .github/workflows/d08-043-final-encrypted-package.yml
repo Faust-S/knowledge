@@ -235,9 +235,9 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          fingerprint="$(openssl pkey -pubin -in tools/ci/d08-release-recipient.pem -outform DER | sha256sum | cut -d ' ' -f 1)"
-          test "$fingerprint" = '3f40c0866c362fb376bbf7c419f219d2816a1e684d0c5ffa175cf034feb00140'
-          node tools/ci/d08-043-release-transport.mjs encrypt "$RUNNER_TEMP/d08-delivery.zip" tools/ci/d08-release-recipient.pem "$RUNNER_TEMP/d08-encrypted" > "$RUNNER_TEMP/d08-encrypt.log" 2>&1 || { echo D08_ENCRYPTED_TRANSPORT=FAIL; exit 1; }
+          fingerprint="$(openssl pkey -pubin -in tools/ci/d08-043-owner-delivery-recipient.pem -outform DER | sha256sum | cut -d ' ' -f 1)"
+          test "$fingerprint" = '5600d051bc34a34e8f7378f2a7b6ebe45b1e7214af7367b116e01079a49c0ed1'
+          node tools/ci/d08-043-release-transport.mjs encrypt "$RUNNER_TEMP/d08-delivery.zip" tools/ci/d08-043-owner-delivery-recipient.pem "$RUNNER_TEMP/d08-encrypted" > "$RUNNER_TEMP/d08-encrypt.log" 2>&1 || { echo D08_ENCRYPTED_TRANSPORT=FAIL; exit 1; }
           echo D08_ENCRYPTED_TRANSPORT=PASS
       - name: Remove all private plaintext before transfer
         if: always()
