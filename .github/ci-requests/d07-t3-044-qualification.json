@@ -1,0 +1,16 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d07-t3-044-qualification",
+  "profile": "d07-044-handoff-pointer-retry",
+  "prepared_sha": "feee443550fa6b249a0bc5b1daf012cdd73a95b1",
+  "revisions": {
+    "site": "6aa13e04a748d0bceb48f5882e58c848ea173d49",
+    "tree": "40be6b05461cf2593c9b531ea6bcf65dfa2ac375",
+    "domain": "043f60f8d6d70d40b4bc1c5cf4b2424ef37828dc",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "t2": "e70de29b72b83e2546f7ab74b17572685a728c17",
+    "d06": "c3bce81e653fd514800ffed0dea25f07db3e3059",
+    "d06_tree": "7cbb325a7fa959d86aca2143a6bf1e2ce1df4bde"
+  }
+}
