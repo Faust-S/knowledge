@@ -1667,6 +1667,51 @@ test("D7 explicit hybrid Control preserves the exact native protection and revie
    assert.equal(sealed.profile,H);assert.equal(sealed.archiveSha256,archiveSha256);assert.equal(sealed.ciphertextSha256,cipherSha256);
    assert.deepEqual(sealed.ciphertext,cipher);assert.equal(sealed.savedToDevice,false);assert.equal(sealCalls,n+1);assert.ok(sender.proofCount>0);
  });
+ await t.test("hybrid seal HTTP body remains exact through 33 MiB, without replay or stale release",async()=>{
+   const raw=(fixture,verb,payload)=>fetch(fixture.origin+"/api/t3/native-d7",{
+     method:"POST",headers:{Origin:fixture.origin,Authorization:"Bearer "+fixture.token,
+       "Content-Type":"application/json","X-IWXA-Context-Epoch":"1"},
+     body:JSON.stringify({verb,payload})
+   });
+   for(const size of [4096,1024*1024,33*1024*1024]){
+     const q=await makeSeal(),{archiveBytes,...fields}=q,n=sealCalls;
+     const wire={...fields,archiveBytesBase64url:Buffer.from(archiveBytes).toString("base64url")};
+     const large=new Uint8Array(size);large.set(cipher);
+     const digest=hash(large);
+     receiptMutation=r=>({...r,ciphertext:large,ciphertextSha256:digest});
+     try{
+       const response=await raw(f,"age.seal",wire);
+       assert.equal(response.status,200);
+       assert.equal(response.headers.get("content-type"),"application/json; charset=utf-8");
+       assert.equal(response.headers.get("cache-control"),"no-store");
+       assert.equal(response.headers.get("x-content-type-options"),"nosniff");
+       assert.equal(response.headers.get("referrer-policy"),"no-referrer");
+       const exact=JSON.stringify({result:{format:"age-encryption.org/v1",profile:H,
+         planRef:q.protectionPlan.planRef,approvalDigest:q.approvalDigest,archiveSha256,
+         recipientIds:q.recipientIds,ciphertextSha256:digest,ciphertextBase64url:Buffer.from(large).toString("base64url")}});
+       const body=Buffer.from(await response.arrayBuffer());
+       assert.equal(body.length,Buffer.byteLength(exact));assert.equal(hash(body),hash(exact));
+       const replay=await raw(f,"age.seal",wire);
+       assert.equal(replay.status,403);assert.deepEqual(await replay.json(),{error:"T3_D7_NATIVE_OUTCOME_UNKNOWN"});
+       assert.equal(sealCalls,n+1);
+     }finally{receiptMutation=null;}
+   }
+   // Independently invalidate an original Control fixture after native seal.
+   // No success body may be released, even if the owner returned exact bytes.
+   const other=await fixture({nativeD7PortFor:async()=>host});
+   try{
+     const prepared=await raw(other,"age.prepareSeal",expected);
+     assert.equal(prepared.status,200);const plan=(await prepared.json()).result;
+     const wire={...expected,protectionPlan:plan,recipientIds:plan.recipientIds,
+       archiveBytesBase64url:Buffer.from(archive).toString("base64url"),
+       approvalDigest:await approvalDigest({operation:"SEAL",plan})};
+     const n=sealCalls;
+     receiptMutation=r=>{other.invalidate();return r;};
+     const stale=await raw(other,"age.seal",wire);
+     assert.equal(stale.status,403);assert.deepEqual(await stale.json(),{error:"T3_D7_NATIVE_OUTCOME_UNKNOWN"});
+     assert.equal(sealCalls,n+1);
+   }finally{receiptMutation=null;await other.close();}
+ });
  await t.test("seal requires typed native approval, original plan and no arbitrary request fields",async()=>{
    const q=await makeSeal(),n=sealCalls;
    for(const mode of ["BOOLEAN","WRONG_DIGEST","DENIED"]){reviewMode=mode;try{await assert.rejects(client.seal(q),{code:"T3_D7_NATIVE_OUTCOME_UNKNOWN"});}finally{reviewMode="CONFIRMED";}}

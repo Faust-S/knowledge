@@ -117,6 +117,32 @@ function reply(res,status,value){
     "Referrer-Policy":"no-referrer"});
   res.end(JSON.stringify(value));
 }
+// Only called with the literal result of the original hybrid seal dispatch,
+// after the existing final epoch and bearer check. Never called on input or
+// a raw native owner result. Preserve the generic JSON path for other shapes.
+function sealResponseParts(result){
+  const {ciphertextBase64url,...meta}=result;
+  if(typeof ciphertextBase64url!=="string"||ciphertextBase64url.length===0||
+    ciphertextBase64url.length>Math.ceil(D7_CIPHER/3)*4||
+    Object.keys(result).join(",")!=="format,profile,planRef,approvalDigest,archiveSha256,recipientIds,ciphertextSha256,ciphertextBase64url"||
+    /[^A-Za-z0-9_-]/.test(ciphertextBase64url))return null;
+  const prefix=JSON.stringify({result:meta}).slice(0,-2)+',"ciphertextBase64url":"';
+  return [prefix,ciphertextBase64url,'"}}'];
+}
+function replyHybridSealBuffer(res,result){
+  const parts=sealResponseParts(result);
+  if(parts===null)return reply(res,200,{result});
+  const prefix=Buffer.from(parts[0],"utf8"),ciphertext=parts[1],suffix=parts[2];
+  const body=Buffer.alloc(prefix.length+ciphertext.length+suffix.length);
+  prefix.copy(body);
+  const n=body.write(ciphertext,prefix.length,ciphertext.length,"latin1");
+  if(n!==ciphertext.length||body.write(suffix,prefix.length+n,suffix.length,"ascii")!==suffix.length)
+    throw new Error("T3_D7_NATIVE_OUTCOME_UNKNOWN");
+  res.writeHead(200,{"Content-Type":"application/json; charset=utf-8",
+    "Cache-Control":"no-store","X-Content-Type-Options":"nosniff",
+    "Referrer-Policy":"no-referrer"});
+  res.end(body);
+}
 async function bodyFrom(req,limit=MAX_BODY){
   const parts=[];let total=0;
   for await(const chunk of req){
@@ -623,7 +649,16 @@ export function createOriginalControlHttpHandler({
             requireThat(before===await epochNow()&&authenticated(req),
               ["age.seal","age.commitImport","age.cancelImport"].includes(input.verb)
                 ?"T3_D7_NATIVE_OUTCOME_UNKNOWN":"STALE_CONTEXT_OPERATION");
-            reply(res,200,{result});return true;
+            if(input.verb==="age.seal"){
+              // Keep the existing final release gate immediately above.
+              // One synchronous response, no new await or external authority.
+              try{replyHybridSealBuffer(res,result);}
+              catch{
+                if(res.headersSent){res.destroy();return true;}
+                refused("T3_D7_NATIVE_OUTCOME_UNKNOWN");
+              }
+            }else reply(res,200,{result});
+            return true;
           }
           requireThat((payload.profile===undefined||payload.profile==="IWXA_T3_AGE_CARRIER/1")&&
             input.verb!=="age.revalidateSeal","T3_D7_PROTECTION_PROFILE_UNSUPPORTED");
