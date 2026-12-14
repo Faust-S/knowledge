@@ -1,0 +1,52 @@
+name: Q11 D7 original Control candidate 0.80
+on:
+  push:
+    branches: ['ci/once/q11-d7-control-081/*']
+    paths: ['.github/ci-requests/q11-d7-control-081.json']
+permissions:
+  contents: read
+concurrency:
+  group: q11-d7-control
+  cancel-in-progress: false
+jobs:
+  scoped-regression:
+    if: github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Verify exact one-time request and source
+        env:
+          BEFORE: ${{ github.event.before }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          def git(*args): return subprocess.check_output(['git',*args],text=True).strip()
+          path='.github/ci-requests/q11-d7-control-081.json'
+          prepared=os.environ['BEFORE']
+          expected={'schema':'iwxa.ci.once/1','workflow':'q11-d7-control-081','preparedSha':prepared,'sourceSha':'8d93bd789e25366758710a74c12fa3c7d4bbadb3','sourceTree':'73380b8bf6e96b1731b8e2d0e1b7329179740236','profile':'PUBLIC_ORIGINAL_CONTROL_SCOPED_REGRESSION','reason':'LOCAL_FULL_CHECKOUT_DNS_UNAVAILABLE'}
+          assert json.load(open(path)) == expected
+          assert os.environ['BRANCH']=='ci/once/q11-d7-control-081/'+prepared
+          assert git('rev-list','--parents','-n','1','HEAD').split()[1:]==[prepared]
+          assert git('diff','--name-status',prepared,'HEAD')=='A\t'+path
+          assert git('rev-list','--parents','-n','1',prepared).split()[1:]==['8d93bd789e25366758710a74c12fa3c7d4bbadb3']
+          assert git('diff','--name-status','8d93bd789e25366758710a74c12fa3c7d4bbadb3',prepared)=='A\t.github/workflows/q11-d7-control-081.yml'
+          assert git('rev-parse','8d93bd789e25366758710a74c12fa3c7d4bbadb3^{tree}')=='73380b8bf6e96b1731b8e2d0e1b7329179740236'
+          expected_files=json.loads('{"src/t3/original-control-http-handler.mjs":"cadb576647a68d037917d4d955f353c7204496c4","src/t3/d7-hybrid-control-transport.mjs":"cd2eb283af418b0ff747eb53c08d9f76ddba4ed2","src/t3/d7-protection-binding.mjs":"3bb29cb2d2fcc03336ab54740e9a6cff1c7ffead","tests/t3-d1-original-control-http.test.mjs":"457b97b2b55f76d1c6e7f64c0c53dd0ffa995129","tests/t3-d7-bounded-preview.test.mjs":"0125e1fd776a6978c0f1b981271090a8c4c388ac","tests/t3-d7-protection-binding.test.mjs":"7a00236ac3d96ef4da81686a0467e160ad049847","tests/t3-d7-signed-native-host.test.mjs":"5b487bafd1ba2e5bdc582ee1f5a87411032e69ea"}')
+          for path,h in expected_files.items():
+              assert git('hash-object','packages/t3-core/'+path)==h,path
+          print('Q11_EXACT_ONE_SHOT_SOURCE=PASS')
+          PY
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Original Control HTTP and adjacent D7 regressions
+        working-directory: packages/t3-core
+        run: |
+          set -euo pipefail
+          node --version
+          node --test --test-concurrency=1 tests/t3-d1-original-control-http.test.mjs tests/t3-d7-bounded-preview.test.mjs tests/t3-d7-protection-binding.test.mjs tests/t3-d7-signed-native-host.test.mjs
