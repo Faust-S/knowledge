@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "4df1dd4867fea4b6eb7637322ca7c6b2a6a78594",
+  "profile": "internal-sou-original-stage-material-evidence",
+  "revisions": {
+    "subject": "7b30a85157d44d9f75cfde1093ca0b0a8a90d42c"
+  },
+  "reason": "Qualify explicit local stage material selection and exact original T3 in-memory source-owner observations with synthetic Object Asset and predecessor Result read ports; no live Workspace, installed Agent, sharing or grants."
+}
