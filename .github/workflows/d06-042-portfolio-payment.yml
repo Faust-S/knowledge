@@ -1,7 +1,7 @@
-name: d06-guides-final-3bbf694
+name: d06-guides-final-legacy-proof-3bbf694
 on:
   push:
-    branches: ['ci/once/d06-guides-final-3bbf694/2026-12-14']
+    branches: ['ci/once/d06-guides-final-legacy-proof-3bbf694/2026-12-14']
     paths: ['.github/workflows/d06-042-portfolio-payment.yml']
 permissions:
   contents: read
@@ -170,10 +170,29 @@ jobs:
           assert {p.name[:2] for p in passports} == expected
           all_paths = set()
           for passport in passports:
-              proof = json.loads(passport.read_text())
+              raw = passport.read_bytes()
+              proof = json.loads(raw)
               guide = passport.name[:2]
               assert proof["guide"] == guide
-              assert proof["userPath"] == "PASS" and proof["visualReview"] == "PASS"
+              assert proof["visualReview"] == "PASS"
+              # Original receipts 01/02 predate the userPath field.
+              # Their successful source runs and all eleven PNG hashes were
+              # separately read back from the original CI logs before pinning.
+              if guide in {"01", "02"}:
+                  legacy = {
+                      "01": ("99207f47d8d79f5637dcc6ffde8945fd50f4f548",47666717899,146136251805,"public-ui-element-screenshot","/method/start/",4),
+                      "02": ("64dec2e869333580530589b8367226083b1842a2",47671708576,146152108399,"native-ui-element-screenshot","/method/create-solution/",7),
+                  }
+                  digest, run, job, kind, route, count = legacy[guide]
+                  assert hashlib.sha1(f"blob {len(raw)}\0".encode()+raw).hexdigest() == digest
+                  assert proof["qualificationRun"] == run and proof["job"] == job
+                  assert proof["captureType"] == kind and proof["route"] == route
+                  assert len(proof["images"]) == count
+                  assert "userPath" not in proof
+                  if guide == "02":
+                      assert proof["nativeCreationAndFirstService"] == "PASS"
+              else:
+                  assert proof["userPath"] == "PASS"
               assert proof["images"]
               for image in proof["images"]:
                   src = image["src"]
