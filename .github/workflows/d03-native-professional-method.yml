@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      SUBJECT_PIN: de67e58ef95cbb4a54b0109449c1533c1e8b84b7
-      SUBJECT_TREE: 98cc394236c5547d955138fd94ab9cf609f16875
+      SUBJECT_PIN: 16b49d0e663d34a17f121eb0418c655f5c9b58dc
+      SUBJECT_TREE: d0b795940a6197da343e1038c9f76f201b8b01a8
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-native-015-report --revision subject=de67e58ef95cbb4a54b0109449c1533c1e8b84b7 --reason 'Qualify the original DIAG02 report projection, field work queue and preceding linked SOU commands.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-native-016-fields --revision subject=16b49d0e663d34a17f121eb0418c655f5c9b58dc --reason 'Qualify executable DIAG02 field collection and report supplement with prior linked SOU commands.'
       - name: Check existing private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: de67e58ef95cbb4a54b0109449c1533c1e8b84b7
+          ref: 16b49d0e663d34a17f121eb0418c655f5c9b58dc
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -84,6 +84,8 @@ jobs:
             ("COST_TERMINAL",["node","verify-sou-dps02-cost-native.mjs"],14),
             ("REPORT",["node","verify-sou-dps02-report.mjs"],25),
             ("REPORT_TERMINAL",["node","verify-sou-dps02-report-native.mjs"],12),
+            ("FIELDS",["node","verify-sou-dps02-fields-work.mjs"],34),
+            ("FIELDS_TERMINAL",["node","verify-sou-dps02-fields-native.mjs"],18),
           ]
           failed=False
           for name,cmd,expected in commands:
@@ -102,7 +104,7 @@ jobs:
                 if isinstance(count,list): count=len(count)
                 valid=type(count) is int and count==expected
                 if name=="DESKS": valid=valid and x.get("review_items")==25 and x.get("actual_human") is False and x.get("service_complete") is False
-                if name in ["LINKED_TERMINAL","CLAIMS_TERMINAL","SETTLEMENT_TERMINAL","INVENTORY_TERMINAL","COST_TERMINAL","REPORT_TERMINAL"]: valid=valid and x.get("actual_human") is False and x.get("service_complete") is False
+                if name in ["LINKED_TERMINAL","CLAIMS_TERMINAL","SETTLEMENT_TERMINAL","INVENTORY_TERMINAL","COST_TERMINAL","REPORT_TERMINAL","FIELDS_TERMINAL"]: valid=valid and x.get("actual_human") is False and x.get("service_complete") is False
               except (ValueError,TypeError,AttributeError):
                 pass
             if valid:
@@ -138,6 +140,9 @@ jobs:
               if name=="REPORT_TERMINAL":
                 m=re.search(r"(?m)^SOU_REPORT_NATIVE_COMMAND=(\d+)$",s)
                 if m and 1<=int(m.group(1))<=20: print("SOU_REPORT_FAILED_COMMAND="+m.group(1),flush=True)
+              if name=="FIELDS_TERMINAL":
+                m=re.search(r"(?m)^SOU_FIELDS_NATIVE_COMMAND=(\d+)$",s)
+                if m and 1<=int(m.group(1))<=30: print("SOU_FIELDS_FAILED_COMMAND="+m.group(1),flush=True)
               category=next((k for k,v in [("ASSERT","AssertionError"),("COMMAND","WORKPLACE_COMMAND "),("SYNTAX","SyntaxError"),("TYPE","TypeError"),("JSON","JSONDecodeError"),("KEY","KeyError"),("TIMEOUT","TimeoutExpired")] if v in s),"OTHER")
               print("SOU_"+name+"_CATEGORY="+category,flush=True)
           raise SystemExit(1 if failed else 0)
