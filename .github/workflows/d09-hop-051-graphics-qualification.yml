@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 85
     env:
-      SITE_PIN: fc3b8bbffe55615a2205006203ce5c194ab808da
-      SUBJECT_PIN: 348967f7a0c22bf13d9fdf1874c704803f0b3111
+      SITE_PIN: 62103b40f3477f5181e64893233fe20f999500ee
+      SUBJECT_PIN: 6d7a6354aa904632778b4857bbc5899e76f22d00
       D09_HOP_051_RASTER_WITNESS: '1'
       D09_HOP_051_RGBA_WITNESS: '1'
       D09_HOP_051_COMPRESSED_WITNESS: '1'
@@ -56,7 +56,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: fc3b8bbffe55615a2205006203ce5c194ab808da
+          ref: 62103b40f3477f5181e64893233fe20f999500ee
           token: ${{ secrets.DOMEN }}
           path: private-site
           fetch-depth: 2
@@ -99,7 +99,7 @@ jobs:
           umask 077
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN" || { echo D09_PIN_SITE_COMMIT=FAIL; exit 1; }
           echo D09_PIN_SITE_COMMIT=PASS
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = d1c8873393d150340d979cb681d68d16ca52ab64 || { echo D09_PIN_SITE_TREE=FAIL; exit 1; }
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 57134b7a434219e61f4ba4e23b05eec062a3c1f2 || { echo D09_PIN_SITE_TREE=FAIL; exit 1; }
           echo D09_PIN_SITE_TREE=PASS
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ad4927ca6a70e7c227a5b09d1ee645313d46d366 || { echo D09_PIN_ASSISTANT_SKILLS_BLOB=FAIL; exit 1; }
           echo D09_PIN_ASSISTANT_SKILLS_BLOB=PASS
@@ -184,6 +184,15 @@ jobs:
             exit 1
           fi
           node --check tests/support/d09-speech-route-topology.mjs
+          node --check tests/support/d09-speech-window-trace.mjs
+          wrap HOP_SPEECH_WINDOW_TRACE node --test --test-reporter=tap tests/d09-speech-window-trace.test.mjs
+          trace_log="$RUNNER_TEMP/hop-HOP_SPEECH_WINDOW_TRACE.log"
+          if grep -Fxq '# tests 4' "$trace_log" && grep -Fxq '# pass 4' "$trace_log"; then
+            echo D09_SPEECH_WINDOW_TRACE_4=PASS
+          else
+            echo D09_SPEECH_WINDOW_TRACE_4=FAIL
+            exit 1
+          fi
           wrap HOP_SPEECH_ROUTE_TOPOLOGY node --test --test-reporter=tap tests/d09-speech-route-topology.test.mjs
           route_log="$RUNNER_TEMP/hop-HOP_SPEECH_ROUTE_TOPOLOGY.log"
           if grep -Fxq '# tests 23' "$route_log" && grep -Fxq '# pass 23' "$route_log" && test "$(grep -Ec '^ok [0-9]+ - physical speech route accepts ' "$route_log")" = 4 && test "$(grep -Ec '^ok [0-9]+ - physical speech route rejects ' "$route_log")" = 19; then
@@ -591,7 +600,26 @@ jobs:
               return isinstance(v,dict) and set(v)=={"state","position"} and v["state"] in states and (v["position"] is None or type(v["position"]) is int and 0<=v["position"]<=8000)
           def actor(v):
               return isinstance(v,dict) and set(v)=={"count","playing","viseme"} and type(v["count"]) is int and 0<=v["count"]<=3 and type(v["playing"]) is bool and v["viseme"] in visemes
+          trace_prefix="D09_SPEECH_SECOND_TRACE="
+          routes={"PREVIEW","PREVIEW_READBACK","OFFLINE","PUBLIC_FILE","REMIX_READBACK","EXCHANGE_FULL","EXCHANGE_NEW_WORKSPACE"}
+          counts={"bothPlaying","targetPainted","targetNeutral","sourceNonNeutral","exact"}
+          trace_keys=counts|{"route","mode","samples","firstMs","lastMs","maxGapMs"}
+          def trace(v):
+              if not isinstance(v,dict) or set(v)!=trace_keys or v["route"] not in routes or v["mode"] not in {"PREPARED","CONTINUOUS"}: return False
+              n=v["samples"]
+              if type(n) is not int or not 0<=n<=4096 or any(type(v[k]) is not int or not 0<=v[k]<=n for k in counts): return False
+              if v["exact"]>min(v["bothPlaying"],v["targetPainted"]) or v["targetPainted"]+v["targetNeutral"]>n: return False
+              gap=v["maxGapMs"]
+              if type(gap) is not int or not 0<=gap<=2499: return False
+              if not n: return v["firstMs"] is None and v["lastMs"] is None and gap==0
+              return all(type(v[k]) is int and 4500<=v[k]<7000 for k in ("firstMs","lastMs"))
           for line in Path(sys.argv[1]).read_text(encoding="utf-8",errors="replace").splitlines():
+              if line.startswith(trace_prefix) and len(line)<=1024:
+                  try:
+                      v=json.loads(line[len(trace_prefix):])
+                      if trace(v): print(trace_prefix+json.dumps(v,separators=(",",":")))
+                  except (ValueError,TypeError,KeyError): pass
+                  continue
               if not line.startswith(prefix) or len(line)>1024: continue
               try:
                   v=json.loads(line[len(prefix):])
