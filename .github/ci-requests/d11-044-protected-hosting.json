@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d11-044-protected-hosting",
+  "prepared_sha": "3b5417d30021a10c41ffddfb88bf91bb2dba8ca7",
+  "profile": "d11-044-hosting-8ecf1fef",
+  "revisions": {
+    "site": "8ecf1fefc02c42725554522b326b9c56a3279dd4",
+    "tree": "3b04e3eb411615dc22cc0582a79018598baa4b58",
+    "platform": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
