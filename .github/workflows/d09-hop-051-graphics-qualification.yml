@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 85
     env:
-      SITE_PIN: 0ff63462e515abd2a8e420170bdd5654d89194e6
-      SUBJECT_PIN: 5aa65a2e0463b9d8ce799d684c91c505c579b603
+      SITE_PIN: 9fdeaad2e7a2034c80e8b1e35743ed755d95446f
+      SUBJECT_PIN: 6643008b7f2fd8d1b77dafec66101ab5e94271bb
       D09_HOP_051_RASTER_WITNESS: '1'
       D09_HOP_051_RGBA_WITNESS: '1'
       D09_HOP_051_COMPRESSED_WITNESS: '1'
@@ -34,6 +34,7 @@ jobs:
       D09_HOP_051_SPEECH_ARTICULATION_WITNESS: '1'
       D09_HOP_051_WAV_ARTICULATION_WITNESS: '1'
       D09_HOP_051_SAVED_AUDIO_WITNESS: '1'
+      D09_HOP_051_INDIVIDUAL_SPEECH_WITNESS: '1'
       T3_PIN: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
       ASSISTANT_PIN: 299c3424140826f233fad65b9a06c0e6f1bc60bb
       D09_ORIGIN: https://hop.iwxa.ru:9443
@@ -53,7 +54,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 0ff63462e515abd2a8e420170bdd5654d89194e6
+          ref: 9fdeaad2e7a2034c80e8b1e35743ed755d95446f
           token: ${{ secrets.DOMEN }}
           path: private-site
           fetch-depth: 2
@@ -95,7 +96,7 @@ jobs:
           set -euo pipefail
           umask 077
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 501d7a8485b370da90306547a41223d499cf3c7a
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = a1dede254d2f4ee8575c4b9999f8c29e1edda1d2
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ad4927ca6a70e7c227a5b09d1ee645313d46d366
           test "$(git -C original-platform rev-parse 'HEAD^{tree}')" = 6e6ab36a94bfe71fe4104573b7034e85127cc76d
           test "$(git -C original-platform rev-parse HEAD)" = "$T3_PIN"
@@ -458,6 +459,18 @@ jobs:
           for marker in AUTHOR PHYSICAL_IWXA PREVIEW PREVIEW_READBACK OFFLINE PUBLIC_FILE REMIX; do
             if ! grep -Fxq "D09_SAVED_STAGE_AUDIO_${marker}=PASS" "$RUNNER_TEMP/hop-browser-D09_PROJECT_RECOVERY_EXCHANGE.log"; then
               echo "D09_SAVED_STAGE_AUDIO_${marker}=FAIL"
+              failed=1
+            fi
+          done
+          for marker in AUTHOR PHYSICAL_IWXA PREVIEW PREVIEW_READBACK OFFLINE PUBLIC_FILE REMIX; do
+            if ! grep -Fxq "D09_SCENARIO_AUDIO_${marker}=PASS" "$RUNNER_TEMP/hop-browser-D09_PROJECT_RECOVERY_EXCHANGE.log"; then
+              echo "D09_SCENARIO_AUDIO_${marker}=FAIL"
+              failed=1
+            fi
+          done
+          for marker in AUTHOR REAPPROVAL PHYSICAL_IWXA PREVIEW PREVIEW_READBACK OFFLINE PUBLIC_FILE REMIX; do
+            if ! grep -Fxq "D09_INDIVIDUAL_SPEECH_${marker}=PASS" "$RUNNER_TEMP/hop-browser-D09_PROJECT_RECOVERY_EXCHANGE.log"; then
+              echo "D09_INDIVIDUAL_SPEECH_${marker}=FAIL"
               failed=1
             fi
           done
