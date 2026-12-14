@@ -1,0 +1,16 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d11-native-guide-49-t3-044",
+  "prepared_sha": "120b9d179be1bf3aa92a7189e84f57c463b3084f",
+  "profile": "d11-49-t3-044-chrome155-qwen-light",
+  "revisions": {
+    "site": "5b9a7207aabf8b1d25dc94c757d9831743b26459",
+    "tree": "30360ced81ecd54018d8e6d114a36b8f0ad0bd54",
+    "witness": "e78ef62823d88008b234f44c3fd60eb8dcd4dac3",
+    "witness_tree": "66d2c5bebed3d9549719a710a1d44cc94429019e",
+    "platform": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "model": "32ff081fe7e4dfe4ffb167b94c66fdf11e02b8ad",
+    "wasm": "5b7251f3bdce957be2a7bf73a6f6c560d9874df4"
+  }
+}
