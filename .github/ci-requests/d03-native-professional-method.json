@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "5a6f6828ca01d2e8e1020cd51847bf5c571672b3",
+  "profile": "internal-sou-agent-0614-target",
+  "revisions": {
+    "subject": "06ccc803b4dee304bf4a2d4fbe09428bb84b1211"
+  },
+  "reason": "Qualify model-only Agent 0.6.14 target metadata, invalidation of older candidate bindings and private Host display; no installed Agent, signed Task, actual client data or writes."
+}
