@@ -1,0 +1,89 @@
+name: D03 historical archive list cutover qualification
+on:
+  push:
+    branches:
+      - 'ci/once/d03-archive-list-cutover/ca677b78ebefdea4d28cd9fd626c36043929b771'
+    paths:
+      - '.github/ci-requests/d03-archive-list-cutover.json'
+permissions:
+  contents: read
+jobs:
+  native:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      SITE_PIN: ca677b78ebefdea4d28cd9fd626c36043929b771
+      SITE_TREE: 8cc8dcd8220e45edc3d65f8dfdde9e9d147084ce
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-control
+          fetch-depth: 2
+          persist-credentials: false
+          show-progress: false
+      - name: Admit immutable single request
+        working-directory: ci-control
+        shell: bash
+        env:
+          EXPECTED_BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$EXPECTED_BEFORE"
+          test "$(git rev-list --parents -n 1 HEAD | wc -w)" = 2
+          test "$(git diff --name-status HEAD^ HEAD)" = "$(printf 'A\t.github/ci-requests/d03-archive-list-cutover.json')"
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          const q=JSON.parse(readFileSync('.github/ci-requests/d03-archive-list-cutover.json','utf8')),e=process.env;
+          if(q.workflow!=='d03-archive-list-cutover'||q.prepared!==e.EXPECTED_BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.build!==false||q.profile!=='addressed-native-no-host-no-delivery'||e.GITHUB_REF_NAME!=='ci/once/d03-archive-list-cutover/ca677b78ebefdea4d28cd9fd626c36043929b771')process.exit(1);
+          console.log('ONE_TIME_REQUEST=PASS');
+          JS
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazy.ru
+          ref: ca677b78ebefdea4d28cd9fd626c36043929b771
+          token: ${{ secrets.DOMEN }}
+          path: private-site
+          persist-credentials: false
+          show-progress: false
+          fetch-depth: 1
+      - name: Verify exact original checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = "$SITE_TREE"
+          echo SITE_IDENTITY=PASS
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Native historical archive list cutover and cumulative address regression
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          log="$RUNNER_TEMP/d03-archive-list-cutover.log"
+          trap 'rm -f "$log"' EXIT
+          status=0
+          node --test runtime/artbazy-module/stored-financial-inputs.test.mjs runtime/artbazy-module/stored-cash-calendar-inputs.test.mjs runtime/artbazy-module/stored-linked-cash-inputs.test.mjs runtime/artbazy-module/stored-linked-cash-balances.test.mjs runtime/artbazy-module/stored-linked-cash-handoff.test.mjs runtime/artbazy-module/professional-linked-cash-original-engine.test.mjs runtime/artbazy-module/stored-financial-inputs-wiring.test.mjs runtime/artbazy-module/stored-cash-calendar-inputs-wiring.test.mjs runtime/artbazy-module/stored-linked-cash-inputs-wiring.test.mjs runtime/artbazy-module/stored-linked-cash-balances-wiring.test.mjs runtime/artbazy-module/stored-linked-cash-handoff-wiring.test.mjs runtime/artbazy-module/public-execution-index.test.mjs runtime/artbazy-module/public-command-boundary.test.mjs runtime/artbazy-module/cabinet-execution.test.mjs runtime/artbazy-module/cabinet-document-archive.test.mjs runtime/artbazy-module/historical-archive-read.test.mjs runtime/artbazy-module/historical-archive-index.test.mjs runtime/artbazy-module/public-cabinet-archive-index.test.mjs runtime/artbazy-module/cabinet-historical-index.test.mjs runtime/artbazy-module/public-cabinet-archive-wiring.test.mjs >"$log" 2>&1 || status=$?
+          grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$log" || true
+          if test "$status" -ne 0; then
+            node --input-type=module - "$log" <<'JS'
+          import {readFileSync} from 'node:fs';
+          const s=readFileSync(process.argv[2],'utf8');
+          for(const m of [...s.matchAll(/(?:^|\n)not ok (\d+) /g)].slice(0,40))console.log('FAILED_TEST_INDEX='+m[1]);
+          for(const m of [...s.matchAll(/(?:[a-z0-9-]+)\.test\.mjs:\d+:\d+/g)].slice(0,40))console.log('FAILED_TEST_LOCATION='+m[0]);
+          for(const c of [...new Set(s.match(/\b(?:ARTBAZY_[A-Z0-9_]{3,100}|PAYMENT_LINK_[A-Z0-9_]{3,100}|CALC_[A-Z0-9_]{3,100}|ERR_[A-Z0-9_]{3,80}|SyntaxError|AssertionError|TypeError|ReferenceError)\b/g)||[])].slice(0,40))console.log('ERROR_CODE='+c);
+          JS
+            echo NATIVE_ADDRESS=FAIL
+            exit "$status"
+          fi
+          echo NATIVE_ADDRESS=PASS
+          echo HOST_TYPES=NOT_RUN
+          echo IWXA_EXCHANGE=NOT_RUN
+          echo SITE_BUILD=NOT_RUN
+      - name: Remove private inputs and raw logs
+        if: always()
+        run: rm -rf -- "$GITHUB_WORKSPACE/private-site" "$RUNNER_TEMP/d03-archive-list-cutover.log"
