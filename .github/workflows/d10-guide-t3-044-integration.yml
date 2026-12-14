@@ -25,12 +25,12 @@ jobs:
           path: ci-harness
       - name: Exact immutable request before private access
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-t3-044-integration --profile d10-044-guide-integration-no-publication --revision site=37e71303dfc6b68c9afe4191b7e9a294b7f6ad34 --revision tree=43aef943d1832b621f903ce156f678c0ecea23ed --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-t3-044-integration --profile d10-044-guide-integration-no-publication --revision site=7794890062d3262c5688e2cfb2adf2bae7e71ccf --revision tree=61ea8962774d485b2b8ece0a0dd880892565343f --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035
       - name: Checkout exact D10 guide candidate
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 37e71303dfc6b68c9afe4191b7e9a294b7f6ad34
+          ref: 7794890062d3262c5688e2cfb2adf2bae7e71ccf
           fetch-depth: 32
           token: ${{ secrets.DOMEN }}
           path: site
@@ -49,10 +49,10 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          test "$(git -C site rev-parse HEAD)" = '37e71303dfc6b68c9afe4191b7e9a294b7f6ad34'
-          test "$(git -C site rev-parse HEAD^{tree})" = '43aef943d1832b621f903ce156f678c0ecea23ed'
+          test "$(git -C site rev-parse HEAD)" = '7794890062d3262c5688e2cfb2adf2bae7e71ccf'
+          test "$(git -C site rev-parse HEAD^{tree})" = '61ea8962774d485b2b8ece0a0dd880892565343f'
           git -C site diff --exit-code 7d152d77519943bc780df33a05141659e80a49f9 HEAD -- runtime src/services src/features public/artbazi-ui.js bun.lock >/dev/null
-          test "$(git -C site diff --name-only 6feb4659922cd5c1697737f4d69be7b3b7485700 HEAD)" = "$(printf '%s\n' 'scripts/tests/d10-guide-integration.test.mjs' 'src/data/instructions.ts')"
+          test "$(git -C site diff --name-only 37e71303dfc6b68c9afe4191b7e9a294b7f6ad34 HEAD)" = "$(printf '%s\n' 'docs/d10-instruction-plan.json' 'scripts/instruction-captures/task-filters.json' 'scripts/instruction-captures/team-capacity.json' 'scripts/tests/d10-guide-integration.test.mjs' 'src/data/crm-management-instructions.ts')"
           git -C site diff --exit-code 6feb4659922cd5c1697737f4d69be7b3b7485700 HEAD -- scripts/build-d10-static-site.mjs scripts/build-d10-t3-site.mjs scripts/check-links.ts scripts/published-links.mjs scripts/pack-d10-hosting.py package.json >/dev/null
           echo D10_GUIDE_CONTENT_ONLY_DELTA=PASS
           echo D10_GUIDE_ORIGINAL_PRODUCT_AND_PLATFORM_PRESERVED=PASS
@@ -239,11 +239,11 @@ jobs:
           mkdir -p "$RUNNER_TEMP/instruction-batch"
           passed=0
           failed=0
-          for slug in assistant client-contacts today create-client import-inquiries team-capacity market-offer proposal-revisions; do
+          for slug in team-capacity task-filters; do
             log="$RUNNER_TEMP/instruction-capture-$slug.log"
             extra=()
             if python3 -c 'import json,sys;sys.exit(0 if json.load(open(sys.argv[1])).get("syntheticWorkspace") is True else 1)' "scripts/instruction-captures/$slug.json"; then extra+=(--synthetic-workspace); fi
-            if python3 scripts/capture-instruction-fragments.py --origin https://127.0.0.1:4342 "${extra[@]}" --spec "scripts/instruction-captures/$slug.json" --output "$RUNNER_TEMP/instruction-batch/$slug" --revision 37e71303dfc6b68c9afe4191b7e9a294b7f6ad34 > "$log" 2>&1; then
+            if python3 scripts/capture-instruction-fragments.py --origin https://127.0.0.1:4342 "${extra[@]}" --spec "scripts/instruction-captures/$slug.json" --output "$RUNNER_TEMP/instruction-batch/$slug" --revision 7794890062d3262c5688e2cfb2adf2bae7e71ccf > "$log" 2>&1; then
               echo "INSTRUCTION_GUIDE=$slug:PASS"
               touch "$RUNNER_TEMP/instruction-batch/$slug/.verified"
               passed=$((passed+1))
@@ -260,7 +260,7 @@ jobs:
           done
           echo "INSTRUCTION_GUIDES_PASSED=$passed"
           echo "INSTRUCTION_GUIDES_FAILED=$failed"
-          test "$passed" -eq 8 && test "$failed" -eq 0
+          test "$passed" -eq 2 && test "$failed" -eq 0
       - name: Collect verified public guide illustrations
         id: public_crops
         if: ${{ !cancelled() && (steps.guide_capture.outcome == 'success' || steps.guide_capture.outcome == 'failure') }}
@@ -273,8 +273,8 @@ jobs:
           source=root/"instruction-batch"
           output=root/"d10-public-guide-crops"
           output.mkdir()
-          revision="37e71303dfc6b68c9afe4191b7e9a294b7f6ad34"
-          approved=["assistant","client-contacts","today","create-client","import-inquiries","team-capacity","market-offer","proposal-revisions"]
+          revision="7794890062d3262c5688e2cfb2adf2bae7e71ccf"
+          approved=["team-capacity","task-filters"]
           spec_root=pathlib.Path(os.environ["GITHUB_WORKSPACE"])/"site"/"scripts/instruction-captures"
           completed=[]
           inventory=[]
@@ -322,7 +322,7 @@ jobs:
         if: ${{ !cancelled() && steps.public_crops.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: d10-public-guide-crops-37e71303-t3-044-batch01
+          name: d10-public-guide-crops-77948900-t3-044-team
           path: ${{ runner.temp }}/d10-public-guide-crops
           if-no-files-found: error
           retention-days: 30
