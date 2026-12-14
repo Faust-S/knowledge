@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 85
     env:
-      SITE_PIN: dc0e7043ad7f476e2c533f77fef60822575d081f
-      SUBJECT_PIN: 69543ed0168b0778db7c1907fc5a7fa95bdd37bd
+      SITE_PIN: eb19f6947ccce1b2a28496e4a697219bc5fc765f
+      SUBJECT_PIN: 670e230b2e75e83dabd09474fb31f3017cb8946a
       D09_HOP_051_RASTER_WITNESS: '1'
       D09_HOP_051_RGBA_WITNESS: '1'
       D09_HOP_051_COMPRESSED_WITNESS: '1'
@@ -56,7 +56,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: dc0e7043ad7f476e2c533f77fef60822575d081f
+          ref: eb19f6947ccce1b2a28496e4a697219bc5fc765f
           token: ${{ secrets.DOMEN }}
           path: private-site
           fetch-depth: 2
@@ -99,7 +99,7 @@ jobs:
           umask 077
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN" || { echo D09_PIN_SITE_COMMIT=FAIL; exit 1; }
           echo D09_PIN_SITE_COMMIT=PASS
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = ed45945ffb8be4dafe7874ffe5d530aadfdbeb79 || { echo D09_PIN_SITE_TREE=FAIL; exit 1; }
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = e315e6e2a644f2e87c949847587a007e55bcd8f3 || { echo D09_PIN_SITE_TREE=FAIL; exit 1; }
           echo D09_PIN_SITE_TREE=PASS
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ad4927ca6a70e7c227a5b09d1ee645313d46d366 || { echo D09_PIN_ASSISTANT_SKILLS_BLOB=FAIL; exit 1; }
           echo D09_PIN_ASSISTANT_SKILLS_BLOB=PASS
@@ -174,6 +174,15 @@ jobs:
           wrap HOP_PIN_TESTS node --test tests/d09-host-source-identity.test.mjs tests/d09-offline-inventory.test.mjs tests/d09-hosting-dist.test.mjs
           node --check tests/d09-original-t2-project-save.browser.mjs
           node --check tests/support/d09-saved-stage-audio-witness.mjs
+          node --check tests/support/d09-guided-artwork-inventory.mjs
+          wrap HOP_GUIDED_ARTWORK_INVENTORY node --test --test-reporter=tap tests/d09-guided-artwork-inventory.test.mjs
+          artwork_log="$RUNNER_TEMP/hop-HOP_GUIDED_ARTWORK_INVENTORY.log"
+          if grep -Fxq '# tests 11' "$artwork_log" && grep -Fxq '# pass 11' "$artwork_log"; then
+            echo D09_GUIDED_ARTWORK_INVENTORY_11=PASS
+          else
+            echo D09_GUIDED_ARTWORK_INVENTORY_11=FAIL
+            exit 1
+          fi
           wrap HOP_SPEECH_TOPOLOGY node --experimental-strip-types --test --test-reporter=tap tests/d09-stage-speech-binding.test.mjs
           topology_log="$RUNNER_TEMP/hop-HOP_SPEECH_TOPOLOGY.log"
           if grep -Fxq '# tests 22' "$topology_log" && grep -Fxq '# pass 22' "$topology_log" && test "$(grep -Ec '^ok [0-9]+ - physical isolation topology ' "$topology_log")" = 14; then
@@ -281,24 +290,25 @@ jobs:
           PY
           test "$early_failed" = 0
           retry_failed=0
-          if npm test -- src/components/workspace/__tests__/SceneRenderer.motion.test.tsx -t 'repaints a cached late viseme once on a single-pose actor and drops superseded or hidden cues' --reporter=json --outputFile="$RUNNER_TEMP/hop-viseme-retry.json" >"$RUNNER_TEMP/hop-viseme-retry.log" 2>&1; then :; else retry_failed=1; fi
+          if npm test -- src/components/workspace/__tests__/SceneRenderer.motion.test.tsx -t 'repaints a cached late viseme once on a single-pose actor and drops superseded or hidden cues|preserves an active routed viseme across motion replacement and clears it on actor or channel replacement' --reporter=json --outputFile="$RUNNER_TEMP/hop-viseme-retry.json" >"$RUNNER_TEMP/hop-viseme-retry.log" 2>&1; then :; else retry_failed=1; fi
           python3 - "$RUNNER_TEMP/hop-viseme-retry.json" EARLY <<'PY'
           import json,sys,re
           from pathlib import Path
           p=Path(sys.argv[1]); label=sys.argv[2]
-          results=[]
-          if p.is_file():
-              r=json.loads(p.read_text())
-              results=[entry for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="SceneRenderer.motion.test.tsx" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith("repaints a cached late viseme once on a single-pose actor and drops superseded or hidden cues")]
-          ok=[entry.get("status") for entry in results]==["passed"]
-          print("D09_CACHED_VISEME_RETRY_"+label+"="+("PASS" if ok else "FAIL"))
-          if not ok:
-              for entry in results:
-                  messages="\n".join(str(m) for m in entry.get("failureMessages",[]))
-                  category=next((x for x in ("TypeError","ReferenceError","RangeError","AssertionError","SyntaxError","TimeoutError") if x in messages),"other")
-                  locations=sorted(set((int(line),int(col)) for line,col in re.findall(r"SceneRenderer\.motion\.test\.tsx:(\d{1,5}):(\d{1,5})",messages)))[:8]
-                  print("D09_CACHED_VISEME_FAILURE="+json.dumps({"mode":label,"category":category,"locations":locations}))
-              sys.exit(1)
+          r=json.loads(p.read_text()) if p.is_file() else {}
+          good=True
+          for marker,title in [("CACHED_VISEME_RETRY","repaints a cached late viseme once on a single-pose actor and drops superseded or hidden cues"),("SPEECH_MOTION_SUBSCRIPTION","preserves an active routed viseme across motion replacement and clears it on actor or channel replacement")]:
+              results=[entry for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="SceneRenderer.motion.test.tsx" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith(title)]
+              ok=[entry.get("status") for entry in results]==["passed"]
+              print("D09_"+marker+"_"+label+"="+("PASS" if ok else "FAIL"))
+              if not ok:
+                  for entry in results:
+                      messages="\n".join(str(m) for m in entry.get("failureMessages",[]))
+                      category=next((x for x in ("TypeError","ReferenceError","RangeError","AssertionError","SyntaxError","TimeoutError") if x in messages),"other")
+                      locations=sorted(set((int(line),int(col)) for line,col in re.findall(r"SceneRenderer\.motion\.test\.tsx:(\d{1,5}):(\d{1,5})",messages)))[:8]
+                      print("D09_"+marker+"_FAILURE="+json.dumps({"mode":label,"category":category,"locations":locations}))
+              good=good and ok
+          if not good: sys.exit(1)
           PY
           test "$retry_failed" = 0
           wrap HOP_BUILD npm run build
@@ -362,19 +372,20 @@ jobs:
           import json,sys,re
           from pathlib import Path
           p=Path(sys.argv[1]); label=sys.argv[2]
-          results=[]
-          if p.is_file():
-              r=json.loads(p.read_text())
-              results=[entry for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="SceneRenderer.motion.test.tsx" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith("repaints a cached late viseme once on a single-pose actor and drops superseded or hidden cues")]
-          ok=[entry.get("status") for entry in results]==["passed"]
-          print("D09_CACHED_VISEME_RETRY_"+label+"="+("PASS" if ok else "FAIL"))
-          if not ok:
-              for entry in results:
-                  messages="\n".join(str(m) for m in entry.get("failureMessages",[]))
-                  category=next((x for x in ("TypeError","ReferenceError","RangeError","AssertionError","SyntaxError","TimeoutError") if x in messages),"other")
-                  locations=sorted(set((int(line),int(col)) for line,col in re.findall(r"SceneRenderer\.motion\.test\.tsx:(\d{1,5}):(\d{1,5})",messages)))[:8]
-                  print("D09_CACHED_VISEME_FAILURE="+json.dumps({"mode":label,"category":category,"locations":locations}))
-              sys.exit(1)
+          r=json.loads(p.read_text()) if p.is_file() else {}
+          good=True
+          for marker,title in [("CACHED_VISEME_RETRY","repaints a cached late viseme once on a single-pose actor and drops superseded or hidden cues"),("SPEECH_MOTION_SUBSCRIPTION","preserves an active routed viseme across motion replacement and clears it on actor or channel replacement")]:
+              results=[entry for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="SceneRenderer.motion.test.tsx" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith(title)]
+              ok=[entry.get("status") for entry in results]==["passed"]
+              print("D09_"+marker+"_"+label+"="+("PASS" if ok else "FAIL"))
+              if not ok:
+                  for entry in results:
+                      messages="\n".join(str(m) for m in entry.get("failureMessages",[]))
+                      category=next((x for x in ("TypeError","ReferenceError","RangeError","AssertionError","SyntaxError","TimeoutError") if x in messages),"other")
+                      locations=sorted(set((int(line),int(col)) for line,col in re.findall(r"SceneRenderer\.motion\.test\.tsx:(\d{1,5}):(\d{1,5})",messages)))[:8]
+                      print("D09_"+marker+"_FAILURE="+json.dumps({"mode":label,"category":category,"locations":locations}))
+              good=good and ok
+          if not good: sys.exit(1)
           PY
           then :; else failed=1; fi
           python3 - "$RUNNER_TEMP/hop-test-result.json" <<'PY'
@@ -635,6 +646,13 @@ jobs:
               done
             done
             marker="D09_CONTINUOUS_SPEECH_${route}_THIRD_VISEME"
+            if ! grep -Fxq "${marker}=PASS" "$RUNNER_TEMP/hop-browser-D09_PROJECT_RECOVERY_EXCHANGE.log"; then
+              echo "${marker}=FAIL"
+              failed=1
+            fi
+          done
+          for stage in AUTHOR SAVE READBACK; do
+            marker="D09_GUIDED_ARTWORK_${stage}_INVENTORY"
             if ! grep -Fxq "${marker}=PASS" "$RUNNER_TEMP/hop-browser-D09_PROJECT_RECOVERY_EXCHANGE.log"; then
               echo "${marker}=FAIL"
               failed=1
