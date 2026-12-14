@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "0f88a4e530baffdad61bcb189cc5102ae6afabcd",
+  "profile": "internal-sou-trusted-stage-post-kernel-denial",
+  "revisions": {
+    "subject": "b06570c1519bd4ac91b6a18ab4f9b2385b4c1f87"
+  },
+  "reason": "Requalify original trusted stage reader and exact post-Kernel context denial; repair bounded failure diagnostics. Model fixtures only, no signed Task, actual Agent, live Workspace, sharing or grants."
+}
