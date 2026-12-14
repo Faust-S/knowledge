@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 85
     env:
-      SITE_PIN: f8bfe353c468b12f3332cca1d6e616a005b4c3b4
-      SUBJECT_PIN: e264ba63494f8cda2143885e9ba3d63eaa520ab2
+      SITE_PIN: c53dc7af02731f843f9f40da0aab5e803e2a782e
+      SUBJECT_PIN: ecd5224d591fe5c4e535737ac79d6507f8f7d174
       D09_HOP_051_RASTER_WITNESS: '1'
       D09_HOP_051_RGBA_WITNESS: '1'
       D09_HOP_051_COMPRESSED_WITNESS: '1'
@@ -36,6 +36,7 @@ jobs:
       D09_HOP_051_SAVED_AUDIO_WITNESS: '1'
       D09_HOP_051_INDIVIDUAL_SPEECH_WITNESS: '1'
       D09_HOP_051_PREPARED_SPEECH_WITNESS: '1'
+      D09_HOP_051_CONTINUOUS_SPEECH_WITNESS: '1'
       T3_PIN: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
       ASSISTANT_PIN: 299c3424140826f233fad65b9a06c0e6f1bc60bb
       D09_ORIGIN: https://hop.iwxa.ru:9443
@@ -55,7 +56,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: f8bfe353c468b12f3332cca1d6e616a005b4c3b4
+          ref: c53dc7af02731f843f9f40da0aab5e803e2a782e
           token: ${{ secrets.DOMEN }}
           path: private-site
           fetch-depth: 2
@@ -98,7 +99,7 @@ jobs:
           umask 077
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN" || { echo D09_PIN_SITE_COMMIT=FAIL; exit 1; }
           echo D09_PIN_SITE_COMMIT=PASS
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 326a983ba0ea4cb7d14793641916d7091473f07f || { echo D09_PIN_SITE_TREE=FAIL; exit 1; }
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 863a7a85fad11513140e2cb8da1a56f3e89745ce || { echo D09_PIN_SITE_TREE=FAIL; exit 1; }
           echo D09_PIN_SITE_TREE=PASS
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ad4927ca6a70e7c227a5b09d1ee645313d46d366 || { echo D09_PIN_ASSISTANT_SKILLS_BLOB=FAIL; exit 1; }
           echo D09_PIN_ASSISTANT_SKILLS_BLOB=PASS
@@ -506,6 +507,12 @@ jobs:
           for marker in AUTHOR PHYSICAL_IWXA PREVIEW PREVIEW_READBACK OFFLINE PUBLIC_FILE REMIX; do
             if ! grep -Fxq "D09_PREPARED_SPEECH_${marker}=PASS" "$RUNNER_TEMP/hop-browser-D09_PROJECT_RECOVERY_EXCHANGE.log"; then
               echo "D09_PREPARED_SPEECH_${marker}=FAIL"
+              failed=1
+            fi
+          done
+          for marker in AUTHOR PHYSICAL_IWXA PREVIEW PREVIEW_READBACK OFFLINE PUBLIC_FILE REMIX; do
+            if ! grep -Fxq "D09_CONTINUOUS_SPEECH_${marker}=PASS" "$RUNNER_TEMP/hop-browser-D09_PROJECT_RECOVERY_EXCHANGE.log"; then
+              echo "D09_CONTINUOUS_SPEECH_${marker}=FAIL"
               failed=1
             fi
           done
