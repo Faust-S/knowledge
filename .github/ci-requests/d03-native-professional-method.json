@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "d5ee27afbe1209c0075664da720a1506b79d85a2",
+  "profile": "internal-sou-01-questionnaire-preview",
+  "revisions": {
+    "subject": "0b046f101c13dba059f5413d4e98887a717aaf35"
+  },
+  "reason": "Qualify original questionnaire preview and scope-only routes, isolate DOM failure with bounded diagnostics; no client data, case writes or production grants."
+}
