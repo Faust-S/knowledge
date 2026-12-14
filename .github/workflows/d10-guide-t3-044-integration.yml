@@ -57,6 +57,9 @@ jobs:
           bash -n tools/ci/run_d10_guide_build.sh
           python3 tools/ci/report_d10_build_trace.py --self-test
           python3 tools/ci/report_d10_link_failures.py --self-test
+          python3 tools/ci/audit_d10_static_link_targets.py --self-test
+          bash -n tools/ci/run_d10_static_link_gate.sh
+          bash tools/ci/run_d10_static_link_gate.sh --self-test
           bash tools/ci/run_d10_guide_build.sh --self-test
       - name: Checkout exact D10 guide candidate
         uses: actions/checkout@v4
@@ -175,6 +178,10 @@ jobs:
           test ! -e "$GITHUB_WORKSPACE/original"
           test ! -e "$RUNNER_TEMP/d10-portable"
           echo "D10_EXTERNAL_PREPARATION_INPUTS_REMOVED=PASS"
+      - name: Isolate native static build and link check before release rollback
+        working-directory: site
+        shell: bash
+        run: bash "$GITHUB_WORKSPACE/ci-harness/tools/ci/run_d10_static_link_gate.sh"
       - name: Assemble exact original inputs for isolated HTTPS qualification
         id: production_dist
         working-directory: site
