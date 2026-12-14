@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "ee6121a2ac57b805c5a2b2446c5d0a49ba39d089",
+  "profile": "internal-sou-native-020-expenses",
+  "revisions": {
+    "subject": "3cc2a719505ccfaf542208a544e5c3a57ddb0ea4"
+  },
+  "reason": "Qualify original DIAG02 line-item expense comparison desk and preceding SOU commands."
+}
