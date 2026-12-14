@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      SUBJECT_PIN: 6e08090b29e3ea3656af093b1d45326008240527
-      SUBJECT_TREE: 1056340b73ea2f81aac204bb5b84d9acfb8501b5
+      SUBJECT_PIN: 49fab3c12a57f935c0135ea31845322013f70210
+      SUBJECT_TREE: d535f81ca4328cdcb7d01005eb95ac6bdae03fda
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-native-019-scenarios --revision subject=6e08090b29e3ea3656af093b1d45326008240527 --reason 'Qualify the original DIAG02 seven-category model scenario desk and preceding SOU commands.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-01-private-workspace-source --revision subject=49fab3c12a57f935c0135ea31845322013f70210 --reason 'Qualify the private SOU module source and original staging using model-only data; no production Host activation.'
       - name: Check existing private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 6e08090b29e3ea3656af093b1d45326008240527
+          ref: 49fab3c12a57f935c0135ea31845322013f70210
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -56,112 +56,78 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22.16.0'
-      - name: Execute original SOU native commands with bounded diagnostic markers
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+          path: original-platform
+          persist-credentials: false
+          show-progress: false
+      - name: Verify original platform source identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$(git -C original-platform rev-parse HEAD)" == "100dcb40bfb95fbdd495a6b91c92dbc379e6e035" ]]
+          [[ "$(git -C original-platform rev-parse 'HEAD^{tree}')" == "6e6ab36a94bfe71fe4104573b7034e85127cc76d" ]]
+          [[ "$(git -C original-platform rev-parse HEAD:packages/t3-core)" == "a1ea4a5939b409572f8c5c6b4410031728e70665" ]]
+          echo SOU_PLATFORM_SOURCE_IDENTITY=PASS
+      - name: Execute private source tests and exact original staging
         shell: bash
         run: |
           set -euo pipefail
           umask 077
           mkdir -p "$RUNNER_TEMP/native-report"
-          dir="private-subject/PROGRAM/2026-12-14/SERVICE_OPERATIONS"
-          python3 - "$dir" "$RUNNER_TEMP/native-report" <<'PY'
-          import json, pathlib, re, subprocess, sys
-          root=pathlib.Path(sys.argv[1]).resolve()
-          dest=pathlib.Path(sys.argv[2])
-          commands=[
-            ("DESKS",["python3","verify-sou-workplaces-native.py"],17),
-            ("REUSE",["node","verify-sou-dps-prior-reuse.mjs"],12),
-            ("HISTORY",["node","verify-sou-dps02-history-work.mjs"],22),
-            ("CASH",["node","verify-sou-dps02-cash-work.mjs"],25),
-            ("LINKED_TERMINAL",["node","verify-sou-dps02-cash-native.mjs"],7),
-            ("REVIEW_CORE",["node","verify-sou-review.mjs"],10),
-            ("CLAIMS",["node","verify-sou-dps02-claims-work.mjs"],27),
-            ("CLAIMS_TERMINAL",["node","verify-sou-dps02-claims-native.mjs"],9),
-            ("SETTLEMENT",["node","verify-sou-dps02-settlement-work.mjs"],30),
-            ("SETTLEMENT_TERMINAL",["node","verify-sou-dps02-settlement-native.mjs"],10),
-            ("INVENTORY",["node","verify-sou-dps02-inventory-work.mjs"],35),
-            ("INVENTORY_TERMINAL",["node","verify-sou-dps02-inventory-native.mjs"],12),
-            ("COST",["node","verify-sou-dps02-cost-work.mjs"],37),
-            ("COST_TERMINAL",["node","verify-sou-dps02-cost-native.mjs"],14),
-            ("REPORT",["node","verify-sou-dps02-report.mjs"],25),
-            ("REPORT_TERMINAL",["node","verify-sou-dps02-report-native.mjs"],12),
-            ("FIELDS",["node","verify-sou-dps02-fields-work.mjs"],34),
-            ("FIELDS_TERMINAL",["node","verify-sou-dps02-fields-native.mjs"],18),
-            ("COMMERCIAL",["node","verify-sou-dps02-commercial.mjs"],36),
-            ("COMMERCIAL_TERMINAL",["node","verify-sou-dps02-commercial-native.mjs"],19),
-            ("FISCAL",["node","verify-sou-dps02-fiscal.mjs"],43),
-            ("FISCAL_TERMINAL",["node","verify-sou-dps02-fiscal-native.mjs"],21),
-            ("SCENARIO",["node","verify-sou-dps02-scenario.mjs"],44),
-            ("SCENARIO_TERMINAL",["node","verify-sou-dps02-scenario-native.mjs"],22),
-          ]
-          failed=False
-          for name,cmd,expected in commands:
-            log=dest/(name+".log")
-            with log.open("wb") as f:
-              try:
-                code=subprocess.run(cmd,cwd=root,stdout=f,stderr=subprocess.STDOUT,timeout=120).returncode
-              except subprocess.TimeoutExpired:
-                code=124
-            s=log.read_text(encoding="utf-8",errors="replace")
-            valid=False
-            if code==0:
-              try:
-                x=json.loads(s)
-                count=x.get("passed",x.get("checks"))
-                if isinstance(count,list): count=len(count)
-                valid=type(count) is int and count==expected
-                if name=="DESKS": valid=valid and x.get("review_items")==25 and x.get("actual_human") is False and x.get("service_complete") is False
-                if name in ["LINKED_TERMINAL","CLAIMS_TERMINAL","SETTLEMENT_TERMINAL","INVENTORY_TERMINAL","COST_TERMINAL","REPORT_TERMINAL","FIELDS_TERMINAL","COMMERCIAL_TERMINAL","FISCAL_TERMINAL","SCENARIO_TERMINAL"]: valid=valid and x.get("actual_human") is False and x.get("service_complete") is False
-              except (ValueError,TypeError,AttributeError):
-                pass
-            if valid:
-              print("SOU_"+name+"=PASS CHECKS="+str(expected),flush=True)
-            else:
-              failed=True
-              print("SOU_"+name+"=FAIL CODE="+str(code),flush=True)
-              if name=="DESKS":
-                m=re.search(r"SOU_WORKPLACE_COMMAND_FAILURE=(\{[^\n]+\})",s)
-                if m:
-                  try:
-                    j=json.loads(m.group(1))
-                    if type(j.get("ordinal")) is int and 1<=j["ordinal"]<=100 and type(j.get("passed")) is int and 0<=j["passed"]<=17 and j.get("kind") in ["ISOLATED","INPUT","REPORT","REVIEW_UI","REVIEW_CORE","OTHER"]:
-                      print("SOU_DESK_FAILED_COMMAND="+str(j["ordinal"])+" KIND="+j["kind"]+" PASSED="+str(j["passed"]),flush=True)
-                      if j.get("exception") in ["RuntimeError","KeyError","TypeError","ValueError","JSONDecodeError","AssertionError","UnicodeEncodeError","FileNotFoundError","PermissionError","IndexError","TimeoutExpired","OTHER"] and type(j.get("review_line")) is int and 0<=j["review_line"]<=1000 and type(j.get("reviewed")) is int and -1<=j["reviewed"]<=25:
-                        print("SOU_REVIEW_EXCEPTION="+j["exception"]+" LINE="+str(j["review_line"])+" RECORDED="+str(j["reviewed"]),flush=True)
-                  except (ValueError,TypeError): pass
-              if name=="LINKED_TERMINAL":
-                m=re.search(r"(?m)^SOU_CASH_NATIVE_COMMAND=(\d+)$",s)
-                if m and 1<=int(m.group(1))<=20: print("SOU_LINKED_FAILED_COMMAND="+m.group(1),flush=True)
-              if name=="CLAIMS_TERMINAL":
-                m=re.search(r"(?m)^SOU_CLAIMS_NATIVE_COMMAND=(\d+)$",s)
-                if m and 1<=int(m.group(1))<=20: print("SOU_CLAIMS_FAILED_COMMAND="+m.group(1),flush=True)
-              if name=="SETTLEMENT_TERMINAL":
-                m=re.search(r"(?m)^SOU_SETTLEMENT_NATIVE_COMMAND=(\d+)$",s)
-                if m and 1<=int(m.group(1))<=20: print("SOU_SETTLEMENT_FAILED_COMMAND="+m.group(1),flush=True)
-              if name=="INVENTORY_TERMINAL":
-                m=re.search(r"(?m)^SOU_INVENTORY_NATIVE_COMMAND=(\d+)$",s)
-                if m and 1<=int(m.group(1))<=20: print("SOU_INVENTORY_FAILED_COMMAND="+m.group(1),flush=True)
-              if name=="COST_TERMINAL":
-                m=re.search(r"(?m)^SOU_COST_NATIVE_COMMAND=(\d+)$",s)
-                if m and 1<=int(m.group(1))<=20: print("SOU_COST_FAILED_COMMAND="+m.group(1),flush=True)
-              if name=="REPORT_TERMINAL":
-                m=re.search(r"(?m)^SOU_REPORT_NATIVE_COMMAND=(\d+)$",s)
-                if m and 1<=int(m.group(1))<=20: print("SOU_REPORT_FAILED_COMMAND="+m.group(1),flush=True)
-              if name=="FIELDS_TERMINAL":
-                m=re.search(r"(?m)^SOU_FIELDS_NATIVE_COMMAND=(\d+)$",s)
-                if m and 1<=int(m.group(1))<=30: print("SOU_FIELDS_FAILED_COMMAND="+m.group(1),flush=True)
-              if name=="COMMERCIAL_TERMINAL":
-                m=re.search(r"(?m)^SOU_COMMERCIAL_NATIVE_COMMAND=(\d+)$",s)
-                if m and 1<=int(m.group(1))<=40: print("SOU_COMMERCIAL_FAILED_COMMAND="+m.group(1),flush=True)
-              if name=="FISCAL_TERMINAL":
-                m=re.search(r"(?m)^SOU_FISCAL_NATIVE_COMMAND=(\d+)$",s)
-                if m and 1<=int(m.group(1))<=40: print("SOU_FISCAL_FAILED_COMMAND="+m.group(1),flush=True)
-              if name=="SCENARIO_TERMINAL":
-                m=re.search(r"(?m)^SOU_SCENARIO_NATIVE_COMMAND=(\d+)$",s)
-                if m and 1<=int(m.group(1))<=50: print("SOU_SCENARIO_FAILED_COMMAND="+m.group(1),flush=True)
-              category=next((k for k,v in [("ASSERT","AssertionError"),("COMMAND","WORKPLACE_COMMAND "),("SYNTAX","SyntaxError"),("TYPE","TypeError"),("JSON","JSONDecodeError"),("KEY","KeyError"),("TIMEOUT","TimeoutExpired")] if v in s),"OTHER")
-              print("SOU_"+name+"_CATEGORY="+category,flush=True)
-          raise SystemExit(1 if failed else 0)
-          PY
+          report="$RUNNER_TEMP/native-report"
+          dir="private-subject/PROGRAM/2026-12-14/SERVICE_OPERATIONS/intranet"
+          failed=0
+          for group in projection verify workspace-binding http-preview; do
+            if node --test "$dir/$group.test.mjs" >"$report/$group.log" 2>&1; then
+              printf 'SOU_NATIVE_GROUP_%s=PASS\n' "$group"
+            else
+              printf 'SOU_NATIVE_GROUP_%s=FAIL\n' "$group"
+              failed=1
+            fi
+          done
+          if node --input-type=module - "$dir" original-platform >"$report/original-staging.log" 2>&1 <<'JS'
+          import {readFileSync,cpSync,mkdtempSync,rmSync} from 'node:fs';
+          import {resolve,join} from 'node:path';
+          import {tmpdir} from 'node:os';
+          import {pathToFileURL} from 'node:url';
+          import {createHash} from 'node:crypto';
+          import assert from 'node:assert/strict';
+          const dir=resolve(process.argv[2]),platform=resolve(process.argv[3]);
+          const target=JSON.parse(readFileSync(join(dir,'T3_INTRANET_TARGET.json'),'utf8'));
+          for(const p of target.original_source_pins){
+            const b=readFileSync(join(platform,p.path));
+            assert.equal(createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex'),p.blob);
+          }
+          const {materializePrivateModule}=await import(pathToFileURL(join(dir,'materialize-private-module.mjs')));
+          const {stageT2ExternalModule}=await import(pathToFileURL(join(platform,'packages/t3-core/scripts/stage-t2-external-module.mjs')));
+          const root=mkdtempSync(join(tmpdir(),'sou-original-stage-'));
+          let materialized;
+          try{
+            const stage=join(root,'host');
+            cpSync(join(platform,'packages/t3-core'),stage,{recursive:true});
+            materialized=materializePrivateModule();
+            const result=stageT2ExternalModule({stageRoot:stage,sourceDir:materialized.moduleDir,moduleId:'iwxa.domain.artbazy.sou',moduleDirectory:'artbazy-sou'});
+            assert.equal(result.authorityGranted,false);assert.equal(result.stageScope,'DISPOSABLE_HOST_ONLY');
+            const registered=readFileSync(join(stage,'src/composition/product-module-extensions.ts'),'utf8');
+            assert.ok(registered.includes('"iwxa.domain.artbazy.sou": () => import("../modules/artbazy-sou")'));
+            const m=JSON.parse(readFileSync(join(stage,'src/modules/artbazy-sou/manifest.json'),'utf8'));
+            assert.deepEqual(m.contributions.commands,[]);
+            console.log('ORIGINAL_STAGING_PASS');
+          }finally{
+            if(materialized)rmSync(materialized.dir,{recursive:true,force:true});
+            rmSync(root,{recursive:true,force:true});
+          }
+          JS
+          then
+            echo SOU_ORIGINAL_STAGING=PASS
+          else
+            echo SOU_ORIGINAL_STAGING=FAIL
+            failed=1
+          fi
+          exit "$failed"
       - name: Seal bounded private diagnostics
         id: seal
         if: always()
