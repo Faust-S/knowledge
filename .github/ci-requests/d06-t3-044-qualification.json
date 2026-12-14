@@ -1,0 +1,14 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d06-t3-044-qualification",
+  "profile": "d06-044-maintenance-witness-fixes",
+  "prepared_sha": "a9384b1c37c10425a37c2dfa69f174dacde632b3",
+  "revisions": {
+    "site": "42a4c4bcc8d9a30d09bbac837ee6e92a42f5882b",
+    "tree": "55299b03986e35988267d825468fb0f6d08b4444",
+    "domain": "c3bce81e653fd514800ffed0dea25f07db3e3059",
+    "domain_tree": "7cbb325a7fa959d86aca2143a6bf1e2ce1df4bde",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
