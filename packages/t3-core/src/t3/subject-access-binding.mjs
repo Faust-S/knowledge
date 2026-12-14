@@ -299,6 +299,8 @@ export function createSubjectKernelBinding({
     requiredId(workspace_id,"WORKSPACE_ID");
     // Freeze the caller's command BEFORE any asynchronous native-owner call.
     // Otherwise a pending currentContext() could permit a mutated object.
+    const q11Export=method==="exportPreview"||method==="exportPackage";
+    if(q11Export)performance.mark("Q11:"+method+":facade-begin");
     const command = snapshotCommand(input);
     const context = await selected(access);
     // The caller cannot override a Host-selected PERSONAL/CORP context.
@@ -531,6 +533,7 @@ export function createSubjectKernelBinding({
     // This is the exact boundary where the original Kernel operation starts.
     // Observers may record uncertainty, but cannot issue a second operation.
     if (method === "commitObjectGraph") onCommitObjectGraphDispatch?.();
+    if(q11Export)performance.mark("Q11:"+method+":kernel-begin");
     const result = method === "getObject"
       ? await kernel.getObject(physicalWorkspace,command.object_id)
       : method === "getWorkspace"
@@ -551,6 +554,7 @@ export function createSubjectKernelBinding({
                       ? await kernel.importCommit(command)
                       : await kernel[method](receiptScope===null?command:
                         {...command,workspace_id:physicalWorkspace});
+    if(q11Export)performance.mark("Q11:"+method+":kernel-end");
     const scoped = (record,code) => {
       if (!record || typeof record !== "object" ||
           record.workspace_id !== physicalWorkspace) refused(code);
@@ -785,6 +789,7 @@ export function createSubjectKernelBinding({
     if(receiptScope!==null&&method==="listEventsSince")
       return result.filter(e=>e.idempotency_key===receiptScope.effectKey||
         e.object_id==="result:applied:"+receiptScope.effectKey);
+    if(q11Export)performance.mark("Q11:"+method+":facade-end");
     return result; // Original T2 Kernel receipt; no duplicate source-of-truth.
   }
   async function consumeImport(token) {

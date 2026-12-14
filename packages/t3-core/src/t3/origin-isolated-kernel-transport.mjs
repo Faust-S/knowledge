@@ -144,6 +144,8 @@ export function bindSignedOriginalKernelPort({port,createSignedFacade,isActive,
         port.postMessage({schema:SCHEMA,kind:'result',id,result});
         return;
       }
+      const q11Export=method==='exportPreview'||method==='exportPackage';
+      if(q11Export)performance.mark("Q11:"+method+":port-begin");
       const signed=await createSignedFacade(method);
       if(!valid()||captured!==sequence)
         deny('T3_D1_ORIGINAL_KERNEL_CONTEXT_CHANGED');
@@ -155,7 +157,9 @@ export function bindSignedOriginalKernelPort({port,createSignedFacade,isActive,
       const result=await signed[method](...args);
       if(!valid()||captured!==sequence)
         deny('T3_D1_ORIGINAL_KERNEL_CONTEXT_CHANGED');
+      if(q11Export)performance.mark("Q11:"+method+":port-send");
       port.postMessage({schema:SCHEMA,kind:'result',id,result});
+      if(q11Export)performance.mark("Q11:"+method+":port-sent");
     }catch(error){
       if(!closed){
         const code=typeof error?.code==='string'&&

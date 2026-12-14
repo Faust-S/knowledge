@@ -189,8 +189,11 @@ export function ExportView({ kernel, scopedWorkspaceId,
     busyRef.current = true;
     dispatch({ type: "preview-started" });
     try {
+      performance.mark("Q11:exportPreview:ui-call");
       const preview = await kernel.exportPreview(options);
+      performance.mark("Q11:exportPreview:ui-result");
       dispatch({ type: "preview-succeeded", preview });
+      performance.mark("Q11:exportPreview:ui-dispatched");
     } catch (e) {
       dispatch({ type: "preview-failed", error: e instanceof Error ? e.message : String(e) });
     } finally { busyRef.current = false; }
@@ -214,11 +217,14 @@ export function ExportView({ kernel, scopedWorkspaceId,
     busyRef.current = true;
     dispatch({ type: "package-started" });
     try {
+      performance.mark("Q11:exportPackage:ui-call");
       const artifact = await kernel.exportPackage(options);
+      performance.mark("Q11:exportPackage:ui-result");
       if (!isValidPackageArtifact(artifact, selection)) {
         throw new Error("Ядро вернуло некорректный PackageArtifact.");
       }
       dispatch({ type: "package-succeeded", artifact });
+      performance.mark("Q11:exportPackage:ui-dispatched");
     } catch (e) {
       dispatch({ type: "package-failed", error: e instanceof Error ? e.message : String(e) });
     } finally { busyRef.current = false; }
