@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 85
     env:
-      SITE_PIN: eb85cb2acc6ba8daa4a734f5ffae9030934d4ef1
-      SUBJECT_PIN: 5118db1866fd829f089adc7d0f26fb669fe06dec
+      SITE_PIN: fc3b8bbffe55615a2205006203ce5c194ab808da
+      SUBJECT_PIN: 348967f7a0c22bf13d9fdf1874c704803f0b3111
       D09_HOP_051_RASTER_WITNESS: '1'
       D09_HOP_051_RGBA_WITNESS: '1'
       D09_HOP_051_COMPRESSED_WITNESS: '1'
@@ -56,7 +56,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: eb85cb2acc6ba8daa4a734f5ffae9030934d4ef1
+          ref: fc3b8bbffe55615a2205006203ce5c194ab808da
           token: ${{ secrets.DOMEN }}
           path: private-site
           fetch-depth: 2
@@ -99,7 +99,7 @@ jobs:
           umask 077
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN" || { echo D09_PIN_SITE_COMMIT=FAIL; exit 1; }
           echo D09_PIN_SITE_COMMIT=PASS
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = a2aeb4f75822232ef4bfbcbe2834053948de9425 || { echo D09_PIN_SITE_TREE=FAIL; exit 1; }
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = d1c8873393d150340d979cb681d68d16ca52ab64 || { echo D09_PIN_SITE_TREE=FAIL; exit 1; }
           echo D09_PIN_SITE_TREE=PASS
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ad4927ca6a70e7c227a5b09d1ee645313d46d366 || { echo D09_PIN_ASSISTANT_SKILLS_BLOB=FAIL; exit 1; }
           echo D09_PIN_ASSISTANT_SKILLS_BLOB=PASS
@@ -652,7 +652,7 @@ jobs:
               failed=1
             fi
           done
-          for route in PREVIEW PREVIEW_READBACK OFFLINE PUBLIC_FILE REMIX_READBACK; do
+          for route in PREVIEW PREVIEW_READBACK OFFLINE PUBLIC_FILE REMIX_READBACK EXCHANGE_FULL EXCHANGE_NEW_WORKSPACE; do
             for mode in PREPARED CONTINUOUS; do
               for ordinal in FIRST SECOND; do
                 marker="D09_${mode}_SPEECH_${route}_${ordinal}_VISEME"
@@ -675,14 +675,16 @@ jobs:
               failed=1
             fi
           done
-          for family in SAVED_STAGE_AUDIO SCENARIO_AUDIO INDIVIDUAL_SPEECH PREPARED_SPEECH CONTINUOUS_SPEECH PREPARED_SPEECH_ISOLATION; do
-            marker="D09_${family}_REMIX_READBACK"
-            if ! grep -Fxq "${marker}=PASS" "$RUNNER_TEMP/hop-browser-D09_PROJECT_RECOVERY_EXCHANGE.log"; then
-              echo "${marker}=FAIL"
-              failed=1
-            fi
+          for route in REMIX_READBACK EXCHANGE_FULL EXCHANGE_NEW_WORKSPACE; do
+            for family in SAVED_STAGE_AUDIO SCENARIO_AUDIO INDIVIDUAL_SPEECH PREPARED_SPEECH CONTINUOUS_SPEECH PREPARED_SPEECH_ISOLATION; do
+              marker="D09_${family}_${route}"
+              if ! grep -Fxq "${marker}=PASS" "$RUNNER_TEMP/hop-browser-D09_PROJECT_RECOVERY_EXCHANGE.log"; then
+                echo "${marker}=FAIL"
+                failed=1
+              fi
+            done
           done
-          for marker in D09_SPEECH_ROUTE_PHYSICAL_IWXA D09_SPEECH_ROUTE_REMIX D09_REMIX_AUDIO_EDITOR_READBACK; do
+          for marker in D09_SPEECH_ROUTE_PHYSICAL_IWXA D09_SPEECH_ROUTE_REMIX D09_REMIX_AUDIO_EDITOR_READBACK D09_EXCHANGE_FULL_AUDIO_EDITOR_READBACK D09_EXCHANGE_NEW_WORKSPACE_AUDIO_EDITOR_READBACK D09_EXCHANGE_SOURCE_ARCHIVE_UNCHANGED; do
             if ! grep -Fxq "${marker}=PASS" "$RUNNER_TEMP/hop-browser-D09_PROJECT_RECOVERY_EXCHANGE.log"; then
               echo "${marker}=FAIL"
               failed=1
