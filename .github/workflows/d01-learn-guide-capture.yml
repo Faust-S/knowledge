@@ -1,4 +1,4 @@
-name: D01 Learn stable career stages, directory and hypothesis guides (no image return)
+name: D01 Learn career stage continuity and strict guides 035-038 retry (no image return)
 on:
   push:
     branches:
@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      D01_CAPTURE_REVISION: 364639e61797274db6f99786b9f467ebe657f8e4
+      D01_CAPTURE_REVISION: f8be96414b38045c322acfde5f3e8fadc5093589
       D01_CAPTURE_SUITE: career-first-research
       D01_CAPTURE_STRICT_GUIDES: '035,036,037,038'
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
@@ -30,11 +30,11 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-042 --revision site=364639e61797274db6f99786b9f467ebe657f8e4 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-042 --revision site=f8be96414b38045c322acfde5f3e8fadc5093589 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 364639e61797274db6f99786b9f467ebe657f8e4
+          ref: f8be96414b38045c322acfde5f3e8fadc5093589
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -61,7 +61,7 @@ jobs:
           set -euo pipefail
           umask 077
           test "$(git rev-parse HEAD)" = "$D01_CAPTURE_REVISION"
-          test "$(git rev-parse HEAD^{tree})" = "792c659b11d4ded5e734641221d06ac1ab000148"
+          test "$(git rev-parse HEAD^{tree})" = "770e8a15f7473746e68af13ab7ea50ede88063c2"
           test "$(git -C ../../original/core rev-parse HEAD)" = "100dcb40bfb95fbdd495a6b91c92dbc379e6e035"
           test "$(git -C ../assistant rev-parse HEAD)" = "c9d83058f0b84f150379038819f3db7c680ce537"
           node --test --test-reporter=tap scripts/guide-illustrations.test.mjs scripts/test-preview-origin.mjs >"$RUNNER_TEMP/d01-test.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d01-test.log" | cut -c1-100 | head -30 || true; exit 1; }
@@ -76,6 +76,9 @@ jobs:
           node --test --test-reporter=tap scripts/test-career-navigation.mjs >"$RUNNER_TEMP/d01-career-navigation.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d01-career-navigation.log" | cut -c1-150 | head -30 || true; echo D01_CAREER_NAVIGATION=FAIL; exit 1; }
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-career-navigation.log"
           echo D01_CAREER_NAVIGATION=PASS
+          node --test --test-reporter=tap scripts/test-career-entry-continuity.mjs >"$RUNNER_TEMP/d01-career-continuity.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-career-continuity.log" || true; echo D01_CAREER_CONTINUITY=FAIL; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-career-continuity.log"
+          echo D01_CAREER_CONTINUITY=PASS
           node --test --test-reporter=tap scripts/unified/user-guides.test.mjs >"$RUNNER_TEMP/d01-guide-contract.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+ - (study user guide [0-9]{3}|calculator guide 044)' "$RUNNER_TEMP/d01-guide-contract.log" | cut -c1-120 | head -30 || true; echo D01_GUIDE_CONTRACT=FAIL; exit 1; }
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-guide-contract.log"
           echo D01_GUIDE_CONTRACT=PASS
@@ -119,7 +122,25 @@ jobs:
           npm run t3:host:prepare -- "$GITHUB_WORKSPACE/original/core/packages/t3-core" "$RUNNER_TEMP/d01-host" "$archive" "$GITHUB_WORKSPACE/private/assistant" >"$RUNNER_TEMP/d01-host.log" 2>&1 || { grep -Eo '(D01_|T3_|LEARN_|ERR_)[A-Z0-9_]+|error TS[0-9]+|AssertionError|TypeError|ReferenceError|SyntaxError|ENOENT|MODULE_NOT_FOUND' "$RUNNER_TEMP/d01-host.log" | sort -u | head -35 || true; echo D01_ORIGINAL_HOST=FAIL; exit 1; }
           npm run t3:inputs:retain -- "$RUNNER_TEMP/d01-host" "$archive" >"$RUNNER_TEMP/d01-retain.log" 2>&1 || { echo D01_RETAIN=FAIL; exit 1; }
           echo D01_ORIGINAL_HOST=PASS
-          npm run build:product:t3 >"$RUNNER_TEMP/d01-build.log" 2>&1 || { grep -Eo '(D01_|T3_|LEARN_|ERR_)[A-Z0-9_]+|error TS[0-9]+|AssertionError|TypeError|ReferenceError|SyntaxError|ENOENT|MODULE_NOT_FOUND' "$RUNNER_TEMP/d01-build.log" | sort -u | head -35 || true; echo D01_BUILD=FAIL; exit 1; }
+          if ! npm run build:product:t3 >"$RUNNER_TEMP/d01-build.log" 2>&1; then
+            grep -Eo '(D01_|T3_|LEARN_|ERR_)[A-Z0-9_]+|error TS[0-9]+|AssertionError|TypeError|ReferenceError|SyntaxError|ENOENT|MODULE_NOT_FOUND' "$RUNNER_TEMP/d01-build.log" | sort -u | head -35 || true
+            grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d01-build.log" | grep -Eo '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' | head -30 || true
+            node --input-type=module <<'JS' || true
+          import {readFileSync} from 'node:fs';
+          import {navigationTests} from './scripts/build-learn-public-stage.mjs';
+          const log=readFileSync(process.env.RUNNER_TEMP+'/d01-build.log','utf8');
+          const lines=log.split('\n'),seen=new Set();
+          for(const line of lines){
+            if(!/(?:location:|at\s|^not ok\s)/.test(line))continue;
+            for(const file of navigationTests)if(line.includes('/'+file+':')||line.includes(' '+file+':')||line.endsWith(' '+file)){
+              if(!seen.has(file)){seen.add(file);console.log('D01_BUILD_TEST_FILE='+file);}
+            }
+            if(seen.size>=20)break;
+          }
+          JS
+            echo D01_BUILD=FAIL
+            exit 1
+          fi
           npm run verify:hosting-dist >"$RUNNER_TEMP/d01-hosting.log" 2>&1 || { echo D01_DIST_VERIFY=FAIL; exit 1; }
           echo D01_DIST=PASS
       - name: Capture real UI elements at isolated original HTTPS origin
