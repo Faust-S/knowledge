@@ -15,10 +15,10 @@ jobs:
   native:
     if: github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
-      SUBJECT_PIN: 49fab3c12a57f935c0135ea31845322013f70210
-      SUBJECT_TREE: d535f81ca4328cdcb7d01005eb95ac6bdae03fda
+      SUBJECT_PIN: 8c81687787eb6f1f4bcae29a1c1370ef1b286ab9
+      SUBJECT_TREE: e65975ba065a8eac6114598a6b0d907b49e85cf6
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-01-private-workspace-source --revision subject=49fab3c12a57f935c0135ea31845322013f70210 --reason 'Qualify the private SOU module source and original staging using model-only data; no production Host activation.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-01-host-composition-focus --revision subject=8c81687787eb6f1f4bcae29a1c1370ef1b286ab9 --reason 'Qualify native focus selection and original Host composition with model-only Kernel responses; no production service admission.'
       - name: Check existing private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 49fab3c12a57f935c0135ea31845322013f70210
+          ref: 8c81687787eb6f1f4bcae29a1c1370ef1b286ab9
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -81,14 +81,14 @@ jobs:
           dir="private-subject/PROGRAM/2026-12-14/SERVICE_OPERATIONS/intranet"
           failed=0
           for group in projection verify workspace-binding http-preview; do
-            if node --test "$dir/$group.test.mjs" >"$report/$group.log" 2>&1; then
+            if node --test "$dir/$group.test.mjs" >"$report/NATIVE_$(echo "$group" | tr "[:lower:]-" "[:upper:]_").log" 2>&1; then
               printf 'SOU_NATIVE_GROUP_%s=PASS\n' "$group"
             else
               printf 'SOU_NATIVE_GROUP_%s=FAIL\n' "$group"
               failed=1
             fi
           done
-          if node --input-type=module - "$dir" original-platform >"$report/original-staging.log" 2>&1 <<'JS'
+          if node --input-type=module - "$dir" original-platform >"$report/ORIGINAL_STAGING.log" 2>&1 <<'JS'
           import {readFileSync,cpSync,mkdtempSync,rmSync} from 'node:fs';
           import {resolve,join} from 'node:path';
           import {tmpdir} from 'node:os';
@@ -127,6 +127,56 @@ jobs:
             echo SOU_ORIGINAL_STAGING=FAIL
             failed=1
           fi
+          exit "$failed"
+      - name: Execute original Host typecheck and module DOM integration
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          report="$RUNNER_TEMP/native-report"
+          mkdir -p "$report"
+          dir="$GITHUB_WORKSPACE/private-subject/PROGRAM/2026-12-14/SERVICE_OPERATIONS/intranet"
+          stage="$RUNNER_TEMP/sou-host-stage"
+          cp -a original-platform/packages/t3-core "$stage"
+          if ! (cd "$stage" && npm ci --ignore-scripts --no-audit --no-fund) >"$report/HOST_DEPENDENCIES.log" 2>&1; then
+            echo SOU_HOST_DEPENDENCIES=FAIL
+            exit 1
+          fi
+          echo SOU_HOST_DEPENDENCIES=PASS
+          if ! node --input-type=module - "$dir" "$stage" >"$report/HOST_OVERLAY.log" 2>&1 <<'JS'
+          import {resolve,join} from 'node:path';
+          import {copyFileSync,rmSync} from 'node:fs';
+          import {pathToFileURL} from 'node:url';
+          import assert from 'node:assert/strict';
+          const [dir,stage]=process.argv.slice(2);
+          const {materializePrivateModule}=await import(pathToFileURL(join(resolve(dir),'materialize-private-module.mjs')));
+          const {stageT2ExternalModule}=await import(pathToFileURL(join(resolve(stage),'scripts/stage-t2-external-module.mjs')));
+          const m=materializePrivateModule();
+          try{
+            const result=stageT2ExternalModule({stageRoot:stage,sourceDir:m.moduleDir,moduleId:'iwxa.domain.artbazy.sou',moduleDirectory:'artbazy-sou'});
+            assert.equal(result.authorityGranted,false);
+            copyFileSync(join(dir,'host-module.dom.test.tsx'),join(stage,'tests/sou-host-module.dom.test.tsx'));
+          }finally{rmSync(m.dir,{recursive:true,force:true})}
+          JS
+          then
+            echo SOU_HOST_OVERLAY=FAIL
+            exit 1
+          fi
+          echo SOU_HOST_OVERLAY=PASS
+          failed=0
+          if (cd "$stage" && npm run typecheck) >"$report/HOST_TYPECHECK.log" 2>&1; then
+            echo SOU_HOST_TYPECHECK=PASS
+          else
+            echo SOU_HOST_TYPECHECK=FAIL
+            failed=1
+          fi
+          if (cd "$stage" && ./node_modules/.bin/vitest run --config vitest.t3-product.config.mjs --reporter=dot tests/sou-host-module.dom.test.tsx) >"$report/HOST_DOM.log" 2>&1; then
+            echo SOU_HOST_DOM=PASS
+          else
+            echo SOU_HOST_DOM=FAIL
+            failed=1
+          fi
+          rm -rf "$stage"
           exit "$failed"
       - name: Seal bounded private diagnostics
         id: seal
