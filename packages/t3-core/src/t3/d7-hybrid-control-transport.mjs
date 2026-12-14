@@ -3,6 +3,7 @@
 // The native Host must explicitly opt in AND implement the exact trusted review
 // contract. A request digest or a browser-supplied boolean is NOT authorization.
 import {createHash} from "node:crypto";
+import {setImmediate as yieldControl} from "node:timers/promises";
 import {HYBRID_D7_PROFILE as H,d7Require as need,snapshotNativeBinding,snapshotSealPlan,
   approvalDigest,requireApproval,sameBinding,requireHybridCarrier,isD7CommitMode,isD7PreviewModeList} from "./d7-protection-binding.mjs";
 export const HYBRID_CONTROL_CONTRACT="IWXA_D7_HYBRID_CONTROL/1";
@@ -41,6 +42,31 @@ function bytes(encoded,limit){
     result.fill(0);fail("T3_D7_NATIVE_BYTES_INVALID");
   }
   return result;
+}
+// Bound the synchronous work for a large incoming ciphertext. The strict
+// unpadded base64url language is equivalent to the original round trip:
+// valid alphabet, length modulo four, and zero unused bits in the final sextet.
+const PREVIEW_CHUNK=256*1024;
+const B64URL="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+async function boundedPreviewBytes(encoded,limit){
+  need(typeof encoded==="string"&&encoded.length>0&&encoded.length<=Math.ceil(limit/3)*4+4,
+    "T3_D7_NATIVE_BYTES_INVALID");
+  const r=encoded.length%4,last=B64URL.indexOf(encoded[encoded.length-1]),length=Math.floor(encoded.length*3/4);
+  need(r!==1&&last>=0&&(r!==2||(last&15)===0)&&(r!==3||(last&3)===0)&&length>0&&length<=limit,
+    "T3_D7_NATIVE_BYTES_INVALID");
+  const raw=Buffer.alloc(length),hash=createHash("sha256");
+  try{
+    let offset=0;
+    for(let start=0;start<encoded.length;start+=PREVIEW_CHUNK){
+      const part=encoded.slice(start,start+PREVIEW_CHUNK),n=Math.floor(part.length*3/4);
+      need(!/[^A-Za-z0-9_-]/.test(part)&&raw.write(part,offset,n,"base64url")===n,
+        "T3_D7_NATIVE_BYTES_INVALID");
+      hash.update(raw.subarray(offset,offset+n));offset+=n;
+      if(start+PREVIEW_CHUNK<encoded.length)await yieldControl();
+    }
+    need(offset===length,"T3_D7_NATIVE_BYTES_INVALID");
+    return {raw,digest:hash.digest("hex")};
+  }catch(e){raw.fill(0);throw e;}
 }
 function exportInput(p,max){
   need(p?.profile===H&&ref(p.workspaceId)&&hex(p.archiveSha256)&&
@@ -157,19 +183,28 @@ export function createHybridD7ControlTransport(){
     }
     if(verb==="previewImport"){
       exact(p,["profile","recipientId","protectionBinding","ciphertextSha256","ciphertextBase64url"]);
-      const prior=binding(p.protectionBinding),cipher=bytes(p.ciphertextBase64url,SEALED);
-      let locked=false;
+      // Reserve the existing single-preview slot BEFORE allocation or yield.
+      // Snapshot the selected recipient and exact input, not a mutable request.
+      const prior=binding(p.protectionBinding),recipientId=p.recipientId,
+        ciphertextSha256=p.ciphertextSha256,encoded=p.ciphertextBase64url;
+      need(recipientId===prior.recipientId&&hex(ciphertextSha256),"T3_D7_HYBRID_PREVIEW_BINDING_INVALID");
+      prune(contextEpoch);
+      need(!previewBusy&&claims.size===0,"T3_D7_NATIVE_PREVIEW_BINDING_INVALID");
+      previewBusy=true;
+      let cipher;
       try{
-        need(p.recipientId===prior.recipientId&&hex(p.ciphertextSha256)&&sha(cipher)===p.ciphertextSha256,
-          "T3_D7_HYBRID_PREVIEW_BINDING_INVALID");requireHybridCarrier(cipher);
-        prune(contextEpoch);
-        need(!previewBusy&&claims.size===0,"T3_D7_NATIVE_PREVIEW_BINDING_INVALID");
-        previewBusy=true;locked=true;
+        let digest;
+        if(typeof encoded==="string"&&encoded.length>PREVIEW_CHUNK){
+          const decoded=await boundedPreviewBytes(encoded,SEALED);
+          cipher=decoded.raw;digest=decoded.digest;
+        }else{cipher=bytes(encoded,SEALED);digest=sha(cipher);}
+        need(digest===ciphertextSha256,"T3_D7_HYBRID_PREVIEW_BINDING_INVALID");
+        requireHybridCarrier(cipher);
         await unchanged(prior);
         const opened=await age.previewInOriginalKernel({profile:H,recipientId:prior.recipientId,
-          protectionBinding:prior,ciphertextSha256:p.ciphertextSha256,ciphertext:cipher});
+          protectionBinding:prior,ciphertextSha256,ciphertext:cipher});
         await unchanged(prior);
-        evidence(opened,prior,p.ciphertextSha256,"T3_D7_HYBRID_PREVIEW_BINDING_INVALID");
+        evidence(opened,prior,ciphertextSha256,"T3_D7_HYBRID_PREVIEW_BINDING_INVALID");
         const h=opened?.handle;
         need(opened?.status==="KERNEL_PREVIEW_READY"&&opened.verified===true&&opened.recipientId===prior.recipientId&&
           hex(opened.archiveSha256)&&ref(h?.preview_token)&&hex(h.package_digest)&&hex(h.semantic_digest)&&
@@ -179,11 +214,11 @@ export function createHybridD7ControlTransport(){
           "T3_D7_ORIGINAL_KERNEL_PREVIEW_INVALID");
         claims.set(h.preview_token,Object.freeze({epoch:contextEpoch,expiresAt:Date.parse(h.expires_at),
           packageDigest:h.package_digest,semanticDigest:h.semantic_digest,allowedModes:Object.freeze([...h.allowed_modes]),
-          prior,ciphertextSha256:p.ciphertextSha256}));
+          prior,ciphertextSha256}));
         return {status:"KERNEL_PREVIEW_READY",verified:true,profile:H,recipientId:prior.recipientId,
-          protectionBinding:prior,ciphertextSha256:p.ciphertextSha256,archiveSha256:opened.archiveSha256,
+          protectionBinding:prior,ciphertextSha256,archiveSha256:opened.archiveSha256,
           handle:fields(h,handleFields)};
-      }finally{cipher.fill(0);if(locked)previewBusy=false;}
+      }finally{cipher?.fill(0);previewBusy=false;}
     }
     if(verb==="commitImport"||verb==="cancelImport"){
       const commit=verb==="commitImport";
