@@ -1,0 +1,13 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d01-career-source",
+  "profile": "learn-guide-043-owner-contracts",
+  "prepared_sha": "bbba84d18890a2bf86d0d1ad8a69f817bda20d1d",
+  "revisions": {
+    "site": "5e66424dd3edb6759da75b2885fc3a3a0306a35b",
+    "marketops": "7677824cc2e9b333a2b07cffe26cd8e2c45da25a",
+    "marketops_site": "b811ba4ec94fa2bdcdb9e77d09bac9bd1364286a",
+    "club": "7a46b457808d8f64b244f772d61d0d611b1eb96c",
+    "club_site": "c0d1b9f08e53321802fef9ae49e094d571f32fb3"
+  }
+}
