@@ -1,4 +1,4 @@
-# One-shot public qualification harness; no private source or plaintext report.
+# One-shot authorized D03 qualification harness. Private subject checked out read-only.
 name: D03 native professional method
 on:
   push:
@@ -15,12 +15,10 @@ jobs:
   native:
     if: github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 15
     env:
-      SUBJECT_PIN: b2dbc4b78032f265d69f287b1b248523ec521dee
-      SUBJECT_TREE: 67900526f7ac2cacc399ea323c02c74b063ec87b
-      RESEARCH_PIN: 76b57b992691fecb163370457193aa4f1c56495f
-      RESEARCH_TREE: 1e6689e6d0ceb1fa9c53690a042cce6a48af3e72
+      SUBJECT_PIN: 59bafa34e35f4194741e244615fe32f001c386d3
+      SUBJECT_TREE: 47a7ded69cc3f0dd402d150c7fc61478921ea58d
     steps:
       - uses: actions/checkout@v4
         with:
@@ -29,8 +27,8 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-c22-b2-full-cumulative-qualification --revision subject=b2dbc4b78032f265d69f287b1b248523ec521dee --revision research=76b57b992691fecb163370457193aa4f1c56495f --reason 'Qualify 1235 accumulated checks including eight addressed-pass C22-B2 methods; retain original source pins and encrypted reports.'
-      - name: Check private source access without response bodies
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-dps01-native-operator-005c --revision subject=59bafa34e35f4194741e244615fe32f001c386d3 --reason 'Qualify exact subject revision and native operator commands; publish only bounded counters and encrypted diagnostics.'
+      - name: Check existing private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
         shell: bash
@@ -38,69 +36,44 @@ jobs:
           set -euo pipefail
           set +x
           if [[ -z "$READ_TOKEN" ]]; then echo PRIVATE_SOURCE_ACCESS=BLOCKED; exit 1; fi
-          check() {
-            status="$(curl --silent --max-time 30 --output /dev/null --write-out '%{http_code}' -H "Authorization: Bearer $READ_TOKEN" -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/Faust-S/$1/git/commits/$2")" || status=000
-            printf '%s_ACCESS=%s\n' "$3" "$status"
-            [[ "$status" == 200 ]]
-          }
-          check artbazy "$SUBJECT_PIN" SUBJECT
-          check iwxa "$RESEARCH_PIN" RESEARCH
+          status="$(curl --silent --max-time 30 --output /dev/null --write-out '%{http_code}' -H "Authorization: Bearer $READ_TOKEN" -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/Faust-S/artbazy/git/commits/$SUBJECT_PIN")" || status=000
+          printf 'SUBJECT_ACCESS=%s\n' "$status"
+          [[ "$status" == 200 ]]
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: b2dbc4b78032f265d69f287b1b248523ec521dee
+          ref: 59bafa34e35f4194741e244615fe32f001c386d3
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
           show-progress: false
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/iwxa
-          ref: 76b57b992691fecb163370457193aa4f1c56495f
-          token: ${{ secrets.DOMEN }}
-          path: private-research
-          persist-credentials: false
-          show-progress: false
-      - name: Verify exact original checkouts
+      - name: Verify exact original checkout
         shell: bash
         run: |
           set -euo pipefail
-          verify() {
-            [[ "$(git -C "$1" rev-parse HEAD)" == "$2" ]] && [[ "$(git -C "$1" rev-parse 'HEAD^{tree}')" == "$3" ]]
-          }
-          verify private-subject "$SUBJECT_PIN" "$SUBJECT_TREE" || { echo SUBJECT_IDENTITY=FAIL; exit 1; }
-          verify private-research "$RESEARCH_PIN" "$RESEARCH_TREE" || { echo RESEARCH_IDENTITY=FAIL; exit 1; }
+          [[ "$(git -C private-subject rev-parse HEAD)" == "$SUBJECT_PIN" ]] && [[ "$(git -C private-subject rev-parse 'HEAD^{tree}')" == "$SUBJECT_TREE" ]] || { echo SUBJECT_IDENTITY=FAIL; exit 1; }
           echo ORIGINAL_SOURCE_IDENTITY=PASS
       - uses: actions/setup-node@v4
         with:
           node-version: '22.16.0'
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.13'
-      - name: Install original model dependencies
+      - name: Execute native subject and operator checks with sealed diagnostics
         shell: bash
         run: |
           set -euo pipefail
           umask 077
           mkdir -p "$RUNNER_TEMP/native-report"
-          if ! python -m pip install --disable-pip-version-check -r private-research/research/akis/qualitative_mesa/requirements.txt pytest==8.4.2 >"$RUNNER_TEMP/native-report/INSTALL.log" 2>&1; then
-            echo MODEL_DEPENDENCIES=FAIL
+          log="$RUNNER_TEMP/native-report/SOU_NATIVE.log"
+          if ! node private-subject/PROGRAM/2026-12-14/SERVICE_OPERATIONS/verify-sou-native.mjs >"$log" 2>&1; then
+            echo NATIVE_QUALIFICATION=FAIL
             exit 1
           fi
-          python -c 'import mesa; assert mesa.__version__ == "3.5.2"' >>"$RUNNER_TEMP/native-report/INSTALL.log" 2>&1 || { echo MESA_VERSION=FAIL; exit 1; }
-          echo MODEL_DEPENDENCIES=PASS
-      - name: Execute private native research checks
-        shell: bash
-        env:
-          IWXA_AKIS_ROOT: ${{ github.workspace }}/private-research
-          IWXA_NATIVE_REPORT_DIR: ${{ runner.temp }}/native-report
-        run: |
-          set -euo pipefail
-          umask 077
-          rc=0
-          python private-subject/PROGRAM/2026-11-21/OS_SERVICES/verify-w5-akis-native-research.py >"$IWXA_NATIVE_REPORT_DIR/ORCHESTRATOR.log" 2>&1 || rc=$?
-          node ci-harness/tools/ci/d03-native-method-summary.mjs "$IWXA_NATIVE_REPORT_DIR/summary.json"
-          if [[ "$rc" != 0 ]]; then echo NATIVE_QUALIFICATION=FAIL; exit 1; fi
+          if ! node -e 'const x=JSON.parse(require("node:fs").readFileSync(process.argv[1],"utf8"));if(x.schema!=="ARTBAZY_SOU_NATIVE_RECEIPT/1"||x.node!=="v22.16.0"||x.regression_checks!==106||x.legacy_replays!==3||x.command_checks!==16||x.independent_professional_review!==false||x.small_model!==false)process.exit(1);' "$log" >>"$RUNNER_TEMP/native-report/VALIDATION.log" 2>&1; then
+            echo NATIVE_RECEIPT=FAIL
+            exit 1
+          fi
+          echo NATIVE_REGRESSION_CHECKS=106
+          echo NATIVE_LEGACY_REPLAYS=3
+          echo NATIVE_COMMAND_CHECKS=16
           echo NATIVE_QUALIFICATION=PASS
       - name: Seal bounded private diagnostics
         id: seal
