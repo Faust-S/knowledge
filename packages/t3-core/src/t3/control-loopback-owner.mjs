@@ -41,6 +41,25 @@ const failNativeDenied=code=>{
   const error=new Error(code);error.code=code;error.outcome="DENIED";throw error;
 };
 const check=(condition,code)=>{if(!condition)fail(code);};
+// Native codec only when present. Preserve canonical round-trip validation
+// and existing fallback syntax errors. No asynchronous authority boundary.
+function makeCodec({to=Uint8Array.prototype.toBase64,from=Uint8Array.fromBase64}={}){
+  const encode=bytes=>typeof to==='function'?to.call(bytes,{alphabet:'base64url',omitPadding:true}):b64(bytes);
+  const decode=(encoded,limit)=>{
+    if(typeof from!=='function'||typeof to!=='function')return unb64(encoded,limit);
+    check(typeof encoded==="string"&&encoded.length>0&&
+      encoded.length<=Math.ceil(limit/3)*4+4&&
+      /^[A-Za-z0-9_-]+$/.test(encoded),"T3_D7_NATIVE_BYTES_INVALID");
+    let result;
+    try{result=from.call(Uint8Array,encoded,{alphabet:'base64url',lastChunkHandling:'loose'});}
+    catch(error){if(error?.name!=='SyntaxError')throw error;return unb64(encoded,limit);}
+    check(result.byteLength>0&&result.byteLength<=limit&&encode(result)===encoded,
+      "T3_D7_NATIVE_BYTES_INVALID");
+    return result;
+  };
+  return {encode,decode};
+}
+const controlCodec=makeCodec();
 const validObject=value=>value!==null&&typeof value==="object"&&!Array.isArray(value);
 
 export function createControlLoopbackOwner({origin,token,fetchImpl=globalThis.fetch}={}){
@@ -300,7 +319,7 @@ export function createControlLoopbackOwner({origin,token,fetchImpl=globalThis.fe
       const bytes=payload[field];
       check(bytes instanceof Uint8Array&&bytes.byteLength>0&&
         bytes.byteLength<=D7_LIMIT[verb],"T3_D7_NATIVE_BYTES_INVALID");
-      wire={...payload,[field+"Base64url"]:b64(bytes)};
+      wire={...payload,[field+"Base64url"]:controlCodec.encode(bytes)};
       delete wire[field];
     }
     const epoch=await getEpoch();
@@ -347,12 +366,12 @@ export function createControlLoopbackOwner({origin,token,fetchImpl=globalThis.fe
     if(verb==="age.seal"){
       check(validObject(result),"T3_D7_ORIGINAL_NATIVE_RESPONSE_INVALID");
       const {ciphertextBase64url,...meta}=result;
-      return {...meta,ciphertext:unb64(ciphertextBase64url,33*1024*1024)};
+      return {...meta,ciphertext:controlCodec.decode(ciphertextBase64url,33*1024*1024)};
     }
     if(verb==="age.open"){
       check(validObject(result),"T3_D7_ORIGINAL_NATIVE_RESPONSE_INVALID");
       const {archiveBytesBase64url,...meta}=result;
-      return {...meta,archiveBytes:unb64(archiveBytesBase64url,32*1024*1024)};
+      return {...meta,archiveBytes:controlCodec.decode(archiveBytesBase64url,32*1024*1024)};
     }
     return result;
   };
