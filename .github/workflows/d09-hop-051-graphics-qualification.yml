@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 85
     env:
-      SITE_PIN: 27d0ed9b2d5b3be48efe2cb1f1ac58ec706adb70
-      SUBJECT_PIN: 4443c05e5826ba8d798964c88e59d4df3c05f6f8
+      SITE_PIN: 2bcf534517300b3f75bc10b07a765f760791aa6e
+      SUBJECT_PIN: 4589b2931ac508d3c34f92417e09c26425fdac78
       D09_HOP_051_RASTER_WITNESS: '1'
       D09_HOP_051_RGBA_WITNESS: '1'
       D09_HOP_051_COMPRESSED_WITNESS: '1'
@@ -56,7 +56,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 27d0ed9b2d5b3be48efe2cb1f1ac58ec706adb70
+          ref: 2bcf534517300b3f75bc10b07a765f760791aa6e
           token: ${{ secrets.DOMEN }}
           path: private-site
           fetch-depth: 2
@@ -99,7 +99,7 @@ jobs:
           umask 077
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN" || { echo D09_PIN_SITE_COMMIT=FAIL; exit 1; }
           echo D09_PIN_SITE_COMMIT=PASS
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = a53c9d61e039d5a89899328167d95d36de8e9dc2 || { echo D09_PIN_SITE_TREE=FAIL; exit 1; }
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 7449efdf737b1902cebaeb09b69cb405018cf851 || { echo D09_PIN_SITE_TREE=FAIL; exit 1; }
           echo D09_PIN_SITE_TREE=PASS
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ad4927ca6a70e7c227a5b09d1ee645313d46d366 || { echo D09_PIN_ASSISTANT_SKILLS_BLOB=FAIL; exit 1; }
           echo D09_PIN_ASSISTANT_SKILLS_BLOB=PASS
@@ -254,6 +254,11 @@ jobs:
           continuous_ok=continuous_results==[["passed"]]*len(continuous_titles)
           print("D09_CONTINUOUS_SPEECH_"+"EARLY"+"="+("PASS" if continuous_ok else "FAIL"))
           command_ok=command_ok and continuous_ok
+          lifecycle_titles=["invalidates a manually prepared successor when its actor disappears and does not silently rearm","resets the surviving audio controls when a ready owner scope is replaced","does not resurrect released controls when an old scope decoder finishes after replacement"]
+          lifecycle_results=[[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="ProjectPlayer.saved-stage-audio.test.tsx" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith(title)] for title in lifecycle_titles] if p.is_file() else []
+          lifecycle_ok=lifecycle_results==[["passed"]]*len(lifecycle_titles)
+          print("D09_SPEECH_LIFECYCLE_"+"EARLY"+"="+("PASS" if lifecycle_ok else "FAIL"))
+          command_ok=command_ok and lifecycle_ok
           if not (ok and export_ok and canonical_ok and integrity_ok and command_ok): sys.exit(1)
           PY
           test "$early_failed" = 0
@@ -438,6 +443,11 @@ jobs:
               continuous_ok=continuous_results==[["passed"]]*len(continuous_titles)
               print("D09_CONTINUOUS_SPEECH_"+label+"="+("PASS" if continuous_ok else "FAIL"))
               command_ok=command_ok and continuous_ok
+              lifecycle_titles=["invalidates a manually prepared successor when its actor disappears and does not silently rearm","resets the surviving audio controls when a ready owner scope is replaced","does not resurrect released controls when an old scope decoder finishes after replacement"]
+              lifecycle_results=[[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="ProjectPlayer.saved-stage-audio.test.tsx" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith(title)] for title in lifecycle_titles] if p.is_file() else []
+              lifecycle_ok=lifecycle_results==[["passed"]]*len(lifecycle_titles)
+              print("D09_SPEECH_LIFECYCLE_"+label+"="+("PASS" if lifecycle_ok else "FAIL"))
+              command_ok=command_ok and lifecycle_ok
               good=good and ok and export_ok and canonical_ok and integrity_ok and command_ok
           if not good: sys.exit(1)
           PY
