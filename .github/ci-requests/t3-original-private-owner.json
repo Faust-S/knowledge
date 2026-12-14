@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_ONCE_D3_ORIGINAL_REGISTRY_GRAPH/1",
+  "workflow": "t3-original-private-owner",
+  "prepared_sha": "df78335dcba1e3bf9d421991c010d8d5b5c17ad3",
+  "knowledge_base_sha": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+  "private_source_sha": "162f699d69f63e1d54bc002465c28c9781bf62ae",
+  "manifest_git_blob": "2c6c81f5150a6c911b015b8eb36c46f677f21902",
+  "kernel_archive_sha256": "3c7dbbb0fe4d2ee4ac24d4f90b9eccf3fd069ee2b8e708791bb92c94181f07cd",
+  "profile": "STAGE102_ORIGINAL_REGISTRY_GRAPH",
+  "reason": "QUALIFY_ORIGINAL_REGISTRY_GRAPH_AND_FILE_CURRENTNESS_BOUNDARY"
+}
