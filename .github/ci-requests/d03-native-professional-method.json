@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "2e71ebaff755653d8ecb2821471a954e19f6a15c",
+  "profile": "internal-sou-all-model-desk",
+  "revisions": {
+    "subject": "815d84fa0691667fc269f694fc27f9eeb6436559"
+  },
+  "reason": "Qualify all nineteen independent original synthetic model examples, original audits and private Host UI; no live client data, writes or grants."
+}
