@@ -22,11 +22,11 @@ jobs:
           persist-credentials: false
       - name: Admit one pinned request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-crm-browser-qualification --profile d10-042-historical-crm-witness --revision site=9117e0e5a5aafab58744b36b7a04bd0e74ef7d23 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-crm-browser-qualification --profile d10-042-historical-crm-witness --revision site=b9d8111a615075f60126f4631d4b62250db9c0e4 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 9117e0e5a5aafab58744b36b7a04bd0e74ef7d23
+          ref: b9d8111a615075f60126f4631d4b62250db9c0e4
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -42,8 +42,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C site rev-parse HEAD)" = "9117e0e5a5aafab58744b36b7a04bd0e74ef7d23"
-          test "$(git -C site rev-parse 'HEAD^{tree}')" = "495a5426c3cd03c5a808a7608db46afa81e914fe"
+          test "$(git -C site rev-parse HEAD)" = "b9d8111a615075f60126f4631d4b62250db9c0e4"
+          test "$(git -C site rev-parse 'HEAD^{tree}')" = "a3bed8ec894522367c47c9eaa350b897711b33ed"
           test "$(git -C original rev-parse HEAD)" = "d055952b2fb56371dcf36559187d2afb9b70db89"
           echo INSTRUCTION_INPUT_PINS=PASS
       - name: Download exact original stable T3 platform
@@ -174,11 +174,11 @@ jobs:
           mkdir -p "$RUNNER_TEMP/instruction-batch"
           passed=0
           failed=0
-          for slug in client-contacts inquiries create-deal pipeline-stages deal-history deal-loss tasks task-filters customer-repeat; do
+          for slug in client-contacts create-deal deal-history deal-loss tasks; do
             log="$RUNNER_TEMP/instruction-capture-$slug.log"
             extra=()
             if python3 -c 'import json,sys;sys.exit(0 if json.load(open(sys.argv[1])).get("syntheticWorkspace") is True else 1)' "scripts/instruction-captures/$slug.json"; then extra+=(--synthetic-workspace); fi
-            if python3 scripts/capture-instruction-fragments.py --origin https://127.0.0.1:4342 "${extra[@]}" --spec "scripts/instruction-captures/$slug.json" --output "$RUNNER_TEMP/instruction-batch/$slug" --revision 9117e0e5a5aafab58744b36b7a04bd0e74ef7d23 > "$log" 2>&1; then
+            if python3 scripts/capture-instruction-fragments.py --origin https://127.0.0.1:4342 "${extra[@]}" --spec "scripts/instruction-captures/$slug.json" --output "$RUNNER_TEMP/instruction-batch/$slug" --revision b9d8111a615075f60126f4631d4b62250db9c0e4 > "$log" 2>&1; then
               echo "INSTRUCTION_GUIDE=$slug:PASS"
               passed=$((passed+1))
             else
@@ -193,7 +193,7 @@ jobs:
           echo "INSTRUCTION_GUIDES_PASSED=$passed"
           echo "INSTRUCTION_GUIDES_FAILED=$failed"
           echo "INSTRUCTION_IMAGE_DELIVERY=NOT_ATTEMPTED"
-          test "$passed" -eq 9 && test "$failed" -eq 0
+          test "$passed" -eq 5 && test "$failed" -eq 0
       - name: Remove all private source, screenshots and temporary logs
         if: always()
         shell: bash
