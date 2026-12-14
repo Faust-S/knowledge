@@ -1,0 +1,14 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d06-t3-044-qualification",
+  "profile": "d06-044-maintenance-handoff",
+  "prepared_sha": "40f47946de711d6ef90024fb8a8a740e3c8cbe6d",
+  "revisions": {
+    "site": "1d834bfca08ca2832cb34bdb86cf4573a44eba78",
+    "tree": "1c468f7d7672cfcadf2f32ec77325787f4d8527a",
+    "domain": "c3bce81e653fd514800ffed0dea25f07db3e3059",
+    "domain_tree": "7cbb325a7fa959d86aca2143a6bf1e2ce1df4bde",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
