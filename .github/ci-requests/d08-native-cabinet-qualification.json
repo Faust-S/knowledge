@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-native-cabinet-qualification",
+  "prepared_sha": "c9c1e12a7ef497b684042cfb302838e69be1468b",
+  "profile": "d08-043-development-proposal",
+  "revisions": {
+    "site": "f20bf6c6ffbd45cd1e37d56a10e085c005e77cd0",
+    "domain": "bbc38283a9bf57351392bcbbb7ef4c4a28ce2535",
+    "d03": "4e094cfe40a9cc04ec24cab3b1af5af17efc8f09"
+  }
+}
