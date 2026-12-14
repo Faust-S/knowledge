@@ -56,6 +56,7 @@ jobs:
         run: |
           bash -n tools/ci/run_d10_guide_build.sh
           python3 tools/ci/report_d10_build_trace.py --self-test
+          python3 tools/ci/report_d10_link_failures.py --self-test
           bash tools/ci/run_d10_guide_build.sh --self-test
       - name: Checkout exact D10 guide candidate
         uses: actions/checkout@v4
