@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "7a936e16df4ef37f06eb2d6360eef204682bd05b",
+  "profile": "internal-sou-01-host-composition-focus",
+  "revisions": {
+    "subject": "8c81687787eb6f1f4bcae29a1c1370ef1b286ab9"
+  },
+  "reason": "Qualify native focus selection and original Host composition with model-only Kernel responses; no production service admission."
+}
