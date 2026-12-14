@@ -1,0 +1,26 @@
+{
+  "schema": "marketops.qualified-hosting-archive.v1",
+  "site": "7d42a172c714ed947066fecfb9ae89a8be1b205e",
+  "tree": "90fd275b57831e2442fbb472b47f0ab49ecbfea6",
+  "qualificationRun": 49395145142,
+  "qualificationJob": 152029583937,
+  "request": "ced6aeea0d2d42a1c01f2d18727445e9d98b4fa3",
+  "conclusion": "success",
+  "gates": {
+    "routerRelease": "success",
+    "endpoints": "success",
+    "archive": "success",
+    "guideBrowser": "success",
+    "guideEntry": "success",
+    "cold": "success",
+    "existingProjectBrowser": "success",
+    "t0": "success",
+    "d03ForeignPreview": "success"
+  },
+  "archiveSha256": "3eb54fcf1b7904ac6250d44e4fd8f1795f749dd70babf379233ad4472bae7691",
+  "archiveBytes": 24007119,
+  "fileCount": 1977,
+  "offlineManifestSha256": "194d6eefc8aa412c68a5360e6ed4313fe38ea1bbabdc48270c66474262ebc687",
+  "publicationAuthorized": false,
+  "ownerAcceptanceClaimed": false
+}
