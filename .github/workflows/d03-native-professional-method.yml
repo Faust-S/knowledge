@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      SUBJECT_PIN: 5349900cd3abf79694138e9c44a7b824c1afc665
-      SUBJECT_TREE: b8b0e65abeaecf8acb4e45c3fa2a2694463c3c4a
+      SUBJECT_PIN: 0263cf8de3c5d8fe1fd962abb8b0d5170d39d02e
+      SUBJECT_TREE: 0f291b622fbd91edd68dcfefcc0a6c307641db98
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-01-client-view-draft --revision subject=5349900cd3abf79694138e9c44a7b824c1afc665 --reason 'Qualify explicit client question selection and strict model-only client view on original routes and Host; no network grants, case writes or client data.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-01-response-rehearsal --revision subject=0263cf8de3c5d8fe1fd962abb8b0d5170d39d02e --reason 'Qualify synthetic response states, original gap lineage and Host UI; no actual client data, network grants or case writes.'
       - name: Check existing private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 5349900cd3abf79694138e9c44a7b824c1afc665
+          ref: 0263cf8de3c5d8fe1fd962abb8b0d5170d39d02e
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -177,9 +177,10 @@ jobs:
             failed=1
           fi
           # Only allow fixed, non-sensitive stage names and numeric aggregate counts.
-          grep -E '^SOU_DOM_CHECK_(CASE_ROUTE|CASE_PREPARE|QUESTIONNAIRE|METHOD_RESET|SCOPE_ONLY|ROUTE_RESET|FOCUS_RESET|CLIENT_SELECTION|CLIENT_PREVIEW|CLIENT_RESET)=(PASS|FAIL)$' "$report/HOST_DOM.log" | sort -u || true
+          grep -E '^SOU_DOM_CHECK_(CASE_ROUTE|CASE_PREPARE|QUESTIONNAIRE|METHOD_RESET|SCOPE_ONLY|ROUTE_RESET|FOCUS_RESET|CLIENT_SELECTION|CLIENT_PREVIEW|CLIENT_RESET|RESPONSE_REHEARSAL|RESPONSE_RESET)=(PASS|FAIL)$' "$report/HOST_DOM.log" | sort -u || true
           grep -E '^# SOU_ROUTE_TOTAL=85 QUESTIONNAIRE=[0-9]{1,2} SCOPE_ONLY=[0-9]{1,2} HOLD=[0-9]{1,2}$' "$report/NATIVE_VERIFY.log" | sort -u || true
           grep -E '^# SOU_CLIENT_VIEW_ROUTES=85$' "$report/NATIVE_VERIFY.log" | sort -u || true
+          grep -E '^# SOU_RESPONSE_REHEARSAL_ROUTES=85$' "$report/NATIVE_VERIFY.log" | sort -u || true
           rm -rf "$stage"
           exit "$failed"
       - name: Seal bounded private diagnostics
