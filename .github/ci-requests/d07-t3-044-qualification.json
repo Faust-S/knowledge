@@ -1,0 +1,14 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d07-t3-044-qualification",
+  "profile": "d07-044-enterprise-budget-exchange",
+  "prepared_sha": "9ffd9b80c7ac5eb9479c8e383ff588b923d10f0b",
+  "revisions": {
+    "site": "5e3d5bf9288ea5787ed983e1691628f71c92f7c9",
+    "tree": "47a750eea4b55c53e5ae9a9450727d5db2f1af5e",
+    "domain": "99ecf2f34ebd5cd108e4a84877c64ef40a4cd20d",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "t2": "e70de29b72b83e2546f7ab74b17572685a728c17"
+  }
+}
