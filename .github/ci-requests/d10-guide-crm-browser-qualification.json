@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d10-guide-crm-browser-qualification",
+  "prepared_sha": "8a68ea0460de59c05121d1cc559a5b67530b6c49",
+  "profile": "d10-042-historical-offline-storage-denial",
+  "revisions": {
+    "site": "3f5ffaa59b633a22055b4af28308b341c792bd78",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89"
+  }
+}
