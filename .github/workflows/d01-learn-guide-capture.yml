@@ -1,4 +1,4 @@
-name: D01 Learn business preparation 043 Study qualification (8 of 13, no image return)
+name: D01 guide 043 original IWXA transport qualification (no image return)
 on:
   push:
     branches:
@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      D01_CAPTURE_REVISION: aed9cac885ba38cfb8b039d8d3ec561faa58edb9
-      D01_CAPTURE_SUITE: career-business-study
+      D01_CAPTURE_REVISION: d2347af7a6d2e06bebc03142f3d765d3a728a3ed
+      D01_CAPTURE_SUITE: career-business-exchange
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
       PUPPETEER_SKIP_DOWNLOAD: 'true'
     steps:
@@ -29,11 +29,11 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-043-study --revision site=aed9cac885ba38cfb8b039d8d3ec561faa58edb9 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-043-exchange --revision site=d2347af7a6d2e06bebc03142f3d765d3a728a3ed --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: aed9cac885ba38cfb8b039d8d3ec561faa58edb9
+          ref: d2347af7a6d2e06bebc03142f3d765d3a728a3ed
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -60,14 +60,14 @@ jobs:
           set -euo pipefail
           umask 077
           test "$(git rev-parse HEAD)" = "$D01_CAPTURE_REVISION"
-          test "$(git rev-parse HEAD^{tree})" = "df751e545f6540f3d1df8a65c0b39958ff10cdd6"
+          test "$(git rev-parse HEAD^{tree})" = "1ccfd04d0626c3527b9b6a3ec00b63d617a059e6"
           test "$(git -C ../../original/core rev-parse HEAD)" = "100dcb40bfb95fbdd495a6b91c92dbc379e6e035"
           test "$(git -C ../assistant rev-parse HEAD)" = "c9d83058f0b84f150379038819f3db7c680ce537"
           node --test --test-reporter=tap scripts/guide-illustrations.test.mjs scripts/test-preview-origin.mjs >"$RUNNER_TEMP/d01-test.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d01-test.log" | cut -c1-100 | head -30 || true; exit 1; }
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-test.log"
           node scripts/guide-illustrations.mjs check
           node scripts/guide-illustrations.mjs plan >"$RUNNER_TEMP/d01-plan.json"
-          python3 -c 'from pathlib import Path; [compile(Path(p).read_bytes(),p,"exec") for p in ["scripts/capture-guide-fragments-firefox.py","scripts/guide_calculator_scenarios.py","scripts/guide_material_scenarios.py","scripts/guide_lad_scenarios.py","scripts/guide_practice_scenarios.py","scripts/guide_practice_authoring.py","scripts/guide_practice_handoff.py","scripts/guide_mind_scenarios.py","scripts/guide_city_scenarios.py","scripts/guide_mind_leisure.py","scripts/guide_mind_tools.py","scripts/guide_mind_labs.py","scripts/guide_mind_documents.py","scripts/guide_career_first.py","scripts/guide_career_research.py","scripts/guide_career_trial.py","scripts/guide_career_entry.py","scripts/guide_career_evidence.py","scripts/guide_career_cycle.py","scripts/guide_career_business_local.py"]]'
+          python3 -c 'from pathlib import Path; [compile(Path(p).read_bytes(),p,"exec") for p in ["scripts/capture-guide-fragments-firefox.py","scripts/guide_calculator_scenarios.py","scripts/guide_material_scenarios.py","scripts/guide_lad_scenarios.py","scripts/guide_practice_scenarios.py","scripts/guide_practice_authoring.py","scripts/guide_practice_handoff.py","scripts/guide_mind_scenarios.py","scripts/guide_city_scenarios.py","scripts/guide_mind_leisure.py","scripts/guide_mind_tools.py","scripts/guide_mind_labs.py","scripts/guide_mind_documents.py","scripts/guide_career_first.py","scripts/guide_career_research.py","scripts/guide_career_trial.py","scripts/guide_career_entry.py","scripts/guide_career_evidence.py","scripts/guide_career_cycle.py","scripts/guide_career_business_local.py","scripts/guide_career_exchange.py"]]'
           npm ci --ignore-scripts --no-audit --no-fund >"$RUNNER_TEMP/d01-npm.log" 2>&1 || { echo D01_NPM=FAIL; exit 1; }
           node --test --test-reporter=tap scripts/test-mind-editors.mjs >"$RUNNER_TEMP/d01-mind-editors.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d01-mind-editors.log" | cut -c1-150 | head -30 || true; echo D01_MIND_EDITORS=FAIL; exit 1; }
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-mind-editors.log"
@@ -186,43 +186,25 @@ jobs:
           rc=0
           "$RUNNER_TEMP/d01-venv/bin/python" scripts/capture-guide-fragments-firefox.py >"$RUNNER_TEMP/d01-browser.log" 2>&1 || rc=$?
           grep -E '^D01_(CAPTURE_BROWSER=Firefox|CAPTURE_STAGE=[a-z-]+|CAPTURE_GROUP_BLOCKED=[a-z-]+:[A-Za-z0-9_]+|CAPTURE_DIAGNOSTIC=[a-z-]+:[A-Za-z0-9_]+:[0-9]+|GUIDE_CROP=[0-9]{3}/[a-z0-9-]+\.webp:[0-9]+x[0-9]+|GUIDE_MISSING=[0-9]{3}/[a-z0-9-]+\.webp:[A-Z_a-z0-9]+|GUIDE_CAPTURED=[0-9]+|GUIDE_ATTEMPTED=[0-9]+)$' "$RUNNER_TEMP/d01-browser.log" || true
-          grep -E '^D01_(CAREER_BUSINESS_BASELINE_READBACK=PASS|CAREER_BUSINESS_PLAN_READBACK=PASS|CAREER_BUSINESS_COMPARISON_READBACK=PASS|CAREER_BUSINESS_STUDY_HANDOFF=PASS|CAREER_BUSINESS_WORK_READBACK=PASS|CAREER_BUSINESS_WORK_HISTORY=PASS|CAREER_BUSINESS_TASK_READBACK=PASS)$' "$RUNNER_TEMP/d01-browser.log" || true
-          test -s "$D01_CAPTURE_OUTPUT/manifest.json" && test "$rc" -eq 0 || { echo D01_CAPTURE=FAIL; exit 1; }
-          grep -Fxq D01_CAREER_BUSINESS_BASELINE_READBACK=PASS "$RUNNER_TEMP/d01-browser.log"
-          grep -Fxq D01_CAREER_BUSINESS_PLAN_READBACK=PASS "$RUNNER_TEMP/d01-browser.log"
-          grep -Fxq D01_CAREER_BUSINESS_COMPARISON_READBACK=PASS "$RUNNER_TEMP/d01-browser.log"
-          grep -Fxq D01_CAREER_BUSINESS_STUDY_HANDOFF=PASS "$RUNNER_TEMP/d01-browser.log"
-          grep -Fxq D01_CAREER_BUSINESS_WORK_READBACK=PASS "$RUNNER_TEMP/d01-browser.log"
-          grep -Fxq D01_CAREER_BUSINESS_WORK_HISTORY=PASS "$RUNNER_TEMP/d01-browser.log"
-          grep -Fxq D01_CAREER_BUSINESS_TASK_READBACK=PASS "$RUNNER_TEMP/d01-browser.log"
+          grep -E '^D01_043_(TRANSFER_ORIGINAL_GOAL|NATIVE_EXPORT|NATIVE_IMPORT|TRANSFER_BOTH_AREAS_READBACK|TRANSPORT_ONLY)=PASS$' "$RUNNER_TEMP/d01-browser.log" || true
+          test -s "$D01_CAPTURE_OUTPUT/manifest.json" && test "$rc" -eq 0 || { echo D01_043_TRANSPORT=FAIL; exit 1; }
+          grep -Fxq D01_043_TRANSFER_ORIGINAL_GOAL=PASS "$RUNNER_TEMP/d01-browser.log"
+          grep -Fxq D01_043_NATIVE_EXPORT=PASS "$RUNNER_TEMP/d01-browser.log"
+          grep -Fxq D01_043_NATIVE_IMPORT=PASS "$RUNNER_TEMP/d01-browser.log"
+          grep -Fxq D01_043_TRANSFER_BOTH_AREAS_READBACK=PASS "$RUNNER_TEMP/d01-browser.log"
+          grep -Fxq D01_043_TRANSPORT_ONLY=PASS "$RUNNER_TEMP/d01-browser.log"
           ! grep -q "^D01_CAPTURE_GROUP_BLOCKED=" "$RUNNER_TEMP/d01-browser.log"
-          node --input-type=module <<'JS'
-          import {readFileSync} from "node:fs";
-          const rows=JSON.parse(readFileSync(process.env.D01_CAPTURE_OUTPUT+"/manifest.json","utf8"));
-          const expected=["01-business.webp","02-experience.webp","03-save.webp","06-personal.webp","07-reserve.webp","08-learning.webp","09-results.webp","13-next.webp"].sort();
-          if(!Array.isArray(rows)||rows.length!==8||rows.some(r=>r.guide!=="043"||r.sourceRevision!==process.env.D01_CAPTURE_REVISION)||JSON.stringify(rows.map(r=>r.file).sort())!==JSON.stringify(expected))throw Error("D01_043_LOCAL_INVENTORY");
-          console.log("D01_043_STUDY_ONLY=8/13");
-          JS
-      - name: Verify actual WebP bytes and guide integration
-        id: verify
+          node --input-type=module -e 'import{readFileSync}from"node:fs";const rows=JSON.parse(readFileSync(process.env.D01_CAPTURE_OUTPUT+"/manifest.json","utf8"));if(!Array.isArray(rows)||rows.length!==0)throw Error("D01_TRANSPORT_NO_CROPS")'
+          echo D01_043_TRANSPORT=PASS
+      - name: Verify unchanged guide inventory and no image return
         working-directory: private/site
         shell: bash
         run: |
           set -euo pipefail
           umask 077
-          node scripts/guide-illustrations.mjs import "$RUNNER_TEMP/d01-crops" >"$RUNNER_TEMP/d01-import.log" 2>&1 || { echo D01_CAPTURE_IMPORT=FAIL; exit 1; }
           node scripts/guide-illustrations.mjs check
-          node --test --test-reporter=tap scripts/guide-illustrations.test.mjs >"$RUNNER_TEMP/d01-import-test.log" 2>&1 || { echo D01_CAPTURE_IMPORT_TEST=FAIL; exit 1; }
-          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-import-test.log"
-          echo D01_CAPTURE_IMPORT=PASS
-      - name: Verify exact private transient crop inventory without returning image bytes
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -euo pipefail
-          umask 077
           node scripts/guide-illustrations.mjs status >"$RUNNER_TEMP/d01-guide-status.json"
-          node --input-type=module -e 'import{readFileSync}from"node:fs";const r=JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/d01-guide-status.json","utf8"));if(r.guides!==66||r.planned!==564||r.integrated!==258||r.remaining!==306||r.completeGuides!==18)throw Error("D01_TRANSIENT_GUIDE_INVENTORY");console.log("D01_TRANSIENT_GUIDES="+JSON.stringify({guides:r.guides,planned:r.planned,integrated:r.integrated,remaining:r.remaining,completeGuides:r.completeGuides,returned:0}))'
+          node --input-type=module -e 'import{readFileSync}from"node:fs";const r=JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/d01-guide-status.json","utf8"));if(r.guides!==66||r.planned!==564||r.integrated!==250||r.remaining!==314||r.completeGuides!==18)throw Error("D01_TRANSPORT_GUIDE_INVENTORY");console.log("D01_GUIDE_INVENTORY_UNCHANGED=PASS")'
           echo D01_IMAGE_RETURN=DISABLED_NO_PRIVATE_KEY_LOCATOR
       - name: Clean private source and temporary outputs
         if: always()
