@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "4962ca9d36f64354244113f1131c4027cc4d2b9c",
+  "profile": "internal-sou-01-client-view-draft",
+  "revisions": {
+    "subject": "5349900cd3abf79694138e9c44a7b824c1afc665"
+  },
+  "reason": "Qualify explicit client question selection and strict model-only client view on original routes and Host; no network grants, case writes or client data."
+}
