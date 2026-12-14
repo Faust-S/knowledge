@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "1c3c0d5c808260a36baf000bca317ffb804410a4",
+  "profile": "internal-sou-dps01-native-005c-bounded-localization",
+  "revisions": {
+    "subject": "cd48cd0182bddf5eefa023fe0306f7cd46c8c268"
+  },
+  "reason": "Localize the recorded native failure on the distinct subject revision with bounded failure metadata and sealed diagnostics."
+}
