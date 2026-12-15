@@ -1,0 +1,8 @@
+{
+  "workflow": "d03-effect-work-boundary",
+  "prepared": "75e7bc827bfd047ec2ca213e1cdbbf1b4f355dee",
+  "site": "a2e5662a92a2da339f1ec60bb80db6766760f3a8",
+  "siteTree": "e305e25061bb27826bed4fc4b27c230094cce795",
+  "build": false,
+  "profile": "addressed-native-no-host-no-delivery"
+}
