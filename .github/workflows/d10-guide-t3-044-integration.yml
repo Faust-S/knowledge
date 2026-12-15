@@ -1,4 +1,4 @@
-name: D10 rendered guide evidence inventory on original T3 0.4.4 (no publication)
+name: D10 decision continuation guide requalification on original T3 0.4.4 (no publication)
 on:
   push:
     branches: ['ci/once/d10-guide-t3-044-integration/*']
@@ -254,6 +254,157 @@ jobs:
           console.log("D10_RENDERED_GUIDE_HISTORICAL_GROUPS=3");
           console.log("D10_RENDERED_GUIDE_MISSING_GROUPS=7");
           JS
+      - name: Verify exact missing decision continuation guide selection
+        working-directory: site
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, re, subprocess
+          plan=json.loads(pathlib.Path("docs/d10-instruction-plan.json").read_text(encoding="utf-8"))
+          historical=json.loads(pathlib.Path("docs/d10-instruction-qualification-inventory.json").read_text(encoding="utf-8"))
+          current=json.loads(pathlib.Path("docs/d10-guide-t3-044-current-illustrations.json").read_text(encoding="utf-8"))
+          chosen=[x["slug"] for g in plan for x in g["items"] if x["slug"]=="decision-continuation"]
+          assert chosen==["decision-continuation"], "D10_DECISION_GUIDE_SELECTION"
+          assert current["totals"]["registeredPng"]==604 and current["totals"]["currentRegisteredPng"]==580
+          assert current["totals"]["registeredGuides"]==89 and current["totals"]["currentQualifiedGuides"]==86
+          assert current["totals"]["missingPng"]==44
+          slug=chosen[0]
+          assert slug not in {g["slug"] for g in current["guides"]}
+          record=next(g for group in historical["groups"] for g in group["guides"] if g["slug"]==slug)
+          spec_path="scripts/instruction-captures/"+slug+".json"
+          assert subprocess.check_output(["git","rev-parse","HEAD:"+spec_path],text=True).strip()=="0ea37c9ad1688e794e5771a2a553d0133303a974"
+          spec=json.loads(pathlib.Path(spec_path).read_text(encoding="utf-8"))
+          assert spec["syntheticWorkspace"] is True
+          assert record["status"]=="BROWSER_PASS_TEMPORARY_ONLY" and record["registeredPng"]==0 and record["plannedPng"]==8
+          assert [s["id"] for s in spec["shots"]]==["root","start","new","save","counts","branch","return","reopen"]
+          keys={"public/assets/instructions/"+slug+"/"+s["id"]+".png" for s in spec["shots"]}
+          files=set(subprocess.check_output(["git","ls-files","-z"]).decode().split("\0"))
+          assert len(keys)==8 and not keys&files and all(re.fullmatch(r"public/assets/instructions/[a-z0-9-]+/[a-z0-9-]+\.png",key) for key in keys)
+          print("D10_MISSING_DECISION_SELECTION=PASS:1:8")
+          PY
+      - name: Capture exact rendered elements in isolated synthetic Firefox profiles
+        id: guide_capture
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          command -v firefox >/dev/null || { echo "::error::FIREFOX_MISSING"; exit 1; }
+          command -v geckodriver >/dev/null || { echo "::error::GECKODRIVER_MISSING"; exit 1; }
+          if ! command -v certutil >/dev/null; then
+            sudo apt-get update >/dev/null
+            sudo apt-get install -y libnss3-tools >/dev/null
+          fi
+          python3 scripts/instruction_offline_tls.py --create "$RUNNER_TEMP/d10-offline-tls"
+          setsid npm run preview -- "$RUNNER_TEMP/d10-offline-tls/server.pem" "$RUNNER_TEMP/d10-offline-tls/server-key.pem" > "$RUNNER_TEMP/instruction-site.log" 2>&1 &
+          server=$!
+          stop_server() {
+            kill -TERM -- "-$server" 2>/dev/null || true
+            for i in $(seq 1 30); do
+              if ! kill -0 -- "-$server" 2>/dev/null; then break; fi
+              sleep 0.2
+            done
+            kill -KILL -- "-$server" 2>/dev/null || true
+            wait "$server" 2>/dev/null || true
+          }
+          trap stop_server EXIT
+          ready=0
+          for i in $(seq 1 100); do
+            if curl -kfs --max-time 10 https://127.0.0.1:4342/artbazi-t3-build.json >/dev/null 2>&1; then ready=1; break; fi
+            sleep 2
+          done
+          test "$ready" -eq 1 || { echo "::error::INSTRUCTION_LOCAL_SITE_START=FAIL"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/instruction-batch"
+          passed=0
+          failed=0
+          for slug in decision-continuation; do
+            log="$RUNNER_TEMP/instruction-capture-$slug.log"
+            extra=()
+            if [ "$slug" = offline ]; then extra+=(--offline-test-ca "$RUNNER_TEMP/d10-offline-tls/ca.pem"); fi
+            if python3 -c 'import json,sys;sys.exit(0 if json.load(open(sys.argv[1])).get("syntheticWorkspace") is True else 1)' "scripts/instruction-captures/$slug.json"; then extra+=(--synthetic-workspace); else extra+=(--public-test-ca "$RUNNER_TEMP/d10-offline-tls/ca.pem"); fi
+            if python3 scripts/capture-instruction-fragments.py --origin https://127.0.0.1:4342 "${extra[@]}" --spec "scripts/instruction-captures/$slug.json" --output "$RUNNER_TEMP/instruction-batch/$slug" --revision 76d3e102f50cb7cba132b1e7bf7606c707f92e79 > "$log" 2>&1; then
+              echo "INSTRUCTION_GUIDE=$slug:PASS"
+              touch "$RUNNER_TEMP/instruction-batch/$slug/.verified"
+              passed=$((passed+1))
+            else
+              failed=$((failed+1))
+              echo "::warning::INSTRUCTION_GUIDE=$slug:FAIL"
+              grep -oE 'INSTRUCTION_[A-Z_]+' "$log" | sort -u | head -20 || true
+            fi
+            grep -E '^INSTRUCTION_(CROP|SCENARIO|CAPTURE_COUNT|CAPTURE_STAGE)=[A-Za-z0-9:/-]+$' "$log" || true
+            grep -E '^INSTRUCTION_(COMMERCIAL_BOOKMARK_RESTORED|PUBLIC_TLS_PROFILE)=PASS$' "$log" || true
+            grep -E '^INSTRUCTION_NATIVE_STAGE_ERROR=[a-z-]+$' "$log" || true
+            grep -E '^INSTRUCTION_OFFLINE_DIAGNOSTIC=(installing|failed|apply-window|reloading|complete|conflict|unsupported|not-installed|unknown|unavailable):[01]:[01]:[01]$' "$log" || true
+            grep -E '^INSTRUCTION_LIFECYCLE_DIAGNOSTIC=\{"cards": [0-9]+, "exportButton": (true|false), "readonly": (true|false), "softDelete": (true|false)\}$' "$log" || true
+          done
+          echo "INSTRUCTION_GUIDES_PASSED=$passed"
+          echo "INSTRUCTION_GUIDES_FAILED=$failed"
+          test "$passed" -eq 1 && test "$failed" -eq 0
+      - name: Collect verified public guide illustrations
+        id: public_crops
+        if: ${{ !cancelled() && (steps.guide_capture.outcome == 'success' || steps.guide_capture.outcome == 'failure') }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, shutil, struct
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])
+          source=root/"instruction-batch"
+          output=root/"d10-public-guide-crops"
+          output.mkdir()
+          revision="76d3e102f50cb7cba132b1e7bf7606c707f92e79"
+          approved=["decision-continuation"]
+          spec_root=pathlib.Path(os.environ["GITHUB_WORKSPACE"])/"site"/"scripts/instruction-captures"
+          completed=[]
+          inventory=[]
+          for slug in approved:
+              folder=source/slug
+              if not (folder/".verified").is_file():
+                  continue
+              spec=json.loads((spec_root/(slug+".json")).read_text(encoding="utf-8"))
+              shots={shot["id"]:shot for shot in spec["shots"]}
+              metadata=json.loads((folder/"screenshots.json").read_text(encoding="utf-8"))
+              if set(metadata)!={slug+"/"+sid for sid in shots}:
+                  raise RuntimeError("INSTRUCTION_CAPTURE_INVENTORY")
+              if set(p.name for p in folder.iterdir())!={sid+".png" for sid in shots}|{"screenshots.json",".verified"}:
+                  raise RuntimeError("INSTRUCTION_CAPTURE_EXTRA_FILE")
+              target=output/slug
+              target.mkdir()
+              for sid,shot in shots.items():
+                  name=slug+"/"+sid
+                  entry=metadata[name]
+                  if entry["revision"]!=revision or entry["src"]!="/assets/instructions/"+name+".png":
+                      raise RuntimeError("INSTRUCTION_CAPTURE_REVISION_OR_PATH")
+                  path=folder/(sid+".png")
+                  if path.is_symlink() or not path.is_file():
+                      raise RuntimeError("INSTRUCTION_CAPTURE_NOT_FILE")
+                  raw=path.read_bytes()
+                  if raw[:8]!=b"\x89PNG\r\n\x1a\n" or len(raw)<33 or raw[12:16]!=b"IHDR":
+                      raise RuntimeError("INSTRUCTION_CAPTURE_PNG")
+                  width,height=struct.unpack(">II",raw[16:24])
+                  if not 0<width<=spec["viewport"]["width"] or not 0<height<=800 or (width,height)!=(entry["width"],entry["height"]):
+                      raise RuntimeError("INSTRUCTION_CAPTURE_DIMENSIONS")
+                  shutil.copyfile(path,target/path.name)
+                  inventory.append({"name":name+".png","sha256":hashlib.sha256(raw).hexdigest(),"bytes":len(raw)})
+              raw=(folder/"screenshots.json").read_bytes()
+              (target/"screenshots.json").write_bytes(raw)
+              inventory.append({"name":slug+"/screenshots.json","sha256":hashlib.sha256(raw).hexdigest(),"bytes":len(raw)})
+              completed.append(slug)
+          if not completed:
+              raise RuntimeError("INSTRUCTION_NO_VERIFIED_CROPS")
+          (output/"inventory.json").write_text(json.dumps({"revision":revision,"verifiedGuides":completed,"files":inventory},indent=2)+"\n")
+          print("INSTRUCTION_PUBLIC_GUIDES="+str(len(completed)))
+          print("INSTRUCTION_PUBLIC_PNG="+str(sum(f["name"].endswith(".png") for f in inventory)))
+          print("INSTRUCTION_PUBLIC_CROPS=PASS")
+          PY
+      - name: Return public guide PNGs and metadata only
+        if: ${{ !cancelled() && steps.public_crops.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: d10-public-guide-crops-76d3e102-t3-044-decision-continuation
+          path: ${{ runner.temp }}/d10-public-guide-crops
+          if-no-files-found: error
+          retention-days: 30
       - name: Check generated route tree reproducibility independently
         if: ${{ !cancelled() && steps.production_dist.outcome == 'success' }}
         working-directory: site
