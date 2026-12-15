@@ -25,12 +25,12 @@ jobs:
           path: ci-harness
       - name: Exact immutable request before private access
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-t3-044-integration --profile d10-044-guide-integration-no-publication --revision site=0f80e65526cca181f22e4c075d938618673e2877 --revision tree=5e998140c5b42c635bffa7b93a607c8ff8c7d8ce --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-t3-044-integration --profile d10-044-guide-integration-no-publication --revision site=6517c3f499802c639574e144a9482d09a1448b66 --revision tree=4cbf87ada0ab9080c2289a9f81f48c7423123f04 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035
       - name: Checkout exact D10 guide candidate
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 0f80e65526cca181f22e4c075d938618673e2877
+          ref: 6517c3f499802c639574e144a9482d09a1448b66
           fetch-depth: 32
           token: ${{ secrets.DOMEN }}
           path: site
@@ -49,10 +49,10 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          test "$(git -C site rev-parse HEAD)" = '0f80e65526cca181f22e4c075d938618673e2877'
-          test "$(git -C site rev-parse HEAD^{tree})" = '5e998140c5b42c635bffa7b93a607c8ff8c7d8ce'
+          test "$(git -C site rev-parse HEAD)" = '6517c3f499802c639574e144a9482d09a1448b66'
+          test "$(git -C site rev-parse HEAD^{tree})" = '4cbf87ada0ab9080c2289a9f81f48c7423123f04'
           git -C site diff --exit-code 7d152d77519943bc780df33a05141659e80a49f9 HEAD -- runtime src/services src/features public/artbazi-ui.js bun.lock >/dev/null
-          test "$(git -C site diff --name-only 5b6a75e53431bf79ef61168016aad1be2fdca789 HEAD)" = "$(printf '%s\n' 'scripts/capture-instruction-fragments.py' 'scripts/instruction-captures/create-deal.json' 'scripts/instruction-captures/deal-history.json' 'scripts/instruction-captures/deal-loss.json' 'scripts/instruction-captures/pipeline-stages.json' 'scripts/instruction-captures/tasks.json' 'scripts/tests/d10-guide-integration.test.mjs' 'src/data/crm-management-instructions.ts')"
+          test "$(git -C site diff --name-only f917476e985cc09eb5c3c23691d27efa07bdd7a5 HEAD)" = "$(printf '%s\n' 'scripts/instruction-captures/accept-proposal.json' 'scripts/instruction-captures/accepted-sales.json' 'scripts/instruction-captures/payment-calendar.json' 'scripts/instruction-captures/receipts.json' 'scripts/instruction-captures/refunds.json' 'scripts/tests/d10-guide-integration.test.mjs')"
           git -C site diff --exit-code 6feb4659922cd5c1697737f4d69be7b3b7485700 HEAD -- scripts/build-d10-static-site.mjs scripts/build-d10-t3-site.mjs scripts/check-links.ts scripts/published-links.mjs scripts/pack-d10-hosting.py package.json >/dev/null
           echo D10_GUIDE_CONTENT_ONLY_DELTA=PASS
           echo D10_GUIDE_ORIGINAL_PRODUCT_AND_PLATFORM_PRESERVED=PASS
@@ -109,7 +109,7 @@ jobs:
           if npm run check:guide-release > "$RUNNER_TEMP/d10-t3-guide-release.log" 2>&1; then
             echo "::error::D10_GUIDE_RELEASE_GATE_UNEXPECTED_PASS"; exit 1
           fi
-          if grep -Fq 'Instruction release blocked: 295 missing screenshots' "$RUNNER_TEMP/d10-t3-guide-release.log" &&
+          if grep -Fq 'Instruction release blocked: 255 missing screenshots' "$RUNNER_TEMP/d10-t3-guide-release.log" &&
              grep -Fxq '# fail 1' "$RUNNER_TEMP/d10-t3-guide-release.log"; then
             echo D10_GUIDE_INCOMPLETE_RELEASE_GATE=PASS
           else
@@ -243,12 +243,12 @@ jobs:
           mkdir -p "$RUNNER_TEMP/instruction-batch"
           passed=0
           failed=0
-          for slug in create-deal pipeline-stages deal-history deal-loss tasks offline; do
+          for slug in products audiences client-proposal proposal-economics accept-proposal receipts refunds payment-calendar accepted-sales; do
             log="$RUNNER_TEMP/instruction-capture-$slug.log"
             extra=()
             if [ "$slug" = offline ]; then extra+=(--offline-test-ca "$RUNNER_TEMP/d10-offline-tls/ca.pem"); fi
             if python3 -c 'import json,sys;sys.exit(0 if json.load(open(sys.argv[1])).get("syntheticWorkspace") is True else 1)' "scripts/instruction-captures/$slug.json"; then extra+=(--synthetic-workspace); fi
-            if python3 scripts/capture-instruction-fragments.py --origin https://127.0.0.1:4342 "${extra[@]}" --spec "scripts/instruction-captures/$slug.json" --output "$RUNNER_TEMP/instruction-batch/$slug" --revision 0f80e65526cca181f22e4c075d938618673e2877 > "$log" 2>&1; then
+            if python3 scripts/capture-instruction-fragments.py --origin https://127.0.0.1:4342 "${extra[@]}" --spec "scripts/instruction-captures/$slug.json" --output "$RUNNER_TEMP/instruction-batch/$slug" --revision 6517c3f499802c639574e144a9482d09a1448b66 > "$log" 2>&1; then
               echo "INSTRUCTION_GUIDE=$slug:PASS"
               touch "$RUNNER_TEMP/instruction-batch/$slug/.verified"
               passed=$((passed+1))
@@ -265,7 +265,7 @@ jobs:
           done
           echo "INSTRUCTION_GUIDES_PASSED=$passed"
           echo "INSTRUCTION_GUIDES_FAILED=$failed"
-          test "$passed" -eq 6 && test "$failed" -eq 0
+          test "$passed" -eq 9 && test "$failed" -eq 0
       - name: Collect verified public guide illustrations
         id: public_crops
         if: ${{ !cancelled() && (steps.guide_capture.outcome == 'success' || steps.guide_capture.outcome == 'failure') }}
@@ -278,8 +278,8 @@ jobs:
           source=root/"instruction-batch"
           output=root/"d10-public-guide-crops"
           output.mkdir()
-          revision="0f80e65526cca181f22e4c075d938618673e2877"
-          approved=["create-deal","pipeline-stages","deal-history","deal-loss","tasks","offline"]
+          revision="6517c3f499802c639574e144a9482d09a1448b66"
+          approved=["products","audiences","client-proposal","proposal-economics","accept-proposal","receipts","refunds","payment-calendar","accepted-sales"]
           spec_root=pathlib.Path(os.environ["GITHUB_WORKSPACE"])/"site"/"scripts/instruction-captures"
           completed=[]
           inventory=[]
@@ -327,7 +327,7 @@ jobs:
         if: ${{ !cancelled() && steps.public_crops.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: d10-public-guide-crops-0f80e655-t3-044-crm-offline
+          name: d10-public-guide-crops-6517c3f4-t3-044-offers
           path: ${{ runner.temp }}/d10-public-guide-crops
           if-no-files-found: error
           retention-days: 30
