@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      D01_CAPTURE_REVISION: bf99b42782bd88c82e3e9a53083a8863f3b6b93e
+      D01_CAPTURE_REVISION: 55579ec6d9d16b969965b76215850b37f19cc0f1
       D01_CAPTURE_SUITE: public-guide-integration
       D01_EXPECTED_SUITES: '{"result-search":["005/03-result-area.webp","005/04-search.webp","005/05-filter.webp","005/06-pagination.webp","005/07-result-card.webp","005/08-result-view.webp","005/10-empty-filter.webp"]}'
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
@@ -30,7 +30,7 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-public-crops-005-search --revision site=bf99b42782bd88c82e3e9a53083a8863f3b6b93e --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-public-crops-005-search --revision site=55579ec6d9d16b969965b76215850b37f19cc0f1 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Verify private source identity and exact work branch
         env:
           GH_TOKEN: ${{ secrets.DOMEN }}
@@ -46,7 +46,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: bf99b42782bd88c82e3e9a53083a8863f3b6b93e
+          ref: 55579ec6d9d16b969965b76215850b37f19cc0f1
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -94,7 +94,7 @@ jobs:
           set -euo pipefail
           umask 077
           test "$(git rev-parse HEAD)" = "$D01_CAPTURE_REVISION"
-          test "$(git rev-parse HEAD^{tree})" = "17d007a479a429c5e42561d0a5d3f18d7484c23b"
+          test "$(git rev-parse HEAD^{tree})" = "150070e616bc4bc92b9de0cb72c8cf5104ab7f25"
           test "$(git -C ../../original/core rev-parse HEAD)" = "100dcb40bfb95fbdd495a6b91c92dbc379e6e035"
           test "$(git -C ../assistant rev-parse HEAD)" = "c9d83058f0b84f150379038819f3db7c680ce537"
           node --test --test-reporter=tap scripts/guide-illustrations.test.mjs scripts/test-preview-origin.mjs >"$RUNNER_TEMP/d01-test.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d01-test.log" | cut -c1-100 | head -30 || true; exit 1; }
