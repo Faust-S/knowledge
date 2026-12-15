@@ -46,6 +46,17 @@ const combinedPin=Object.freeze({
   archiveSha256:observedCombined.archiveSha256,
   files:Object.freeze(observedCombined.files.map(row=>Object.freeze({...row}))),
 });
+export const DECEMBER_EVENT_MERGE_CANDIDATE_ARTIFACT='iwxa-kernel-k036-december-event-merge-20261215-candidate.1';
+const decemberEventMergePin=Object.freeze({
+  artifactId:DECEMBER_EVENT_MERGE_CANDIDATE_ARTIFACT,
+  baseQualifiedArtifactId:'iwxa-kernel-k036-security-20261204-qualified.1',
+  kernel:'0.3.6',contract:'1.3.0',releaseAccepted:false,productionActivation:false,
+  sourceCommit:'32c3d4e56f90e111eab30afed91a1aa1d55f1867',
+  archiveSha256:'1e38dad058ae20759dbe98d3193f4c1685ecb8ff912f17d73fb99a74607fb652',
+  files:Object.freeze(pin.files.map(row=>row.path==='_iwxa/runtime/0.3.6/runtime.js'
+    ?Object.freeze({...row,sha256:'51ac1ecf3d7f9b05a0500c750ee31eabbe93c9cdff827658833a182e0ccb63ed'})
+    :row)),
+});
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const deny=code=>{throw Error('T3_INSTALLED_KERNEL_CANDIDATE_'+code);};
 
@@ -54,6 +65,15 @@ const deny=code=>{throw Error('T3_INSTALLED_KERNEL_CANDIDATE_'+code);};
 // are necessary. The accepted-release selector remains separate and unchanged.
 export function selectQualificationKernelCandidate(requested,env=process.env){
   if(requested===undefined)return null;
+  if(requested===DECEMBER_EVENT_MERGE_CANDIDATE_ARTIFACT){
+    if(env.GITHUB_ACTIONS!=='true'||env.RUNNER_ENVIRONMENT!=='github-hosted'||
+       env.RUNNER_OS!=='Windows'||env.GITHUB_EVENT_NAME!=='push'||
+       env.GITHUB_REPOSITORY!=='Faust-S/knowledge'||
+       env.GITHUB_REF!=='refs/heads/ci/once/k036-december-windows/32c3d4e56f90e111eab30afed91a1aa1d55f1867'||
+       env.GITHUB_WORKFLOW_REF!=='Faust-S/knowledge/.github/workflows/k036-december-windows.yml@refs/heads/ci/once/k036-december-windows/32c3d4e56f90e111eab30afed91a1aa1d55f1867')
+      deny('DISPOSABLE_PUBLIC_QUALIFICATION_REQUIRED');
+    return decemberEventMergePin;
+  }
   if(requested===PROTECTED_HISTORY_CANDIDATE_ARTIFACT||requested===UNIFIED_PROTECTED_HISTORY_CANDIDATE_ARTIFACT||
       requested===COMBINED_PROTECTED_SECURITY_CANDIDATE_ARTIFACT){
     const allowed=(env.GITHUB_REPOSITORY==='Faust-S/knowledge'&&/^refs\/heads\/ci\/once\/kernel-protected-history-candidate\/[a-f0-9]{40}$/.test(env.GITHUB_REF??''))||
