@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-052-spatial-exits",
+  "prepared_sha": "dba482371fdb3b4346b6289199200af711921920",
+  "profile": "hop-052-spatial-exits-cumulative",
+  "revisions": {
+    "site": "d1d0be113df5f8acc51723bf1a470d11479309c4",
+    "subject": "b5ce09c106a77ac65bcb7b339eba65a272a63395",
+    "platform": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "299c3424140826f233fad65b9a06c0e6f1bc60bb"
+  }
+}
