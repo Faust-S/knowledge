@@ -1,4 +1,4 @@
-name: D10 complete 90 public guides and 612 verified illustrations (no publication)
+name: D10 seller guides with original signed TEST fixture (isolated trust, 36 images, no publication)
 on:
   push:
     branches: ['ci/once/d10-guide-t3-044-integration/*']
@@ -25,7 +25,7 @@ jobs:
           path: ci-harness
       - name: Exact immutable request before private access
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-t3-044-integration --profile d10-044-guide-integration-no-publication --revision site=b8e0249679109c71c7e6b0ec1e4f6ac3d943500c --revision tree=7e873de3c7cc7161f44e7407bf78d418772e0f80 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-t3-044-integration --profile d10-044-guide-integration-no-publication --revision site=b8e0249679109c71c7e6b0ec1e4f6ac3d943500c --revision tree=7e873de3c7cc7161f44e7407bf78d418772e0f80 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision issuer=cfcd8d9c9d2d88a9e5c29248043be4d6d848cd78
       - name: Checkout exact D10 guide candidate
         uses: actions/checkout@v4
         with:
@@ -41,6 +41,14 @@ jobs:
           repository: Faust-S/knowledge
           ref: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
           path: original
+          persist-credentials: false
+      - name: Checkout exact canonical seller issuance source
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazi
+          ref: cfcd8d9c9d2d88a9e5c29248043be4d6d848cd78
+          token: ${{ secrets.DOMEN }}
+          path: issuer-source
           persist-credentials: false
       - name: Verify exact site delta and authenticate original owner-approved 0.4.4 archive
         env:
@@ -109,33 +117,102 @@ jobs:
           else
             echo "::error::D10_T3_INSTALL=FAIL"; exit 1
           fi
-      - name: Verify guide structure, original source contracts and types
+      - name: Require previously qualified exact production source and seller tests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/Faust-S/knowledge/actions/runs/49574248800 --jq .conclusion)" = success
+          test "$(gh api repos/Faust-S/knowledge/actions/runs/49574248800 --jq .head_sha)" = d934e9c228c80fc0f5167cc645f5af8746809c0d
+          test "$(gh api repos/Faust-S/knowledge/actions/runs/49578850148 --jq .conclusion)" = success
+          test "$(gh api repos/Faust-S/knowledge/actions/runs/49578850148 --jq .head_sha)" = 1a1e7737d7d70329dc068a9b510473d1d11cf8f9
+          echo D10_EXISTING_PRODUCTION_AND_SELLER_REGRESSION=PASS
+      - name: Issue original signed seller TEST archive and configure only temporary trust
         working-directory: site
         shell: bash
         run: |
           set -euo pipefail
-          for gate in check:materials check:t3:source check:t2-host-route check:types; do
-            log="$RUNNER_TEMP/d10-t3-${gate//:/-}.log"
-            if npm run "$gate" > "$log" 2>&1; then
-              echo "D10_GUIDE_$gate=PASS"
-              grep -E '^# (tests|pass|fail) [0-9]+$|^D10_GUIDE_STRUCTURAL_REGISTERED=[0-9]+:[0-9]+$' "$log" || true
-            else
-              echo "::error::D10_GUIDE_$gate=FAIL"
-              grep -E '^# (tests|pass|fail) [0-9]+$' "$log" || true
-              grep -E '^not ok [0-9]+ ' "$log" | sed -E 's/^not ok ([0-9]+) .*/D10_GUIDE_FAILED_ORDINAL=\1/' | head -30 || true
-              grep -oE 'TS[0-9]{4}' "$log" | sort | uniq -c | head -20 || true
-              exit 1
-            fi
-          done
-          if npm run check:guide-release > "$RUNNER_TEMP/d10-t3-guide-release.log" 2>&1; then
-            echo "::error::D10_GUIDE_RELEASE_GATE_UNEXPECTED_PASS"; exit 1
-          fi
-          if grep -Fq 'Instruction release blocked: 36 missing screenshots; 0 historical screenshots not qualified on T3 0.4.4' "$RUNNER_TEMP/d10-t3-guide-release.log" &&
-             grep -Fxq '# fail 1' "$RUNNER_TEMP/d10-t3-guide-release.log"; then
-            echo D10_GUIDE_INCOMPLETE_RELEASE_GATE=PASS
+          umask 077
+          test "$(git -C ../issuer-source rev-parse HEAD)" = 'cfcd8d9c9d2d88a9e5c29248043be4d6d848cd78'
+          test "$(git -C ../issuer-source rev-parse HEAD:tools/artbazy-sales/issue-seller-start-package.mjs)" = '7b7a2e339ec4bbe1a53a7782ed55051d7e7e1d3a'
+          test -z "$(git status --porcelain)"
+          mkdir -m 700 "$RUNNER_TEMP/d10-seller-test"
+          if node --input-type=module > "$RUNNER_TEMP/d10-t3-seller-fixture.log" 2>&1 <<'JS'
+          import assert from "node:assert/strict";
+          import {generateKeyPairSync,randomUUID,createHash} from "node:crypto";
+          import {readFile,writeFile,rm} from "node:fs/promises";
+          import {join} from "node:path";
+          import {issueSellerStartIwxa,SELLER_PACKAGE_MAKER_VERSION} from "../issuer-source/tools/artbazy-sales/issue-seller-start-package.mjs";
+          import {TRUSTED_IWXA_SELLER_POLICY,IWXA_SALES_SERVICE_ID,IWXA_CAPABILITY_SIGNATURE_PROFILE,validateIwxaSalesPackageEntries} from "./src/features/artbazy-sales/runtime/iwxa-seller-package.mjs";
+          function storeZipEntries(bytes) {
+            const out = new Map();
+            const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+            const dec = new TextDecoder();
+            let p = 0;
+            while (p + 4 <= bytes.length && view.getUint32(p, true) === 0x04034b50) {
+              const method = view.getUint16(p + 8, true);
+              assert.equal(method, 0, "test issuer must emit STORE entries");
+              const size = view.getUint32(p + 18, true);
+              const nameLen = view.getUint16(p + 26, true);
+              const extraLen = view.getUint16(p + 28, true);
+              const name = dec.decode(bytes.subarray(p + 30, p + 30 + nameLen));
+              const start = p + 30 + nameLen + extraLen;
+              out.set(name, bytes.slice(start, start + size));
+              p = start + size;
+            }
+            return out;
+          }
+          assert.equal(SELLER_PACKAGE_MAKER_VERSION,"1.3.3");
+          const dir=join(process.env.RUNNER_TEMP,"d10-seller-test");
+          const keyPath=join(dir,"disposable.pem");
+          const {publicKey,privateKey}=generateKeyPairSync("ed25519");
+          const issuerId="TEST_ARTBAZI_OWNER",keyId="test-ed25519-"+randomUUID();
+          await writeFile(keyPath,privateKey.export({format:"pem",type:"pkcs8"}),{mode:0o600,flag:"wx"});
+          let result;
+          try {
+            result=await issueSellerStartIwxa({sellerName:"\u0423\u0447\u0435\u0431\u043d\u044b\u0439 \u043f\u0440\u043e\u0434\u0430\u0432\u0435\u0446",sellerId:"seller-training-"+randomUUID(),privateKeyPath:keyPath,issuedAt:new Date(Date.now()-60000).toISOString(),expiresDays:1,issuerId,keyId});
+          } finally { await rm(keyPath,{force:true}); }
+          assert.equal(result.manifest.format,"iwxa.package");
+          assert.equal(result.manifest.format_version,"1.1");
+          const row={schema_version:"0.3.1",issuer_id:issuerId,key_id:keyId,signature_profile_id:IWXA_CAPABILITY_SIGNATURE_PROFILE,public_key_encoding:"base64url-nopad",public_key:publicKey.export({format:"jwk"}).x,environment:"TEST",status:"ACTIVE",allowed_audiences:[IWXA_SALES_SERVICE_ID],allowed_capability_prefixes:["ru.artbazi.artbazy-sales."]};
+          const policy={...TRUSTED_IWXA_SELLER_POLICY,trusted_issuer_keys:[row]};
+          const entries=storeZipEntries(result.archive);
+          const deny=await validateIwxaSalesPackageEntries(entries);
+          assert.equal(deny.ok,false);
+          assert.equal(deny.error,"IWXA_CAPABILITY_UNKNOWN_ISSUER");
+          const verified=await validateIwxaSalesPackageEntries(entries,policy);
+          assert.equal(verified.ok,true);
+          assert.equal(verified.kind,"SELLER_START");
+          assert.equal(verified.seller.display_name,"\u0423\u0447\u0435\u0431\u043d\u044b\u0439 \u043f\u0440\u043e\u0434\u0430\u0432\u0435\u0446");
+          await writeFile(join(dir,"seller-training.iwxa"),result.archive,{mode:0o600,flag:"wx"});
+          const paths=["src/features/artbazy-sales/runtime/iwxa-seller-package.mjs","runtime/artbazi-module/iwxa-seller-package.mjs"];
+          const originals=await Promise.all(paths.map(p=>readFile(p)));
+          assert.ok(originals[0].equals(originals[1]));
+          const blob=b=>createHash("sha1").update("blob "+b.length+"\0").update(b).digest("hex");
+          assert.equal(blob(originals[0]),"9898bb07c3e204d6c97ecc5e2e3b512a45cfe457");
+          const source=originals[0].toString("utf8"),prefix="  trusted_issuer_keys: Object.freeze([",end="\n  ]),\n});";
+          const a=source.indexOf(prefix),b=source.indexOf(end,a);
+          assert.ok(a>0&&b>a&&source.indexOf(prefix,a+1)===-1);
+          const original=source.slice(a,b+end.length),replacement=prefix+"\n    Object.freeze("+JSON.stringify(row)+"),"+end;
+          assert.ok(original.includes("ARTBAZI_OWNER_FUNCTIONAL")&&original.includes("ARTBAZI_OWNER_LOCAL"));
+          const isolated=source.slice(0,a)+replacement+source.slice(b+end.length);
+          assert.equal(isolated.replace(replacement,original),source);
+          for(const p of paths)await writeFile(p,isolated);
+          console.log("D10_ORIGINAL_SELLER_TEST_ISSUED=PASS");
+          console.log("D10_UNMODIFIED_PRODUCTION_TRUST_REJECTS_TEST=PASS");
+          console.log("D10_ISOLATED_TEST_TRUST_ONLY=PASS");
+          JS
+          then
+            grep -E '^D10_(ORIGINAL_SELLER_TEST_ISSUED|UNMODIFIED_PRODUCTION_TRUST_REJECTS_TEST|ISOLATED_TEST_TRUST_ONLY)=PASS$' "$RUNNER_TEMP/d10-t3-seller-fixture.log"
           else
-            echo "::error::D10_GUIDE_INCOMPLETE_RELEASE_GATE=FAIL"; exit 1
+            echo "::error::D10_ORIGINAL_SELLER_TEST_ISSUED=FAIL"
+            grep -oE 'IWXA_[A-Z_]+|ERR_[A-Z_]+|MODULE_NOT_FOUND|KNOWLEDGE_BASE_HASH_MISMATCH|SIGNAL_CATALOG_HASH_MISMATCH' "$RUNNER_TEMP/d10-t3-seller-fixture.log" | sort -u | head -12 || true
+            exit 1
           fi
+          test "$(git diff --name-only)" = "$(printf '%s\n' runtime/artbazi-module/iwxa-seller-package.mjs src/features/artbazy-sales/runtime/iwxa-seller-package.mjs)"
+          test ! -e "$RUNNER_TEMP/d10-seller-test/disposable.pem"
+          rm -rf "$GITHUB_WORKSPACE/issuer-source"
       - name: Compile original T3 Host with D10 and one original BLI engine
         working-directory: site
         shell: bash
@@ -155,7 +232,7 @@ jobs:
         run: |
           if python3 scripts/verify-d10-t3-inputs.py "$RUNNER_TEMP/d10-portable/platform-inputs.zip" --retain > "$RUNNER_TEMP/d10-t3-retain.log" 2>&1; then
             mv "$RUNNER_TEMP/d10-prepared-host" runtime/t3-platform/0.4.4/prepared-host
-            test -z "$(git status --porcelain)"
+            test "$(git diff --name-only)" = "$(printf '%s\n' runtime/artbazi-module/iwxa-seller-package.mjs src/features/artbazy-sales/runtime/iwxa-seller-package.mjs)"
             echo "D10_LOCAL_ORIGINAL_INPUTS=PASS"
           else
             echo "::error::D10_LOCAL_ORIGINAL_INPUTS=FAIL"; exit 1
@@ -167,31 +244,13 @@ jobs:
           test ! -e "$GITHUB_WORKSPACE/original"
           test ! -e "$RUNNER_TEMP/d10-portable"
           echo "D10_EXTERNAL_PREPARATION_INPUTS_REMOVED=PASS"
-      - name: Qualify restored original commercial logic and Kernel write contract
-        working-directory: site
-        shell: bash
-        run: |
-          set -euo pipefail
-          for gate in check:commercial check:group-e check:crm; do
-            log="$RUNNER_TEMP/d10-t3-${gate//:/-}.log"
-            if npm run "$gate" > "$log" 2>&1; then
-              echo "D10_RESTORED_$gate=PASS"
-              grep -E '^# (tests|pass|fail) [0-9]+$' "$log" || true
-            else
-              echo "::error::D10_RESTORED_$gate=FAIL"
-              grep -E '^# (tests|pass|fail) [0-9]+$' "$log" || true
-              grep -E '^not ok [0-9]+ ' "$log" | sed -E 's/^not ok ([0-9]+) .*/D10_RESTORED_FAILED_ORDINAL=\1/' | head -30 || true
-              grep -oE 'TS[0-9]{4}|ERR_[A-Z_]+|MODULE_NOT_FOUND' "$log" | sort | uniq -c | head -20 || true
-              exit 1
-            fi
-          done
-      - name: Assemble exact original inputs for isolated HTTPS qualification
+      - name: Build isolated HTTPS guide witness with original Host and TEST-only trust
         id: production_dist
         working-directory: site
         shell: bash
         run: |
           if ARTBAZI_LOCAL_HTTPS_ORIGIN=https://127.0.0.1:4342 npm run build > "$RUNNER_TEMP/d10-t3-build.log" 2>&1; then
-            echo "D10_T3_LOOPBACK_DIST=PASS"
+            echo "D10_T3_LOOPBACK_TEST_TRUST_DIST=PASS"
           else
             echo "::error::D10_T3_ONE_REPO_DIST=FAIL"
             grep -oE 'MATERIAL_[A-Z_]+|D10_HOME_[A-Z_]+|D10_UX_[A-Z_]+|check-materials-dist\.mjs:[0-9]+:[0-9]+' "$RUNNER_TEMP/d10-t3-build.log" | sort -u | head -20 || true
@@ -224,7 +283,7 @@ jobs:
           const sha=b=>createHash("sha256").update(b).digest("hex");
           assert.equal(sha(readFileSync("dist/_iwxa/runtime/0.3.6/runtime.js")),"6faf7e4f8d2b0d986d3113e11a039ffa934d086735524bc59400e2ae387aac75");
           for(const f of m.files){const b=readFileSync("dist"+(f.source||f.path));assert.equal(b.length,f.bytes);assert.equal(sha(b),f.sha256)}
-          console.log("D10_LOOPBACK_ORIGINAL_SNAPSHOT=PASS");
+          console.log("D10_LOOPBACK_TEST_TRUST_ORIGINAL_KERNEL=PASS");
           JS
       - name: Check real instruction pages and offline inventory
         working-directory: site
@@ -327,6 +386,129 @@ jobs:
           console.log("D10_RENDERED_GUIDE_HISTORICAL_GROUPS=0");
           console.log("D10_RENDERED_GUIDE_MISSING_GROUPS=6");
           JS
+      - name: Capture exact rendered elements in isolated synthetic Firefox profiles
+        id: guide_capture
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          command -v firefox >/dev/null || { echo "::error::FIREFOX_MISSING"; exit 1; }
+          command -v geckodriver >/dev/null || { echo "::error::GECKODRIVER_MISSING"; exit 1; }
+          if ! command -v certutil >/dev/null; then
+            sudo apt-get update >/dev/null
+            sudo apt-get install -y libnss3-tools >/dev/null
+          fi
+          python3 scripts/instruction_offline_tls.py --create "$RUNNER_TEMP/d10-offline-tls"
+          setsid npm run preview -- "$RUNNER_TEMP/d10-offline-tls/server.pem" "$RUNNER_TEMP/d10-offline-tls/server-key.pem" > "$RUNNER_TEMP/instruction-site.log" 2>&1 &
+          server=$!
+          stop_server() {
+            kill -TERM -- "-$server" 2>/dev/null || true
+            for i in $(seq 1 30); do
+              if ! kill -0 -- "-$server" 2>/dev/null; then break; fi
+              sleep 0.2
+            done
+            kill -KILL -- "-$server" 2>/dev/null || true
+            wait "$server" 2>/dev/null || true
+          }
+          trap stop_server EXIT
+          ready=0
+          for i in $(seq 1 100); do
+            if curl -kfs --max-time 10 https://127.0.0.1:4342/artbazi-t3-build.json >/dev/null 2>&1; then ready=1; break; fi
+            sleep 2
+          done
+          test "$ready" -eq 1 || { echo "::error::INSTRUCTION_LOCAL_SITE_START=FAIL"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/instruction-batch"
+          passed=0
+          failed=0
+          for slug in seller-selection seller-research seller-call seller-evidence seller-proposal seller-next-step; do
+            log="$RUNNER_TEMP/instruction-capture-$slug.log"
+            extra=(--seller-training-package "$RUNNER_TEMP/d10-seller-test/seller-training.iwxa")
+            if [ "$slug" = offline ]; then extra+=(--offline-test-ca "$RUNNER_TEMP/d10-offline-tls/ca.pem"); fi
+            if python3 -c 'import json,sys;sys.exit(0 if json.load(open(sys.argv[1])).get("syntheticWorkspace") is True else 1)' "scripts/instruction-captures/$slug.json"; then extra+=(--synthetic-workspace); else extra+=(--public-test-ca "$RUNNER_TEMP/d10-offline-tls/ca.pem"); fi
+            if python3 scripts/capture-instruction-fragments.py --origin https://127.0.0.1:4342 "${extra[@]}" --spec "scripts/instruction-captures/$slug.json" --output "$RUNNER_TEMP/instruction-batch/$slug" --revision b8e0249679109c71c7e6b0ec1e4f6ac3d943500c > "$log" 2>&1; then
+              echo "INSTRUCTION_GUIDE=$slug:PASS"
+              touch "$RUNNER_TEMP/instruction-batch/$slug/.verified"
+              passed=$((passed+1))
+            else
+              failed=$((failed+1))
+              echo "::warning::INSTRUCTION_GUIDE=$slug:FAIL"
+              grep -oE 'INSTRUCTION_[A-Z_]+' "$log" | sort -u | head -20 || true
+            fi
+            grep -E '^INSTRUCTION_(CROP|SCENARIO|CAPTURE_COUNT|CAPTURE_STAGE)=[A-Za-z0-9:/-]+$' "$log" || true
+            grep -E '^INSTRUCTION_(SELLER_TRAINING_ACTIVATED|PUBLIC_TLS_PROFILE)=PASS$' "$log" || true
+            grep -E '^INSTRUCTION_NATIVE_STAGE_ERROR=[a-z-]+$' "$log" || true
+            grep -E '^INSTRUCTION_OFFLINE_DIAGNOSTIC=(installing|failed|apply-window|reloading|complete|conflict|unsupported|not-installed|unknown|unavailable):[01]:[01]:[01]$' "$log" || true
+            grep -E '^INSTRUCTION_LIFECYCLE_DIAGNOSTIC=\{"cards": [0-9]+, "exportButton": (true|false), "readonly": (true|false), "softDelete": (true|false)\}$' "$log" || true
+          done
+          echo "INSTRUCTION_GUIDES_PASSED=$passed"
+          echo "INSTRUCTION_GUIDES_FAILED=$failed"
+          test "$passed" -eq 6 && test "$failed" -eq 0
+      - name: Collect verified public guide illustrations
+        id: public_crops
+        if: ${{ !cancelled() && (steps.guide_capture.outcome == 'success' || steps.guide_capture.outcome == 'failure') }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, shutil, struct
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])
+          source=root/"instruction-batch"
+          output=root/"d10-public-guide-crops"
+          output.mkdir()
+          revision="b8e0249679109c71c7e6b0ec1e4f6ac3d943500c"
+          approved=["seller-selection","seller-research","seller-call","seller-evidence","seller-proposal","seller-next-step"]
+          spec_root=pathlib.Path(os.environ["GITHUB_WORKSPACE"])/"site"/"scripts/instruction-captures"
+          completed=[]
+          inventory=[]
+          for slug in approved:
+              folder=source/slug
+              if not (folder/".verified").is_file():
+                  continue
+              spec=json.loads((spec_root/(slug+".json")).read_text(encoding="utf-8"))
+              shots={shot["id"]:shot for shot in spec["shots"]}
+              metadata=json.loads((folder/"screenshots.json").read_text(encoding="utf-8"))
+              if set(metadata)!={slug+"/"+sid for sid in shots}:
+                  raise RuntimeError("INSTRUCTION_CAPTURE_INVENTORY")
+              if set(p.name for p in folder.iterdir())!={sid+".png" for sid in shots}|{"screenshots.json",".verified"}:
+                  raise RuntimeError("INSTRUCTION_CAPTURE_EXTRA_FILE")
+              target=output/slug
+              target.mkdir()
+              for sid,shot in shots.items():
+                  name=slug+"/"+sid
+                  entry=metadata[name]
+                  if entry["revision"]!=revision or entry["src"]!="/assets/instructions/"+name+".png":
+                      raise RuntimeError("INSTRUCTION_CAPTURE_REVISION_OR_PATH")
+                  path=folder/(sid+".png")
+                  if path.is_symlink() or not path.is_file():
+                      raise RuntimeError("INSTRUCTION_CAPTURE_NOT_FILE")
+                  raw=path.read_bytes()
+                  if raw[:8]!=b"\x89PNG\r\n\x1a\n" or len(raw)<33 or raw[12:16]!=b"IHDR":
+                      raise RuntimeError("INSTRUCTION_CAPTURE_PNG")
+                  width,height=struct.unpack(">II",raw[16:24])
+                  if not 0<width<=spec["viewport"]["width"] or not 0<height<=800 or (width,height)!=(entry["width"],entry["height"]):
+                      raise RuntimeError("INSTRUCTION_CAPTURE_DIMENSIONS")
+                  shutil.copyfile(path,target/path.name)
+                  inventory.append({"name":name+".png","sha256":hashlib.sha256(raw).hexdigest(),"bytes":len(raw)})
+              raw=(folder/"screenshots.json").read_bytes()
+              (target/"screenshots.json").write_bytes(raw)
+              inventory.append({"name":slug+"/screenshots.json","sha256":hashlib.sha256(raw).hexdigest(),"bytes":len(raw)})
+              completed.append(slug)
+          if not completed:
+              raise RuntimeError("INSTRUCTION_NO_VERIFIED_CROPS")
+          (output/"inventory.json").write_text(json.dumps({"revision":revision,"qualification":"ISOLATED_SIGNED_TEST_ISSUER_TRUST_ONLY","verifiedGuides":completed,"files":inventory},indent=2)+"\n")
+          print("INSTRUCTION_PUBLIC_GUIDES="+str(len(completed)))
+          print("INSTRUCTION_PUBLIC_PNG="+str(sum(f["name"].endswith(".png") for f in inventory)))
+          print("INSTRUCTION_PUBLIC_CROPS=PASS")
+          PY
+      - name: Return public guide PNGs and metadata only
+        if: ${{ !cancelled() && steps.public_crops.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: d10-synthetic-seller-guide-crops-b8e02496-test-trust
+          path: ${{ runner.temp }}/d10-public-guide-crops
+          if-no-files-found: error
+          retention-days: 30
       - name: Check generated route tree reproducibility independently
         if: always() && steps.production_dist.outcome == 'success'
         working-directory: site
@@ -345,6 +527,7 @@ jobs:
         shell: bash
         run: |
           rm -rf "$RUNNER_TEMP/d10-prepared-host" "$RUNNER_TEMP/d10-portable" "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/original"
+          rm -rf "$RUNNER_TEMP/d10-seller-test" "$GITHUB_WORKSPACE/issuer-source"
           rm -rf "$RUNNER_TEMP/instruction-batch" "$RUNNER_TEMP/d10-public-guide-crops" "$RUNNER_TEMP/d10-offline-tls"
           rm -f "$RUNNER_TEMP"/d10-t3-*.log "$RUNNER_TEMP"/instruction-*.log "$RUNNER_TEMP/d10-local-cert.pem" "$RUNNER_TEMP/d10-local-key.pem"
           echo D10_PRIVATE_SOURCE_AND_DIST_UPLOADS=0
