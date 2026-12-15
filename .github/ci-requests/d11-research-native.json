@@ -1,0 +1,9 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "aab4d09c751b621b8848ff47bdebf66fb88246c6",
+  "domain_sha": "fa4f073d688994803d5a7f70f37b061d92736ea7",
+  "projection_sha": "fa4f073d688994803d5a7f70f37b061d92736ea7",
+  "akis_sha": "2da527e6508582c7f3f5b21316a73e111505f865",
+  "profile": "Q107_ADAPTIVE_PACKAGING",
+  "reason": "Qualify causal daily CASE006 policy selection, frozen Q106 and stress profiles"
+}
