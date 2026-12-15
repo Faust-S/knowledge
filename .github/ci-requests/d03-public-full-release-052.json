@@ -1,0 +1,12 @@
+{
+  "workflow": "d03-public-full-release-052",
+  "prepared": "427144ae2c5364eca5356c6401cf59a270ecdaa5",
+  "site": "4cfd4e6ecd7bcee2bee516858193ce114940610a",
+  "siteTree": "6e4bdb25c90ef629c107aca1eaf1335f46a1f184",
+  "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "t2": "9c64951cd78411283e8a416641c36d71e169fc1d",
+  "platform": "0.4.4",
+  "build": true,
+  "profile": "artbazy-052-full-release-local-zip-no-publication"
+}
