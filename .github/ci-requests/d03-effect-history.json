@@ -1,0 +1,8 @@
+{
+  "workflow": "d03-effect-history",
+  "prepared": "9f429c9bf093a85cb7c6cc53e5858a6c82b4ecca",
+  "site": "b65fb80ab8d0230c35ebb9a1af0cbd4aeec0b700",
+  "siteTree": "57ac79aa07ac2eeac9b9899c87408bad75204265",
+  "build": false,
+  "profile": "addressed-native-no-host-no-delivery"
+}
