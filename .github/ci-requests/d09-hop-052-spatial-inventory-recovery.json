@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-052-spatial-inventory-recovery",
+  "prepared_sha": "429a655f856a1be5597c193dec98f37685b75b3a",
+  "profile": "hop-052-spatial-inventory-file-recovery",
+  "revisions": {
+    "site": "b2a7af847f971cd1ca7718c3712483a0a09612fb",
+    "subject": "51061897fb927ce45acc9c17566e758a25effedf",
+    "platform": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "299c3424140826f233fad65b9a06c0e6f1bc60bb"
+  }
+}
