@@ -1,0 +1,9 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "df9ba232c24549f1e2baa2ce52ab98ccaf92eff3",
+  "domain_sha": "89ca5a7fbe4ec496b353d80e22ff0159816af914",
+  "projection_sha": "89ca5a7fbe4ec496b353d80e22ff0159816af914",
+  "akis_sha": "2da527e6508582c7f3f5b21316a73e111505f865",
+  "profile": "Q116_ACTION_CONSEQUENCES",
+  "reason": "Qualify Q116 paired action consequences and read-only crossed admission inputs"
+}
