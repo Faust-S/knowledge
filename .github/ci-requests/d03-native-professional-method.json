@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "bd640157e3f61af10250943487d76e9cb8a03f25",
+  "profile": "internal-sou-method-owner-diag05-051-retest",
+  "revisions": {
+    "subject": "70ae2f4f6859c963de7cbdd84909166588a6d7c7"
+  },
+  "reason": "Correct stale method inventory assertion, repeat DIAG05 051 and forty-five-card transfer, and exercise unchanged original T3 editor UI with explicit material revision review; model only, no write or execution."
+}
