@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "974dc0174c2ad5500cf6d93e1bb6640f382123bd",
+  "profile": "internal-sou-w5-original-authority-store",
+  "revisions": {
+    "subject": "734ad56368167729033584164469370615f8f19b",
+    "site": "cbe7edf7781b0ba4da61ae96938013a98a055860"
+  },
+  "reason": "Qualify exact W5 read passport and original K036 Store with original cryptographic corporate Access in a disposable Node platform fixture; no production admission."
+}
