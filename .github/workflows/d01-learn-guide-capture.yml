@@ -376,7 +376,14 @@ jobs:
           const fieldNames=['guide','file','step','sourceRevision','captureMethod','route','theme','state','alt','caption','viewport','crop','sha256'].sort();
           for(const r of rows){
             assert.deepEqual(Object.keys(r).sort(),fieldNames);
-            assert.match(r.route,/^\/(?:career|study)(?:\/|$)/);
+            // Match the exact approved page of each crop, not a previous suite's prefix.
+            const row=plan.get(key(r));
+            assert.ok(row,'Unknown capture plan row');
+            const expectedRoute=row.brief.split('|')[2].trim();
+            assert.match(expectedRoute,/^\/(?!\/)[a-z0-9/-]+\/?$/);
+            assert.match(r.route,/^\/(?!\/)[^\s]*$/);
+            const pathname=value=>value.split(/[?#]/,1)[0].replace(/\/+$/,'');
+            assert.equal(pathname(r.route),pathname(expectedRoute),'Capture page differs from approved plan');
             assert.equal(r.sourceRevision,revision);
             assert.equal(r.captureMethod,'firefox-ci');
             const name=key(r),p=join(dir,name),target='instrukcii/images/'+name;
