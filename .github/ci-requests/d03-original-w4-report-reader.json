@@ -1,0 +1,10 @@
+{
+  "workflow": "d03-original-w4-report-reader",
+  "prepared": "283518bfb5be3d077f57fdd3f2ae7446cc437c03",
+  "site": "e53f2e2ea1edd04fb182587a1aac68e4559a4804",
+  "siteTree": "5a4eff71940979f1d2b6f6d1b07aaaca6ef29be7",
+  "canonical": "c4de8242e30ae1361532987591949a8a1e30e3e4",
+  "canonicalTree": "e9c39bef830ddcc4f7e4d67be16d82844721e633",
+  "fixtureBlob": "7a503e91333a56162ed71287ad9c22078b529cf3",
+  "profile": "original-model-only-report-presentation"
+}
