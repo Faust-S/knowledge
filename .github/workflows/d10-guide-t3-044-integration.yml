@@ -1,4 +1,4 @@
-name: D10 final seller task guide and transfer six verified call illustrations
+name: D10 seller case-header visual correction and final six qualified PNGs
 on:
   push:
     branches: ['ci/once/d10-guide-t3-044-integration/*']
@@ -25,12 +25,12 @@ jobs:
           path: ci-harness
       - name: Exact immutable request before private access
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-t3-044-integration --profile d10-044-guide-integration-no-publication --revision site=699b829c95428d4858af82243c72aa0e6d480eda --revision tree=19eacb1aedaa23571da34179c61f6a9ce6def400 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision issuer=cfcd8d9c9d2d88a9e5c29248043be4d6d848cd78
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-t3-044-integration --profile d10-044-guide-integration-no-publication --revision site=0e052429be079c39816e2fef147869e92bbcb904 --revision tree=a2fa4a9d8d71373d3e8f55f5f332f9fe0a3aac5a --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision issuer=cfcd8d9c9d2d88a9e5c29248043be4d6d848cd78
       - name: Checkout exact D10 guide candidate
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 699b829c95428d4858af82243c72aa0e6d480eda
+          ref: 0e052429be079c39816e2fef147869e92bbcb904
           fetch-depth: 64
           token: ${{ secrets.DOMEN }}
           path: site
@@ -57,16 +57,18 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          test "$(git -C site rev-parse HEAD)" = '699b829c95428d4858af82243c72aa0e6d480eda'
-          test "$(git -C site rev-parse HEAD^{tree})" = '19eacb1aedaa23571da34179c61f6a9ce6def400'
+          test "$(git -C site rev-parse HEAD)" = '0e052429be079c39816e2fef147869e92bbcb904'
+          test "$(git -C site rev-parse HEAD^{tree})" = 'a2fa4a9d8d71373d3e8f55f5f332f9fe0a3aac5a'
           test "$(gh api repos/Faust-S/knowledge/actions/runs/49565967253 --jq .conclusion)" = success
           test "$(gh api repos/Faust-S/knowledge/actions/runs/49565967253 --jq .head_sha)" = c073543d5c8a76549df77500ba6f1d103a4bf03d
-          git -C site diff --exit-code 0f5fc4e9baa305987fac2d5d06137e30712d32c8 HEAD -- runtime/t3-platform src/services src/features src/components/service public/artbazi-ui.js bun.lock >/dev/null ':(exclude)src/features/artbazy-sales/app/SalesBase.tsx' ':(exclude)src/features/artbazy-sales/app/SalesWorkspace.tsx' ':(exclude)src/features/artbazy-sales/tests/sales-base-navigation.test.mjs'
+          git -C site diff --exit-code 0f5fc4e9baa305987fac2d5d06137e30712d32c8 HEAD -- runtime/t3-platform src/services src/features src/components/service public/artbazi-ui.js bun.lock >/dev/null ':(exclude)src/features/artbazy-sales/app/SalesBase.tsx' ':(exclude)src/features/artbazy-sales/app/SalesWorkspace.tsx' ':(exclude)src/features/artbazy-sales/tests/sales-base-navigation.test.mjs' ':(exclude)src/features/artbazy-sales/app/SalesShared.tsx' ':(exclude)src/features/artbazy-sales/app/sales-workbench.css'
           test "$(gh api repos/Faust-S/knowledge/actions/runs/49571605688 --jq .conclusion)" = success
           test "$(gh api repos/Faust-S/knowledge/actions/runs/49571605688 --jq .head_sha)" = 6e8929fd405e5f9cfe25ba39ac092865613d2601
-          test "$(git -C site diff --name-only 4a4293d25a6c9d8ed946fb1101e79e7f2049d7a4 HEAD)" = "$(printf '%s\n' 'docs/D10_GUIDE_T3_044_INTEGRATION_RU.md' 'docs/d10-guide-t3-044-current-illustrations.json' 'public/assets/instructions/decision-continuation/branch.png' 'public/assets/instructions/decision-continuation/counts.png' 'public/assets/instructions/decision-continuation/new.png' 'public/assets/instructions/decision-continuation/reopen.png' 'public/assets/instructions/decision-continuation/return.png' 'public/assets/instructions/decision-continuation/root.png' 'public/assets/instructions/decision-continuation/save.png' 'public/assets/instructions/decision-continuation/start.png' 'public/assets/instructions/plan-action/filter.png' 'public/assets/instructions/plan-review/reopen.png' 'public/assets/instructions/plan-review/save.png' 'public/assets/instructions/seller-evidence/history.png' 'public/assets/instructions/seller-evidence/open.png' 'public/assets/instructions/seller-evidence/problem.png' 'public/assets/instructions/seller-evidence/proof.png' 'public/assets/instructions/seller-evidence/result.png' 'public/assets/instructions/seller-evidence/stage.png' 'public/assets/instructions/seller-proposal/direction.png' 'public/assets/instructions/seller-proposal/guard.png' 'public/assets/instructions/seller-proposal/revision.png' 'public/assets/instructions/seller-proposal/scope.png' 'public/assets/instructions/seller-proposal/status.png' 'public/assets/instructions/seller-proposal/terms.png' 'public/assets/instructions/seller-research/contact.png' 'public/assets/instructions/seller-research/context.png' 'public/assets/instructions/seller-research/import.png' 'public/assets/instructions/seller-research/package.png' 'public/assets/instructions/seller-research/review.png' 'public/assets/instructions/seller-research/start.png' 'public/assets/instructions/seller-selection/access.png' 'public/assets/instructions/seller-selection/card.png' 'public/assets/instructions/seller-selection/company.png' 'public/assets/instructions/seller-selection/navigation.png' 'public/assets/instructions/seller-selection/search.png' 'public/assets/instructions/seller-selection/selection.png' 'scripts/capture-instruction-fragments.py' 'src/data/instruction-screenshots.ts' 'src/features/artbazy-sales/app/SalesBase.tsx' 'src/features/artbazy-sales/app/SalesWorkspace.tsx' 'src/features/artbazy-sales/tests/sales-base-navigation.test.mjs')"
-          git -C site diff --exit-code 4a4293d25a6c9d8ed946fb1101e79e7f2049d7a4 HEAD -- runtime scripts src/components src/features src/services bun.lock public/artbazi-ui.js >/dev/null ':(exclude)scripts/capture-instruction-fragments.py' ':(exclude)src/features/artbazy-sales/app/SalesBase.tsx' ':(exclude)src/features/artbazy-sales/app/SalesWorkspace.tsx' ':(exclude)src/features/artbazy-sales/tests/sales-base-navigation.test.mjs'
-          test "$(git -C site rev-parse HEAD:scripts/capture-instruction-fragments.py)" = 'f031b4e62e959f2b832ef7129b8baaeb7333911b'
+          test "$(git -C site diff --name-only 4a4293d25a6c9d8ed946fb1101e79e7f2049d7a4 HEAD)" = "$(printf '%s\n' 'docs/D10_GUIDE_T3_044_INTEGRATION_RU.md' 'docs/d10-guide-t3-044-current-illustrations.json' 'public/assets/instructions/decision-continuation/branch.png' 'public/assets/instructions/decision-continuation/counts.png' 'public/assets/instructions/decision-continuation/new.png' 'public/assets/instructions/decision-continuation/reopen.png' 'public/assets/instructions/decision-continuation/return.png' 'public/assets/instructions/decision-continuation/root.png' 'public/assets/instructions/decision-continuation/save.png' 'public/assets/instructions/decision-continuation/start.png' 'public/assets/instructions/plan-action/filter.png' 'public/assets/instructions/plan-review/reopen.png' 'public/assets/instructions/plan-review/save.png' 'public/assets/instructions/seller-call/contact.png' 'public/assets/instructions/seller-call/next.png' 'public/assets/instructions/seller-call/outcome.png' 'public/assets/instructions/seller-call/prepare.png' 'public/assets/instructions/seller-call/question.png' 'public/assets/instructions/seller-call/save.png' 'public/assets/instructions/seller-evidence/history.png' 'public/assets/instructions/seller-evidence/open.png' 'public/assets/instructions/seller-evidence/problem.png' 'public/assets/instructions/seller-evidence/proof.png' 'public/assets/instructions/seller-evidence/result.png' 'public/assets/instructions/seller-evidence/stage.png' 'public/assets/instructions/seller-proposal/direction.png' 'public/assets/instructions/seller-proposal/guard.png' 'public/assets/instructions/seller-proposal/revision.png' 'public/assets/instructions/seller-proposal/scope.png' 'public/assets/instructions/seller-proposal/status.png' 'public/assets/instructions/seller-proposal/terms.png' 'public/assets/instructions/seller-research/contact.png' 'public/assets/instructions/seller-research/context.png' 'public/assets/instructions/seller-research/import.png' 'public/assets/instructions/seller-research/package.png' 'public/assets/instructions/seller-research/review.png' 'public/assets/instructions/seller-research/start.png' 'public/assets/instructions/seller-selection/access.png' 'public/assets/instructions/seller-selection/card.png' 'public/assets/instructions/seller-selection/company.png' 'public/assets/instructions/seller-selection/navigation.png' 'public/assets/instructions/seller-selection/search.png' 'public/assets/instructions/seller-selection/selection.png' 'scripts/capture-instruction-fragments.py' 'src/data/instruction-screenshots.ts' 'src/features/artbazy-sales/app/SalesBase.tsx' 'src/features/artbazy-sales/app/SalesShared.tsx' 'src/features/artbazy-sales/app/SalesWorkspace.tsx' 'src/features/artbazy-sales/app/sales-workbench.css' 'src/features/artbazy-sales/tests/sales-base-navigation.test.mjs')"
+          git -C site diff --exit-code 4a4293d25a6c9d8ed946fb1101e79e7f2049d7a4 HEAD -- runtime scripts src/components src/features src/services bun.lock public/artbazi-ui.js >/dev/null ':(exclude)scripts/capture-instruction-fragments.py' ':(exclude)src/features/artbazy-sales/app/SalesBase.tsx' ':(exclude)src/features/artbazy-sales/app/SalesWorkspace.tsx' ':(exclude)src/features/artbazy-sales/tests/sales-base-navigation.test.mjs' ':(exclude)src/features/artbazy-sales/app/SalesShared.tsx' ':(exclude)src/features/artbazy-sales/app/sales-workbench.css'
+          test "$(git -C site rev-parse HEAD:scripts/capture-instruction-fragments.py)" = '4fbdf6c23a3f8e4fd7bedf6459fca95d7ae2144c'
+          test "$(git -C site rev-parse HEAD:src/features/artbazy-sales/app/SalesShared.tsx)" = '63dd5ef6a1378f8587b56bbc1dad74d408bd6c2d'
+          test "$(git -C site rev-parse HEAD:src/features/artbazy-sales/app/sales-workbench.css)" = '69984bd29760347c9ccf5b81e6fbb30ee16b2884'
           test "$(git -C site rev-parse HEAD:src/features/artbazy-sales/app/SalesBase.tsx)" = '2e2235a11c6d7ddeae5e112b8f0c873c42d67890'
           test "$(git -C site rev-parse HEAD:src/features/artbazy-sales/app/SalesWorkspace.tsx)" = 'e2769641e0ad4f706c4c9954fd65e75239f14bc7'
           test "$(git -C site rev-parse HEAD:src/features/artbazy-sales/tests/sales-base-navigation.test.mjs)" = 'd4e6973f85ee33def8885c5dbb583faac3525d8b'
@@ -133,7 +135,7 @@ jobs:
           test "$(gh api repos/Faust-S/knowledge/actions/runs/49574248800 --jq .head_sha)" = d934e9c228c80fc0f5167cc645f5af8746809c0d
           test "$(gh api repos/Faust-S/knowledge/actions/runs/49578850148 --jq .conclusion)" = success
           test "$(gh api repos/Faust-S/knowledge/actions/runs/49578850148 --jq .head_sha)" = 1a1e7737d7d70329dc068a9b510473d1d11cf8f9
-          test "$(git -C site diff --name-only b8e0249679109c71c7e6b0ec1e4f6ac3d943500c HEAD)" = "$(printf '%s\n' 'docs/D10_GUIDE_T3_044_INTEGRATION_RU.md' 'docs/d10-guide-t3-044-current-illustrations.json' 'public/assets/instructions/seller-evidence/history.png' 'public/assets/instructions/seller-evidence/open.png' 'public/assets/instructions/seller-evidence/problem.png' 'public/assets/instructions/seller-evidence/proof.png' 'public/assets/instructions/seller-evidence/result.png' 'public/assets/instructions/seller-evidence/stage.png' 'public/assets/instructions/seller-proposal/direction.png' 'public/assets/instructions/seller-proposal/guard.png' 'public/assets/instructions/seller-proposal/revision.png' 'public/assets/instructions/seller-proposal/scope.png' 'public/assets/instructions/seller-proposal/status.png' 'public/assets/instructions/seller-proposal/terms.png' 'public/assets/instructions/seller-research/contact.png' 'public/assets/instructions/seller-research/context.png' 'public/assets/instructions/seller-research/import.png' 'public/assets/instructions/seller-research/package.png' 'public/assets/instructions/seller-research/review.png' 'public/assets/instructions/seller-research/start.png' 'public/assets/instructions/seller-selection/access.png' 'public/assets/instructions/seller-selection/card.png' 'public/assets/instructions/seller-selection/company.png' 'public/assets/instructions/seller-selection/navigation.png' 'public/assets/instructions/seller-selection/search.png' 'public/assets/instructions/seller-selection/selection.png' 'scripts/capture-instruction-fragments.py' 'src/data/instruction-screenshots.ts' 'src/features/artbazy-sales/app/SalesBase.tsx' 'src/features/artbazy-sales/app/SalesWorkspace.tsx' 'src/features/artbazy-sales/tests/sales-base-navigation.test.mjs')"
+          test "$(git -C site diff --name-only b8e0249679109c71c7e6b0ec1e4f6ac3d943500c HEAD)" = "$(printf '%s\n' 'docs/D10_GUIDE_T3_044_INTEGRATION_RU.md' 'docs/d10-guide-t3-044-current-illustrations.json' 'public/assets/instructions/seller-call/contact.png' 'public/assets/instructions/seller-call/next.png' 'public/assets/instructions/seller-call/outcome.png' 'public/assets/instructions/seller-call/prepare.png' 'public/assets/instructions/seller-call/question.png' 'public/assets/instructions/seller-call/save.png' 'public/assets/instructions/seller-evidence/history.png' 'public/assets/instructions/seller-evidence/open.png' 'public/assets/instructions/seller-evidence/problem.png' 'public/assets/instructions/seller-evidence/proof.png' 'public/assets/instructions/seller-evidence/result.png' 'public/assets/instructions/seller-evidence/stage.png' 'public/assets/instructions/seller-proposal/direction.png' 'public/assets/instructions/seller-proposal/guard.png' 'public/assets/instructions/seller-proposal/revision.png' 'public/assets/instructions/seller-proposal/scope.png' 'public/assets/instructions/seller-proposal/status.png' 'public/assets/instructions/seller-proposal/terms.png' 'public/assets/instructions/seller-research/contact.png' 'public/assets/instructions/seller-research/context.png' 'public/assets/instructions/seller-research/import.png' 'public/assets/instructions/seller-research/package.png' 'public/assets/instructions/seller-research/review.png' 'public/assets/instructions/seller-research/start.png' 'public/assets/instructions/seller-selection/access.png' 'public/assets/instructions/seller-selection/card.png' 'public/assets/instructions/seller-selection/company.png' 'public/assets/instructions/seller-selection/navigation.png' 'public/assets/instructions/seller-selection/search.png' 'public/assets/instructions/seller-selection/selection.png' 'scripts/capture-instruction-fragments.py' 'src/data/instruction-screenshots.ts' 'src/features/artbazy-sales/app/SalesBase.tsx' 'src/features/artbazy-sales/app/SalesShared.tsx' 'src/features/artbazy-sales/app/SalesWorkspace.tsx' 'src/features/artbazy-sales/app/sales-workbench.css' 'src/features/artbazy-sales/tests/sales-base-navigation.test.mjs')"
           python3 -c 'import ast,pathlib; ast.parse(pathlib.Path("site/scripts/capture-instruction-fragments.py").read_text(encoding="utf-8"))'
           echo D10_EXISTING_PRODUCTION_AND_SELLER_REGRESSION=PASS
       - name: Requalify actual seller UI change before isolated TEST trust
@@ -346,19 +348,19 @@ jobs:
           const receipt=JSON.parse(readFileSync("docs/d10-guide-t3-044-current-illustrations.json","utf8"));
           const current=new Set(receipt.guides.flatMap(g=>g.shots.map(s=>s.key)));
           const {createHash}=await import("node:crypto");
-          assert.equal(receipt.guides.length,94);
-          assert.equal(current.size,636);
-          assert.equal(Object.keys(INSTRUCTION_SHOTS).length,636);
-          const seller=new Set(["seller-call","seller-next-step"]);
+          assert.equal(receipt.guides.length,95);
+          assert.equal(current.size,642);
+          assert.equal(Object.keys(INSTRUCTION_SHOTS).length,642);
+          const seller=new Set(["seller-next-step"]);
           const incomplete=INSTRUCTIONS.filter(g=>g.steps.some(s=>s.image&&!INSTRUCTION_SHOTS[g.slug+"/"+s.image]));
-          assert.equal(incomplete.length,2);
+          assert.equal(incomplete.length,1);
           assert.deepEqual(new Set(incomplete.map(g=>g.slug)),seller);
           assert.ok(incomplete.every(g=>g.steps.filter(s=>s.image).length===6&&g.steps.every(s=>!s.image||!INSTRUCTION_SHOTS[g.slug+"/"+s.image])));
-          assert.equal(receipt.totals.currentRegisteredPng,636);
-          assert.equal(receipt.totals.currentQualifiedGuides,94);
-          assert.equal(receipt.totals.missingPng,12);
-          console.log("D10_REGISTERED_GUIDE_COMPLETENESS=PASS:94:636");
-          console.log("D10_SELLER_ONLY_REMAINING=PASS:2:12");
+          assert.equal(receipt.totals.currentRegisteredPng,642);
+          assert.equal(receipt.totals.currentQualifiedGuides,95);
+          assert.equal(receipt.totals.missingPng,6);
+          console.log("D10_REGISTERED_GUIDE_COMPLETENESS=PASS:95:642");
+          console.log("D10_SELLER_ONLY_REMAINING=PASS:1:6");
 
           const verified=new Set();
           for(const guide of receipt.guides){
@@ -376,8 +378,8 @@ jobs:
               assert.equal(createHash("sha1").update("blob "+png.length+"\\0".replace("\\0","\0")).update(png).digest("hex"),shot.gitBlob);
             }
           }
-          assert.equal(verified.size,636);
-          console.log("D10_GUIDE_VERIFIED_PNG_RECEIPT=PASS:636");
+          assert.equal(verified.size,642);
+          console.log("D10_GUIDE_VERIFIED_PNG_RECEIPT=PASS:642");
 
           let guides=0,qualified=0,historical=0,missing=0,historicalGuides=0,missingGuides=0;
           for(const g of INSTRUCTIONS){
@@ -407,8 +409,8 @@ jobs:
             }
             historicalGuides+=Number(h>0);missingGuides+=Number(m>0);guides++;
           }
-          assert.deepEqual([guides,qualified,historical,missing,historicalGuides,missingGuides],[96,636,0,12,0,2]);
-          console.log("D10_RENDERED_GUIDE_EVIDENCE=PASS:96:636:0:12");
+          assert.deepEqual([guides,qualified,historical,missing,historicalGuides,missingGuides],[96,642,0,6,0,1]);
+          console.log("D10_RENDERED_GUIDE_EVIDENCE=PASS:96:642:0:6");
           console.log("D10_RENDERED_GUIDE_HISTORICAL_GROUPS=0");
           console.log("D10_RENDERED_GUIDE_MISSING_GROUPS=6");
           JS
@@ -447,12 +449,12 @@ jobs:
           mkdir -p "$RUNNER_TEMP/instruction-batch"
           passed=0
           failed=0
-          for slug in seller-next-step; do
+          for slug in seller-research; do
             log="$RUNNER_TEMP/instruction-capture-$slug.log"
             extra=(--seller-training-package "$RUNNER_TEMP/d10-seller-test/seller-training.iwxa")
             if [ "$slug" = offline ]; then extra+=(--offline-test-ca "$RUNNER_TEMP/d10-offline-tls/ca.pem"); fi
             if python3 -c 'import json,sys;sys.exit(0 if json.load(open(sys.argv[1])).get("syntheticWorkspace") is True else 1)' "scripts/instruction-captures/$slug.json"; then extra+=(--synthetic-workspace); else extra+=(--public-test-ca "$RUNNER_TEMP/d10-offline-tls/ca.pem"); fi
-            if python3 scripts/capture-instruction-fragments.py --origin https://127.0.0.1:4342 "${extra[@]}" --spec "scripts/instruction-captures/$slug.json" --output "$RUNNER_TEMP/instruction-batch/$slug" --revision 699b829c95428d4858af82243c72aa0e6d480eda > "$log" 2>&1; then
+            if python3 scripts/capture-instruction-fragments.py --origin https://127.0.0.1:4342 "${extra[@]}" --spec "scripts/instruction-captures/$slug.json" --output "$RUNNER_TEMP/instruction-batch/$slug" --revision 0e052429be079c39816e2fef147869e92bbcb904 > "$log" 2>&1; then
               echo "INSTRUCTION_GUIDE=$slug:PASS"
               touch "$RUNNER_TEMP/instruction-batch/$slug/.verified"
               passed=$((passed+1))
@@ -462,7 +464,7 @@ jobs:
               grep -oE 'INSTRUCTION_[A-Z_]+' "$log" | sort -u | head -20 || true
             fi
             grep -E '^INSTRUCTION_(CROP|SCENARIO|CAPTURE_COUNT|CAPTURE_STAGE)=[A-Za-z0-9:/-]+$' "$log" || true
-            grep -E '^INSTRUCTION_(SELLER_TRAINING_ACTIVATED|SELLER_DATETIME_UI|SELLER_HOME_NAVIGATION|PUBLIC_TLS_PROFILE)=PASS$' "$log" || true
+            grep -E '^INSTRUCTION_(SELLER_TRAINING_ACTIVATED|SELLER_DATETIME_UI|SELLER_HOME_NAVIGATION|SELLER_CASE_HEADER_LAYOUT|PUBLIC_TLS_PROFILE)=PASS$' "$log" || true
             grep -E '^INSTRUCTION_NATIVE_STAGE_ERROR=[a-z-]+$' "$log" || true
             grep -E '^INSTRUCTION_OFFLINE_DIAGNOSTIC=(installing|failed|apply-window|reloading|complete|conflict|unsupported|not-installed|unknown|unavailable):[01]:[01]:[01]$' "$log" || true
             grep -E '^INSTRUCTION_LIFECYCLE_DIAGNOSTIC=\{"cards": [0-9]+, "exportButton": (true|false), "readonly": (true|false), "softDelete": (true|false)\}$' "$log" || true
@@ -482,8 +484,8 @@ jobs:
           source=root/"instruction-batch"
           output=root/"d10-public-guide-crops"
           output.mkdir()
-          revision="699b829c95428d4858af82243c72aa0e6d480eda"
-          approved=["seller-next-step"]
+          revision="0e052429be079c39816e2fef147869e92bbcb904"
+          approved=["seller-research"]
           spec_root=pathlib.Path(os.environ["GITHUB_WORKSPACE"])/"site"/"scripts/instruction-captures"
           completed=[]
           inventory=[]
@@ -531,7 +533,7 @@ jobs:
         if: ${{ !cancelled() && steps.public_crops.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: d10-synthetic-seller-guide-crops-699b829c-test-trust
+          name: d10-synthetic-seller-guide-crops-0e052429-test-trust
           path: ${{ runner.temp }}/d10-public-guide-crops
           if-no-files-found: error
           retention-days: 30
@@ -566,23 +568,23 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        slug: [seller-call]
+        slug: [seller-next-step]
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
           persist-credentials: false
       - name: Verify immutable request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-t3-044-integration --profile d10-044-guide-integration-no-publication --revision site=699b829c95428d4858af82243c72aa0e6d480eda --revision tree=19eacb1aedaa23571da34179c61f6a9ce6def400 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision issuer=cfcd8d9c9d2d88a9e5c29248043be4d6d848cd78
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-t3-044-integration --profile d10-044-guide-integration-no-publication --revision site=0e052429be079c39816e2fef147869e92bbcb904 --revision tree=a2fa4a9d8d71373d3e8f55f5f332f9fe0a3aac5a --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision issuer=cfcd8d9c9d2d88a9e5c29248043be4d6d848cd78
       - name: Transfer only approved public illustration bytes
         env:
           GH_TOKEN: ${{ github.token }}
           GUIDE_SLUG: ${{ matrix.slug }}
         run: |
           set -euo pipefail
-          artifact=16912830237
-          digest=5a1d5018641a30066dac2510ac363f7f543d183a7e14c7138f0efe97d213d3eb
-          revision=98b8f0faab0dd044d227fb71fecb54249f4a1617
+          artifact=16910894537
+          digest=dbbf4b98deef5b106bfbe93ab98fee5e954ac194ed43fd0d9a1919669b4bce46
+          revision=699b829c95428d4858af82243c72aa0e6d480eda
           archive="$RUNNER_TEMP/public-guide.zip"
           trap 'rm -f "$archive"' EXIT
           curl -fsSL --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/$artifact/zip" -o "$archive"
@@ -607,8 +609,8 @@ jobs:
                   assert raw[:8]==b"\x89PNG\r\n\x1a\n" and struct.unpack(">II",raw[16:24])==(m["width"],m["height"])
                   assert len(raw)==e["bytes"] and hashlib.sha256(raw).hexdigest()==e["sha256"]
               assert {n for n in entries if n.startswith(slug+"/") and n.endswith(".png")}==names
-              # Only the six visually reviewed, already returned synthetic call illustration PNGs.
-              approved={"seller-call":{"seller-call/"+s+".png" for s in ["contact","prepare","question","outcome","next","save"]}}
+              # Only the six visually reviewed, already returned synthetic next-step illustration PNGs.
+              approved={"seller-next-step":{"seller-next-step/"+s+".png" for s in ["queue","filter","open","close","history","cycle"]}}
               selected=approved[slug]
               assert selected==names
               assert set(inv["verifiedGuides"])==set(approved)
