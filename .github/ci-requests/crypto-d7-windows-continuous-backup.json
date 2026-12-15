@@ -1,0 +1,11 @@
+{
+  "workflow_id": "crypto-d7-windows-continuous-backup",
+  "prepared_sha": "ffc0a8494f0df77de12f3028be6ba07b240d2d7c",
+  "source_sha": "1250c290f5f6185854d9c5cb54b300676b8cd3ec",
+  "source_tree": "ba55a2b755131f80e18d3583326cb7913b7e71ea",
+  "probe_blob": "105623cc9b3da3b69af15044e3685f532557836a",
+  "prior_probe_blob": "d1b1fb769883e04866b878ff3590e35e1ede2d2f",
+  "windows_component_blob": "26026b905215355c0b71f754484436bc2e954c28",
+  "age_archive_sha256": "127128b0b996b289f83515cf623665c720260cbfbb3546fbf5954e5f50b7b45f",
+  "purpose": "Public Windows DPAPI recovery stage with exact candidate D7 ciphertext and original K036 import; synthetic keys and owner, no private sources."
+}
