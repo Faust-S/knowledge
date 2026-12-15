@@ -1,0 +1,134 @@
+name: Continuous exact D7 ciphertext recovery and original K036 import
+on:
+  push:
+    branches:
+      - 'ci/once/crypto-d7-personal-backup-continuous-real-age/*'
+    paths:
+      - '.github/ci-requests/crypto-d7-personal-backup-continuous-real-age.json'
+permissions:
+  contents: read
+concurrency:
+  group: crypto-d7-personal-backup-continuous-real-age
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: request-source
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: d7-candidate
+          ref: '796c205f2800da2288ba6015668df35f1126ba06'
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Verify exact one-time request and unchanged public original
+        env:
+          BEFORE: ${{ github.event.before }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import json,os,subprocess
+          def git(where,*args):
+              return subprocess.check_output(['git','-C',where,*args],text=True).strip()
+          path='.github/ci-requests/crypto-d7-personal-backup-continuous-real-age.json'
+          p='packages/t3-core/scripts/probe-k036-d7-personal-backup-continuous-real-age.mjs'
+          r=json.load(open('request-source/'+path))
+          expected={'workflow_id':'crypto-d7-personal-backup-continuous-real-age','prepared_sha':os.environ['BEFORE'],'candidate_sha':'796c205f2800da2288ba6015668df35f1126ba06','candidate_tree':'c22402e83682701cef7ac8f109b1c70e90e7f710','original_probe_blob':'7ba998adbf5e008e1d69db395e6b63ebf69c3d58','probe_blob':git('request-source','rev-parse',os.environ['BEFORE']+':'+p),'age_archive_sha256':'63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd','purpose':'Continuous exact candidate D7 ciphertext through save, original key loss/recovery and original K036 import; no private source or product admission.'}
+          assert r==expected
+          assert os.environ['BRANCH']=='ci/once/crypto-d7-personal-backup-continuous-real-age/'+r['prepared_sha']
+          assert git('request-source','rev-list','--parents','-n','1','HEAD').split()[1:]==[r['prepared_sha']]
+          assert git('request-source','diff','--name-status',r['prepared_sha'],'HEAD')=='A\t'+path
+          assert git('request-source','rev-list','--parents','-n','1',r['prepared_sha']).split()[1:]==[r['candidate_sha']]
+          assert sorted(git('request-source','diff','--name-status',r['candidate_sha'],r['prepared_sha']).splitlines())==sorted(['A\t.github/workflows/crypto-d7-personal-backup-continuous-real-age.yml','A\t'+p,'M\tpackages/t3-core/tests/support/t3-original-personal-authority.mjs'])
+          assert git('request-source','hash-object','--no-filters','packages/t3-core/tests/support/t3-original-personal-authority.mjs')==git('request-source','rev-parse',r['prepared_sha']+':packages/t3-core/tests/support/t3-original-personal-authority.mjs')
+          assert git('request-source','hash-object','--no-filters',p)==r['probe_blob']
+          assert git('d7-candidate','rev-parse','HEAD')==r['candidate_sha']
+          assert git('d7-candidate','rev-parse','HEAD^{tree}')==r['candidate_tree']
+          assert git('d7-candidate','status','--porcelain','--untracked-files=all')==''
+          assert git('d7-candidate','hash-object','--no-filters','packages/t3-core/scripts/probe-k036-d7-hybrid-exchange.mjs')==r['original_probe_blob']
+          print('EXACT_BACKUP_WITNESS_INPUTS=PASS')
+          PY
+      - name: Materialize pinned public IndexedDB fixture
+        working-directory: d7-candidate/packages/t3-core
+        run: |
+          set -euo pipefail
+          npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP" fake-indexeddb@6.2.5
+          python3 - <<'PY'
+          import hashlib,base64,os,json
+          from pathlib import Path
+          p=Path(os.environ['RUNNER_TEMP'])/'fake-indexeddb-6.2.5.tgz'
+          lock=json.load(open('qualified-runtime-source/k036-security-20261204/package-lock.json'))['packages']['node_modules/fake-indexeddb']
+          assert lock['version']=='6.2.5'
+          assert 'sha512-'+base64.b64encode(hashlib.sha512(p.read_bytes()).digest()).decode()==lock['integrity']
+          print('EXACT_FIXTURE_INTEGRITY=PASS')
+          PY
+          mkdir -p node_modules/fake-indexeddb
+          tar -xzf "$RUNNER_TEMP/fake-indexeddb-6.2.5.tgz" -C node_modules/fake-indexeddb --strip-components=1
+      - name: Obtain exact official age release
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location --max-time 90 'https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-linux-amd64.tar.gz' -o age-release.tar.gz
+          echo '63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd  age-release.tar.gz' | sha256sum -c -
+          mkdir -m 700 age-release
+          tar --no-same-owner --no-same-permissions -xzf age-release.tar.gz -C age-release
+          echo '6626cb0c408c915ed7a0142e07a372407b7026acc851ae9850bdfed17f5707af  age-release/age/age' | sha256sum -c -
+          echo 'bcc001aa922dd062ebc8a83385abac101737e3cab7e7efc316097c374fabb7e3  age-release/age/age-keygen' | sha256sum -c -
+      - name: Signed personal BACKUP seal and original K036 recovery/import
+        working-directory: d7-candidate/packages/t3-core
+        run: |
+          set -euo pipefail
+          export IWXA_D7_AGE="$RUNNER_TEMP/age-release/age/age"
+          export IWXA_D7_KEYGEN="$RUNNER_TEMP/age-release/age/age-keygen"
+          node --version
+          cp "$GITHUB_WORKSPACE/request-source/packages/t3-core/scripts/probe-k036-d7-personal-backup-continuous-real-age.mjs" scripts/probe-k036-d7-personal-backup-continuous-real-age.mjs
+          cp "$GITHUB_WORKSPACE/request-source/packages/t3-core/tests/support/t3-original-personal-authority.mjs" tests/support/t3-original-personal-authority.mjs
+          node --check scripts/probe-k036-d7-personal-backup-continuous-real-age.mjs
+          node scripts/probe-k036-d7-personal-backup-continuous-real-age.mjs "$RUNNER_TEMP/backup-recovery.json"
+          python3 - <<'PY'
+          import json,os
+          r=json.load(open(os.environ['RUNNER_TEMP']+'/backup-recovery.json'))
+          assert r['status']=='PASS_SCOPED_REAL_AGE_PUBLIC_D7_ORIGINAL_KERNEL' and r['actualAge'] is True
+          additional=[x for x in r['checks'] if x.startswith('backup:')]
+          assert len(additional)==13 and len(set(additional))==13
+          b=r['observations']['singleRecipientBackup']
+          assert b['actualAge'] and b['exactPublicKeyRestored'] and b['exactOriginalBytesRecovered'] and b['originalKeyFileRemoved']
+          assert b['recipientCount']==b['keyEnvelopeRecipientCount']==1 and b['negativeControls']==6
+          assert b['originalArchiveSha256']==r['observations']['originalExport']['archiveDigest']
+          assert b['originalArchiveBytes']==r['observations']['originalExport']['archiveBytes']
+          assert all(b[k] is False for k in ['actualDPAPI','independentPhysicalDevices','actualTrustedResolver','actualBackupKernelImport'])
+          s=r['observations']['singleRecipientBackupImport']
+          new=[x for x in r['checks'] if x.startswith('restore-import:')]
+          assert len(new)==12 and len(set(new))==12 and len(r['checks'])==84
+          assert all(s[k] is True for k in ['actualAge','actualPublicD7','actualOriginalKernelPreview','actualOriginalKernelImport','exactOriginalBytesRecovered','wrongKeyDeniedBeforePreview','tamperedCarrierDeniedBeforePreview','deniedReviewNoEffect','newRuntimeReadback'])
+          assert all(s[k] is False for k in ['actualPrivateOwner','actualTrustedResolver','actualDPAPI','actualHumanReview','independentPhysicalDevices'])
+          assert s['recipientCount']==1 and s['successfulCommits']==1 and s['newD7SealCalls']==0 and s['signedProofs']>0
+          assert s['originalReceipt']['package_digest']==r['observations']['originalExport']['packageDigest']
+          z=r['observations']['personalBackupSeal']
+          own=[x for x in r['checks'] if x.startswith('backup-seal:')]
+          assert len(own)==22 and len(set(own))==22 and z['additionalChecks']==22 and len(z['negativeControls'])==16
+          assert z['actualAge'] and z['actualPublicD7'] and z['actualOriginalSignedExport'] and z['actualOriginalSignedReleaseAuthority']
+          assert z['recipientCount']==1 and z['exactOriginalBytesRecovered'] and z['nativeReviewBindsPurpose'] and z['signedProofs']>0
+          assert all(z[k] is False for k in ['actualPrivateOwner','actualTrustedResolver','actualDPAPI','actualHumanReview','physicalDevices','productAdopted'])
+          c=r['observations']['continuousBackup']
+          cc=[x for x in r['checks'] if x.startswith('continuous:')]
+          assert len(cc)==7 and len(set(cc))==7 and c['additionalChecks']==7
+          assert all(c[k] is True for k in ['actualAge','actualPublicD7Seal','actualSignedExport','actualSignedReleaseAuthority','actualOriginalKernelImport','originalKeyFileAbsent','exactOriginalBytesRecovered'])
+          assert c['originalCiphertextSha256']==c['savedCiphertextSha256']==c['importedCiphertextSha256']
+          assert c['approvedRecipientFingerprint']==c['restoredRecipientFingerprint']
+          assert c['archiveSha256']==r['observations']['originalExport']['archiveDigest'] and c['packageDigest']==s['originalReceipt']['package_digest']
+          assert c['replacementSeals']==0 and c['successfulCommits']==1 and c['recipientCount']==c['keyEnvelopeRecipientCount']==1
+          assert all(c[k] is False for k in ['actualPrivateOwner','actualTrustedResolver','actualDPAPI','actualHumanReview','independentPhysicalDevices','physicalDiskRestart','productAdopted'])
+          print('IWXA_CONTINUOUS_BACKUP=PASS_SCOPED_EXACT_D7_CIPHERTEXT_ORIGINAL_KERNEL')
+          print('CONTINUOUS_BACKUP_OBSERVATION='+json.dumps(c,sort_keys=True))
+          print('IWXA_PERSONAL_BACKUP_SEAL=PASS_SCOPED_SIGNED_D1_PUBLIC_D7_REAL_AGE')
+          print('PERSONAL_BACKUP_SEAL_OBSERVATION='+json.dumps(z,sort_keys=True))
+          print('IWXA_BACKUP_RESTORED_IMPORT=PASS_SCOPED_REAL_AGE_PUBLIC_D7_ORIGINAL_KERNEL')
+          print('BACKUP_RESTORED_IMPORT_OBSERVATION='+json.dumps(s,sort_keys=True))
+          PY
