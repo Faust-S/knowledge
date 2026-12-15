@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-052-spatial-qualification",
+  "prepared_sha": "83f440c1d7f760bc473be68f692453c13baca896",
+  "profile": "hop-052-spatial-product-recovery",
+  "revisions": {
+    "site": "6f8029dc9ab0bd6b3c9d007f3969a8a1280dec01",
+    "subject": "20caaee611261a757703d02c9feffd4b84ffdf1e",
+    "platform": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "299c3424140826f233fad65b9a06c0e6f1bc60bb"
+  }
+}
