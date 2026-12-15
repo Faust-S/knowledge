@@ -1,0 +1,9 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "686f9950dcd86ee576a4172effd9467e4a323ea9",
+  "domain_sha": "d6556bb74ff03ea847dd1cc2a0194f2d7b699fb0",
+  "projection_sha": "4a71f67a485970c92e1849a8ecfb6e7dc5a5bd7d",
+  "akis_sha": "2da527e6508582c7f3f5b21316a73e111505f865",
+  "profile": "Q100_PHYSICAL_CHAIN",
+  "reason": "Return D11 to physical logistics by qualifying joint production staging returned packaging and transport constraints against original Q48 and HiGHS"
+}
