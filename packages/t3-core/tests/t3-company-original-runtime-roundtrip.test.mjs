@@ -15,7 +15,7 @@ import {assembleSignedControlDist} from '../scripts/assemble-signed-control-dist
 import {assertQualifiedKernelArtifact} from '../src/factory2/products/domain-completion/independent-browser-witness.mjs';
 import {CANDIDATE_KERNEL_ARTIFACT,UNIFIED_PROTECTED_HISTORY_CANDIDATE_ARTIFACT,COMBINED_PROTECTED_SECURITY_CANDIDATE_ARTIFACT,selectQualificationKernelCandidate}
   from '../scripts/installed-kernel-candidate.mjs';
-import {assertInstalledOriginalKernelArtifact} from '../scripts/installed-kernel-selection.mjs';
+import {assertInstalledOriginalKernelArtifact,PORTABLE_KERNEL_ARTIFACT} from '../scripts/installed-kernel-selection.mjs';
 import {companyExchangeServiceId} from '../src/t3/company-exchange-profile.mjs';
 import {createSubjectKernelBinding} from '../src/t3/subject-access-binding.mjs';
 import {createTrustedReconciliationKernelApply} from '../src/t3/reconciliation-kernel-apply.mjs';
@@ -30,7 +30,11 @@ const candidateDir=process.env.IWXA_COMPANY_TEST_CANDIDATE_T2;
 const candidateReceipt=process.env.IWXA_COMPANY_TEST_CANDIDATE_RECEIPT;
 const requestedCandidate=process.env.IWXA_COMPANY_TEST_CANDIDATE_ID??CANDIDATE_KERNEL_ARTIFACT;
 const realCompiledUi=process.env.IWXA_COMPANY_TEST_COMPILED_T3;
-const artifactId='iwxa-kernel-k036-same-store-history-20261019-qualified.1';
+// Ordinary builds use the accepted platform pin. An explicit candidate
+// keeps its own historical qualified base as declared in the registry.
+const artifactId=candidateDir
+  ?selectQualificationKernelCandidate(requestedCandidate).baseQualifiedArtifactId
+  :PORTABLE_KERNEL_ARTIFACT;
 // Optional continuation of the existing real model/Core qualification.
 // This is a source witness, not the installed signed-holder ceremony:
 // the original Kernel and Exchange are real; admission is still a fixture.
@@ -189,7 +193,8 @@ test(candidateDir?'original K036 source-built UNACCEPTED candidate cross-product
       const profile={schema:agent?'IWXA_AGENT_ORIGINAL_T2_PRODUCT_PROFILE/1':'IWXA_ADMIN_ORIGINAL_T2_PRODUCT_PROFILE/1',
         productId,serviceId,origin,configVersion:agent?'0.6.0':'0.3.0-dev.1',workspaceProfile:'generic',
         localStoreName:'iwxa-local',kernelVersion:'0.3.6',runtimeContract:'1.3.0',
-        qualifiedArtifactId:artifactId,authorizedNativeOwner:agent?'ORIGINAL_T3_SIGNED_EMPLOYEE':'ORIGINAL_T3_SIGNED_ADMIN',
+        qualifiedArtifactId:agent?PORTABLE_KERNEL_ARTIFACT:'iwxa-kernel-k036-same-store-history-20261019-qualified.1',
+        authorizedNativeOwner:agent?'ORIGINAL_T3_SIGNED_EMPLOYEE':'ORIGINAL_T3_SIGNED_ADMIN',
         ...(agent?{authorizedResultRecipient:null,installedAgentT3Mode:'EXPLICIT_OPT_IN'}:{installedAdminT3Mode:'EXPLICIT_OPT_IN'})};
       const profilePath=nativeCompanyKernel&&which==='agent'
         ?join(process.env.IWXA_NATIVE_ROLE_AGENT_ROOT,'config/original-t2-agent-product.json')
