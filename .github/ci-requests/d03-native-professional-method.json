@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "03b701fba13a41516620d65f5dca9eae6523776a",
+  "profile": "internal-sou-w5-browser-read-http-regression",
+  "revisions": {
+    "subject": "6a61bb88847f330d6af30208064046a5378491a7"
+  },
+  "reason": "Qualify corrected cumulative HTTP inventory, exact W5 staging, original Host typecheck and synthetic read; no production admission."
+}
