@@ -1,0 +1,110 @@
+name: D03 original W4 report viewer and stored analytics witness
+on:
+  push:
+    branches:
+      - 'ci/once/d03-original-w4-report-reader/e53f2e2ea1edd04fb182587a1aac68e4559a4804'
+    paths:
+      - '.github/ci-requests/d03-original-w4-report-reader.json'
+permissions:
+  contents: read
+jobs:
+  report-reader:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      SITE_PIN: e53f2e2ea1edd04fb182587a1aac68e4559a4804
+      SITE_TREE: 5a4eff71940979f1d2b6f6d1b07aaaca6ef29be7
+      CANONICAL_PIN: c4de8242e30ae1361532987591949a8a1e30e3e4
+      CANONICAL_TREE: e9c39bef830ddcc4f7e4d67be16d82844721e633
+      REPORT_BLOB: 7a503e91333a56162ed71287ad9c22078b529cf3
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-control
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify exact request
+        working-directory: ci-control
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$BEFORE"
+          test "$(git diff --name-status HEAD^ HEAD)" = "$(printf 'A\t.github/ci-requests/d03-original-w4-report-reader.json')"
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          const q=JSON.parse(readFileSync('.github/ci-requests/d03-original-w4-report-reader.json','utf8')),e=process.env;
+          if(q.workflow!=='d03-original-w4-report-reader'||q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.canonical!==e.CANONICAL_PIN||q.canonicalTree!==e.CANONICAL_TREE||q.fixtureBlob!==e.REPORT_BLOB||q.profile!=='original-model-only-report-presentation'||e.GITHUB_REF_NAME!=='ci/once/d03-original-w4-report-reader/e53f2e2ea1edd04fb182587a1aac68e4559a4804')process.exit(1);
+          console.log('ONE_TIME_REQUEST=PASS');
+          JS
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazy.ru
+          ref: e53f2e2ea1edd04fb182587a1aac68e4559a4804
+          token: ${{ secrets.DOMEN }}
+          path: private-site
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazy
+          ref: c4de8242e30ae1361532987591949a8a1e30e3e4
+          token: ${{ secrets.DOMEN }}
+          path: original-subject
+          sparse-checkout: PROGRAM/2026-11-21/OS_SERVICES/W5_MODEL_RESULT_REPORT_EXAMPLES.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.10'
+      - name: Exact source pins, original model fixture, native and presentation qualification
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d03-w4-reader"
+          mkdir -p "$stage"
+          test "$(git rev-parse HEAD)" = "$SITE_PIN"
+          test "$(git rev-parse HEAD^{tree})" = "$SITE_TREE"
+          test "$(git -C ../original-subject rev-parse HEAD)" = "$CANONICAL_PIN"
+          test "$(git -C ../original-subject rev-parse HEAD^{tree})" = "$CANONICAL_TREE"
+          fixture="$GITHUB_WORKSPACE/original-subject/PROGRAM/2026-11-21/OS_SERVICES/W5_MODEL_RESULT_REPORT_EXAMPLES.json"
+          test "$(git hash-object "$fixture")" = "$REPORT_BLOB"
+          echo EXACT_ORIGINAL_REPORT_FIXTURE=PASS
+          bun install --frozen-lockfile --ignore-scripts >"$stage/deps.log" 2>&1
+          echo SITE_DEPENDENCIES=PASS
+          status=0
+          node --test runtime/artbazy-module/original-w4-report-view.test.mjs >"$stage/native.log" 2>&1 || status=$?
+          grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$stage/native.log"
+          if test "$status" -ne 0; then echo ORIGINAL_REPORT_NATIVE=FAIL; exit "$status"; fi
+          echo ORIGINAL_REPORT_NATIVE=PASS
+          status=0
+          node --import tsx scripts/audit-artbazy-original-report-reader.mjs "$fixture" >"$stage/render.log" 2>&1 || status=$?
+          if test "$status" -ne 0; then
+            node --input-type=module - "$stage/render.log" <<'JS'
+          import {readFileSync} from 'node:fs';
+          const s=readFileSync(process.argv[2],'utf8');
+          for(const c of [...new Set(s.match(/\b(?:ARTBAZY_[A-Z0-9_]{3,100}|TS[0-9]{4}|ERR_[A-Z0-9_]{3,80}|SyntaxError|AssertionError|TypeError|ReferenceError)\b/g)||[])].slice(0,50))console.log('ERROR_CODE='+c);
+          JS
+            echo ORIGINAL_REPORT_RENDER=FAIL
+            exit "$status"
+          fi
+          grep '^ORIGINAL_W4_REPORT_READER=' "$stage/render.log"
+          echo ORIGINAL_REPORT_RENDER=PASS
+          echo CLIENT_REPORT_ACCEPTANCE=NOT_RUN
+          echo ORIGINAL_KERNEL_EXCHANGE=NOT_RUN
+          echo DEPLOYMENT=NOT_RUN
+      - name: Remove private inputs and logs
+        if: always()
+        shell: bash
+        run: rm -rf -- "$GITHUB_WORKSPACE/private-site" "$GITHUB_WORKSPACE/original-subject" "$RUNNER_TEMP/d03-w4-reader"
