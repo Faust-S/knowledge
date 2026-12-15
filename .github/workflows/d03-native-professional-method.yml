@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      SUBJECT_PIN: 734ad56368167729033584164469370615f8f19b
-      SUBJECT_TREE: ac83d94cf3d7dd95f14735f154fdf7b80e9a0451
+      SUBJECT_PIN: 066f936269a41c0ddbd0f5b830ba7accdb15f96b
+      SUBJECT_TREE: 9edc4cd6464fe328f98de9519849d1f32d96a87f
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-w5-original-authority-store --revision subject=734ad56368167729033584164469370615f8f19b --revision site=cbe7edf7781b0ba4da61ae96938013a98a055860 --reason 'Qualify exact W5 read passport and original K036 Store with original cryptographic corporate Access in a disposable Node platform fixture; no production admission.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-w5-original-authority-store-corrected-config --revision subject=066f936269a41c0ddbd0f5b830ba7accdb15f96b --revision site=cbe7edf7781b0ba4da61ae96938013a98a055860 --reason 'Targeted native Store retest after correcting mandatory iwxa-local test configuration. Prior cumulative source and Host stages passed unchanged executable code; no production admission.'
       - name: Check existing private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 734ad56368167729033584164469370615f8f19b
+          ref: 066f936269a41c0ddbd0f5b830ba7accdb15f96b
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -102,136 +102,6 @@ jobs:
           [[ "$(git -C pinned-site rev-parse HEAD)" == "cbe7edf7781b0ba4da61ae96938013a98a055860" ]]
           [[ "$(git -C pinned-site rev-parse 'HEAD^{tree}')" == "633454d36cef88b813181591b878ce42ef6b0d17" ]]
           echo SOU_PINNED_SITE_IDENTITY=PASS
-      - name: Execute private source tests and exact original staging
-        shell: bash
-        run: |
-          set -euo pipefail
-          umask 077
-          mkdir -p "$RUNNER_TEMP/native-report"
-          report="$RUNNER_TEMP/native-report"
-          dir="private-subject/PROGRAM/2026-12-14/SERVICE_OPERATIONS/intranet"
-          failed=0
-          for group in projection verify workspace-binding http-preview original-research-draft-read materialize-private-w5-module; do
-            if node --test "$dir/$group.test.mjs" >"$report/NATIVE_$(echo "$group" | tr "[:lower:]-" "[:upper:]_").log" 2>&1; then
-              printf 'SOU_NATIVE_GROUP_%s=PASS\n' "$group"
-            else
-              printf 'SOU_NATIVE_GROUP_%s=FAIL\n' "$group"
-              failed=1
-            fi
-          done
-          if node --input-type=module - "$dir" original-platform >"$report/ORIGINAL_STAGING.log" 2>&1 <<'JS'
-          import {readFileSync,cpSync,mkdtempSync,rmSync} from 'node:fs';
-          import {resolve,join} from 'node:path';
-          import {tmpdir} from 'node:os';
-          import {pathToFileURL} from 'node:url';
-          import {createHash} from 'node:crypto';
-          import assert from 'node:assert/strict';
-          const dir=resolve(process.argv[2]),platform=resolve(process.argv[3]);
-          const target=JSON.parse(readFileSync(join(dir,'T3_INTRANET_TARGET.json'),'utf8'));
-          for(const p of target.original_source_pins){
-            const b=readFileSync(join(platform,p.path));
-            assert.equal(createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex'),p.blob);
-          }
-          const {materializePrivateModuleWithW5}=await import(pathToFileURL(join(dir,'materialize-private-w5-module.mjs')));
-          const {stageT2ExternalModule}=await import(pathToFileURL(join(platform,'packages/t3-core/scripts/stage-t2-external-module.mjs')));
-          const root=mkdtempSync(join(tmpdir(),'sou-original-stage-'));
-          let materialized;
-          try{
-            const stage=join(root,'host');
-            cpSync(join(platform,'packages/t3-core'),stage,{recursive:true});
-            materialized=await materializePrivateModuleWithW5();
-            const result=stageT2ExternalModule({stageRoot:stage,sourceDir:materialized.moduleDir,moduleId:'iwxa.domain.artbazy.sou',moduleDirectory:'artbazy-sou'});
-            assert.equal(result.authorityGranted,false);assert.equal(result.stageScope,'DISPOSABLE_HOST_ONLY');
-            const registered=readFileSync(join(stage,'src/composition/product-module-extensions.ts'),'utf8');
-            assert.ok(registered.includes('"iwxa.domain.artbazy.sou": () => import("../modules/artbazy-sou")'));
-            const m=JSON.parse(readFileSync(join(stage,'src/modules/artbazy-sou/manifest.json'),'utf8'));
-            assert.deepEqual(m.contributions.commands,[]);
-            console.log('ORIGINAL_STAGING_PASS');
-          }finally{
-            if(materialized)rmSync(materialized.dir,{recursive:true,force:true});
-            rmSync(root,{recursive:true,force:true});
-          }
-          JS
-          then
-            echo SOU_ORIGINAL_STAGING=PASS
-          else
-            echo SOU_ORIGINAL_STAGING=FAIL
-            failed=1
-          fi
-          exit "$failed"
-      - name: Execute original Host typecheck and module DOM integration
-        shell: bash
-        run: |
-          set -euo pipefail
-          umask 077
-          report="$RUNNER_TEMP/native-report"
-          mkdir -p "$report"
-          dir="$GITHUB_WORKSPACE/private-subject/PROGRAM/2026-12-14/SERVICE_OPERATIONS/intranet"
-          stage="$RUNNER_TEMP/sou-host-stage"
-          cp -a original-platform/packages/t3-core "$stage"
-          if ! (cd "$stage" && npm ci --ignore-scripts --no-audit --no-fund) >"$report/HOST_DEPENDENCIES.log" 2>&1; then
-            echo SOU_HOST_DEPENDENCIES=FAIL
-            exit 1
-          fi
-          echo SOU_HOST_DEPENDENCIES=PASS
-          if ! node --input-type=module - "$dir" "$stage" >"$report/HOST_OVERLAY.log" 2>&1 <<'JS'
-          import {resolve,join} from 'node:path';
-          import {copyFileSync,rmSync} from 'node:fs';
-          import {pathToFileURL} from 'node:url';
-          import assert from 'node:assert/strict';
-          const [dir,stage]=process.argv.slice(2);
-          const {materializePrivateModuleWithW5}=await import(pathToFileURL(join(resolve(dir),'materialize-private-w5-module.mjs')));
-          const {stageT2ExternalModule}=await import(pathToFileURL(join(resolve(stage),'scripts/stage-t2-external-module.mjs')));
-          const m=await materializePrivateModuleWithW5();
-          try{
-            const result=stageT2ExternalModule({stageRoot:stage,sourceDir:m.moduleDir,moduleId:'iwxa.domain.artbazy.sou',moduleDirectory:'artbazy-sou'});
-            assert.equal(result.authorityGranted,false);
-            assert.equal(m.w5.source_count,99);
-            copyFileSync(join(dir,'host-module.dom.test.tsx'),join(stage,'tests/sou-host-module.dom.test.tsx'));
-            copyFileSync(join(dir,'w5-reader-host.dom.test.tsx'),join(stage,'tests/sou-w5-reader-host.dom.test.tsx'));
-          }finally{rmSync(m.dir,{recursive:true,force:true})}
-          JS
-          then
-            echo SOU_HOST_OVERLAY=FAIL
-            exit 1
-          fi
-          echo SOU_HOST_OVERLAY=PASS
-          failed=0
-          if (cd "$stage" && npm run typecheck) >"$report/HOST_TYPECHECK.log" 2>&1; then
-            echo SOU_HOST_TYPECHECK=PASS
-          else
-            echo SOU_HOST_TYPECHECK=FAIL
-            failed=1
-          fi
-          if (cd "$stage" && ./node_modules/.bin/vitest run --config vitest.t3-product.config.mjs --reporter=dot tests/sou-host-module.dom.test.tsx tests/sou-w5-reader-host.dom.test.tsx) >"$report/HOST_DOM.log" 2>&1; then
-            echo SOU_HOST_DOM=PASS
-          else
-            echo SOU_HOST_DOM=FAIL
-            failed=1
-          fi
-          if (cd "$stage" && node --input-type=module <<'JS'
-          import {build} from 'vite';
-          import {resolve} from 'node:path';
-          import assert from 'node:assert/strict';
-          const output=await build({configFile:false,logLevel:'silent',build:{target:'es2022',write:false,minify:false,lib:{entry:resolve('src/modules/artbazy-sou/w5-reader.mjs'),formats:['es'],fileName:'w5-reader'},rollupOptions:{onwarn(warn,handler){if(warn.code==='UNRESOLVED_IMPORT')throw Error('UNRESOLVED_IMPORT');handler(warn)}}}});
-          const chunks=(Array.isArray(output)?output:[output]).flatMap(x=>x.output).filter(x=>x.type==='chunk');
-          assert.ok(chunks.length>0);
-          const names=new Set(chunks.map(x=>x.fileName));
-          for(const c of chunks){
-            assert.ok(c.imports.every(x=>names.has(x))&&c.dynamicImports.every(x=>names.has(x)));
-            assert.ok(Object.keys(c.modules).every(x=>!x.includes('__vite-browser-external')));
-          }
-          assert.ok(chunks.some(c=>c.exports.includes('createPrivateW5Reader')));
-          console.log('W5_BROWSER_BUNDLE_PASS');
-          JS
-          ) >"$report/W5_BROWSER_BUNDLE.log" 2>&1; then
-            echo SOU_W5_BROWSER_BUNDLE=PASS
-          else
-            echo SOU_W5_BROWSER_BUNDLE=FAIL
-            failed=1
-          fi
-          rm -rf "$stage"
-          exit "$failed"
       - name: Execute original signed W5 Store qualification
         shell: bash
         run: |
