@@ -1,4 +1,4 @@
-name: D11 Q105 CASE006 multiperiod packaging
+name: D11 Q106 CASE006 wash and admission policy
 on:
   push:
     branches: ['ci/once/d11-research-native/**']
@@ -37,7 +37,7 @@ jobs:
           chain=git('rev-list','--parents','-n','1','HEAD').split()
           assert len(chain)==2 and chain[0]==sha
           parent=chain[1]
-          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='d6556bb74ff03ea847dd1cc2a0194f2d7b699fb0',projection_sha='4c1973b3dfb216ee3be67b97ef87621b0571f781',akis_sha='2da527e6508582c7f3f5b21316a73e111505f865',profile='Q105_CIRCULAR_PACKAGING',reason='Qualify Q105 original CASE006 multiperiod reusable packaging factor study with independent physical ledger replay')
+          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='d6556bb74ff03ea847dd1cc2a0194f2d7b699fb0',projection_sha='3d690b3264c03cf851522aeb5e1b0349b5036264',akis_sha='2da527e6508582c7f3f5b21316a73e111505f865',profile='Q106_PACKAGING_PRIORITY',reason='Qualify Q106 existing CASE006 demand-aware wash allocation and return-priority admission against all frozen Q105 cases')
           assert os.environ['GITHUB_REF']=='refs/heads/ci/once/d11-research-native/'+parent
           event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
           assert event['before']==parent and event['after']==sha
@@ -52,13 +52,13 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$GH_TOKEN" || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
-          got=$(gh api "repos/Faust-S/advice-logistics/commits/4c1973b3dfb216ee3be67b97ef87621b0571f781" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
-          test "$got" = "4c1973b3dfb216ee3be67b97ef87621b0571f781"
+          got=$(gh api "repos/Faust-S/advice-logistics/commits/3d690b3264c03cf851522aeb5e1b0349b5036264" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
+          test "$got" = "3d690b3264c03cf851522aeb5e1b0349b5036264"
           echo PRIVATE_READ=PASS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics
-          ref: 4c1973b3dfb216ee3be67b97ef87621b0571f781
+          ref: 3d690b3264c03cf851522aeb5e1b0349b5036264
           token: ${{ secrets.DOMEN }}
           path: private-projection
           persist-credentials: false
@@ -75,6 +75,9 @@ jobs:
             research/agentic-logistics/q105_circular_packaging.mjs
             research/agentic-logistics/test_q105_circular_packaging.mjs
             research/agentic-logistics/Q104_PHYSICAL_RESERVES_EVIDENCE.json
+            research/agentic-logistics/q106_packaging_priority.mjs
+            research/agentic-logistics/test_q106_packaging_priority.mjs
+            research/agentic-logistics/Q105_CIRCULAR_PACKAGING_EVIDENCE.json
       - uses: actions/setup-node@v4
         with:
           node-version: '24.11.1'
@@ -82,98 +85,116 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private-projection rev-parse HEAD)" = "4c1973b3dfb216ee3be67b97ef87621b0571f781"
-          for pair in model/logistics/case006-data.ts:246f4b5fc80db4f22e3a8e3460b331671d2a8fd2 model/logistics/case006-returnable-packaging.ts:ceea341001e34b7575411b91a35eab66cd89751e model/logistics/engine.ts:b6d2025beacb69d0fff503d7c5392809679d6854 model/logistics/execution.ts:8708af8efbe6669991c5e478545fe999ed4ec070 model/logistics/inventory.ts:5ecba3431293a46c479a6b3c81255b211fcadca3 model/logistics/warehouse.ts:33edb68e6c8a7a967cb74c551eb7727b86b2e6d3 tests/case006-returnable-packaging.test.mjs:5fa6caccc2bcb6e623e843f69d79681c660c5ea0 research/agentic-logistics/q105_circular_packaging.mjs:a7d7c92ee7999458e28cf6320dda3d04badf43fe research/agentic-logistics/test_q105_circular_packaging.mjs:a2edf67579cccde8d3465c24a85de4393a6bc8dc research/agentic-logistics/Q104_PHYSICAL_RESERVES_EVIDENCE.json:cb5ccb15aa44f12f2b6f996181f72576fa632c2c; do
+          test "$(git -C private-projection rev-parse HEAD)" = "3d690b3264c03cf851522aeb5e1b0349b5036264"
+          for pair in model/logistics/case006-data.ts:246f4b5fc80db4f22e3a8e3460b331671d2a8fd2 model/logistics/case006-returnable-packaging.ts:f5f9c24f02f5dc5e122ec4fa188b68007427546c model/logistics/engine.ts:b6d2025beacb69d0fff503d7c5392809679d6854 model/logistics/execution.ts:8708af8efbe6669991c5e478545fe999ed4ec070 model/logistics/inventory.ts:5ecba3431293a46c479a6b3c81255b211fcadca3 model/logistics/warehouse.ts:33edb68e6c8a7a967cb74c551eb7727b86b2e6d3 tests/case006-returnable-packaging.test.mjs:5fa6caccc2bcb6e623e843f69d79681c660c5ea0 research/agentic-logistics/q105_circular_packaging.mjs:a7d7c92ee7999458e28cf6320dda3d04badf43fe research/agentic-logistics/test_q105_circular_packaging.mjs:a2edf67579cccde8d3465c24a85de4393a6bc8dc research/agentic-logistics/Q104_PHYSICAL_RESERVES_EVIDENCE.json:cb5ccb15aa44f12f2b6f996181f72576fa632c2c research/agentic-logistics/q106_packaging_priority.mjs:082c0ccba180c793f0bb5c0a76c18edbf184ca5e research/agentic-logistics/test_q106_packaging_priority.mjs:31c33f7ed120bb2ff926d724adbe91076a2a2c4a research/agentic-logistics/Q105_CIRCULAR_PACKAGING_EVIDENCE.json:9fe0ec69277c417fdeabacbec2fec5f7b6922f6c; do
             f="${pair%%:*}"; expected="${pair#*:}"
             test "$(git -C private-projection hash-object "$f")" = "$expected"
           done
           echo SOURCE=PASS
-      - name: Verify original CASE006 and independent Q105 audit
+      - name: Verify CASE006 Q105 and Q106 tests
         working-directory: private-projection
         shell: bash
         run: |
           set -euo pipefail
           umask 077
-          if ! node --disable-warning=ExperimentalWarning --test --test-reporter=tap tests/case006-returnable-packaging.test.mjs research/agentic-logistics/test_q105_circular_packaging.mjs > "$RUNNER_TEMP/q105-tests.log" 2>&1; then
-            grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$RUNNER_TEMP/q105-tests.log" || true
-            echo Q105_TESTS=FAIL
+          if ! node --disable-warning=ExperimentalWarning --test --test-reporter=tap tests/case006-returnable-packaging.test.mjs research/agentic-logistics/test_q105_circular_packaging.mjs research/agentic-logistics/test_q106_packaging_priority.mjs > "$RUNNER_TEMP/q106-tests.log" 2>&1; then
+            grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$RUNNER_TEMP/q106-tests.log" || true
+            echo Q106_TESTS=FAIL
             exit 1
           fi
-          grep -Fx '# tests 15' "$RUNNER_TEMP/q105-tests.log"
-          grep -Fx '# pass 15' "$RUNNER_TEMP/q105-tests.log"
-          grep -Fx '# fail 0' "$RUNNER_TEMP/q105-tests.log"
-          echo Q105_TESTS=PASS
-      - name: Evaluate Q105 multiperiod physical packaging
+          grep -Fx '# tests 21' "$RUNNER_TEMP/q106-tests.log"
+          grep -Fx '# pass 21' "$RUNNER_TEMP/q106-tests.log"
+          grep -Fx '# fail 0' "$RUNNER_TEMP/q106-tests.log"
+          echo Q106_TESTS=PASS
+      - name: Evaluate Q106 policies and reproduce Q105
         working-directory: private-projection
         shell: bash
         run: |
           set -euo pipefail
           umask 077
-          if ! node --disable-warning=ExperimentalWarning research/agentic-logistics/q105_circular_packaging.mjs research/agentic-logistics/Q104_PHYSICAL_RESERVES_EVIDENCE.json > "$RUNNER_TEMP/q105.json" 2> "$RUNNER_TEMP/q105-error.log"; then
-            echo Q105_EVALUATION=FAIL
+          evidence="research/agentic-logistics/Q105_CIRCULAR_PACKAGING_EVIDENCE.json"
+          if ! node --disable-warning=ExperimentalWarning research/agentic-logistics/q106_packaging_priority.mjs "$evidence" > "$RUNNER_TEMP/q106.json" 2> "$RUNNER_TEMP/q106-error.log"; then
+            echo Q106_EVALUATION=FAIL
             exit 1
           fi
-          python3 - "$RUNNER_TEMP/q105.json" <<'PY'
+          python3 - "$RUNNER_TEMP/q106.json" "$evidence" <<'PY'
           import json,sys,hashlib
           from pathlib import Path
-          from collections import Counter
-          from itertools import product
           raw=Path(sys.argv[1]).read_bytes();d=json.loads(raw)
-          assert set(d)=={'scope','q104AggregateSha256','contexts','daysPerContext','ordersPerContext','shops','assetTypes','rows','totals','effects','policy','scopeLimit'}
-          assert d['scope']=='Q105_CASE006_MULTIPERIOD_RETURNABLE_PACKAGING'
-          assert d['q104AggregateSha256']=='bf29ccdf09e52024eaf2cf2f234f34fa13c25602a6c2c2402b2c931f71304637'
-          assert (d['contexts'],d['daysPerContext'],d['ordersPerContext'],d['shops'],d['assetTypes'])==(76,12,288,24,2)
-          assert d['policy']=='ORIGINAL_CASE006_FACTOR_STUDY_WITH_INDEPENDENT_EXPORTED_LEDGER_REPLAY'
-          assert d['scopeLimit']=='SYNTHETIC_HEURISTIC_D11_FIXED_PURCHASES_NO_GLOBAL_OPTIMUM_OR_FIELD_CLAIM'
-          cases=list(product((50,75,100,125),(1,2,3,4),(30,60,100,160),(6,)))+[(100,t,100,p) for t,p in product((1,2,3,4),(2,4,10))]
-          def key(x):return ':'.join(map(str,x))
-          assert len(cases)==76 and set(d['rows'])==set(map(key,cases))
-          tot=Counter()
-          integer_fields={'delivered','timely','pendingOrderDays','shortageOrderDays','fleetOrWindowOrderDays','refusals','initial','purchased','collected','washed','repaired','scrapped','attempts','finalDepot','finalShops','finalInspection','finalWash','finalRepair','peakWash','peakShops'}
-          cost_fields={'transport','handling','holding','purchasesCost','delayPenalty','modelCost'}
-          for x in cases:
-              r=d['rows'][key(x)]
-              assert set(r)==integer_fields|cost_fields|{'audit','daily'}
-              assert all(type(r[k]) is int and r[k]>=0 for k in integer_fields)
-              assert all(type(r[k]) in (int,float) and 0<=r[k]<1e9 for k in cost_fields)
-              assert r['initial']==106*x[0]//100+44*x[0]//100 and r['purchased']==62
-              assert 0<=r['timely']<=r['delivered']<=288
-              assert r['attempts']==r['delivered']+r['refusals']
-              assert r['initial']+r['purchased']==sum(r[k] for k in ('finalDepot','finalShops','finalInspection','finalWash','finalRepair','scrapped'))
-              assert abs(r['modelCost']-sum(r[k] for k in cost_fields-{'modelCost'}))<0.03
-              assert r['delayPenalty']==4100*r['pendingOrderDays']
-              daily=r['daily'];assert len(daily)==12
-              delivered=0
-              for i,row in enumerate(daily,1):
-                  assert len(row)==7 and all(type(n) is int and n>=0 for n in row)
-                  delivered+=row[0];assert row[1]==24*i-delivered
-                  assert sum(row[2:])<=r['initial']+62
-              assert delivered==r['delivered'] and sum(row[1] for row in daily)==r['pendingOrderDays']
-              assert daily[-1][2:]==[r[k] for k in ('finalDepot','finalShops','finalInspection','finalWash','finalRepair')]
-              assert r['peakWash']==max(row[5] for row in daily) and r['peakShops']==max(row[3] for row in daily)
-              audit=r['audit'];assert set(audit)=={'dayAudits','assetDayAudits','attempts','pickupLines','capacityChecks','timely','pendingOrderDays','shortageOrderDays','fleetOrWindowOrderDays','refusalAttempts'}
-              assert all(type(n) is int and n>=0 for n in audit.values())
-              assert (audit['dayAudits'],audit['assetDayAudits'])==(12,24)
-              assert all(audit[k]==r[k] for k in ('attempts','timely','pendingOrderDays','shortageOrderDays','fleetOrWindowOrderDays'))
-              assert audit['refusalAttempts']==r['refusals'] and audit['capacityChecks']>=r['attempts']
-              tot.update(audit)
-          assert dict(tot)==d['totals'] and tot['dayAudits']==912 and tot['assetDayAudits']==1824
-          for idx,(name,levels) in enumerate((('pool',(50,75,100,125)),('turn',(4,3,2,1)),('wash',(30,60,100,160)),('pickup',(2,4,6,10)))):
-              stats=dict(pairs=0,better=0,equal=0,worse=0,maxGain=0,maxLoss=0)
-              for x in cases:
-                  if x[idx]==levels[-1] or (idx!=3 and x[3]!=6) or (idx==3 and (x[0],x[2])!=(100,100)):continue
-                  y=list(x);y[idx]=levels[levels.index(x[idx])+1]
-                  diff=d['rows'][key(y)]['delivered']-d['rows'][key(x)]['delivered']
-                  stats['pairs']+=1;stats['better' if diff>0 else 'worse' if diff<0 else 'equal']+=1
-                  stats['maxGain']=max(stats['maxGain'],diff);stats['maxLoss']=max(stats['maxLoss'],-diff)
-              assert stats['pairs']==(12 if idx==3 else 48)
-              assert stats==d['effects'][name]
-          assert set(d['effects'])=={'pool','turn','wash','pickup'}
-          print('Q105_PACKAGING_SHA256='+hashlib.sha256(raw).hexdigest())
-          print('Q105_PACKAGING_RESULT='+json.dumps(d,sort_keys=True,separators=(',',':')))
-          print('Q105_PACKAGING=PASS')
+          prior=json.loads(Path(sys.argv[2]).read_bytes())['contextQualification']['aggregate']
+          assert set(d)=={'scope','q105AggregateSha256','contexts','policies','simulations','baselineRegressions','comparisons','rows','totals','effects','diagnoses','scoreFields','scopeLimit'}
+          assert d['scope']=='Q106_CASE006_WASH_AND_ADMISSION_POLICY'
+          assert d['q105AggregateSha256']=='66b36c19b30a488c047e38414fd3ecacdefe9baa31678e8c641cad303a215624'
+          assert (d['contexts'],d['simulations'],d['baselineRegressions'],d['comparisons'])==(76,304,76,228)
+          assert d['scopeLimit']=='LOCAL_HEURISTIC_POLICY_COMPARISON_NO_GLOBAL_OPTIMUM_OR_FIELD_CLAIM'
+          policies=['baseline','demand-wash','return-priority','combined']
+          assert d['policies']==policies
+          fields=['delivered','timely','pendingOrderDays','modelCost','collected','refusals','finalDepot']
+          assert d['scoreFields']==fields
+          assert set(d['rows'])==set(prior['rows'])
+          assert set(d['totals'])==set(policies)
+          def key(v):return (v[0],v[1],-v[2],-v[3])
+          def score(v):
+              assert len(v)==7
+              assert all(type(x) is int and x>=0 for i,x in enumerate(v) if i!=3)
+              assert type(v[3]) in (int,float) and 0<=v[3]<1e9
+              assert 0<=v[1]<=v[0]<=288 and v[2]<=1872
+          effects={}
+          for policy in policies:
+              t=d['totals'][policy]
+              assert set(t)=={'contexts','dayAudits','assetDayAudits','capacityChecks','pickupLines','attempts'}
+              assert all(type(v) is int and v>=0 for v in t.values())
+              assert (t['contexts'],t['dayAudits'],t['assetDayAudits'])==(76,912,1824)
+              assert t['capacityChecks']>=t['attempts']
+              assert t['attempts']==sum(r[policy][0]+r[policy][5] for r in d['rows'].values())
+              if policy=='baseline':
+                  for k in ('dayAudits','assetDayAudits','capacityChecks','pickupLines','attempts'):assert t[k]==prior['totals'][k]
+                  continue
+              effects[policy]=dict(better=0,equal=0,worse=0,deliveredGain=0,deliveredSame=0,deliveredLoss=0,maxGain=0,maxLoss=0,allOnTime=0,full=0)
+          for name,r in d['rows'].items():
+              assert set(r)==set(policies)
+              assert r['baseline']==[prior['rows'][name][k] for k in fields]
+              for p in policies:
+                  b=r[p];score(b)
+                  if p=='baseline':continue
+                  a=r['baseline'];s=effects[p];diff=b[0]-a[0]
+                  s['better' if key(b)>key(a) else 'worse' if key(b)<key(a) else 'equal']+=1
+                  s['deliveredGain' if diff>0 else 'deliveredLoss' if diff<0 else 'deliveredSame']+=1
+                  s['maxGain']=max(s['maxGain'],diff);s['maxLoss']=max(s['maxLoss'],-diff)
+                  s['allOnTime']+=b[1]==288;s['full']+=b[0]==288
+          assert effects==d['effects']
+          pairs=[('100:4:30:6','100:4:60:6'),('75:2:60:6','75:2:100:6')]
+          assert len(d['diagnoses'])==2
+          for r,(lo,hi) in zip(d['diagnoses'],pairs):
+              assert set(r)=={'lower','higher','firstWash','firstAdmission','firstDispatch','firstPickup','firstDelivery','assetOrder','checkpoints','profiles'}
+              assert (r['lower'],r['higher'])==(lo,hi)
+              assert r['assetOrder']==['EUR-PALLET','ROLL-CAGE']
+              assert r['profiles']=={p:[d['rows'][lo][p],d['rows'][hi][p]] for p in policies}
+              keys=['firstWash','firstAdmission','firstDispatch','firstPickup','firstDelivery']
+              assert all(r[k] is None or type(r[k]) is int and 1<=r[k]<=12 for k in keys)
+              assert 1<=r['firstWash']<=r['firstAdmission']<=12
+              assert r['firstDelivery'] is not None
+              assert [x['day'] for x in r['checkpoints']]==sorted(set(r[k] for k in keys if r[k] is not None))
+              for x in r['checkpoints']:
+                  assert set(x)=={'day','lower','higher'}
+                  for tag,profile in [('lower',lo),('higher',hi)]:
+                      z=x[tag]
+                      assert set(z)=={'opening','washed','readyBeforeIssue','issued','pickedUp','closing','washQueue','delivered','pending','denied'}
+                      for k in ('opening','washed','readyBeforeIssue','issued','pickedUp','closing','washQueue'):
+                          assert len(z[k])==2 and all(type(n) is int and n>=0 for n in z[k])
+                      assert all(type(z[k]) is int and z[k]>=0 for k in ('delivered','pending','denied'))
+                      assert all(a-b==c for a,b,c in zip(z['readyBeforeIssue'],z['issued'],z['closing']))
+                      assert sum(z['washed'])<=int(profile.split(':')[2])
+                      assert z['delivered']==prior['rows'][profile]['daily'][x['day']-1][0]
+                      assert z['pending']==prior['rows'][profile]['daily'][x['day']-1][1]
+              first=next(x for x in r['checkpoints'] if x['day']==r['firstWash'])
+              assert first['lower']['opening']==first['higher']['opening']
+              assert first['lower']['washed']!=first['higher']['washed']
+          print('Q106_PRIORITY_SHA256='+hashlib.sha256(raw).hexdigest())
+          print('Q106_PRIORITY_RESULT='+json.dumps(d,sort_keys=True,separators=(',',':')))
+          print('Q106_PRIORITY=PASS')
           PY
       - name: Remove private outputs
         if: always()
         shell: bash
-        run: rm -rf private-projection "$RUNNER_TEMP/q105-tests.log" "$RUNNER_TEMP/q105.json" "$RUNNER_TEMP/q105-error.log"
+        run: rm -rf private-projection "$RUNNER_TEMP/q106-tests.log" "$RUNNER_TEMP/q106.json" "$RUNNER_TEMP/q106-error.log"
