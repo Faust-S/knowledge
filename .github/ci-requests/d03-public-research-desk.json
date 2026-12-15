@@ -1,0 +1,10 @@
+{
+  "workflow": "d03-public-research-desk",
+  "prepared": "01914447567d2ee996ca4ceada0cdafb2aaaa660",
+  "site": "629702400b7186c446dea37d39e4fc94a77ddb8a",
+  "siteTree": "39760ec88fd738e0652b7414f16d8e4ac10541fc",
+  "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+  "platform": "0.4.4",
+  "build": false,
+  "profile": "original-host-activation-no-delivery"
+}
