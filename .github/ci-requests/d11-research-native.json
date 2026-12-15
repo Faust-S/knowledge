@@ -1,0 +1,9 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "2aaf57721fd8b59c52befcdbfcd66715dbe2a298",
+  "domain_sha": "d6556bb74ff03ea847dd1cc2a0194f2d7b699fb0",
+  "projection_sha": "3d690b3264c03cf851522aeb5e1b0349b5036264",
+  "akis_sha": "2da527e6508582c7f3f5b21316a73e111505f865",
+  "profile": "Q106_PACKAGING_PRIORITY",
+  "reason": "Qualify Q106 existing CASE006 demand-aware wash allocation and return-priority admission against all frozen Q105 cases"
+}
