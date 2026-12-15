@@ -2,7 +2,7 @@ name: D03 ArtBazy 0.5.2 complete isolated release qualification
 on:
   push:
     branches:
-      - 'ci/once/d03-public-full-release-052/1fe1b598185e5a4fa4bb81307ae9fb5c333be698'
+      - 'ci/once/d03-public-full-release-052/a55411b0ca6cf13fe162cd6792bd81680afaed84'
     paths:
       - '.github/ci-requests/d03-public-full-release-052.json'
 permissions:
@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
-      SITE_PIN: 1fe1b598185e5a4fa4bb81307ae9fb5c333be698
-      SITE_TREE: 1b5b4c2d767ddff6b05efa9cbdb0228e0e7b918f
+      SITE_PIN: a55411b0ca6cf13fe162cd6792bd81680afaed84
+      SITE_TREE: da2d0c906d06ca45ebcab7ed2bd80b81365bb145
       CORE_PIN: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       T2_PIN: 9c64951cd78411283e8a416641c36d71e169fc1d
@@ -42,13 +42,13 @@ jobs:
           node --input-type=module <<'JS'
           import {readFileSync} from 'node:fs';
           const q=JSON.parse(readFileSync('.github/ci-requests/d03-public-full-release-052.json','utf8')),e=process.env;
-          if(q.build!==true||q.t2!==e.T2_PIN||q.core!==e.CORE_PIN||q.assistant!==e.ASSISTANT_PIN||q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.profile!=='artbazy-052-full-release-local-zip-no-publication'||e.GITHUB_REF_NAME!=='ci/once/d03-public-full-release-052/1fe1b598185e5a4fa4bb81307ae9fb5c333be698')process.exit(1);
+          if(q.build!==true||q.t2!==e.T2_PIN||q.core!==e.CORE_PIN||q.assistant!==e.ASSISTANT_PIN||q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.profile!=='artbazy-052-full-release-local-zip-no-publication'||e.GITHUB_REF_NAME!=='ci/once/d03-public-full-release-052/a55411b0ca6cf13fe162cd6792bd81680afaed84')process.exit(1);
           console.log('ONE_TIME_REQUEST=PASS');
           JS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: 1fe1b598185e5a4fa4bb81307ae9fb5c333be698
+          ref: a55411b0ca6cf13fe162cd6792bd81680afaed84
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -152,6 +152,10 @@ jobs:
           umask 077
           stage="$RUNNER_TEMP/d03-host-types"
           if bun install --frozen-lockfile --ignore-scripts >"$stage/site-deps.log" 2>&1; then echo SITE_DEPENDENCIES=PASS; else echo SITE_DEPENDENCIES=FAIL; exit 1; fi
+          export PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome || command -v google-chrome-stable)"
+          test -x "$PUPPETEER_EXECUTABLE_PATH"
+          timeout 120s node --import tsx scripts/probe-artbazy-prerender-startup.mjs 2>&1 | tee "$stage/prerender-startup.log" | awk '/^PRERENDER_STARTUP=[A-Z_]+:(RUNNING|PASS|FAIL)$/ || /^PRERENDER_STARTUP_QUALIFIED=PASS$/ || /^ARTBAZY_PRERENDER_ERROR=\{/ {print;fflush()}'
+          grep -Fxq 'PRERENDER_STARTUP_QUALIFIED=PASS' "$stage/prerender-startup.log"
           export ARTBAZY_PLATFORM_ARCHIVE="$stage/platform-inputs.zip"
           export ARTBAZY_T3_ARCHIVE="$stage/platform-inputs.zip"
           export ARTBAZY_PYTHON="$stage/venv/bin/python"
@@ -193,7 +197,7 @@ jobs:
           export PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome || command -v google-chrome-stable)"
           test -x "$PUPPETEER_EXECUTABLE_PATH"
           status=0
-          npm run release:local -- "$GITHUB_WORKSPACE/original-t3/packages/t3-core" "$GITHUB_WORKSPACE/original-t2" "$GITHUB_WORKSPACE/original-assistant" "$stage/platform-inputs.zip" "$stage/release-work" "$stage/ArtBazy-0.5.2-hosting.zip" 2>&1 | tee "$stage/full-release.log" | awk '/^PRERENDER_PROGRESS completed=[0-9]+ total=[0-9]+ ok=[0-9]+ fail=[0-9]+ workers=[0-9]+$/ || /^PUBLIC_SHELL_STYLES_PREFLIGHT=PASS$/ || /^ARTBAZY_KERNEL_PREFLIGHT=PASS$/ || /^ARTBAZY_KERNEL_(PREFLIGHT|FINAL)_STAGE=[A-Z0-9_]+$/ || /^ARTBAZY_RELEASE_GATE=[a-z0-9_]+:(RUNNING|PASS|FAIL)$/ || /^ARTBAZY_BUILD_PHASE=[A-Z_]+:(RUNNING|PASS|FAIL)$/ || /^ARTBAZY_BUILD_PHASE_EXIT=[A-Z_]+:([0-9]+|UNKNOWN):(SIG[A-Z0-9]+|NONE)$/ || /^ARTBAZY_HOST_COMPILED_GRAPH=\{/ || /^ARTBAZY_PUBLIC_HOST_(TYPES|ACTIVATION)_PASS$/ {print;fflush()}' || status=$?
+          npm run release:local -- "$GITHUB_WORKSPACE/original-t3/packages/t3-core" "$GITHUB_WORKSPACE/original-t2" "$GITHUB_WORKSPACE/original-assistant" "$stage/platform-inputs.zip" "$stage/release-work" "$stage/ArtBazy-0.5.2-hosting.zip" 2>&1 | tee "$stage/full-release.log" | awk '/^PRERENDER_PROGRESS completed=[0-9]+ total=[0-9]+ ok=[0-9]+ fail=[0-9]+ workers=[0-9]+$/ || /^PUBLIC_SHELL_STYLES_PREFLIGHT=PASS$/ || /^ARTBAZY_KERNEL_PREFLIGHT=PASS$/ || /^ARTBAZY_KERNEL_(PREFLIGHT|FINAL)_STAGE=[A-Z0-9_]+$/ || /^ARTBAZY_RELEASE_GATE=[a-z0-9_]+:(RUNNING|PASS|FAIL)$/ || /^ARTBAZY_BUILD_PHASE=[A-Z_]+:(RUNNING|PASS|FAIL)$/ || /^ARTBAZY_BUILD_PHASE_EXIT=[A-Z_]+:([0-9]+|UNKNOWN):(SIG[A-Z0-9]+|NONE)$/ || /^ARTBAZY_PRERENDER_PHASE=[A-Z_]+$/ || /^ARTBAZY_PRERENDER_ERROR=\{/ || /^ARTBAZY_HOST_COMPILED_GRAPH=\{/ || /^ARTBAZY_PUBLIC_HOST_(TYPES|ACTIVATION)_PASS$/ {print;fflush()}' || status=$?
           if test "$status" -ne 0; then
             node --input-type=module - "$stage/full-release.log" <<'JS'
           import {readFileSync} from 'node:fs';
