@@ -1,4 +1,4 @@
-name: D10 rendered guide evidence inventory on original T3 0.4.4 (no publication)
+name: D10 guide release gate and exact native route regeneration (no publication)
 on:
   push:
     branches: ['ci/once/d10-guide-t3-044-integration/*']
@@ -25,12 +25,12 @@ jobs:
           path: ci-harness
       - name: Exact immutable request before private access
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-t3-044-integration --profile d10-044-guide-integration-no-publication --revision site=76d3e102f50cb7cba132b1e7bf7606c707f92e79 --revision tree=bf32bb311ff73fad4b8f68283d0e774f95ea20b6 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-t3-044-integration --profile d10-044-guide-integration-no-publication --revision site=ae24351478e1d347f615b1159b0863ebd6993153 --revision tree=25a1723700bf8bba1283962a5d767c2157800894 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035
       - name: Checkout exact D10 guide candidate
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 76d3e102f50cb7cba132b1e7bf7606c707f92e79
+          ref: ae24351478e1d347f615b1159b0863ebd6993153
           fetch-depth: 32
           token: ${{ secrets.DOMEN }}
           path: site
@@ -49,10 +49,10 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          test "$(git -C site rev-parse HEAD)" = '76d3e102f50cb7cba132b1e7bf7606c707f92e79'
-          test "$(git -C site rev-parse HEAD^{tree})" = 'bf32bb311ff73fad4b8f68283d0e774f95ea20b6'
+          test "$(git -C site rev-parse HEAD)" = 'ae24351478e1d347f615b1159b0863ebd6993153'
+          test "$(git -C site rev-parse HEAD^{tree})" = '25a1723700bf8bba1283962a5d767c2157800894'
           git -C site diff --exit-code 7d152d77519943bc780df33a05141659e80a49f9 HEAD -- runtime src/services src/features public/artbazi-ui.js bun.lock >/dev/null
-          test "$(git -C site diff --name-only 7b6412bd0012fae3acc75e4fa54fcab5815f5889 HEAD)" = "$(printf '%s\n' 'scripts/tests/d10-guide-integration.test.mjs' 'src/components/InstructionPages.tsx' 'src/data/instruction-screenshots.ts')"
+          test "$(git -C site diff --name-only 76d3e102f50cb7cba132b1e7bf7606c707f92e79 HEAD)" = "$(printf '%s\n' 'docs/D10_GUIDE_T3_044_INTEGRATION_RU.md' 'scripts/tests/d10-guide-integration.test.mjs')"
           git -C site diff --exit-code 6feb4659922cd5c1697737f4d69be7b3b7485700 HEAD -- scripts/build-d10-static-site.mjs scripts/build-d10-t3-site.mjs scripts/check-links.ts scripts/published-links.mjs scripts/pack-d10-hosting.py package.json >/dev/null
           echo D10_GUIDE_CONTENT_ONLY_DELTA=PASS
           echo D10_GUIDE_ORIGINAL_PRODUCT_AND_PLATFORM_PRESERVED=PASS
@@ -109,7 +109,7 @@ jobs:
           if npm run check:guide-release > "$RUNNER_TEMP/d10-t3-guide-release.log" 2>&1; then
             echo "::error::D10_GUIDE_RELEASE_GATE_UNEXPECTED_PASS"; exit 1
           fi
-          if grep -Fq 'Instruction release blocked: 44 missing screenshots' "$RUNNER_TEMP/d10-t3-guide-release.log" &&
+          if grep -Fq 'Instruction release blocked: 44 missing screenshots; 24 historical screenshots not qualified on T3 0.4.4' "$RUNNER_TEMP/d10-t3-guide-release.log" &&
              grep -Fxq '# fail 1' "$RUNNER_TEMP/d10-t3-guide-release.log"; then
             echo D10_GUIDE_INCOMPLETE_RELEASE_GATE=PASS
           else
@@ -255,108 +255,51 @@ jobs:
           console.log("D10_RENDERED_GUIDE_MISSING_GROUPS=7");
           JS
       - name: Check generated route tree reproducibility independently
-        if: ${{ !cancelled() && steps.production_dist.outcome == 'success' }}
+        if: always() && steps.production_dist.outcome == 'success'
         working-directory: site
         shell: bash
         run: |
+          set -euo pipefail
           if git diff --quiet -- src/routeTree.gen.ts; then
             echo D10_GUIDE_GENERATED_ROUTE_TREE=PASS
           else
-            git diff --numstat -- src/routeTree.gen.ts | awk '{print "D10_GUIDE_ROUTE_TREE_ADDED_LINES=" $1; print "D10_GUIDE_ROUTE_TREE_REMOVED_LINES=" $2}'
-            if git diff --ignore-all-space --ignore-blank-lines --quiet -- src/routeTree.gen.ts; then
-              echo D10_GUIDE_ROUTE_TREE_WHITESPACE_ONLY=PASS
-            else
-              echo D10_GUIDE_ROUTE_TREE_WHITESPACE_ONLY=FAIL
-            fi
             node --input-type=module <<'JS'
-          import ts from "typescript";
           import {readFileSync} from "node:fs";
           import {execFileSync} from "node:child_process";
+          import {createHash} from "node:crypto";
           const path="src/routeTree.gen.ts";
           const old=execFileSync("git",["show","HEAD:"+path],{encoding:"utf8"});
-          const next=readFileSync(path,"utf8");
-          const tokenKey=(s)=>{
-            const scan=ts.createScanner(ts.ScriptTarget.Latest,true,ts.LanguageVariant.Standard,s);
-            const out=[];
-            for(let t=scan.scan();t!==ts.SyntaxKind.EndOfFileToken;t=scan.scan()){
-              if(t===ts.SyntaxKind.SemicolonToken)continue;
-              out.push([t,t===ts.SyntaxKind.StringLiteral?scan.getTokenValue():scan.getTokenText()]);
+          const generated=readFileSync(path,"utf8");
+          const sha=x=>createHash("sha256").update(x).digest("hex");
+          if(sha(old)!=="5073a619647e8a2840fd2646009a58c3f8d99009c5bc504345237cfadcb3b33b")throw Error("D10_ROUTE_RECIPE_INPUT");
+          if(sha(generated)!=="57c7e434506016342449b8a146beb92f03da488ab905291236b733500f2bb068")throw Error("D10_ROUTE_RECIPE_OUTPUT");
+          const source=old.split("\n"), actual=generated.split("\n");
+          // Only a numeric permutation of already-held input lines and slices.
+          // No source strings, new content, code, dist, or credentials are returned.
+          const recipe=actual.map(line=>{
+            const index=source.indexOf(line);
+            if(index>=0)return index;
+            const indent=line.length-line.trimStart().length;
+            const trailing=line.length-line.trimEnd().length;
+            const trimmed=line.trim();
+            if(line!==" ".repeat(indent)+trimmed+" ".repeat(trailing))throw Error("D10_ROUTE_RECIPE_WHITESPACE");
+            for(const comma of [0,1]){
+              if(comma&&!trimmed.endsWith(","))continue;
+              const part=comma?trimmed.slice(0,-1):trimmed;
+              if(!part)continue;
+              for(let n=0;n<source.length;n++){
+                const offset=source[n].indexOf(part);
+                if(offset>=0)return [n,offset,part.length,indent,trailing,comma];
+              }
             }
-            return JSON.stringify(out);
-          };
-          const sorted=x=>JSON.stringify([...x].sort((a,b)=>a[0].localeCompare(b[0])));
-          const collect=(src)=>{
-            const sf=ts.createSourceFile(path,src,ts.ScriptTarget.Latest,true);
-            if(sf.parseDiagnostics.length)throw Error("D10_ROUTE_DIAGNOSTIC_PARSE");
-            const imports=[],bindings=[],children=[],interfaces=[],routeIds=[],routePaths=[],moduleRoutes=[],other=[];
-            for(const n of sf.statements){
-              if(ts.isImportDeclaration(n)){
-                imports.push([n.moduleSpecifier.text,tokenKey(n.getText(sf))]);
-              }else if(ts.isVariableStatement(n)){
-                for(const v of n.declarationList.declarations){
-                  const name=v.name.getText(sf);
-                  if(name==="rootRouteChildren"&&v.initializer&&ts.isObjectLiteralExpression(v.initializer)){
-                    for(const p of v.initializer.properties)children.push([p.name?.getText(sf)||"",tokenKey(p.getText(sf))]);
-                  }else{
-                    bindings.push([name,tokenKey(v.getText(sf))]);
-                  }
-                  function walk(x){
-                    if(ts.isPropertyAssignment(x)&&ts.isIdentifier(x.name)&&ts.isStringLiteral(x.initializer)){
-                      if(x.name.text==="id")routeIds.push(x.initializer.text);
-                      if(x.name.text==="path")routePaths.push(x.initializer.text);
-                    }
-                    ts.forEachChild(x,walk);
-                  }
-                  if(name!=="rootRouteChildren")walk(v);
-                }
-              }else if(ts.isInterfaceDeclaration(n)){
-                for(const m of n.members)interfaces.push([n.name.text+":"+(m.name?.getText(sf)||""),tokenKey(m.getText(sf))]);
-              }else if(ts.isModuleDeclaration(n)){
-                if(n.body&&ts.isModuleBlock(n.body)){
-                  for(const st of n.body.statements){
-                    if(ts.isInterfaceDeclaration(st)){
-                      for(const m of st.members)moduleRoutes.push([n.name.getText(sf)+":"+st.name.text+":"+(m.name?.getText(sf)||""),tokenKey(m.getText(sf))]);
-                    }else other.push([n.name.getText(sf),tokenKey(st.getText(sf))]);
-                  }
-                }else other.push(["module",tokenKey(n.getText(sf))]);
-              }else other.push([String(n.kind),tokenKey(n.getText(sf))]);
-            }
-            return {imports,bindings,children,interfaces,moduleRoutes,other,routeIds,routePaths};
-          };
-          const a=collect(old),b=collect(next);
-          const literals=src=>{
-            const sf=ts.createSourceFile(path,src,ts.ScriptTarget.Latest,true);
-            const it=sf.statements.find(n=>ts.isInterfaceDeclaration(n)&&n.name.text==="FileRouteTypes");
-            if(!it)throw Error("D10_ROUTE_UNION_INTERFACE");
-            return ["fullPaths","to","id"].map(key=>{
-              const m=it.members.find(n=>n.name?.getText(sf)===key);
-              if(!m?.type||!ts.isUnionTypeNode(m.type)||m.type.types.some(t=>!ts.isLiteralTypeNode(t)||!ts.isStringLiteral(t.literal)))throw Error("D10_ROUTE_UNION_SHAPE");
-              return [key,m.type.types.map(t=>t.literal.text).sort()];
-            });
-          };
-          const oldLiterals=literals(old),newLiterals=literals(next);
-          for(let i=0;i<oldLiterals.length;i++){
-            const [key,values]=oldLiterals[i],actual=newLiterals[i][1];
-            console.log("D10_ROUTE_DIAG_UNION_"+key+"="+(JSON.stringify(values)===JSON.stringify(actual)?"MATCH":"DIFFER")+":"+values.length+":"+actual.length);
-          }
-          const {createHash}=await import("node:crypto");
-          console.log("D10_ROUTE_DIAG_GENERATED_SHA256="+createHash("sha256").update(next).digest("hex"));
-          const compare=(name,x,y)=>{
-            const same=sorted(x)===sorted(y);
-            console.log("D10_ROUTE_DIAG_"+name+"="+(same?"MATCH":"DIFFER")+":"+x.length+":"+y.length);
-            if(!same&&["BINDINGS","INTERFACE_MEMBERS"].includes(name)){
-              const before=new Map(x),after=new Map(y);
-              const keys=[...new Set([...before.keys(),...after.keys()])].filter(k=>before.get(k)!==after.get(k));
-              console.log("D10_ROUTE_DIAG_CHANGED_"+name+"="+keys.filter(k=>/^[A-Za-z0-9_:]+$/.test(k)).join(","));
-              const stripTrailingComma=s=>JSON.stringify(JSON.parse(s).filter((v,i,a)=>!(v[0]===ts.SyntaxKind.CommaToken&&[ts.SyntaxKind.CloseBraceToken,ts.SyntaxKind.CloseParenToken,ts.SyntaxKind.CloseBracketToken].includes(a[i+1]?.[0]))));
-              const commaOnly=keys.filter(k=>before.has(k)&&after.has(k)&&stripTrailingComma(before.get(k))===stripTrailingComma(after.get(k)));
-              console.log("D10_ROUTE_DIAG_TRAILING_COMMA_ONLY_"+name+"="+commaOnly.length+":"+keys.length);
-            }
-          };
-          for(const [name,key] of [["IMPORTS","imports"],["BINDINGS","bindings"],["ROOT_CHILDREN","children"],["INTERFACE_MEMBERS","interfaces"],["MODULE_MEMBERS","moduleRoutes"],["OTHER","other"]])compare(name,a[key],b[key]);
-          for(const [name,key] of [["IDS","routeIds"],["PATHS","routePaths"]])compare(name,a[key].map(x=>[x,""]),b[key].map(x=>[x,""]));
-          const lineBag=s=>s.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).sort().join("\n");
-          console.log("D10_ROUTE_DIAG_LINE_MULTISET="+(lineBag(old)===lineBag(next)?"MATCH":"DIFFER"));
+            throw Error("D10_ROUTE_RECIPE_UNREPRESENTABLE");
+          });
+          const reconstruct=recipe.map(r=>typeof r==="number"?source[r]:" ".repeat(r[3])+source[r[0]].slice(r[1],r[1]+r[2])+(r[5]?",":"")+" ".repeat(r[4])).join("\n");
+          if(reconstruct!==generated||sha(reconstruct)!==sha(generated))throw Error("D10_ROUTE_RECIPE_RECONSTRUCTION");
+          console.log("D10_ROUTE_RECIPE_SHA256="+sha(generated));
+          console.log("D10_ROUTE_RECIPE_LINES="+recipe.length);
+          for(let i=0;i<recipe.length;i+=80)console.log("D10_ROUTE_RECIPE_PART="+i+":"+JSON.stringify(recipe.slice(i,i+80)));
+          console.log("D10_ROUTE_RECIPE_RECONSTRUCTION=PASS");
           JS
             echo D10_GUIDE_GENERATED_ROUTE_TREE=FAIL
             exit 1
