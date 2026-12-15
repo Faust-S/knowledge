@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "c04394ac798a3c452447de339cb6a99d6643e61e",
+  "profile": "internal-sou-w5-browser-read-corrected-pin",
+  "revisions": {
+    "subject": "95d72354a9fd962dcaefa1b9ea7ca84bc3feeaf8"
+  },
+  "reason": "Qualify corrected canonical W5 owner transfer pin, exact private reader, original staging and synthetic Host read; no production admission."
+}
