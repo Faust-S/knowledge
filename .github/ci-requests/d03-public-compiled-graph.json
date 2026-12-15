@@ -1,0 +1,10 @@
+{
+  "workflow": "d03-public-compiled-graph",
+  "prepared": "94945c15f4e1e0333573df7e4a7a7a9326d39af1",
+  "site": "0513ec16a55de3dd687fb3366a11687244cb1680",
+  "siteTree": "9155bc7bbbb9f2f85062f660dbfd9209fba2c760",
+  "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+  "platform": "0.4.4",
+  "build": true,
+  "profile": "original-host-compiled-graph-no-delivery"
+}
