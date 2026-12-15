@@ -1,4 +1,4 @@
-name: D01 Learn calculator guide 048 storage PDF and recovery (four missing frames, no image return)
+name: D01 Learn guide 044-052 private integration
 on:
   push:
     branches:
@@ -17,8 +17,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      D01_CAPTURE_REVISION: 4ab6381221763dd93b6437eb4e5b65820fbf68b0
-      D01_CAPTURE_SUITE: calculator-storage-recovery
+      D01_CAPTURE_REVISION: 96baab1d35be870f8208cc375813dfe43516deed
+      D01_CAPTURE_SUITE: private-guide-integration
+      D01_EXPECTED_SUITES: '{"calculator-method":["044/07-method.webp","045/01-intro.webp","045/07-warnings.webp"],"calculator-storage":["048/02-area.webp","048/05-reopen.webp","048/09-pdf.webp"],"calculator-recovery":["048/07-recovery.webp"],"material-search-missing":["049/04-term.webp","049/06-cases.webp"],"material-route-links":["052/01-source.webp","052/03-route.webp","052/04-confirmed.webp","052/06-exercise.webp"]}'
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
       PUPPETEER_SKIP_DOWNLOAD: 'true'
     steps:
@@ -29,11 +30,23 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-048-combined --revision site=4ab6381221763dd93b6437eb4e5b65820fbf68b0 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-private-integration-044-052 --revision site=96baab1d35be870f8208cc375813dfe43516deed --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+      - name: Verify private destination and exact work branch
+        env:
+          GH_TOKEN: ${{ secrets.DOMEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          gh api repos/Faust-S/learn.iwxa.ru --jq 'select(.full_name=="Faust-S/learn.iwxa.ru" and .private==true and .permissions.push==true) | .full_name' >"$RUNNER_TEMP/d01-destination" 2>"$RUNNER_TEMP/d01-destination.log" || { echo D01_PRIVATE_ACCESS=FAIL; exit 1; }
+          test "$(cat "$RUNNER_TEMP/d01-destination")" = "Faust-S/learn.iwxa.ru" || { echo D01_PRIVATE_ACCESS=FAIL; exit 1; }
+          gh api repos/Faust-S/learn.iwxa.ru/git/ref/heads/work/2026-12-04-learn-0-4-2 --jq '.object.sha' >"$RUNNER_TEMP/d01-remote-base" 2>"$RUNNER_TEMP/d01-remote-base.log"
+          test "$(cat "$RUNNER_TEMP/d01-remote-base")" = "$D01_CAPTURE_REVISION" || { echo D01_PRIVATE_BASE=FAIL; exit 1; }
+          echo D01_PRIVATE_ACCESS=PASS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 4ab6381221763dd93b6437eb4e5b65820fbf68b0
+          ref: 96baab1d35be870f8208cc375813dfe43516deed
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -60,14 +73,14 @@ jobs:
           set -euo pipefail
           umask 077
           test "$(git rev-parse HEAD)" = "$D01_CAPTURE_REVISION"
-          test "$(git rev-parse HEAD^{tree})" = "c205102e39e3cf50b94b6c847f15b5a0c82bcd1a"
+          test "$(git rev-parse HEAD^{tree})" = "9375c6094b02991850f2144764360d0e940fc397"
           test "$(git -C ../../original/core rev-parse HEAD)" = "100dcb40bfb95fbdd495a6b91c92dbc379e6e035"
           test "$(git -C ../assistant rev-parse HEAD)" = "c9d83058f0b84f150379038819f3db7c680ce537"
           node --test --test-reporter=tap scripts/guide-illustrations.test.mjs scripts/test-preview-origin.mjs >"$RUNNER_TEMP/d01-test.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d01-test.log" | cut -c1-100 | head -30 || true; exit 1; }
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-test.log"
           node scripts/guide-illustrations.mjs check
           node scripts/guide-illustrations.mjs plan >"$RUNNER_TEMP/d01-plan.json"
-          python3 -c 'from pathlib import Path; [compile(Path(p).read_bytes(),p,"exec") for p in ["scripts/capture-guide-fragments-firefox.py","scripts/guide_calculator_scenarios.py","scripts/guide_material_scenarios.py","scripts/guide_lad_scenarios.py","scripts/guide_practice_scenarios.py","scripts/guide_practice_authoring.py","scripts/guide_practice_handoff.py","scripts/guide_mind_scenarios.py","scripts/guide_city_scenarios.py","scripts/guide_mind_leisure.py","scripts/guide_mind_tools.py","scripts/guide_mind_labs.py","scripts/guide_mind_documents.py","scripts/guide_career_first.py","scripts/guide_career_research.py","scripts/guide_career_trial.py","scripts/guide_career_entry.py","scripts/guide_career_evidence.py","scripts/guide_career_cycle.py","scripts/guide_career_business_local.py"]]'
+          python3 -c 'from pathlib import Path; [compile(Path(p).read_bytes(),p,"exec") for p in ["scripts/capture-guide-fragments-firefox.py","scripts/guide_calculator_scenarios.py","scripts/guide_material_scenarios.py","scripts/guide_material_route.py","scripts/guide_lad_scenarios.py","scripts/guide_practice_scenarios.py","scripts/guide_practice_authoring.py","scripts/guide_practice_handoff.py","scripts/guide_mind_scenarios.py","scripts/guide_city_scenarios.py","scripts/guide_mind_leisure.py","scripts/guide_mind_tools.py","scripts/guide_mind_labs.py","scripts/guide_mind_documents.py","scripts/guide_career_first.py","scripts/guide_career_research.py","scripts/guide_career_trial.py","scripts/guide_career_entry.py","scripts/guide_career_evidence.py","scripts/guide_career_cycle.py","scripts/guide_career_business_local.py"]]'
           npm ci --ignore-scripts --no-audit --no-fund >"$RUNNER_TEMP/d01-npm.log" 2>&1 || { echo D01_NPM=FAIL; exit 1; }
           node --test --test-reporter=tap scripts/test-mind-editors.mjs >"$RUNNER_TEMP/d01-mind-editors.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d01-mind-editors.log" | cut -c1-150 | head -30 || true; echo D01_MIND_EDITORS=FAIL; exit 1; }
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-mind-editors.log"
@@ -189,45 +202,73 @@ jobs:
           echo D01_ISOLATED_ORIGIN=PASS
           export D01_CAPTURE_PLAN="$RUNNER_TEMP/d01-plan.json" D01_CAPTURE_OUTPUT="$RUNNER_TEMP/d01-crops"
           export D01_BATCH_ROOT="$RUNNER_TEMP/d01-batches"
-          for suite in calculator-storage calculator-recovery; do
+          : >"$RUNNER_TEMP/d01-passed-suites"
+          : >"$RUNNER_TEMP/d01-failed-suites"
+          for suite in calculator-method calculator-storage calculator-recovery material-search-missing material-route-links; do
             rc=0
             log="$RUNNER_TEMP/d01-$suite.log"
-            D01_CAPTURE_SUITE="$suite" D01_CAPTURE_OUTPUT="$D01_BATCH_ROOT/$suite/crops" "$RUNNER_TEMP/d01-venv/bin/python" scripts/capture-guide-fragments-firefox.py >"$log" 2>&1 || rc=$?
-            grep -E '^D01_(CAPTURE_BROWSER=Firefox|CAPTURE_STAGE=[a-z-]+|CAPTURE_GROUP_BLOCKED=[a-z-]+:[A-Za-z0-9_]+|CAPTURE_DIAGNOSTIC=[a-z-]+:[A-Za-z0-9_]+:[0-9]+|GUIDE_CROP=[0-9]{3}/[a-z0-9-]+\.webp:[0-9]+x[0-9]+|GUIDE_MISSING=[0-9]{3}/[a-z0-9-]+\.webp:[A-Z_a-z0-9]+|GUIDE_CAPTURED=[0-9]+|GUIDE_ATTEMPTED=[0-9]+)$' "$log" || true
-            grep -E '^D01_CALCULATOR_(STORAGE_(AREA|REOPEN|PDF)|RECOVERY_(COMMITTED|RECONCILED))=PASS$|^D01_CALCULATOR_STORAGE_READ=(GRANTS|AREA_LIST|AREA_SCOPE|AREA_READBACK|OBJECT_LIST|OBJECT_IDENTITY|OBJECT_READBACK|RPC|UNAVAILABLE)$|^D01_CALCULATOR_REOPEN_BOUNDS=[0-9-]+x[0-9-]+:[0-9]+x[0-9]+:(inside|outside)$' "$log" || true
-            test -s "$D01_BATCH_ROOT/$suite/crops/manifest.json" && test "$rc" -eq 0 || { echo D01_CAPTURE=FAIL; exit 1; }
-            ! grep -q '^D01_CAPTURE_GROUP_BLOCKED=' "$log"
-            if [ "$suite" = calculator-storage ]; then
-              grep -Fxq D01_CALCULATOR_STORAGE_AREA=PASS "$log"
-              grep -Fxq D01_CALCULATOR_STORAGE_REOPEN=PASS "$log"
-              grep -Fxq D01_CALCULATOR_STORAGE_PDF=PASS "$log"
+            strict=""
+            case "$suite" in
+              calculator-method) strict="044,045"; gates="D01_CALCULATOR_ROI_METHOD=PASS D01_STRICT_REQUIRED=16 D01_STRICT_MISSING=0 D01_STRICT_BLOCKED_GROUPS=0 D01_STRICT_CAPTURE=PASS";;
+              calculator-storage) gates="D01_CALCULATOR_STORAGE_AREA=PASS D01_CALCULATOR_STORAGE_REOPEN=PASS D01_CALCULATOR_STORAGE_PDF=PASS";;
+              calculator-recovery) gates="D01_CALCULATOR_RECOVERY_COMMITTED=PASS D01_CALCULATOR_RECOVERY_RECONCILED=PASS";;
+              material-search-missing) strict="049"; gates="D01_MATERIAL_CASE_CARD=PASS D01_MATERIAL_GLOSSARY_TERM=PASS D01_STRICT_REQUIRED=8 D01_STRICT_MISSING=0 D01_STRICT_BLOCKED_GROUPS=0 D01_STRICT_CAPTURE=PASS";;
+              material-route-links) gates="D01_MATERIAL_ROUTE_SOURCE=PASS D01_MATERIAL_ROUTE_STUDY=PASS D01_MATERIAL_ROUTE_LINKS=PASS D01_MATERIAL_ROUTE_MODEL=PASS";;
+              *) exit 1;;
+            esac
+            D01_CAPTURE_SUITE="$suite" D01_CAPTURE_STRICT_GUIDES="$strict" D01_CAPTURE_OUTPUT="$D01_BATCH_ROOT/$suite/crops" "$RUNNER_TEMP/d01-venv/bin/python" scripts/capture-guide-fragments-firefox.py >"$log" 2>&1 || rc=$?
+            grep -E '^D01_(CAPTURE_STAGE=[a-z-]+|CAPTURE_GROUP_BLOCKED=[a-z-]+:[A-Za-z0-9_]+|CAPTURE_DIAGNOSTIC=[a-z-]+:[A-Za-z0-9_]+:[0-9]+|GUIDE_CROP=[0-9]{3}/[a-z0-9-]+\.webp:[0-9]+x[0-9]+|GUIDE_MISSING=[0-9]{3}/[a-z0-9-]+\.webp:[A-Z_a-z0-9]+|GUIDE_CAPTURED=[0-9]+|GUIDE_ATTEMPTED=[0-9]+)$' "$log" || true
+            grep -E '^D01_(CALCULATOR_(ROI_METHOD|STORAGE_(AREA|REOPEN|PDF)|RECOVERY_(COMMITTED|RECONCILED))=PASS|MATERIAL_(CASE_CARD|GLOSSARY_TERM|ROUTE_(SOURCE|STUDY|LINKS|MODEL))=PASS|STRICT_(REQUIRED|MISSING|BLOCKED_GROUPS)=[0-9]+|STRICT_CAPTURE=PASS)$' "$log" || true
+            ok=1
+            if [ "$rc" != 0 ] || ! test -s "$D01_BATCH_ROOT/$suite/crops/manifest.json" || grep -q '^D01_CAPTURE_GROUP_BLOCKED=' "$log"; then ok=0; fi
+            for gate in $gates; do if ! grep -Fxq "$gate" "$log"; then ok=0; fi; done
+            if [ "$ok" = 1 ]; then
+              if ! D01_BATCH_SUITE="$suite" node --input-type=module >"$RUNNER_TEMP/d01-batch-$suite.log" 2>&1 <<'JS'
+          import {readFileSync,lstatSync,readdirSync} from "node:fs";
+          import {join} from "node:path";
+          import {loadPlan,validateCapture} from "./scripts/guide-illustrations.mjs";
+          const suite=process.env.D01_BATCH_SUITE,expected=JSON.parse(process.env.D01_EXPECTED_SUITES)[suite];
+          const dir=join(process.env.D01_BATCH_ROOT,suite,"crops");
+          const batch=JSON.parse(readFileSync(join(dir,"manifest.json"),"utf8"));
+          if(!Array.isArray(batch)||batch.length!==expected.length||batch.some(r=>r.sourceRevision!==process.env.D01_CAPTURE_REVISION)||JSON.stringify(batch.map(r=>r.guide+"/"+r.file).sort())!==JSON.stringify(expected.slice().sort()))throw Error("D01_BATCH_INVENTORY");
+          const guides=[...new Set(expected.map(x=>x.slice(0,3)))].sort();
+          if(JSON.stringify(readdirSync(dir).sort())!==JSON.stringify([...guides,"manifest.json"].sort()))throw Error("D01_BATCH_FILES");
+          for(const g of guides)if(JSON.stringify(readdirSync(join(dir,g)).sort())!==JSON.stringify(expected.filter(x=>x.startsWith(g+"/")).map(x=>x.slice(4)).sort()))throw Error("D01_BATCH_FILES");
+          const plan=new Map(loadPlan(process.cwd()).map(r=>[r.guide+"/"+r.file,r]));
+          for(const r of batch){const key=r.guide+"/"+r.file,src=join(dir,key);if(!lstatSync(src).isFile()||!plan.has(key))throw Error("D01_BATCH_FILE");validateCapture(plan.get(key),r,readFileSync(src));}
+          JS
+              then ok=0; fi
+            fi
+            if [ "$ok" = 1 ]; then
+              printf '%s\n' "$suite" >>"$RUNNER_TEMP/d01-passed-suites"
+              echo "D01_PRIVATE_BATCH=$suite:PASS"
             else
-              grep -Fxq D01_CALCULATOR_RECOVERY_COMMITTED=PASS "$log"
-              grep -Fxq D01_CALCULATOR_RECOVERY_RECONCILED=PASS "$log"
+              printf '%s\n' "$suite" >>"$RUNNER_TEMP/d01-failed-suites"
+              echo "D01_PRIVATE_BATCH=$suite:FAIL"
             fi
           done
+          test -s "$RUNNER_TEMP/d01-passed-suites" || { echo D01_PRIVATE_BATCHES=NONE; exit 1; }
           node --input-type=module <<'JS'
-          import {readFileSync,writeFileSync,mkdirSync,copyFileSync,lstatSync,readdirSync} from "node:fs";
+          import {readFileSync,writeFileSync,mkdirSync,copyFileSync} from "node:fs";
           import {join} from "node:path";
           const root=process.env.D01_BATCH_ROOT,out=process.env.D01_CAPTURE_OUTPUT;
-          const suites={"calculator-storage":["048/02-area.webp","048/05-reopen.webp","048/09-pdf.webp"],"calculator-recovery":["048/07-recovery.webp"]};
-          const rows=[],seen=new Set(),files=[];
-          for(const [suite,expected] of Object.entries(suites)){
-            const dir=join(root,suite,"crops");
-            const batch=JSON.parse(readFileSync(join(dir,"manifest.json"),"utf8"));
-            if(!Array.isArray(batch)||batch.length!==expected.length||batch.some(r=>r.guide!=="048"||r.sourceRevision!==process.env.D01_CAPTURE_REVISION)||JSON.stringify(batch.map(r=>r.guide+"/"+r.file).sort())!==JSON.stringify(expected.slice().sort()))throw Error("D01_048_BATCH_INVENTORY");
-            if(JSON.stringify(readdirSync(dir).sort())!==JSON.stringify(["048","manifest.json"])||JSON.stringify(readdirSync(join(dir,"048")).sort())!==JSON.stringify(expected.map(x=>x.slice(4)).sort()))throw Error("D01_048_BATCH_FILES");
+          const suites=JSON.parse(process.env.D01_EXPECTED_SUITES),passed=readFileSync(process.env.RUNNER_TEMP+"/d01-passed-suites","utf8").trim().split("\n");
+          const rows=[],seen=new Set();
+          for(const suite of passed){
+            if(!Object.hasOwn(suites,suite))throw Error("D01_BATCH_SUITE");
+            const dir=join(root,suite,"crops"),batch=JSON.parse(readFileSync(join(dir,"manifest.json"),"utf8"));
+            if(batch.length!==suites[suite].length||JSON.stringify(batch.map(r=>r.guide+"/"+r.file).sort())!==JSON.stringify(suites[suite].slice().sort()))throw Error("D01_BATCH_INVENTORY");
             for(const r of batch){
-              const key=r.guide+"/"+r.file,src=join(dir,key);
-              if(seen.has(key)||!lstatSync(src).isFile())throw Error("D01_048_DUPLICATE_OR_FILE");
-              seen.add(key);rows.push(r);files.push([src,key]);
+              const key=r.guide+"/"+r.file;
+              if(seen.has(key)||r.sourceRevision!==process.env.D01_CAPTURE_REVISION)throw Error("D01_BATCH_DUPLICATE");
+              seen.add(key);rows.push(r);
+              mkdirSync(join(out,r.guide),{recursive:true,mode:0o700});
+              copyFileSync(join(dir,key),join(out,key));
             }
           }
-          if(seen.size!==4)throw Error("D01_048_COMBINED_INVENTORY");
-          mkdirSync(join(out,"048"),{recursive:true,mode:0o700});
-          for(const [src,key] of files)copyFileSync(src,join(out,key));
+          if(!rows.length||rows.length>13)throw Error("D01_COMBINED_INVENTORY");
           writeFileSync(join(out,"manifest.json"),JSON.stringify(rows,null,2)+"\n",{mode:0o600});
-          console.log("D01_048_COMBINED=4/4");
+          console.log("D01_PRIVATE_QUALIFIED_FRAMES="+rows.length+"/13");
           JS
       - name: Verify actual WebP bytes and guide integration
         id: verify
@@ -241,22 +282,102 @@ jobs:
           node --test --test-reporter=tap scripts/guide-illustrations.test.mjs >"$RUNNER_TEMP/d01-import-test.log" 2>&1 || { echo D01_CAPTURE_IMPORT_TEST=FAIL; exit 1; }
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-import-test.log"
           echo D01_CAPTURE_IMPORT=PASS
-      - name: Verify exact private transient crop inventory without returning image bytes
+      - name: Verify additive guide-only changes and commit locally
         working-directory: private/site
         shell: bash
         run: |
           set -euo pipefail
           umask 077
+          test "$(git rev-parse HEAD)" = "$D01_CAPTURE_REVISION"
           node scripts/guide-illustrations.mjs status >"$RUNNER_TEMP/d01-guide-status.json"
           node --input-type=module <<'JS'
-          import {readFileSync} from "node:fs";
-          const r=JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/d01-guide-status.json","utf8"));
-          const g=r.byGuide.filter(x=>x.guide==="048");
-          if(r.guides!==66||r.planned!==564||r.integrated!==254||r.remaining!==310||r.completeGuides!==18||g.length!==1||g[0].planned!==10||g[0].integrated!==9||g[0].remaining!==1||g[0].complete!==false)throw Error("D01_TRANSIENT_GUIDE_INVENTORY");
-          console.log("D01_TRANSIENT_GUIDES="+JSON.stringify({guides:r.guides,planned:r.planned,integrated:r.integrated,remaining:r.remaining,completeGuides:r.completeGuides,returned:0}));
-          console.log("D01_048_TRANSIENT=9/10");
+          import {readFileSync,writeFileSync} from "node:fs";
+          import {execFileSync} from "node:child_process";
+          import {loadPlan,validateCapture} from "./scripts/guide-illustrations.mjs";
+          import assert from "node:assert/strict";
+          const git=(...args)=>execFileSync("git",args,{encoding:"utf8",stdio:["ignore","pipe","pipe"],maxBuffer:8*1024*1024});
+          const evidence="docs/user-guides/CAPTURE_EVIDENCE.json";
+          const before=JSON.parse(git("show","HEAD:"+evidence)),after=JSON.parse(readFileSync(evidence,"utf8"));
+          const incoming=JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/d01-crops/manifest.json","utf8"));
+          const k=r=>r.guide+"/"+r.file,known=new Map(before.map(r=>[k(r),r])),expected=new Map(incoming.map(r=>[k(r),r]));
+          assert.equal(before.length,250);assert.equal(known.size,250);
+          assert.equal(expected.size,incoming.length);assert.ok(incoming.length>=1&&incoming.length<=13);
+          assert.equal(after.length,250+incoming.length);assert.equal(new Set(after.map(k)).size,after.length);
+          for(const r of after){if(known.has(k(r)))assert.deepEqual(r,known.get(k(r)));else assert.deepEqual(r,expected.get(k(r)));}
+          const allAllowed=new Set(Object.values(JSON.parse(process.env.D01_EXPECTED_SUITES)).flat()),plan=new Map(loadPlan(process.cwd()).map(r=>[k(r),r]));
+          const pages=new Map(),paths=[evidence],images=[];
+          for(const r of incoming){
+            const key=k(r);assert.ok(!known.has(key)&&allAllowed.has(key)&&plan.has(key));assert.equal(r.sourceRevision,process.env.D01_CAPTURE_REVISION);assert.equal(r.captureMethod,"firefox-ci");
+            const image="instrukcii/images/"+key;validateCapture(plan.get(key),r,readFileSync(image));
+            const page=plan.get(key).article.slice(1)+"index.html";
+            if(!pages.has(page))pages.set(page,[]);pages.get(page).push(r.file);paths.push(image);images.push(image);
+          }
+          for(const [page,files] of pages){
+            let html=readFileSync(page,"utf8");
+            for(const file of files){
+              const marker='<figure data-guide-capture="'+file+'">';assert.equal(html.split(marker).length,2);
+              const i=html.indexOf(marker),j=html.indexOf("</figure>",i);assert.ok(j>i);
+              html=html.slice(0,i)+html.slice(j+"</figure>".length);
+            }
+            assert.equal(html,git("show","HEAD:"+page),"Non-figure page modification");paths.push(page);
+          }
+          assert.equal(new Set(paths).size,paths.length);
+          assert.deepEqual(git("diff","--name-only","-z").split("\0").filter(Boolean).sort(),[evidence,...pages.keys()].sort());
+          assert.equal(git("diff","--cached","--name-only"),"");git("add","--",...paths);
+          assert.deepEqual(git("diff","--cached","--name-only","-z").split("\0").filter(Boolean).sort(),paths.slice().sort());
+          const expectedStatus=[["M",evidence],...[...pages.keys()].map(p=>["M",p]),...images.map(p=>["A",p])].map(x=>x.join("\t")).sort();
+          assert.deepEqual(git("diff","--cached","--name-status","--no-renames").trim().split("\n").sort(),expectedStatus);
+          const report=JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/d01-guide-status.json","utf8"));
+          assert.equal(report.guides,66);assert.equal(report.planned,564);assert.equal(report.integrated,after.length);assert.equal(report.remaining,564-after.length);
+          writeFileSync(process.env.RUNNER_TEMP+"/d01-publish-count",String(incoming.length)+"\n",{mode:0o600});
+          console.log("D01_GUIDE_DIFF=PASS");
+          console.log("D01_PRIVATE_READY="+JSON.stringify({added:incoming.length,integrated:report.integrated,planned:report.planned,completeGuides:report.completeGuides,files:paths.length}));
           JS
-          echo D01_IMAGE_RETURN=DISABLED_NO_PRIVATE_KEY_LOCATOR
+          git diff --cached --check >"$RUNNER_TEMP/d01-diff-check.log" 2>&1 || { echo D01_GUIDE_DIFF_CHECK=FAIL; exit 1; }
+          git -c user.name="IWXA guide integration" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Integrate verified original Firefox guide fragments 044-052" >"$RUNNER_TEMP/d01-commit.log" 2>&1 || { echo D01_PRIVATE_COMMIT=FAIL; exit 1; }
+          test "$(git rev-parse HEAD^)" = "$D01_CAPTURE_REVISION"
+          test -z "$(git diff --name-only)"
+          git rev-parse HEAD >"$RUNNER_TEMP/d01-private-commit"
+          echo "D01_PRIVATE_COMMIT=$(cat "$RUNNER_TEMP/d01-private-commit")"
+      - name: Save only verified guide commit to private work branch and verify remote SHA
+        working-directory: private/site
+        env:
+          D01_SITE_TOKEN: ${{ secrets.DOMEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+          umask 077
+          test "$(git rev-parse HEAD)" = "$(cat "$RUNNER_TEMP/d01-private-commit")"
+          test "$(git rev-parse HEAD^)" = "$D01_CAPTURE_REVISION"
+          GH_TOKEN="$D01_SITE_TOKEN" gh api repos/Faust-S/learn.iwxa.ru --jq 'select(.full_name=="Faust-S/learn.iwxa.ru" and .private==true and .permissions.push==true) | .full_name' >"$RUNNER_TEMP/d01-destination" 2>"$RUNNER_TEMP/d01-destination.log"
+          test "$(cat "$RUNNER_TEMP/d01-destination")" = "Faust-S/learn.iwxa.ru"
+          GH_TOKEN="$D01_SITE_TOKEN" gh api repos/Faust-S/learn.iwxa.ru/git/ref/heads/work/2026-12-04-learn-0-4-2 --jq '.object.sha' >"$RUNNER_TEMP/d01-remote-base" 2>"$RUNNER_TEMP/d01-remote-base.log"
+          test "$(cat "$RUNNER_TEMP/d01-remote-base")" = "$D01_CAPTURE_REVISION" || { echo D01_PRIVATE_BASE_CHANGED=FAIL; exit 1; }
+          ask="$RUNNER_TEMP/d01-git-askpass"
+          cat >"$ask" <<'SH'
+          #!/bin/sh
+          case "$1" in
+            *Username*) printf '%s\n' 'x-access-token';;
+            *Password*) printf '%s\n' "$D01_SITE_TOKEN";;
+            *) exit 1;;
+          esac
+          SH
+          chmod 700 "$ask"
+          trap 'rm -f "$ask"' EXIT
+          export GIT_ASKPASS="$ask" GIT_TERMINAL_PROMPT=0
+          git -c credential.helper= -c http.followRedirects=false -c http.sslVerify=true push --porcelain https://github.com/Faust-S/learn.iwxa.ru.git HEAD:refs/heads/work/2026-12-04-learn-0-4-2 >"$RUNNER_TEMP/d01-push.log" 2>&1 || { echo D01_PRIVATE_PUSH=FAIL; exit 1; }
+          GH_TOKEN="$D01_SITE_TOKEN" gh api repos/Faust-S/learn.iwxa.ru/git/ref/heads/work/2026-12-04-learn-0-4-2 --jq '.object.sha' >"$RUNNER_TEMP/d01-remote-after" 2>"$RUNNER_TEMP/d01-remote-after.log"
+          test "$(cat "$RUNNER_TEMP/d01-remote-after")" = "$(cat "$RUNNER_TEMP/d01-private-commit")" || { echo D01_PRIVATE_READBACK=FAIL; exit 1; }
+          echo D01_PRIVATE_PUSH=PASS
+          echo "D01_PRIVATE_INTEGRATED=$(cat "$RUNNER_TEMP/d01-publish-count")"
+          echo "D01_PRIVATE_BRANCH_HEAD=$(cat "$RUNNER_TEMP/d01-private-commit")"
+      - name: Report unresolved suites without losing successful integration
+        shell: bash
+        run: |
+          set -euo pipefail
+          if test -s "$RUNNER_TEMP/d01-failed-suites"; then echo D01_PARTIAL_INTEGRATION=TRUE; exit 1; fi
+          echo D01_ALL_13_INTEGRATED=PASS
       - name: Clean private source and temporary outputs
         if: always()
         shell: bash
