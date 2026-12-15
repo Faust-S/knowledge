@@ -1,4 +1,4 @@
-name: D10 complete 90 public guides and 612 verified illustrations (no publication)
+name: D10 existing seller regression and exact 36-shot preflight (no issuance or publication)
 on:
   push:
     branches: ['ci/once/d10-guide-t3-044-integration/*']
@@ -109,237 +109,55 @@ jobs:
           else
             echo "::error::D10_T3_INSTALL=FAIL"; exit 1
           fi
-      - name: Verify guide structure, original source contracts and types
+      - name: Verify exact six seller scenarios and unchanged qualified public inventory
         working-directory: site
         shell: bash
         run: |
           set -euo pipefail
-          for gate in check:materials check:t3:source check:t2-host-route check:types; do
-            log="$RUNNER_TEMP/d10-t3-${gate//:/-}.log"
-            if npm run "$gate" > "$log" 2>&1; then
-              echo "D10_GUIDE_$gate=PASS"
-              grep -E '^# (tests|pass|fail) [0-9]+$|^D10_GUIDE_STRUCTURAL_REGISTERED=[0-9]+:[0-9]+$' "$log" || true
-            else
-              echo "::error::D10_GUIDE_$gate=FAIL"
-              grep -E '^# (tests|pass|fail) [0-9]+$' "$log" || true
-              grep -E '^not ok [0-9]+ ' "$log" | sed -E 's/^not ok ([0-9]+) .*/D10_GUIDE_FAILED_ORDINAL=\1/' | head -30 || true
-              grep -oE 'TS[0-9]{4}' "$log" | sort | uniq -c | head -20 || true
-              exit 1
-            fi
-          done
-          if npm run check:guide-release > "$RUNNER_TEMP/d10-t3-guide-release.log" 2>&1; then
-            echo "::error::D10_GUIDE_RELEASE_GATE_UNEXPECTED_PASS"; exit 1
-          fi
-          if grep -Fq 'Instruction release blocked: 36 missing screenshots; 0 historical screenshots not qualified on T3 0.4.4' "$RUNNER_TEMP/d10-t3-guide-release.log" &&
-             grep -Fxq '# fail 1' "$RUNNER_TEMP/d10-t3-guide-release.log"; then
-            echo D10_GUIDE_INCOMPLETE_RELEASE_GATE=PASS
-          else
-            echo "::error::D10_GUIDE_INCOMPLETE_RELEASE_GATE=FAIL"; exit 1
-          fi
-      - name: Compile original T3 Host with D10 and one original BLI engine
-        working-directory: site
-        shell: bash
-        run: |
-          if npm run prepare:t3:host -- "$GITHUB_WORKSPACE/original" "$RUNNER_TEMP/d10-portable/platform-inputs.zip" "$RUNNER_TEMP/d10-prepared-host" > "$RUNNER_TEMP/d10-t3-prepare.log" 2>&1; then
-            echo "D10_ORIGINAL_T3_HOST_COMPILE=PASS"
-          else
-            echo "::error::D10_ORIGINAL_T3_HOST_COMPILE=FAIL"
-            # Coordinates and diagnostic codes only; never compiler message text.
-            python3 -c 'import re,sys,zlib; p=re.compile(r"([A-Za-z0-9_-]+\.(?:tsx?|mts))\((\d{1,6}),(\d{1,6})\): error (TS\d{4})"); s=open(sys.argv[1],encoding="utf8",errors="replace").read(); print("\n".join("D10_HOST_TYPE_LOCATION="+format(zlib.crc32(m.group(1).encode()),"08x")+":"+m.group(2)+":"+m.group(3)+":"+m.group(4) for m in p.finditer(s)))' "$RUNNER_TEMP/d10-t3-prepare.log" || true
-            grep -oE 'TS[0-9]{4}|D10_T3_INPUT_[A-Z0-9_]+|ERR_[A-Z0-9_]+|MODULE_NOT_FOUND|ENOENT|ERESOLVE' "$RUNNER_TEMP/d10-t3-prepare.log" | sort | uniq -c | head -40 || true
-            exit 1
-          fi
-      - name: Retain verified inputs within temporary D10 checkout
-        working-directory: site
-        shell: bash
-        run: |
-          if python3 scripts/verify-d10-t3-inputs.py "$RUNNER_TEMP/d10-portable/platform-inputs.zip" --retain > "$RUNNER_TEMP/d10-t3-retain.log" 2>&1; then
-            mv "$RUNNER_TEMP/d10-prepared-host" runtime/t3-platform/0.4.4/prepared-host
-            test -z "$(git status --porcelain)"
-            echo "D10_LOCAL_ORIGINAL_INPUTS=PASS"
-          else
-            echo "::error::D10_LOCAL_ORIGINAL_INPUTS=FAIL"; exit 1
-          fi
-      - name: Remove preparation checkout and downloaded archive
-        shell: bash
-        run: |
-          rm -rf "$GITHUB_WORKSPACE/original" "$RUNNER_TEMP/d10-portable"
-          test ! -e "$GITHUB_WORKSPACE/original"
-          test ! -e "$RUNNER_TEMP/d10-portable"
-          echo "D10_EXTERNAL_PREPARATION_INPUTS_REMOVED=PASS"
-      - name: Qualify restored original commercial logic and Kernel write contract
+          python3 - <<'PY'
+          import json, pathlib, subprocess
+          expected={"seller-selection":"92f52b4bbea81bc5910f3adec1b3442b9ac12e1d","seller-research":"2f61e04f2bc884ca196c279f4f89819cbf7aba89","seller-call":"2176c5c38b50f4ec382f0a47ba61456dec96f489","seller-evidence":"85a9269bb65a9596fbcab5629c60e328ddd5ad89","seller-proposal":"66a415f56fa5dceb64db8edeb34770efaca3960c","seller-next-step":"db8f648c542a0fc759bdea6a9a6d23841c4413cc"}
+          receipt=json.loads(pathlib.Path("docs/d10-guide-t3-044-current-illustrations.json").read_text(encoding="utf-8"))
+          assert receipt["totals"]["currentRegisteredPng"]==612
+          assert receipt["totals"]["currentQualifiedGuides"]==90
+          assert receipt["totals"]["missingPng"]==36
+          files=set(subprocess.check_output(["git","ls-files","-z"]).decode().split("\0"))
+          count=0
+          def activations(v):
+              if isinstance(v,dict): return int(v.get("sellerTrainingActivate") is True)+sum(activations(x) for x in v.values())
+              if isinstance(v,list): return sum(activations(x) for x in v)
+              return 0
+          for slug,blob in expected.items():
+              p="scripts/instruction-captures/"+slug+".json"
+              assert subprocess.check_output(["git","rev-parse","HEAD:"+p],text=True).strip()==blob
+              spec=json.loads(pathlib.Path(p).read_text(encoding="utf-8"))
+              assert spec["slug"]==slug and spec["sellerExercise"] is True and spec["syntheticWorkspace"] is True
+              assert activations(spec)==1
+              assert len(spec["shots"])==len({s["id"] for s in spec["shots"]})==6
+              assert all(s["route"]=="/workspace/#sales" for s in spec["shots"])
+              assert not any(f.startswith("public/assets/instructions/"+slug+"/") for f in files)
+              count+=len(spec["shots"])
+          assert count==36
+          print("D10_SELLER_SOURCE_SCENARIOS=PASS:6:36")
+          PY
+      - name: Run existing seller unit and integration regression without a real access package
         working-directory: site
         shell: bash
         run: |
           set -euo pipefail
-          for gate in check:commercial check:group-e check:crm; do
-            log="$RUNNER_TEMP/d10-t3-${gate//:/-}.log"
-            if npm run "$gate" > "$log" 2>&1; then
-              echo "D10_RESTORED_$gate=PASS"
-              grep -E '^# (tests|pass|fail) [0-9]+$' "$log" || true
-            else
-              echo "::error::D10_RESTORED_$gate=FAIL"
-              grep -E '^# (tests|pass|fail) [0-9]+$' "$log" || true
-              grep -E '^not ok [0-9]+ ' "$log" | sed -E 's/^not ok ([0-9]+) .*/D10_RESTORED_FAILED_ORDINAL=\1/' | head -30 || true
-              grep -oE 'TS[0-9]{4}|ERR_[A-Z_]+|MODULE_NOT_FOUND' "$log" | sort | uniq -c | head -20 || true
-              exit 1
-            fi
-          done
-      - name: Assemble exact original inputs for isolated HTTPS qualification
-        id: production_dist
-        working-directory: site
-        shell: bash
-        run: |
-          if ARTBAZI_LOCAL_HTTPS_ORIGIN=https://127.0.0.1:4342 npm run build > "$RUNNER_TEMP/d10-t3-build.log" 2>&1; then
-            echo "D10_T3_LOOPBACK_DIST=PASS"
+          log="$RUNNER_TEMP/d10-t3-seller-regression.log"
+          if npm run sales:test > "$log" 2>&1; then
+            echo "D10_SELLER_EXISTING_REGRESSION=PASS"
+            grep -E '^# (tests|pass|fail) [0-9]+$' "$log" || true
           else
-            echo "::error::D10_T3_ONE_REPO_DIST=FAIL"
-            grep -oE 'MATERIAL_[A-Z_]+|D10_HOME_[A-Z_]+|D10_UX_[A-Z_]+|check-materials-dist\.mjs:[0-9]+:[0-9]+' "$RUNNER_TEMP/d10-t3-build.log" | sort -u | head -20 || true
-            grep -E '^D10_MATERIAL_LINK_(FROM|TO)=/([a-z0-9-]+/)*$' "$RUNNER_TEMP/d10-t3-build.log" || true
-            grep -oE 'D10_T3_(BUILD|ASSEMBLY)_PHASE=[A-Z_]+|\[prerender:ssr-fail\]|\[prerender\] SSR done\. ok=[0-9]+ fail=[0-9]+' "$RUNNER_TEMP/d10-t3-build.log" | tail -30 || true
-            grep -oE 'TS[0-9]{4}|D10_T3_(INPUT|SHELL)_[A-Z0-9_]+|T3_DOMAIN_OFFLINE_[A-Z0-9_]+|T3_PWA_[A-Z0-9_]+|ERR_[A-Z0-9_]+|MODULE_NOT_FOUND|ENOENT|ERESOLVE' "$RUNNER_TEMP/d10-t3-build.log" | sort | uniq -c | head -40 || true
-            grep -E '^D10_(HOME|MATERIALS|UNIFIED_UX)_[A-Z_]+=(PASS|NOT_RUN|[0-9]+)$' "$RUNNER_TEMP/d10-t3-build.log" || true
+            echo "::error::D10_SELLER_EXISTING_REGRESSION=FAIL"
+            grep -E '^# (tests|pass|fail) [0-9]+$' "$log" || true
+            grep -E '^not ok [0-9]+ ' "$log" | sed -E 's/^not ok ([0-9]+) .*/D10_SELLER_FAILED_ORDINAL=\1/' | head -20 || true
+            grep -oE 'ERR_[A-Z_]+|MODULE_NOT_FOUND|TS[0-9]{4}' "$log" | sort | uniq -c | head -20 || true
             exit 1
           fi
-      - name: Check exact isolated snapshot and original kernel before browser
-        working-directory: site
-        shell: bash
-        run: |
-          node --input-type=module <<'JS'
-          import assert from "node:assert/strict";
-          import {readFileSync} from "node:fs";
-          import {createHash} from "node:crypto";
-          const read=p=>JSON.parse(readFileSync("dist/"+p,"utf8"));
-          const r=read("artbazi-t3-build.json"),d=read("_iwxa/domain.json"),m=read("t3-offline-manifest.json");
-          assert.equal(r.origin,"https://127.0.0.1:4342");
-          assert.equal(r.qualificationOnly,true);
-          assert.equal(r.platformVersion,"0.4.4");
-          assert.equal(r.sourceCommit,"100dcb40bfb95fbdd495a6b91c92dbc379e6e035");
-          assert.equal(r.productionGrantsIssued,false);
-          assert.equal(r.publication,"NOT_ACTIVATED");
-          assert.equal(d.origin,r.origin);
-          assert.equal(d.runtime.artifactId,"iwxa-kernel-k036-security-20261204-qualified.1");
-          assert.equal(m.domain_origin,r.origin);
-          assert.equal(m.complete_static_tree,true);
-          const sha=b=>createHash("sha256").update(b).digest("hex");
-          assert.equal(sha(readFileSync("dist/_iwxa/runtime/0.3.6/runtime.js")),"6faf7e4f8d2b0d986d3113e11a039ffa934d086735524bc59400e2ae387aac75");
-          for(const f of m.files){const b=readFileSync("dist"+(f.source||f.path));assert.equal(b.length,f.bytes);assert.equal(sha(b),f.sha256)}
-          console.log("D10_LOOPBACK_ORIGINAL_SNAPSHOT=PASS");
-          JS
-      - name: Check real instruction pages and offline inventory
-        working-directory: site
-        shell: bash
-        run: |
-          set -euo pipefail
-          log="$RUNNER_TEMP/d10-t3-guide-dist.log"
-          if npm run check:materials:dist > "$log" 2>&1; then
-            grep -E '^D10_(INSTRUCTION_(STATIC_PAGES|OFFLINE_PAGES)|MATERIALS_DIST)=(PASS|[0-9]+)$' "$log"
-          else
-            echo "::error::D10_GUIDE_DIST=FAIL"
-            grep -oE '(INSTRUCTION|MATERIAL)_[A-Z_]+' "$log" | sort -u | head -25 || true
-            exit 1
-          fi
-          log="$RUNNER_TEMP/d10-t3-final-links.log"
-          if npm run check:links > "$log" 2>&1 && grep -Fxq 'D10_DIST_LINKS=PASS' "$log" && grep -Fxq 'D10_DIST_LINKS_SCOPE=COMPLETE' "$log"; then
-            grep -E '^D10_DIST_(LINKS|LINKS_SCOPE|LINKS_DEFERRED|HTML|REQUIRED_ROUTES|LOCAL_LINKS|EXTERNAL_REFERENCES|FRAGMENT_BROWSER_REVIEW)=(PASS|COMPLETE|[0-9]+)$' "$log"
-          else
-            echo "::error::D10_FINAL_NATIVE_LINKS=FAIL"
-            exit 1
-          fi
-          echo D10_GUIDE_NATIVE_BUILD_AND_LINKS=PASS
-      - name: Verify all rendered historical and missing evidence markers
-        working-directory: site
-        shell: bash
-        run: |
-          set -euo pipefail
-          node --experimental-strip-types --input-type=module <<'JS'
-          import assert from "node:assert/strict";
-          import {readFileSync,existsSync} from "node:fs";
-          import {parse} from "node-html-parser";
-          import {INSTRUCTIONS,instructionPath} from "./src/data/instructions.ts";
-          import {INSTRUCTION_SHOTS} from "./src/data/instruction-screenshots.ts";
-          const receipt=JSON.parse(readFileSync("docs/d10-guide-t3-044-current-illustrations.json","utf8"));
-          const current=new Set(receipt.guides.flatMap(g=>g.shots.map(s=>s.key)));
-          const {createHash}=await import("node:crypto");
-          assert.equal(receipt.guides.length,90);
-          assert.equal(current.size,612);
-          assert.equal(Object.keys(INSTRUCTION_SHOTS).length,612);
-          const seller=new Set(["seller-selection","seller-research","seller-call","seller-evidence","seller-proposal","seller-next-step"]);
-          const incomplete=INSTRUCTIONS.filter(g=>g.steps.some(s=>s.image&&!INSTRUCTION_SHOTS[g.slug+"/"+s.image]));
-          assert.equal(incomplete.length,6);
-          assert.deepEqual(new Set(incomplete.map(g=>g.slug)),seller);
-          assert.ok(incomplete.every(g=>g.steps.filter(s=>s.image).length===6&&g.steps.every(s=>!s.image||!INSTRUCTION_SHOTS[g.slug+"/"+s.image])));
-          assert.equal(receipt.totals.currentRegisteredPng,612);
-          assert.equal(receipt.totals.currentQualifiedGuides,90);
-          assert.equal(receipt.totals.missingPng,36);
-          console.log("D10_PUBLIC_GUIDE_COMPLETENESS=PASS:90:612");
-          console.log("D10_SELLER_ONLY_REMAINING=PASS:6:36");
-
-          const verified=new Set();
-          for(const guide of receipt.guides){
-            for(const shot of guide.shots){
-              assert.ok(!verified.has(shot.key));
-              verified.add(shot.key);
-              const entry=INSTRUCTION_SHOTS[shot.key];
-              assert.equal(entry.revision,guide.sourceRevision);
-              assert.equal(entry.width,shot.width);
-              assert.equal(entry.height,shot.height);
-              assert.equal(entry.historical,undefined);
-              assert.equal(entry.src,"/assets/instructions/"+shot.key+".png");
-              const png=readFileSync("public"+entry.src);
-              assert.equal(createHash("sha256").update(png).digest("hex"),shot.sha256);
-              assert.equal(createHash("sha1").update("blob "+png.length+"\\0".replace("\\0","\0")).update(png).digest("hex"),shot.gitBlob);
-            }
-          }
-          assert.equal(verified.size,612);
-          console.log("D10_GUIDE_VERIFIED_PNG_RECEIPT=PASS:612");
-
-          let guides=0,qualified=0,historical=0,missing=0,historicalGuides=0,missingGuides=0;
-          for(const g of INSTRUCTIONS){
-            const doc=parse(readFileSync("dist"+instructionPath(g.slug)+"index.html","utf8"));
-            const article=doc.querySelector('article[data-instruction="'+g.slug+'"]');
-            assert.ok(article,"D10_GUIDE_ARTICLE_MISSING");
-            let h=0,m=0;
-            for(const step of g.steps){
-              if(!step.image)continue;
-              const key=g.slug+"/"+step.image,shot=INSTRUCTION_SHOTS[key],block=article.querySelector('[data-instruction-step="'+step.id+'"]');
-              assert.ok(block,"D10_GUIDE_STEP_MISSING");
-              const figure=block.querySelector('figure[data-instruction-screenshot="'+step.image+'"]');
-              if(!shot){assert.equal(figure,null,"D10_GUIDE_FALSE_IMAGE");m++;missing++;continue;}
-              assert.ok(figure,"D10_GUIDE_FIGURE_MISSING");
-              const old=!current.has(key);
-              assert.equal(figure.getAttribute("data-instruction-evidence"),old?"historical":"qualified","D10_GUIDE_EVIDENCE_STATUS");
-              const warning=figure.querySelector("[data-instruction-historical-notice]");
-              if(old){assert.ok(warning?.text.includes("не подтверждён на T3 0.4.4"),"D10_GUIDE_HISTORICAL_NOTICE");h++;historical++;}
-              else{assert.equal(warning,null,"D10_GUIDE_FALSE_HISTORICAL_NOTICE");qualified++;}
-              assert.equal(figure.querySelector("img")?.getAttribute("src"),shot.src);
-              assert.ok(existsSync("dist"+shot.src));
-            }
-            for(const [kind,n] of [["historical",h],["missing",m]]){
-              const marker=article.querySelector("[data-instruction-"+kind+"-count]");
-              if(n)assert.equal(marker?.getAttribute("data-instruction-"+kind+"-count"),String(n));
-              else assert.equal(marker,null);
-            }
-            historicalGuides+=Number(h>0);missingGuides+=Number(m>0);guides++;
-          }
-          assert.deepEqual([guides,qualified,historical,missing,historicalGuides,missingGuides],[96,612,0,36,0,6]);
-          console.log("D10_RENDERED_GUIDE_EVIDENCE=PASS:96:612:0:36");
-          console.log("D10_RENDERED_GUIDE_HISTORICAL_GROUPS=0");
-          console.log("D10_RENDERED_GUIDE_MISSING_GROUPS=6");
-          JS
-      - name: Check generated route tree reproducibility independently
-        if: always() && steps.production_dist.outcome == 'success'
-        working-directory: site
-        shell: bash
-        run: |
-          set -euo pipefail
-          printf '%s  %s\n' '57c7e434506016342449b8a146beb92f03da488ab905291236b733500f2bb068' 'src/routeTree.gen.ts' | sha256sum --check --status
-          if git diff --quiet -- src/routeTree.gen.ts; then
-            echo D10_GUIDE_GENERATED_ROUTE_TREE=PASS
-          else
-            echo D10_GUIDE_GENERATED_ROUTE_TREE=FAIL
-            exit 1
-          fi
+          echo D10_SELLER_REAL_PACKAGE_ISSUANCE=NOT_RUN
+          echo D10_SELLER_BROWSER_QUALIFICATION=NOT_RUN
       - name: Delete all private inputs, output and logs
         if: always()
         shell: bash
