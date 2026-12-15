@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      D01_CAPTURE_REVISION: 9a82b643ba1d137aff1a6ad8b06d29585bed36be
+      D01_CAPTURE_REVISION: 263f112e3403c0dc9eeed700201499439f98784c
       D01_CAPTURE_SUITE: public-guide-integration
       D01_EXPECTED_SUITES: '{"workspace-recovery":["061/01-filter.webp","061/02-archive.webp","061/03-trash.webp","061/04-restore.webp","061/05-reopen.webp","061/06-backup.webp","061/07-import.webp","061/08-history.webp"]}'
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
@@ -30,7 +30,7 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-public-crops-workspace-recovery --revision site=9a82b643ba1d137aff1a6ad8b06d29585bed36be --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-public-crops-workspace-recovery --revision site=263f112e3403c0dc9eeed700201499439f98784c --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Verify private source identity and exact work branch
         env:
           GH_TOKEN: ${{ secrets.DOMEN }}
@@ -46,7 +46,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 9a82b643ba1d137aff1a6ad8b06d29585bed36be
+          ref: 263f112e3403c0dc9eeed700201499439f98784c
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -94,7 +94,7 @@ jobs:
           set -euo pipefail
           umask 077
           test "$(git rev-parse HEAD)" = "$D01_CAPTURE_REVISION"
-          test "$(git rev-parse HEAD^{tree})" = "c6ece28e663133954f58a0348ca3daddbe2c404d"
+          test "$(git rev-parse HEAD^{tree})" = "8ccf1f3010558f6e2f3543762b835e08d1470487"
           test "$(git -C ../../original/core rev-parse HEAD)" = "100dcb40bfb95fbdd495a6b91c92dbc379e6e035"
           test "$(git -C ../assistant rev-parse HEAD)" = "c9d83058f0b84f150379038819f3db7c680ce537"
           node --test --test-reporter=tap scripts/guide-illustrations.test.mjs scripts/test-preview-origin.mjs >"$RUNNER_TEMP/d01-test.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d01-test.log" | cut -c1-100 | head -30 || true; exit 1; }
@@ -400,7 +400,7 @@ jobs:
             // Match the exact approved page of each crop, not a previous suite's prefix.
             const row=plan.get(key(r));
             assert.ok(row,'Unknown capture plan row');
-            const approvedRoutes={"061/01-filter.webp":"/workspace/?learn_view=all#/domain","061/02-archive.webp":"/ii-v-obrazovanii/","061/03-trash.webp":"/workspace/lifecycle/#/trash","061/04-restore.webp":"/workspace/lifecycle/#/trash","061/05-reopen.webp":"/workspace/#/domain","061/06-backup.webp":"/workspace/lifecycle/#/trash","061/07-import.webp":"/workspace/exchange/#/home","061/08-history.webp":"/workspace/?learn_view=evidence#/domain"};
+            const approvedRoutes={"061/01-filter.webp":"/workspace/?learn_view=evidence#/domain","061/02-archive.webp":"/ii-v-obrazovanii/","061/03-trash.webp":"/workspace/lifecycle/#/trash","061/04-restore.webp":"/workspace/lifecycle/#/trash","061/05-reopen.webp":"/workspace/#/domain","061/06-backup.webp":"/workspace/lifecycle/#/trash","061/07-import.webp":"/workspace/exchange/#/home","061/08-history.webp":"/workspace/?learn_view=evidence#/domain"};
             const expectedRoute=approvedRoutes[key(r)];
             assert.ok(expectedRoute,'Unapproved workspace recovery capture route');
             const parse=value=>{
