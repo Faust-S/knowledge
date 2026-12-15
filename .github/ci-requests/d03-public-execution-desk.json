@@ -1,0 +1,10 @@
+{
+  "workflow": "d03-public-execution-desk",
+  "prepared": "a3c13ce5cb95e1fa2592af185885376d050e2aed",
+  "site": "1b3500bdcd778dafd7e70a08e8b1cf6b07c7f216",
+  "siteTree": "23abed97fe74aec22169bd3788bf1a1284b531ad",
+  "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+  "platform": "0.4.4",
+  "build": false,
+  "profile": "original-host-activation-no-delivery"
+}
