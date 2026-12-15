@@ -1,0 +1,9 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "37c8515cb01f9b86a369bb5ae9954d4483b7d62a",
+  "domain_sha": "b2db09283f8e2d3aae8525647fdc114522a001d5",
+  "projection_sha": "b2db09283f8e2d3aae8525647fdc114522a001d5",
+  "akis_sha": "2da527e6508582c7f3f5b21316a73e111505f865",
+  "profile": "Q110_RETURN_ROUTE_SURVEY",
+  "reason": "Qualify Q110 bounded independent return-trip opportunities in frozen CASE006 schedules"
+}
