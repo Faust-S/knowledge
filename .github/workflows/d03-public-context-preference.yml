@@ -1,0 +1,153 @@
+name: D03 public context and questionnaire separation qualification
+on:
+  push:
+    branches:
+      - 'ci/once/d03-public-context-preference/aabf42c25796897b5583c0f2c9955581b2c38687'
+    paths:
+      - '.github/ci-requests/d03-public-context-preference.json'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  journey:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SITE_PIN: aabf42c25796897b5583c0f2c9955581b2c38687
+      SITE_TREE: 41216f564cb38ea05a0d667364212c836a73b2df
+      CORE_PIN: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+      ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      ARTBAZY_PRERENDER_WORKERS: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-control
+          fetch-depth: 2
+          persist-credentials: false
+          show-progress: false
+      - name: Verify exact one-time request
+        working-directory: ci-control
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$BEFORE"
+          test "$(git diff --name-status HEAD^ HEAD)" = "$(printf 'A\t.github/ci-requests/d03-public-context-preference.json')"
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          const q=JSON.parse(readFileSync('.github/ci-requests/d03-public-context-preference.json','utf8')),e=process.env;
+          if(q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.profile!=='original-host-activation-no-delivery'||e.GITHUB_REF_NAME!=='ci/once/d03-public-context-preference/aabf42c25796897b5583c0f2c9955581b2c38687')process.exit(1);
+          console.log('ONE_TIME_REQUEST=PASS');
+          JS
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazy.ru
+          ref: aabf42c25796897b5583c0f2c9955581b2c38687
+          token: ${{ secrets.DOMEN }}
+          path: private-site
+          persist-credentials: false
+          show-progress: false
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+          path: original-t3
+          sparse-checkout: packages/t3-core
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: c9d83058f0b84f150379038819f3db7c680ce537
+          token: ${{ secrets.DOMEN }}
+          path: original-assistant
+          sparse-checkout: browser-local-inference/domain-assistant
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Verify exact source revisions and original portable platform
+        shell: bash
+        env:
+          PLATFORM_ARTIFACT_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d03-host-types"
+          mkdir -p "$stage"
+          test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
+          test "$(git -C private-site rev-parse HEAD^{tree})" = "$SITE_TREE"
+          test "$(git -C original-t3 rev-parse HEAD)" = "$CORE_PIN"
+          test "$(git -C original-assistant rev-parse HEAD)" = "$ASSISTANT_PIN"
+          echo EXACT_SOURCE_PINS=PASS
+          curl -fsSL --retry 2 -H "Authorization: Bearer $PLATFORM_ARTIFACT_TOKEN" -H 'Accept: application/vnd.github+json' -o "$stage/release-artifact.zip" https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/16537559858/zip
+          printf '%s  %s\n' 3d452d512611c5f2c50cfac2903cba8dd6f5a8986c4c22753fa1ce36803c5a3a "$stage/release-artifact.zip" | sha256sum --check --status
+          unzip -p "$stage/release-artifact.zip" platform-inputs.zip > "$stage/platform-inputs.zip"
+          printf '%s  %s\n' 9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb "$stage/platform-inputs.zip" | sha256sum --check --status
+          cd private-site
+          if node scripts/t3-platform-inputs.mjs verify "$stage/platform-inputs.zip" >"$stage/platform.log" 2>&1; then echo ORIGINAL_PLATFORM=PASS; else echo ORIGINAL_PLATFORM=FAIL; exit 1; fi
+      - name: Native research boundary cumulative regression
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          log="$RUNNER_TEMP/d03-host-types/native.log"
+          trap 'rm -f "$log"' EXIT
+          status=0
+          node --test runtime/artbazy-module/stored-financial-inputs.test.mjs runtime/artbazy-module/stored-cash-calendar-inputs.test.mjs runtime/artbazy-module/stored-linked-cash-inputs.test.mjs runtime/artbazy-module/stored-linked-cash-balances.test.mjs runtime/artbazy-module/stored-linked-cash-handoff.test.mjs runtime/artbazy-module/professional-linked-cash-original-engine.test.mjs runtime/artbazy-module/stored-financial-inputs-wiring.test.mjs runtime/artbazy-module/stored-cash-calendar-inputs-wiring.test.mjs runtime/artbazy-module/stored-linked-cash-inputs-wiring.test.mjs runtime/artbazy-module/stored-linked-cash-balances-wiring.test.mjs runtime/artbazy-module/stored-linked-cash-handoff-wiring.test.mjs runtime/artbazy-module/public-execution-index.test.mjs runtime/artbazy-module/public-command-boundary.test.mjs runtime/artbazy-module/cabinet-execution.test.mjs runtime/artbazy-module/cabinet-document-archive.test.mjs runtime/artbazy-module/historical-archive-read.test.mjs runtime/artbazy-module/historical-archive-index.test.mjs runtime/artbazy-module/public-cabinet-archive-index.test.mjs runtime/artbazy-module/cabinet-historical-index.test.mjs runtime/artbazy-module/public-cabinet-archive-wiring.test.mjs runtime/artbazy-module/public-research-index.test.mjs runtime/artbazy-module/historical-research-read.test.mjs runtime/artbazy-module/cabinet-data.test.mjs runtime/artbazy-module/cabinet-context-preference.test.mjs runtime/artbazy-module/public-command-boundary-wiring.test.mjs runtime/artbazy-module/cabinet-data-entry-wiring.test.mjs runtime/artbazy-module/stored-enterprise-data.test.mjs runtime/artbazy-module/stored-enterprise-data-wiring.test.mjs runtime/artbazy-module/cabinet-enterprise-overview.test.mjs runtime/artbazy-module/cabinet-enterprise-overview-wiring.test.mjs runtime/artbazy-module/public-archive-document.test.mjs runtime/artbazy-module/historical-archive-viewer-wiring.test.mjs runtime/artbazy-module/historical-archive-recovery-wiring.test.mjs runtime/artbazy-module/historical-archive-recovery.test.mjs runtime/artbazy-module/historical-effect-view.test.mjs runtime/artbazy-module/w5-offer-fact-effect.test.mjs runtime/artbazy-module/cabinet-offer-fact-effect.test.mjs runtime/artbazy-module/effect-work-read.test.mjs runtime/artbazy-module/historical-effect-task.test.mjs runtime/artbazy-module/historical-decision-view.test.mjs runtime/artbazy-module/cabinet-offer-fact.test.mjs runtime/artbazy-module/research-work-read.test.mjs runtime/artbazy-module/cabinet-execution-journal.test.mjs runtime/artbazy-module/cabinet-period-sources.test.mjs runtime/artbazy-module/cabinet-commercial.test.mjs runtime/artbazy-module/cabinet-offer-execution.test.mjs runtime/artbazy-module/cabinet-offer-plan.test.mjs runtime/artbazy-module/cabinet-offer-decision-execution.test.mjs runtime/artbazy-module/retained-public-command-specs.test.mjs runtime/artbazy-module/cabinet-enterprise-card-wiring.test.mjs runtime/artbazy-module/cabinet-enterprise-card-owner.test.mjs runtime/artbazy-module/cabinet-free-product-boundary.test.mjs runtime/artbazy-module/public-historical-research-desk.test.mjs runtime/artbazy-module/public-historical-execution-desk.test.mjs runtime/artbazy-module/public-historical-subject-desk.test.mjs runtime/artbazy-module/public-route-editor-exclusion.test.mjs runtime/artbazy-module/public-calculation-entry-boundary.test.mjs runtime/artbazy-module/public-commercial-overview-boundary.test.mjs runtime/artbazy-module/public-context-preference-boundary.test.mjs >"$log" 2>&1 || status=$?
+          grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$log" || true
+          if test "$status" -ne 0; then
+            node --input-type=module - "$log" <<'JS'
+          import {readFileSync} from 'node:fs';
+          const s=readFileSync(process.argv[2],'utf8');
+          for(const m of [...s.matchAll(/(?:^|\n)not ok (\d+) /g)].slice(0,40))console.log('FAILED_TEST_INDEX='+m[1]);
+          for(const m of [...s.matchAll(/(?:[a-z0-9-]+)\.test\.mjs:\d+:\d+/g)].slice(0,40))console.log('FAILED_TEST_LOCATION='+m[0]);
+          for(const c of [...new Set(s.match(/\b(?:ARTBAZY_[A-Z0-9_]{3,100}|PAYMENT_LINK_[A-Z0-9_]{3,100}|CALC_[A-Z0-9_]{3,100}|ERR_[A-Z0-9_]{3,80}|SyntaxError|AssertionError|TypeError|ReferenceError)\b/g)||[])].slice(0,40))console.log('ERROR_CODE='+c);
+          JS
+            echo NATIVE_ADDRESS=FAIL
+            exit "$status"
+          fi
+          echo NATIVE_ADDRESS=PASS
+      - name: Inventory local public source graph
+        working-directory: private-site
+        shell: bash
+        run: node scripts/audit-artbazy-public-source-graph.mjs
+      - name: Typecheck and activate candidate in original Host and validate original assistant
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d03-host-types"
+          status=0
+          npm run prepare:t3:host -- "$GITHUB_WORKSPACE/original-t3/packages/t3-core" "$stage/host" "$stage/platform-inputs.zip" "$GITHUB_WORKSPACE/original-assistant" --typecheck-only >"$stage/host-types.log" 2>&1 || status=$?
+          node --input-type=module - "$stage/host-types.log" "$status" <<'JS'
+          import {readFileSync} from 'node:fs';
+          const s=readFileSync(process.argv[2],'utf8'),status=Number(process.argv[3]);
+          const diagnostics=[...s.matchAll(/(?:^|\n)[^\n]*?([A-Za-z0-9_.-]+\.(?:tsx?|mjs|mts))\((\d+),(\d+)\):\s*error\s+(TS\d+)/g)];
+          for(const m of diagnostics.slice(0,180))console.log('TYPE_DIAGNOSTIC='+m[1]+':'+m[2]+':'+m[3]+':'+m[4]);
+          console.log('TYPE_DIAGNOSTIC_COUNT='+diagnostics.length);
+          const codes=[...new Set(s.match(/\b(?:ARTBAZY_[A-Z0-9_]{3,100}|T3_[A-Z0-9_]{3,100}|T2_[A-Z0-9_]{3,100}|TS[0-9]{4}|ERR_[A-Z0-9_]{3,80})\b/g)||[])];
+          for(const c of codes.slice(0,60))console.log('QUALIFICATION_CODE='+c);
+          for(const l of s.split('\n'))if(/^ARTBAZY_HOST_DOM_(?:COUNTS|FAILED_TEST|ERROR|DIFF|LOAD_ERROR|REPORT_ABSENT)/.test(l))console.log(l.slice(0,260));
+          if(!s.includes('ARTBAZY_PUBLIC_HOST_TYPES_PASS')){console.log('ORIGINAL_HOST_TYPES=FAIL');process.exit(1)}
+          if(status||!s.includes('ARTBAZY_T3_HOST_TYPECHECK_PASS')||!s.includes('ARTBAZY_PUBLIC_HOST_ACTIVATION_PASS')){console.log('ORIGINAL_HOST_TYPES=PASS');console.log('ORIGINAL_HOST_15_COMMAND_ACTIVATION=FAIL');process.exit(1)}
+          console.log('ORIGINAL_HOST_TYPES=PASS');
+          console.log('ORIGINAL_HOST_15_COMMAND_ACTIVATION=PASS');
+          console.log('ORIGINAL_HOST_DOM_TESTS=PASS');
+          console.log('ORIGINAL_ASSISTANT_SOURCE=PASS');
+          console.log('SITE_BUILD=NOT_RUN');
+          console.log('DEPLOYMENT=NOT_RUN');
+          JS
+      - name: Remove private inputs and raw logs
+        if: always()
+        shell: bash
+        run: rm -rf -- "$GITHUB_WORKSPACE/private-site" "$GITHUB_WORKSPACE/original-t3" "$GITHUB_WORKSPACE/original-assistant" "$RUNNER_TEMP/d03-host-types"
