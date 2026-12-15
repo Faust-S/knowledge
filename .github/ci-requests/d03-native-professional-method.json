@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "0d7a8ded15c3390ac263961bba5c849a121619ea",
+  "profile": "internal-sou-w5-cabinet-signed-host-fixtures",
+  "revisions": {
+    "subject": "fab3d435e3343a2de12667c9af816381d7897b9a"
+  },
+  "reason": "Qualify explicit W5 private cabinet selection, stale read invalidation and original signed Host contract fixtures with no production admission."
+}
