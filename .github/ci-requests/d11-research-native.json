@@ -1,0 +1,9 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "8fc7a1b441c0b719f7d4758d1e136f11e2bf75c4",
+  "domain_sha": "d6556bb74ff03ea847dd1cc2a0194f2d7b699fb0",
+  "projection_sha": "3844f75b9de19111b99a406d9946de4a79b703fc",
+  "akis_sha": "2da527e6508582c7f3f5b21316a73e111505f865",
+  "profile": "Q104_PHYSICAL_RESERVES",
+  "reason": "Qualify Q104 joint physical staging capacity return deadline and initial reusable pallet reserve placement with original Q100 solver"
+}
