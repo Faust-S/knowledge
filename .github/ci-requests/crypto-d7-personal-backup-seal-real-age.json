@@ -1,0 +1,10 @@
+{
+  "workflow_id": "crypto-d7-personal-backup-seal-real-age",
+  "prepared_sha": "455af1274874fa5a371a900e62ed0e2254eb93e9",
+  "candidate_sha": "796c205f2800da2288ba6015668df35f1126ba06",
+  "candidate_tree": "c22402e83682701cef7ac8f109b1c70e90e7f710",
+  "original_probe_blob": "7ba998adbf5e008e1d69db395e6b63ebf69c3d58",
+  "probe_blob": "e685d2fc8a964afe3e8be216eb145e497192472d",
+  "age_archive_sha256": "63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd",
+  "purpose": "Qualify opt-in personal BACKUP through original signed D1 and public D7 with official age; no private source or product admission."
+}
