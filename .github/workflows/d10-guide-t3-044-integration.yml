@@ -31,7 +31,7 @@ jobs:
         with:
           repository: Faust-S/artbazi.ru
           ref: b8e0249679109c71c7e6b0ec1e4f6ac3d943500c
-          fetch-depth: 32
+          fetch-depth: 64
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
