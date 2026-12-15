@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d10-public-guide-png-transfer",
+  "prepared_sha": "1dbe3efed3398bb23b34e9b8e1f21a7ebf566103",
+  "profile": "public-png-only",
+  "revisions": {
+    "site": "ca7c23028978a7ba600414d9e3dd56e5c8bff646"
+  }
+}
