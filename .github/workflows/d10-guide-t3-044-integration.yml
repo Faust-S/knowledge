@@ -1,4 +1,4 @@
-name: D10 seller guides - qualify exact capture-only delta and signed TEST fixture
+name: D10 seller guides - saved-card focus and original signed TEST file
 on:
   push:
     branches: ['ci/once/d10-guide-t3-044-integration/*']
@@ -25,12 +25,12 @@ jobs:
           path: ci-harness
       - name: Exact immutable request before private access
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-t3-044-integration --profile d10-044-guide-integration-no-publication --revision site=c9321c6e4aa2f059f6993424e2080fac4d35837d --revision tree=912290604108c3f34989019cf40744954141fce9 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision issuer=cfcd8d9c9d2d88a9e5c29248043be4d6d848cd78
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-t3-044-integration --profile d10-044-guide-integration-no-publication --revision site=a192f39c8788e3c294816a028b0d073099826222 --revision tree=7a5f93d47cdf814ebf5ce83e0d6d6aa22aae3143 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision issuer=cfcd8d9c9d2d88a9e5c29248043be4d6d848cd78
       - name: Checkout exact D10 guide candidate
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: c9321c6e4aa2f059f6993424e2080fac4d35837d
+          ref: a192f39c8788e3c294816a028b0d073099826222
           fetch-depth: 64
           token: ${{ secrets.DOMEN }}
           path: site
@@ -57,16 +57,20 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          test "$(git -C site rev-parse HEAD)" = 'c9321c6e4aa2f059f6993424e2080fac4d35837d'
-          test "$(git -C site rev-parse HEAD^{tree})" = '912290604108c3f34989019cf40744954141fce9'
+          test "$(git -C site rev-parse HEAD)" = 'a192f39c8788e3c294816a028b0d073099826222'
+          test "$(git -C site rev-parse HEAD^{tree})" = '7a5f93d47cdf814ebf5ce83e0d6d6aa22aae3143'
           test "$(gh api repos/Faust-S/knowledge/actions/runs/49565967253 --jq .conclusion)" = success
           test "$(gh api repos/Faust-S/knowledge/actions/runs/49565967253 --jq .head_sha)" = c073543d5c8a76549df77500ba6f1d103a4bf03d
-          git -C site diff --exit-code 0f5fc4e9baa305987fac2d5d06137e30712d32c8 HEAD -- runtime/t3-platform src/services src/features src/components/service public/artbazi-ui.js bun.lock >/dev/null
+          git -C site diff --exit-code 0f5fc4e9baa305987fac2d5d06137e30712d32c8 HEAD -- runtime/t3-platform src/services src/features src/components/service public/artbazi-ui.js bun.lock >/dev/null ':(exclude)src/features/artbazy-sales/app/SalesBase.tsx' ':(exclude)src/features/artbazy-sales/app/SalesWorkspace.tsx' ':(exclude)src/features/artbazy-sales/tests/sales-base-navigation.test.mjs'
           test "$(gh api repos/Faust-S/knowledge/actions/runs/49571605688 --jq .conclusion)" = success
           test "$(gh api repos/Faust-S/knowledge/actions/runs/49571605688 --jq .head_sha)" = 6e8929fd405e5f9cfe25ba39ac092865613d2601
-          test "$(git -C site diff --name-only 4a4293d25a6c9d8ed946fb1101e79e7f2049d7a4 HEAD)" = "$(printf '%s\n' 'docs/D10_GUIDE_T3_044_INTEGRATION_RU.md' 'docs/d10-guide-t3-044-current-illustrations.json' 'public/assets/instructions/decision-continuation/branch.png' 'public/assets/instructions/decision-continuation/counts.png' 'public/assets/instructions/decision-continuation/new.png' 'public/assets/instructions/decision-continuation/reopen.png' 'public/assets/instructions/decision-continuation/return.png' 'public/assets/instructions/decision-continuation/root.png' 'public/assets/instructions/decision-continuation/save.png' 'public/assets/instructions/decision-continuation/start.png' 'public/assets/instructions/plan-action/filter.png' 'public/assets/instructions/plan-review/reopen.png' 'public/assets/instructions/plan-review/save.png' 'scripts/capture-instruction-fragments.py' 'src/data/instruction-screenshots.ts')"
-          git -C site diff --exit-code 4a4293d25a6c9d8ed946fb1101e79e7f2049d7a4 HEAD -- runtime scripts src/components src/features src/services bun.lock public/artbazi-ui.js >/dev/null ':(exclude)scripts/capture-instruction-fragments.py'
+          test "$(git -C site diff --name-only 4a4293d25a6c9d8ed946fb1101e79e7f2049d7a4 HEAD)" = "$(printf '%s\n' 'docs/D10_GUIDE_T3_044_INTEGRATION_RU.md' 'docs/d10-guide-t3-044-current-illustrations.json' 'public/assets/instructions/decision-continuation/branch.png' 'public/assets/instructions/decision-continuation/counts.png' 'public/assets/instructions/decision-continuation/new.png' 'public/assets/instructions/decision-continuation/reopen.png' 'public/assets/instructions/decision-continuation/return.png' 'public/assets/instructions/decision-continuation/root.png' 'public/assets/instructions/decision-continuation/save.png' 'public/assets/instructions/decision-continuation/start.png' 'public/assets/instructions/plan-action/filter.png' 'public/assets/instructions/plan-review/reopen.png' 'public/assets/instructions/plan-review/save.png' 'scripts/capture-instruction-fragments.py' 'src/data/instruction-screenshots.ts' 'src/features/artbazy-sales/app/SalesBase.tsx' 'src/features/artbazy-sales/app/SalesWorkspace.tsx' 'src/features/artbazy-sales/tests/sales-base-navigation.test.mjs')"
+          git -C site diff --exit-code 4a4293d25a6c9d8ed946fb1101e79e7f2049d7a4 HEAD -- runtime scripts src/components src/features src/services bun.lock public/artbazi-ui.js >/dev/null ':(exclude)scripts/capture-instruction-fragments.py' ':(exclude)src/features/artbazy-sales/app/SalesBase.tsx' ':(exclude)src/features/artbazy-sales/app/SalesWorkspace.tsx' ':(exclude)src/features/artbazy-sales/tests/sales-base-navigation.test.mjs'
           test "$(git -C site rev-parse HEAD:scripts/capture-instruction-fragments.py)" = '702aee779b324cceda4ddd0ed532f0df6fb16af6'
+          test "$(git -C site rev-parse HEAD:src/features/artbazy-sales/app/SalesBase.tsx)" = '2e2235a11c6d7ddeae5e112b8f0c873c42d67890'
+          test "$(git -C site rev-parse HEAD:src/features/artbazy-sales/app/SalesWorkspace.tsx)" = 'e2769641e0ad4f706c4c9954fd65e75239f14bc7'
+          test "$(git -C site rev-parse HEAD:src/features/artbazy-sales/tests/sales-base-navigation.test.mjs)" = '2a37ec0797b86266ea2752e0609b3d0105af4ae1'
+          echo D10_EXACT_SAVED_CARD_FOCUS_DELTA=PASS
           echo D10_EXACT_CAPTURE_ONLY_DELTA=PASS
           test "$(git -C site rev-parse HEAD:runtime/artbazi-module/runtime/plan-action.d.mts)" = 'd68296ba3541dd7c00cf70c1a415f7c58ad327d5'
           test "$(git -C site rev-parse HEAD:runtime/artbazi-module/runtime/plan-action.mjs)" = 'ed3a623f29eb0674349817001c367d7efc4ada96'
@@ -86,7 +90,7 @@ jobs:
           printf '%s  %s\n' '57c7e434506016342449b8a146beb92f03da488ab905291236b733500f2bb068' 'site/src/routeTree.gen.ts' | sha256sum --check --status
           git -C site diff --exit-code 6feb4659922cd5c1697737f4d69be7b3b7485700 HEAD -- scripts/build-d10-static-site.mjs scripts/build-d10-t3-site.mjs scripts/check-links.ts scripts/published-links.mjs scripts/pack-d10-hosting.py package.json >/dev/null
           echo D10_EXACT_ORIGINAL_LINKED_DECISION_DELTA=PASS
-          echo D10_GUIDE_UNAFFECTED_PRODUCT_AND_PLATFORM_PRESERVED=PASS
+          echo D10_ALL_OTHER_PRODUCT_AND_PLATFORM_PRESERVED=PASS
           test "$(git -C original rev-parse HEAD)" = '100dcb40bfb95fbdd495a6b91c92dbc379e6e035'
           test "$(git -C original rev-parse HEAD^{tree})" = '6e6ab36a94bfe71fe4104573b7034e85127cc76d'
           test "$(git -C original rev-parse HEAD:packages/t3-core)" = 'a1ea4a5939b409572f8c5c6b4410031728e70665'
@@ -129,9 +133,27 @@ jobs:
           test "$(gh api repos/Faust-S/knowledge/actions/runs/49574248800 --jq .head_sha)" = d934e9c228c80fc0f5167cc645f5af8746809c0d
           test "$(gh api repos/Faust-S/knowledge/actions/runs/49578850148 --jq .conclusion)" = success
           test "$(gh api repos/Faust-S/knowledge/actions/runs/49578850148 --jq .head_sha)" = 1a1e7737d7d70329dc068a9b510473d1d11cf8f9
-          test "$(git -C site diff --name-only b8e0249679109c71c7e6b0ec1e4f6ac3d943500c HEAD)" = "$(printf '%s\n' docs/D10_GUIDE_T3_044_INTEGRATION_RU.md scripts/capture-instruction-fragments.py)"
+          test "$(git -C site diff --name-only b8e0249679109c71c7e6b0ec1e4f6ac3d943500c HEAD)" = "$(printf '%s\n' 'docs/D10_GUIDE_T3_044_INTEGRATION_RU.md' 'scripts/capture-instruction-fragments.py' 'src/features/artbazy-sales/app/SalesBase.tsx' 'src/features/artbazy-sales/app/SalesWorkspace.tsx' 'src/features/artbazy-sales/tests/sales-base-navigation.test.mjs')"
           python3 -c 'import ast,pathlib; ast.parse(pathlib.Path("site/scripts/capture-instruction-fragments.py").read_text(encoding="utf-8"))'
           echo D10_EXISTING_PRODUCTION_AND_SELLER_REGRESSION=PASS
+      - name: Requalify actual seller UI change before isolated TEST trust
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          for gate in sales:test check:types check:t2-host-route; do
+            log="$RUNNER_TEMP/d10-t3-seller-regression-$(echo "$gate" | tr ':' '-').log"
+            if npm run "$gate" > "$log" 2>&1; then
+              echo "D10_SELLER_CHANGED_$gate=PASS"
+              grep -E '^# (tests|pass|fail) [0-9]+$' "$log" || true
+            else
+              echo "::error::D10_SELLER_CHANGED_$gate=FAIL"
+              grep -E '^# (tests|pass|fail) [0-9]+$' "$log" || true
+              grep -E '^not ok [0-9]+ ' "$log" | sed -E 's/^not ok ([0-9]+) .*/D10_SELLER_FAILED_ORDINAL=\1/' | head -30 || true
+              grep -oE 'TS[0-9]{4}|ERR_[A-Z_]+' "$log" | sort -u | head -15 || true
+              exit 1
+            fi
+          done
       - name: Issue original signed seller TEST archive and configure only temporary trust
         working-directory: site
         shell: bash
@@ -430,7 +452,7 @@ jobs:
             extra=(--seller-training-package "$RUNNER_TEMP/d10-seller-test/seller-training.iwxa")
             if [ "$slug" = offline ]; then extra+=(--offline-test-ca "$RUNNER_TEMP/d10-offline-tls/ca.pem"); fi
             if python3 -c 'import json,sys;sys.exit(0 if json.load(open(sys.argv[1])).get("syntheticWorkspace") is True else 1)' "scripts/instruction-captures/$slug.json"; then extra+=(--synthetic-workspace); else extra+=(--public-test-ca "$RUNNER_TEMP/d10-offline-tls/ca.pem"); fi
-            if python3 scripts/capture-instruction-fragments.py --origin https://127.0.0.1:4342 "${extra[@]}" --spec "scripts/instruction-captures/$slug.json" --output "$RUNNER_TEMP/instruction-batch/$slug" --revision c9321c6e4aa2f059f6993424e2080fac4d35837d > "$log" 2>&1; then
+            if python3 scripts/capture-instruction-fragments.py --origin https://127.0.0.1:4342 "${extra[@]}" --spec "scripts/instruction-captures/$slug.json" --output "$RUNNER_TEMP/instruction-batch/$slug" --revision a192f39c8788e3c294816a028b0d073099826222 > "$log" 2>&1; then
               echo "INSTRUCTION_GUIDE=$slug:PASS"
               touch "$RUNNER_TEMP/instruction-batch/$slug/.verified"
               passed=$((passed+1))
@@ -460,7 +482,7 @@ jobs:
           source=root/"instruction-batch"
           output=root/"d10-public-guide-crops"
           output.mkdir()
-          revision="c9321c6e4aa2f059f6993424e2080fac4d35837d"
+          revision="a192f39c8788e3c294816a028b0d073099826222"
           approved=["seller-selection","seller-research","seller-call","seller-evidence","seller-proposal","seller-next-step"]
           spec_root=pathlib.Path(os.environ["GITHUB_WORKSPACE"])/"site"/"scripts/instruction-captures"
           completed=[]
@@ -509,7 +531,7 @@ jobs:
         if: ${{ !cancelled() && steps.public_crops.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: d10-synthetic-seller-guide-crops-c9321c6e-test-trust
+          name: d10-synthetic-seller-guide-crops-a192f39c-test-trust
           path: ${{ runner.temp }}/d10-public-guide-crops
           if-no-files-found: error
           retention-days: 30
