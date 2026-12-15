@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      D01_CAPTURE_REVISION: e8dcdc8ed64271c23163f3722caf83af817a5d86
+      D01_CAPTURE_REVISION: 19aaf914cce861588a8f7568aa2b2e4bd56211b3
       D01_CAPTURE_SUITE: calculator-storage
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
       PUPPETEER_SKIP_DOWNLOAD: 'true'
@@ -29,11 +29,11 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-048-storage --revision site=e8dcdc8ed64271c23163f3722caf83af817a5d86 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-048-storage --revision site=19aaf914cce861588a8f7568aa2b2e4bd56211b3 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: e8dcdc8ed64271c23163f3722caf83af817a5d86
+          ref: 19aaf914cce861588a8f7568aa2b2e4bd56211b3
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -60,7 +60,7 @@ jobs:
           set -euo pipefail
           umask 077
           test "$(git rev-parse HEAD)" = "$D01_CAPTURE_REVISION"
-          test "$(git rev-parse HEAD^{tree})" = "49b02fd5ec68bcf95a9095154a98b55728f8423d"
+          test "$(git rev-parse HEAD^{tree})" = "9aee0caec93aa55ed50e0f4aaef772226697dd1b"
           test "$(git -C ../../original/core rev-parse HEAD)" = "100dcb40bfb95fbdd495a6b91c92dbc379e6e035"
           test "$(git -C ../assistant rev-parse HEAD)" = "c9d83058f0b84f150379038819f3db7c680ce537"
           node --test --test-reporter=tap scripts/guide-illustrations.test.mjs scripts/test-preview-origin.mjs >"$RUNNER_TEMP/d01-test.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d01-test.log" | cut -c1-100 | head -30 || true; exit 1; }
@@ -191,7 +191,7 @@ jobs:
           rc=0
           "$RUNNER_TEMP/d01-venv/bin/python" scripts/capture-guide-fragments-firefox.py >"$RUNNER_TEMP/d01-browser.log" 2>&1 || rc=$?
           grep -E '^D01_(CAPTURE_BROWSER=Firefox|CAPTURE_STAGE=[a-z-]+|CAPTURE_GROUP_BLOCKED=[a-z-]+:[A-Za-z0-9_]+|CAPTURE_DIAGNOSTIC=[a-z-]+:[A-Za-z0-9_]+:[0-9]+|GUIDE_CROP=[0-9]{3}/[a-z0-9-]+\.webp:[0-9]+x[0-9]+|GUIDE_MISSING=[0-9]{3}/[a-z0-9-]+\.webp:[A-Z_a-z0-9]+|GUIDE_CAPTURED=[0-9]+|GUIDE_ATTEMPTED=[0-9]+)$' "$RUNNER_TEMP/d01-browser.log" || true
-          grep -E '^D01_CALCULATOR_STORAGE_(AREA|REOPEN|PDF)=PASS$|^D01_CALCULATOR_STORAGE_READ=(GRANTS|AREA_LIST|AREA_SCOPE|AREA_READBACK|OBJECT_LIST|OBJECT_IDENTITY|OBJECT_READBACK|RPC|UNAVAILABLE)$' "$RUNNER_TEMP/d01-browser.log" || true
+          grep -E '^D01_CALCULATOR_STORAGE_(AREA|REOPEN|PDF)=PASS$|^D01_CALCULATOR_STORAGE_READ=(GRANTS|AREA_LIST|AREA_SCOPE|AREA_READBACK|OBJECT_LIST|OBJECT_IDENTITY|OBJECT_READBACK|RPC|UNAVAILABLE)$|^D01_CALCULATOR_REOPEN_BOUNDS=[0-9-]+x[0-9-]+:[0-9]+x[0-9]+:(inside|outside)$' "$RUNNER_TEMP/d01-browser.log" || true
           test -s "$D01_CAPTURE_OUTPUT/manifest.json" && test "$rc" -eq 0 || { echo D01_CAPTURE=FAIL; exit 1; }
           grep -Fxq D01_CALCULATOR_STORAGE_AREA=PASS "$RUNNER_TEMP/d01-browser.log"
           grep -Fxq D01_CALCULATOR_STORAGE_REOPEN=PASS "$RUNNER_TEMP/d01-browser.log"
