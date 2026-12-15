@@ -25,14 +25,16 @@ export function snapshotNativeBinding(x){
     recipientId:ident,bindingEpoch:ident,profile:v=>v===HYBRID_D7_PROFILE,keyVersion:ident,keySha256:hex,policyEpoch:ident,authorityEpoch:ident,providerSha256:hex});
 }
 export function snapshotSealPlan(x,expected,now=Date.now()){
+  const backup=Object.hasOwn(expected??{},'purpose');
+  d7Require(backup?expected.purpose==='BACKUP'&&x?.purpose==='BACKUP':!Object.hasOwn(x??{},'purpose')&&!Object.hasOwn(x??{},'backupBindingEpoch'),'T3_D7_PROTECTION_PURPOSE_MISMATCH');
   const p=pick(x,['format','status','profile','planRef','sourceExportRef','sourceRevisionRef','workspaceId','archiveSha256','archiveSize','policyEpoch','authorityEpoch','providerSha256','expiresAt'],{
     format:v=>v===FORMAT,status:v=>v==='READY',profile:v=>v===HYBRID_D7_PROFILE,planRef:ident,sourceExportRef:ident,sourceRevisionRef:ident,workspaceId:ident,archiveSha256:hex,archiveSize:v=>Number.isSafeInteger(v)&&v>0&&v<=32*1024*1024,policyEpoch:ident,authorityEpoch:ident,providerSha256:hex,expiresAt:v=>Number.isSafeInteger(v)&&v>now});
   d7Require(p.workspaceId===expected.workspaceId&&p.archiveSha256===expected.archiveSha256&&p.archiveSize===expected.archiveSize,'T3_D7_PROTECTION_PLAN_MISMATCH');
-  d7Require(Array.isArray(x.recipients)&&x.recipients.length>=2&&x.recipients.length<=16);
+  d7Require(Array.isArray(x.recipients)&&(backup?x.recipients.length===1&&ident(x.backupBindingEpoch):x.recipients.length>=2&&x.recipients.length<=16));
   const recipients=Array.from(x.recipients,r=>pick(r,['recipientId','keyVersion','keySha256'],{recipientId:ident,keyVersion:ident,keySha256:hex}));
   const ids=recipients.map(r=>r.recipientId);
   d7Require(new Set(ids).size===ids.length&&new Set(recipients.map(r=>r.keySha256)).size===ids.length&&Array.isArray(x.recipientIds)&&x.recipientIds.length===ids.length&&ids.every((v,i)=>v===x.recipientIds[i]));
-  return Object.freeze({...p,recipients:Object.freeze(recipients),recipientIds:Object.freeze(ids)});
+  return Object.freeze({...p,...(backup?{purpose:'BACKUP',backupBindingEpoch:x.backupBindingEpoch}:{}),recipients:Object.freeze(recipients),recipientIds:Object.freeze(ids)});
 }
 // Bounded deterministic JSON for approval binding; not a signature canonicalization profile.
 export function approvalBytes(value){

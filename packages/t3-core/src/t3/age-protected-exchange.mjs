@@ -183,9 +183,10 @@ export function createTrustedAgeExchange({kernel,accessForRead,ageOwner,
     await read();
     return Object.freeze({unchanged,read});
   }
-  async function seal({workspace_id,archiveBytes}={}){
+  async function seal({workspace_id,archiveBytes,purpose}={}){
     live();
     ensure(canSeal,"T3_D7_SIGNED_EXPORT_OWNER_REQUIRED");
+    ensure(purpose===undefined||hybrid&&purpose==='BACKUP'&&ageOwner.personalBackupSeal===true,"T3_D7_PERSONAL_BACKUP_NOT_READY");
     ensure(id(workspace_id),"T3_D7_SELECTED_WORKSPACE_REQUIRED");
     ensure(archiveBytes instanceof Uint8Array&&archiveBytes.byteLength>0,
       "T3_D7_ORIGINAL_IWXA_REQUIRED");
@@ -197,7 +198,7 @@ export function createTrustedAgeExchange({kernel,accessForRead,ageOwner,
     const archiveSha256=await sha256(original);
     if(hybrid){
       try{
-        const expected={workspaceId:workspace_id,archiveSha256,archiveSize:original.length};
+        const expected={workspaceId:workspace_id,archiveSha256,archiveSize:original.length,...(purpose==='BACKUP'?{purpose}: {})};
         const plan=snapshotSealPlan(await ageOwner.prepareSeal({...expected,profile:HYBRID_D7_PROFILE}),expected);
         await access.unchanged();
         const digest=await approvalDigest({operation:"SEAL",plan});
@@ -230,7 +231,7 @@ export function createTrustedAgeExchange({kernel,accessForRead,ageOwner,
         await revalidate();
         return Object.freeze({status:"AGE_PROTECTED_DOWNLOAD_READY",format:"age-encryption.org/v1",
           profile:HYBRID_D7_PROFILE,archiveSha256,ciphertextSha256,planRef:plan.planRef,approvalDigest:digest,
-          recipientIds:plan.recipientIds,ciphertext,savedToDevice:false,recipientImported:false});
+          recipientIds:plan.recipientIds,...(purpose==='BACKUP'?{purpose}:{}),ciphertext,savedToDevice:false,recipientImported:false});
       }finally{original.fill(0);}
     }
     const plan=await ageOwner.prepareSeal({workspaceId:workspace_id,

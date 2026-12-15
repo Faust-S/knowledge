@@ -27,7 +27,7 @@ export function hybridControlCapability(owner){
   if(owner?.hybridD7Contract!==HYBRID_CONTROL_CONTRACT||age?.protectionProfile!==H||
     !methodNames.every(k=>typeof age[k]==="function")||!reviewNames.every(k=>typeof owner[k]==="function")||
     !Number.isSafeInteger(limit)||limit<1||limit>MAX)return null;
-  return Object.freeze({contract:HYBRID_CONTROL_CONTRACT,profile:H,seal:true,import:true,readback:true,maxArchiveBytes:limit});
+  return Object.freeze({contract:HYBRID_CONTROL_CONTRACT,profile:H,seal:true,import:true,readback:true,maxArchiveBytes:limit,...(age.personalBackupSeal===true?{personalBackupSeal:true}:{})});
 }
 function exact(v,keys){
   need(object(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k)),
@@ -42,11 +42,13 @@ function bytes(encoded,limit){
   }
   return result;
 }
-function exportInput(p,max){
+function exportInput(p,max,backupAllowed=false){
+  const backup=Object.hasOwn(p??{},'purpose');
+  need(!backup||backupAllowed===true&&p.purpose==='BACKUP',"T3_D7_PERSONAL_BACKUP_NOT_READY");
   need(p?.profile===H&&ref(p.workspaceId)&&hex(p.archiveSha256)&&
     Number.isSafeInteger(p.archiveSize)&&p.archiveSize>0&&p.archiveSize<=max,
     "T3_D7_NATIVE_EXPORT_REQUEST_INVALID");
-  return Object.freeze({profile:H,workspaceId:p.workspaceId,archiveSha256:p.archiveSha256,archiveSize:p.archiveSize});
+  return Object.freeze({profile:H,workspaceId:p.workspaceId,archiveSha256:p.archiveSha256,archiveSize:p.archiveSize,...(backup?{purpose:'BACKUP'}:{})});
 }
 function binding(v){
   const b=snapshotNativeBinding(v);exact(v,Object.keys(b));return b;
@@ -79,7 +81,7 @@ export function createHybridD7ControlTransport(){
     const cap=hybridControlCapability(owner),age=owner?.ageOwner;
     need(cap&&p?.profile===H&&typeof assertLive==="function","T3_D7_HYBRID_OWNER_NOT_READY");
     const live=async()=>{await assertLive();need(hybridControlCapability(owner)?.maxArchiveBytes===cap.maxArchiveBytes&&
-      owner.ageOwner===age,"T3_D7_PROTECTION_PROFILE_CHANGED");};
+      owner.ageOwner===age&&hybridControlCapability(owner)?.personalBackupSeal===cap.personalBackupSeal,"T3_D7_PROTECTION_PROFILE_CHANGED");};
     const current=async()=>{await live();const b=snapshotNativeBinding(await age.currentRecipient());await live();return b;};
     const unchanged=async prior=>need(sameBinding(await current(),prior),"T3_D7_ORIGINAL_NATIVE_RECIPIENT_CHANGED");
     const refresh=async(plan,digest,expected)=>{
@@ -105,8 +107,8 @@ export function createHybridD7ControlTransport(){
     if(verb==="open")fail("T3_D7_NATIVE_PLAINTEXT_PRIVATE");
     if(verb==="currentRecipient"){exact(p,["profile"]);return current();}
     if(verb==="prepareSeal"){
-      exact(p,["profile","workspaceId","archiveSha256","archiveSize"]);
-      const expected=exportInput(p,cap.maxArchiveBytes);
+      exact(p,["profile","workspaceId","archiveSha256","archiveSize",...(Object.hasOwn(p,'purpose')?['purpose']:[])]);
+      const expected=exportInput(p,cap.maxArchiveBytes,cap.personalBackupSeal);
       const plan=snapshotSealPlan(await age.prepareSeal(expected),expected);
       const digest=await approvalDigest({operation:"SEAL",plan});
       await live();prune(contextEpoch);
@@ -118,13 +120,13 @@ export function createHybridD7ControlTransport(){
     }
     if(verb==="revalidateSeal"){
       exact(p,["profile","plan","approvalDigest"]);
-      const expected=exportInput(p.plan,cap.maxArchiveBytes);
+      const expected=exportInput(p.plan,cap.maxArchiveBytes,cap.personalBackupSeal);
       const plan=await planAndDigest(p.plan,expected,p.approvalDigest);
       return refresh(plan,p.approvalDigest,expected);
     }
     if(verb==="seal"){
-      exact(p,["profile","workspaceId","archiveSha256","archiveSize","recipientIds","protectionPlan","approvalDigest","archiveBytesBase64url"]);
-      const expected=exportInput(p,cap.maxArchiveBytes),raw=bytes(p.archiveBytesBase64url,cap.maxArchiveBytes);
+      exact(p,["profile","workspaceId","archiveSha256","archiveSize","recipientIds","protectionPlan","approvalDigest","archiveBytesBase64url",...(Object.hasOwn(p,'purpose')?['purpose']:[])]);
+      const expected=exportInput(p,cap.maxArchiveBytes,cap.personalBackupSeal),raw=bytes(p.archiveBytesBase64url,cap.maxArchiveBytes);
       let key,locked=false,dispatched=false;
       try{
         need(raw.length===expected.archiveSize&&sha(raw)===expected.archiveSha256,"T3_D7_PROTECTION_PLAN_MISMATCH");

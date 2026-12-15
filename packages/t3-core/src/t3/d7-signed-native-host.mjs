@@ -22,10 +22,11 @@ function contextOf(c){
 const {isD7CommitMode,isD7PreviewModeList}=contract;
 export async function createOriginalHybridD7SignedHost({kernel,access,createNativeOwner,
   resolveExportPlan,resolveLocalRecipient,confirmNativeHuman,
-  currentEpoch,isHostActive,corporateBusinessExchange=false,clock=Date.now}={}){
+  currentEpoch,isHostActive,corporateBusinessExchange=false,personalBackupSeal=false,clock=Date.now}={}){
   need(kernel&&access&&[createNativeOwner,resolveExportPlan,resolveLocalRecipient,
     confirmNativeHuman,currentEpoch,isHostActive,clock].every(f=>typeof f==="function"),
     "T3_D7_ORIGINAL_HOST_REQUIRED");
+  need(typeof personalBackupSeal==='boolean',"T3_D7_BACKUP_AUTHORIZATION_INVALID");
   const epoch=currentEpoch();need(Number.isSafeInteger(epoch)&&epoch>=0,"T3_D7_CONTEXT_EPOCH_INVALID");
   const active=()=>isHostActive()===true&&currentEpoch()===epoch;
   const live=()=>need(active(),"T3_D7_HOST_DISPOSED");
@@ -56,7 +57,7 @@ export async function createOriginalHybridD7SignedHost({kernel,access,createNati
     }catch{return false;}
   };
   const bound=createSubjectKernelBinding({kernel,access,isHostActive:active,clock,corporateBusinessExchange,
-    importEffectPrecondition:consumeAtKernel});
+    importEffectPrecondition:consumeAtKernel,personalBackupAuthorization:personalBackupSeal&&selected.kind==='PERSONAL'&&!corporateBusinessExchange});
   const verifyHumanApproval=async(intent,digest)=>{
     const a=approval;
     if(!a||a.state!=="DISPATCHING"||a.digest!==digest)return false;
@@ -64,7 +65,10 @@ export async function createOriginalHybridD7SignedHost({kernel,access,createNati
     try{
       if(!eq(intent,a.intent)||await approvalDigest(intent)!==digest)return false;
       await fresh();
-      if(intent.operation==="SEAL")await bound.getWorkspace(selected.workspace_id);
+      if(intent.operation==="SEAL"){
+        await bound.getWorkspace(selected.workspace_id);
+        if(intent.plan.purpose==='BACKUP')await checkPersonalBackup(intent.plan);
+      }
       await fresh();
       if(approval!==a||a.state!=="VERIFYING"||a.expiresAt<=now())return false;
       a.state=intent.operation==="SEAL"?"CONSUMED":"ARMED";
@@ -84,6 +88,33 @@ export async function createOriginalHybridD7SignedHost({kernel,access,createNati
     verifyHumanApproval,originalKernel:bound,
     readPersistedImport:unavailableReceiptReadback,isHostActive:active});
   async function current(){await fresh();const b=snapshotNativeBinding(await native.currentRecipient());await fresh();return b;}
+  // Both the existing installed Host and native owner must opt in.
+  // Never infer a personal backup from recipient count or UI-provided identity.
+  const backupEnabled=personalBackupSeal&&selected.kind==='PERSONAL'&&!corporateBusinessExchange&&native.personalBackupSeal===true;
+  async function localBackupBinding(p){
+    await fresh();
+    const local=structuredClone(await resolveLocalRecipient());await fresh();
+    const b=snapshotNativeBinding(local?.protectionBinding),actual=await current(),row=p.recipients[0];
+    need(local?.binding?.purpose==='EXCHANGE'&&local.binding.subjectId===selected.principal_id&&
+      local.binding.scopeId===selected.workspace_id&&hex(local.deviceId)&&sameBinding(actual,b)&&
+      p.backupBindingEpoch===b.bindingEpoch&&p.policyEpoch===b.policyEpoch&&p.authorityEpoch===b.authorityEpoch&&
+      p.providerSha256===b.providerSha256&&row.recipientId===b.recipientId&&row.keyVersion===b.keyVersion&&row.keySha256===b.keySha256,
+      "T3_D7_PERSONAL_BACKUP_KEY_MISMATCH");
+    return {deviceId:local.deviceId,binding:b};
+  }
+  async function checkPersonalBackup(p){
+    need(backupEnabled&&p.purpose==='BACKUP'&&p.workspaceId===selected.workspace_id&&p.recipients.length===1,
+      "T3_D7_PERSONAL_BACKUP_NOT_READY");
+    const prior=await localBackupBinding(p);
+    const planDigest=await approvalDigest({operation:"SEAL",plan:p});
+    need(await bound.authorizePersonalBackupRelease({workspace_id:p.workspaceId,purpose:"BACKUP",
+      archive_sha256:p.archiveSha256,archive_size:p.archiveSize,plan_digest:planDigest})===true,
+      "T3_D7_PERSONAL_BACKUP_EXPORT_DENIED");
+    const after=await localBackupBinding(p);
+    need(prior.deviceId===after.deviceId&&sameBinding(prior.binding,after.binding)&&p.expiresAt>now(),
+      "T3_D7_PERSONAL_BACKUP_KEY_MISMATCH");
+    await fresh();
+  }
   async function validateIntent(operation,intent,digest){
     need(intent?.operation===operation&&hex(digest)&&await approvalDigest(intent)===digest,
       "T3_D7_EXACT_HUMAN_CONFIRMATION_REQUIRED");
@@ -96,6 +127,7 @@ export async function createOriginalHybridD7SignedHost({kernel,access,createNati
       const workspace=await bound.getWorkspace(selected.workspace_id);
       await fresh();
       need(workspace?.workspace_id===selected.workspace_id&&!workspace.deleted_at,"T3_D7_WORKSPACE_UNAVAILABLE");
+      if(p.purpose==='BACKUP')await checkPersonalBackup(p);
       return p.expiresAt;
     }
     const p=preview;
@@ -144,7 +176,7 @@ export async function createOriginalHybridD7SignedHost({kernel,access,createNati
       if(operation==="SEAL"){
         const p=a.intent.plan;
         need(request.profile===H&&request.workspaceId===p.workspaceId&&
-          request.archiveSha256===p.archiveSha256&&request.archiveSize===p.archiveSize&&
+          request.archiveSha256===p.archiveSha256&&request.archiveSize===p.archiveSize&&request.purpose===p.purpose&&
           eq(request.protectionPlan,p)&&eq(request.recipientIds,p.recipientIds),
           "T3_D7_PROTECTION_PLAN_MISMATCH");
       }else{
@@ -177,10 +209,19 @@ export async function createOriginalHybridD7SignedHost({kernel,access,createNati
     }
   }
   const ageOwner=Object.freeze({protectionProfile:H,maxArchiveBytes:native.maxArchiveBytes,
-    currentRecipient:current,
-    prepareSeal:async q=>{await fresh();need(q?.profile===H&&q.workspaceId===selected.workspace_id,"T3_D7_SELECTED_WORKSPACE_MISMATCH");
-      await bound.getWorkspace(selected.workspace_id);const result=await native.prepareSeal(q);await fresh();return result;},
-    revalidateSeal:async q=>{await fresh();const result=await native.revalidateSeal(q);await fresh();return result;},
+    ...(backupEnabled?{personalBackupSeal:true}:{}),currentRecipient:current,
+    prepareSeal:async q=>{const input=structuredClone(q);await fresh();need(input?.profile===H&&input.workspaceId===selected.workspace_id,"T3_D7_SELECTED_WORKSPACE_MISMATCH");
+      if(Object.hasOwn(input,'purpose'))need(backupEnabled&&input.purpose==='BACKUP',"T3_D7_PERSONAL_BACKUP_NOT_READY");
+      await bound.getWorkspace(selected.workspace_id);const result=await native.prepareSeal(input);await fresh();
+      const p=snapshotSealPlan(result,input,now());
+      if(p.purpose==='BACKUP')await checkPersonalBackup(p);
+      return p;},
+    revalidateSeal:async q=>{const input=structuredClone(q);await fresh();const result=await native.revalidateSeal(input);await fresh();
+      if(input.plan?.purpose==='BACKUP'){
+        const p=snapshotSealPlan(result,input.plan,now());
+        need(eq(p,input.plan),"T3_D7_PROTECTION_PLAN_CHANGED");await checkPersonalBackup(p);return p;
+      }
+      return result;},
     seal:q=>effect("SEAL",q),
     previewInOriginalKernel:async q=>{
       need(!reviewBusy&&!previewBusy&&!approval&&(!preview||preview.expiresAt<=now()),"T3_D7_NATIVE_PREVIEW_BINDING_INVALID");

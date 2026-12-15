@@ -505,6 +505,7 @@ export function createControlHybridAgeOwner({request,availability,trustedSelecte
     return request("age."+verb,{...input,profile:H});
   };
   return Object.freeze({protectionProfile:H,maxArchiveBytes:cap.maxArchiveBytes,
+    ...(cap.personalBackupSeal===true?{personalBackupSeal:true}:{}),
     ...(typeof trustedSelectedWorkspace==="function"?{trustedSelectedWorkspace}:{}),
     currentRecipient:()=>invoke("currentRecipient"),
     prepareSeal:q=>invoke("prepareSeal",q),revalidateSeal:q=>invoke("revalidateSeal",q),

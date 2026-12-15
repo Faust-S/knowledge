@@ -248,7 +248,7 @@ export function createSubjectKernelBinding({
   kernel, access, clock = Date.now, commitObjectGraphPrecondition = null,
   isHostActive = () => true, onCommitObjectGraphDispatch = null,
   previewSession = null,corporateBusinessExchange = false,
-  applicationReceiptScope = null,importEffectPrecondition = null,
+  applicationReceiptScope = null,importEffectPrecondition = null,personalBackupAuthorization = false,
 } = {}) {
   if (!kernel || typeof kernel.hasOperation !== "function" ||
       !kernel.sessionInfo || kernel.sessionInfo.contract_version !== "1.3.0" ||
@@ -257,6 +257,7 @@ export function createSubjectKernelBinding({
       typeof commitObjectGraphPrecondition !== "function") {
     refused("T3_D3_GRAPH_PRECONDITION_INVALID");
   }
+  if(typeof personalBackupAuthorization!=="boolean")refused("T3_D7_BACKUP_AUTHORIZATION_INVALID");
   if(importEffectPrecondition!==null&&typeof importEffectPrecondition!=="function")
     refused("T3_D7_IMPORT_PRECONDITION_INVALID");
   if (typeof isHostActive !== "function" ||
@@ -293,6 +294,58 @@ export function createSubjectKernelBinding({
   function snapshotCommand(input) {
     try { return structuredClone(input); }
     catch { refused("T3_KERNEL_INPUT_NOT_CLONEABLE"); }
+  }
+  // Reuse exactly the existing signed D1 authorization and current-status check.
+  // This helper never invokes a Kernel operation or grants new permissions.
+  async function authorizeOperation(operation,action,signedInput,context) {
+    const operationDigest = await access.operationDigest({
+      operation,input:signedInput,context,
+    });
+    if (typeof operationDigest !== "string" || !HEX.test(operationDigest)) {
+      refused("T3_ACCESS_OPERATION_DIGEST_REQUIRED");
+    }
+    if (typeof globalThis.crypto?.randomUUID !== "function") {
+      refused("T3_LOCAL_RANDOM_REQUIRED");
+    }
+    const request = Object.freeze({
+      id:"t3-"+globalThis.crypto.randomUUID(),
+      actorId:context.actor_id,principalId:context.principal_id,
+      roleId:context.role_id,grantId:context.grant_id,
+      audience:context.audience,resource:context.resource,action,
+      purpose:context.purpose,realmId:context.realm_id,
+      operationDigest,
+    });
+    const decision = await access.authorize(request);
+    if (await access.verifyDecisionBinding(request,decision) !== true) {
+      refused("T3_ACCESS_DECISION_BINDING_INVALID");
+    }
+    authorizedDecision(decision,context,Number(clock()));
+    if (identity(context) !== identity(await selected(access))) {
+      refused("T3_SUBJECT_CONTEXT_CHANGED");
+    }
+    requireActive();
+    if (!kernel.hasOperation(operation)) refused("T3_KERNEL_OPERATION_NOT_GRANTED");
+    return {operationDigest,decision};
+  }
+  async function authorizePersonalBackupRelease(input) {
+    requireActive();
+    const q=snapshotCommand(input);
+    if(!personalBackupAuthorization||corporateBusinessExchange||receiptScope!==null||
+       !q||Object.keys(q).sort().join(",")!=="archive_sha256,archive_size,plan_digest,purpose,workspace_id"||
+       q.purpose!=="BACKUP"||!HEX.test(q.archive_sha256??"")||!HEX.test(q.plan_digest??"")||
+       !Number.isSafeInteger(q.archive_size)||q.archive_size<1||q.archive_size>32*1024*1024)
+      refused("T3_D7_BACKUP_AUTHORIZATION_INVALID");
+    requiredId(q.workspace_id,"WORKSPACE_ID");
+    const context=await selected(access),operation=OPERATIONS.exportPackage;
+    if(context.kind!=="PERSONAL"||context.workspace_id!==q.workspace_id)
+      refused("T3_D7_PERSONAL_BACKUP_CONTEXT_REQUIRED");
+    if(!kernel.hasOperation(operation)||typeof kernel.exportPackage!=="function")
+      refused("T3_KERNEL_OPERATION_NOT_GRANTED");
+    const action=await access.actionFor(operation);requiredId(action,"ACTION");
+    const {decision}=await authorizeOperation(operation,action,q,context);
+    authorizedDecision(decision,context,Number(clock()));requireActive();
+    // Authorization evidence only; the original resolver owns source provenance.
+    return true;
   }
   async function invoke(method, input, workspace_id, boundPurge = null, boundImport = null, previewGeneration = null) {
     requireActive();
@@ -459,33 +512,7 @@ export function createSubjectKernelBinding({
     if(receiptScope!==null)signedInput={...signedInput,
       original_application_receipt_workspace_id:physicalWorkspace,
       original_application_effect_key:receiptScope.effectKey};
-    const operationDigest = await access.operationDigest({
-      operation,input:signedInput,context,
-    });
-    if (typeof operationDigest !== "string" || !HEX.test(operationDigest)) {
-      refused("T3_ACCESS_OPERATION_DIGEST_REQUIRED");
-    }
-    if (typeof globalThis.crypto?.randomUUID !== "function") {
-      refused("T3_LOCAL_RANDOM_REQUIRED");
-    }
-    const request = Object.freeze({
-      id:"t3-"+globalThis.crypto.randomUUID(),
-      actorId:context.actor_id,principalId:context.principal_id,
-      roleId:context.role_id,grantId:context.grant_id,
-      audience:context.audience,resource:context.resource,action,
-      purpose:context.purpose,realmId:context.realm_id,
-      operationDigest,
-    });
-    const decision = await access.authorize(request);
-    if (await access.verifyDecisionBinding(request,decision) !== true) {
-      refused("T3_ACCESS_DECISION_BINDING_INVALID");
-    }
-    authorizedDecision(decision,context,Number(clock()));
-    if (identity(context) !== identity(await selected(access))) {
-      refused("T3_SUBJECT_CONTEXT_CHANGED");
-    }
-    requireActive();
-    if (!kernel.hasOperation(operation)) refused("T3_KERNEL_OPERATION_NOT_GRANTED");
+    const {operationDigest,decision}=await authorizeOperation(operation,action,signedInput,context);
     if (method === "commitObjectGraph" && commitObjectGraphPrecondition !== null) {
       // The original recipient's ledger and independent human APPLY are
       // checked synchronously AFTER signed D1 JIT, at the final Kernel hop.
@@ -828,6 +855,7 @@ export function createSubjectKernelBinding({
     return requiredId(values[0],"WORKSPACE_ID");
   }
   return Object.freeze({
+    ...(personalBackupAuthorization?{authorizePersonalBackupRelease}:{}),
     createWorkspace: input => invoke("createWorkspace",input,input?.workspace_id),
     getWorkspace: workspace_id => invoke("getWorkspace",{workspace_id},workspace_id),
     getObject: (workspace_id, object_id) =>
