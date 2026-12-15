@@ -1,0 +1,10 @@
+{
+  "workflow": "d03-public-context-preference",
+  "prepared": "93e96a8c096456b870274c76047c09a39e1996c6",
+  "site": "7958052b191df37100d9bea148fb4cfea1e48fcd",
+  "siteTree": "e690faff818b6b15c2f108a7c7c51887dce55834",
+  "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+  "platform": "0.4.4",
+  "build": false,
+  "profile": "original-host-activation-no-delivery"
+}
