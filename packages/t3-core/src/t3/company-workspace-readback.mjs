@@ -296,6 +296,169 @@ export async function readOriginalCompanyTaskRecords({kernel,organizationId,
     ...(includeResultCarrier?{resultCarrier}:{})});
 }
 
+// Select immutable work materials BEFORE any carrier is built. This is
+// native-internal source evidence, not an archive, DATA export grant, receipt,
+// or a second Store. The original TASK is proof of the material's scope;
+// signed Result and its HISTORY carrier keep their existing dedicated route.
+const MATERIAL_KINDS=new Set(['DRAFT','DOCUMENT','HISTORY']);
+const MATERIAL_LIMIT=64;
+const MATERIAL_EVIDENCE_BYTES=2*1024*1024;
+export async function readOriginalCompanyTaskMaterialSelection({
+  kernel,organizationId,workspaceId,executorId,taskId,taskRevisionId,
+  taskPackageSha256,taskSha256,materials
+}={}){
+  const code='T3_COMPANY_TASK_MATERIAL_SELECTION_HOLD';
+  requireThat([organizationId,workspaceId,executorId,taskId].every(id)&&
+    !workspaceId.startsWith('workspace:registry:')&&
+    [taskRevisionId,taskPackageSha256,taskSha256].every(hex)&&
+    Array.isArray(materials)&&materials.length>0&&materials.length<=MATERIAL_LIMIT&&
+    kernel?.sessionInfo?.contract_version==='1.3.0'&&
+    typeof kernel.hasOperation==='function'&&
+    ['getWorkspace','getObject','listEventsSince'].every(method=>
+      typeof kernel[method]==='function'&&kernel.hasOperation('t1.'+method)),code);
+  const identity={organizationId,workspaceId,executorId,taskId,taskRevisionId,taskPackageSha256};
+  const requested=new Map();
+  async function select(kind,artifactId,sha256){
+    const token=await sha256Text(JSON.stringify(companyWorkRecordKeyParts({...identity,kind,artifactId})));
+    const objectId='company:work:'+token;
+    requireThat(!requested.has(objectId),code);
+    requested.set(objectId,{kind,artifactId,sha256,token});
+  }
+  const selection=materials.map(row=>{
+    requireThat(row&&typeof row==='object'&&!Array.isArray(row)&&
+      Object.keys(row).sort().join(',')==='artifactId,kind,sha256'&&
+      MATERIAL_KINDS.has(row.kind)&&id(row.artifactId)&&hex(row.sha256)&&
+      !row.artifactId.startsWith('result-carrier:'),code);
+    return Object.freeze({kind:row.kind,artifactId:row.artifactId,sha256:row.sha256});
+  });
+  await select('TASK',taskId,taskSha256);
+  for(const row of selection)await select(row.kind,row.artifactId,row.sha256);
+  const before=await kernel.getWorkspace(workspaceId);
+  requireThat(before?.workspace_id===workspaceId&&before.deleted_at==null&&typeof before.updated_at==='string',code);
+  const allEvents=await kernel.listEventsSince(workspaceId);
+  requireThat(Array.isArray(allEvents)&&allEvents.every(e=>e?.workspace_id===workspaceId),code);
+  const eventIndex=new Map();
+  for(const e of allEvents){
+    if(e.event_type!=='iwxa.company.work-record.committed'||!requested.has(e.object_id))continue;
+    const entries=eventIndex.get(e.object_id)??[];
+    entries.push(e);eventIndex.set(e.object_id,entries);
+  }
+  // Validate ALL selected Event headers before retrieving even the first
+  // Object. Missing/ambiguous/stale selection must never become partial export.
+  const sameScope=d=>Object.entries(identity).every(([k,v])=>d?.[k]===v);
+  for(const [objectId,want] of requested){
+    const entries=eventIndex.get(objectId)??[],e=entries[0],d=e?.payload;
+    requireThat(entries.length===1&&e.revision===1&&id(e.event_id)&&e.idempotency_key===want.token&&
+      d?.schema===RECORD_SCHEMA&&d.objectId===objectId&&sameScope(d)&&
+      d.kind===want.kind&&d.artifactId===want.artifactId&&d.artifactSha256===want.sha256&&
+      id(d.operationId)&&d.sourceKind===(want.kind==='TASK'?'ORIGINAL_SIGNED_TASK':'ORIGINAL_COMPANY_WORKAREA'),code);
+  }
+  const selected=[];
+  let task=null,bytes=0;
+  for(const [objectId,want] of requested){
+    const row=(await kernel.getObject(workspaceId,objectId))?.object;
+    const d=row?.data;
+    requireThat(row?.object_id===objectId&&d&&
+      Object.keys(d).sort().join(',')===
+        'artifactId,executorId,kind,mimeType,operationId,organizationId,schema,sha256,sourceKind,taskId,taskPackageSha256,taskRevisionId,text,workspaceId'&&
+      sameScope(d)&&d.kind===want.kind&&d.artifactId===want.artifactId&&d.sha256===want.sha256&&
+      d.sourceKind===(want.kind==='TASK'?'ORIGINAL_SIGNED_TASK':'ORIGINAL_COMPANY_WORKAREA'),code);
+    const observed=await verifyCompanyWorkRecord(row,{workspaceId,organizationId,eventIndex});
+    const evidence={object:structuredClone(row),events:[structuredClone(eventIndex.get(objectId)[0])]};
+    // Bound complete evidence, not an excerpt; a caller must reduce the
+    // explicit selection rather than silently truncating a material.
+    bytes+=new TextEncoder().encode(JSON.stringify(evidence)).byteLength;
+    requireThat(bytes<=MATERIAL_EVIDENCE_BYTES,'T3_COMPANY_TASK_MATERIAL_SELECTION_TOO_LARGE');
+    if(want.kind==='TASK')task={record:observed,evidence};
+    else selected.push({record:observed,evidence});
+  }
+  const after=await kernel.getWorkspace(workspaceId);
+  requireThat(after?.workspace_id===workspaceId&&after.deleted_at==null&&after.updated_at===before.updated_at,code);
+  requireThat(task!==null&&selected.length===selection.length,code);
+  selected.sort((a,b)=>a.record.objectId.localeCompare(b.record.objectId));
+  // Bind complete original evidence; property ordering on the wire is immaterial.
+  const canonical=value=>JSON.stringify(value,(_key,v)=>
+    v&&typeof v==='object'&&!Array.isArray(v)?
+      Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+  const selectionDigest=await sha256Text(canonical([
+    'IWXA_T3_COMPANY_TASK_MATERIAL_SOURCE/1',identity,task.evidence,
+    selected.map(x=>x.evidence)]));
+  return { ...identity,task,selected,selectionDigest,originalKernelReadback:true,
+    signedReceiptVerified:false };
+}
+
+// Trusted native task-scoped readback over the SAME original Object/Event
+// owner. The caller must obtain these exact bindings from current signed
+// Task readback and live original grants. This function does not grant
+// authority, accept a Result, or infer authority from department labels.
+export async function readOriginalCompanyManagementTaskWorkspace({
+  kernel,organizationId,workspaceId,actorId,registryDigest,taskBindings
+}={}){
+  const fields=['taskId','executorId','taskRevisionId','taskPackageSha256'];
+  requireThat([organizationId,workspaceId,actorId].every(id)&&
+    !workspaceId.startsWith('workspace:registry:')&&hex(registryDigest)&&
+    Array.isArray(taskBindings)&&taskBindings.length<=512&&
+    kernel?.sessionInfo?.contract_version==='1.3.0'&&
+    typeof kernel.hasOperation==='function'&&
+    ['getWorkspace','getObject','listEventsSince'].every(method=>
+      typeof kernel[method]==='function'&&kernel.hasOperation('t1.'+method)),
+    'T3_MANAGEMENT_TASK_SCOPE_INVALID');
+  const bindings=new Map();
+  for(const t of taskBindings){
+    requireThat(t&&typeof t==='object'&&!Array.isArray(t)&&
+      Object.keys(t).length===fields.length&&fields.every(k=>Object.hasOwn(t,k))&&
+      id(t.taskId)&&id(t.executorId)&&hex(t.taskRevisionId)&&hex(t.taskPackageSha256)&&
+      !bindings.has(t.taskId),'T3_MANAGEMENT_TASK_SCOPE_INVALID');
+    bindings.set(t.taskId,Object.fromEntries(fields.map(k=>[k,t[k]])));
+  }
+  const matches=d=>{const t=bindings.get(d?.taskId);return !!t&&
+    d.organizationId===organizationId&&d.workspaceId===workspaceId&&
+    fields.every(k=>d[k]===t[k]);};
+  const canonical=[...bindings.values()].sort((a,b)=>a.taskId.localeCompare(b.taskId))
+    .map(t=>fields.map(k=>t[k]));
+  const taskScopeDigest=await sha256Text(JSON.stringify([
+    'IWXA_T3_MANAGEMENT_TASK_SCOPE/1',organizationId,workspaceId,actorId,registryDigest,canonical]));
+  const before=await kernel.getWorkspace(workspaceId);
+  requireThat(before?.workspace_id===workspaceId&&before.deleted_at==null,
+    'T3_COMPANY_READBACK_WORKSPACE_MISSING');
+  // The original event inventory is metadata. Never retrieve an unrelated
+  // Object or an analysis without an exact signed Task binding.
+  const events=bindings.size?await kernel.listEventsSince(workspaceId):[];
+  requireThat(Array.isArray(events)&&events.every(event=>event?.workspace_id===workspaceId),
+    'T3_COMPANY_READBACK_SCOPE_CHANGED');
+  const eventIndex=new Map(),selected=new Set();
+  for(const event of events){
+    if(event.event_type!=='iwxa.company.work-record.committed')continue;
+    const entries=eventIndex.get(event.object_id)??[];
+    entries.push(event);eventIndex.set(event.object_id,entries);
+    const data=event.payload;
+    if(!matches(data))continue;
+    requireThat(data.schema===RECORD_SCHEMA&&KINDS.has(data.kind)&&
+      id(data.artifactId)&&id(data.operationId)&&hex(data.artifactSha256)&&
+      id(event.event_id)&&event.revision===1&&!selected.has(event.object_id),
+      'T3_MANAGEMENT_TASK_SCOPE_RECORD_INVALID');
+    const token=await sha256Text(JSON.stringify(companyWorkRecordKeyParts(data)));
+    requireThat(event.object_id==='company:work:'+token&&data.objectId===event.object_id&&
+      event.idempotency_key===token,'T3_COMPANY_READBACK_EVENT_MISMATCH');
+    selected.add(event.object_id);
+  }
+  const records=[];
+  for(const objectId of selected){
+    const row=(await kernel.getObject(workspaceId,objectId))?.object;
+    requireThat(row?.object_id===objectId&&matches(row.data),
+      'T3_MANAGEMENT_TASK_SCOPE_RECORD_INVALID');
+    records.push(await verifyCompanyWorkRecord(row,{workspaceId,organizationId,eventIndex}));
+  }
+  const after=await kernel.getWorkspace(workspaceId);
+  requireThat(after?.workspace_id===workspaceId&&after.deleted_at==null&&
+    typeof before.updated_at==='string'&&after.updated_at===before.updated_at,
+    'T3_COMPANY_READBACK_WORKSPACE_CHANGED');
+  records.sort((a,b)=>a.objectId.localeCompare(b.objectId));
+  return Object.freeze({workspaceId,originalKernelReadback:true,checkedImportedObjects:null,
+    taskScopeDigest,records:Object.freeze(records),managementAnalyses:Object.freeze([]),
+    signedReceiptVerified:false});
+}
+
 // Original T2's atomic importer skips byte-equivalent existing objects and
 // deduplicates identical event IDs. Never interpret a conflicting skip as
 // success, and never accept an overwrite of an immutable company record.
@@ -355,6 +518,9 @@ export async function projectCompanyManagementQueue(readback,{
     (taskId===null||id(taskId))&&(expectedSourceDigest===null||hex(expectedSourceDigest))&&
     [offset,executorOffset,recordOffset,analysisOffset].every(n=>Number.isSafeInteger(n)&&n>=0)&&analysisOffset%detailSize===0,
     'T3_MANAGEMENT_QUEUE_INPUT_INVALID');
+  const taskScopeDigest=readback.taskScopeDigest;
+  requireThat(taskScopeDigest===undefined||hex(taskScopeDigest)&&
+    (readback.managementAnalyses??[]).length===0,'T3_MANAGEMENT_QUEUE_TASK_SCOPE_INVALID');
   const rows=[...readback.records].sort((a,b)=>String(a.objectId).localeCompare(String(b.objectId)));
   const tasks=new Map(),seen=new Set();
   for(const r of rows){
@@ -385,8 +551,10 @@ export async function projectCompanyManagementQueue(readback,{
   const sourceDigest=await sha256Text(JSON.stringify([organizationId,workspaceId,
     rows.map(r=>[r.objectId,r.eventId,r.taskId,r.taskRevisionId,r.taskPackageSha256,
       r.executorId,r.kind,r.artifactId,r.sha256]),
-    analyses.map(a=>[a.objectId,a.eventId,a.personId,a.agentTaskId,a.resultId,a.contentSha256])]));
+    analyses.map(a=>[a.objectId,a.eventId,a.personId,a.agentTaskId,a.resultId,a.contentSha256]),
+    ...(taskScopeDigest===undefined?[]:[taskScopeDigest])]));
   const base={schema:'IWXA_T3_COMPANY_MANAGEMENT_QUEUE/1',organizationId,workspaceId,sourceDigest,
+    ...(taskScopeDigest===undefined?{}:{taskScopeDigest}),
     originalKernelReadback:true,signedReceiptVerified:false,completeOrganizationInventory:false,
     executionStateVerified:false};
   if(expectedSourceDigest!==null&&expectedSourceDigest!==sourceDigest)

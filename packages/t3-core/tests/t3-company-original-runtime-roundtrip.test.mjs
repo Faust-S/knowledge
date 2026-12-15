@@ -13,7 +13,7 @@ import {materializeOriginalAdminT2Product} from '../scripts/materialize-original
 import {materializeOriginalAgentT2Product,buildOriginalAgentOneDist} from '../scripts/build-original-agent-one-dist.mjs';
 import {assembleSignedControlDist} from '../scripts/assemble-signed-control-dist.mjs';
 import {assertQualifiedKernelArtifact} from '../src/factory2/products/domain-completion/independent-browser-witness.mjs';
-import {CANDIDATE_KERNEL_ARTIFACT,UNIFIED_PROTECTED_HISTORY_CANDIDATE_ARTIFACT,selectQualificationKernelCandidate}
+import {CANDIDATE_KERNEL_ARTIFACT,UNIFIED_PROTECTED_HISTORY_CANDIDATE_ARTIFACT,COMBINED_PROTECTED_SECURITY_CANDIDATE_ARTIFACT,selectQualificationKernelCandidate}
   from '../scripts/installed-kernel-candidate.mjs';
 import {assertInstalledOriginalKernelArtifact} from '../scripts/installed-kernel-selection.mjs';
 import {companyExchangeServiceId} from '../src/t3/company-exchange-profile.mjs';
@@ -104,7 +104,7 @@ test('event wire equality only ignores absent original optional fields',()=>{
 function candidateSelection(verified){
   assert.equal(Boolean(candidateDir),Boolean(candidateReceipt),'CANDIDATE_INPUT_PAIR_REQUIRED');
   if(!candidateDir)return undefined;
-  assert.ok([CANDIDATE_KERNEL_ARTIFACT,UNIFIED_PROTECTED_HISTORY_CANDIDATE_ARTIFACT].includes(requestedCandidate),'COMPANY_CANDIDATE_ID_INVALID');
+  assert.ok([CANDIDATE_KERNEL_ARTIFACT,UNIFIED_PROTECTED_HISTORY_CANDIDATE_ARTIFACT,COMBINED_PROTECTED_SECURITY_CANDIDATE_ARTIFACT].includes(requestedCandidate),'COMPANY_CANDIDATE_ID_INVALID');
   const pin=selectQualificationKernelCandidate(requestedCandidate);
   const receipt=JSON.parse(readFileSync(candidateReceipt,'utf8'));
   assert.equal(receipt.schema,'IWXA_T2_KERNEL_CANDIDATE_ARCHIVE/1');
@@ -222,7 +222,7 @@ test(candidateDir?'original K036 source-built UNACCEPTED candidate cross-product
           assert.equal(receipt.original_kernel_release_accepted,false);
         }
       }else assert.equal(assembled.original_qualified_artifact,artifactId);
-      if(qualificationKernelCandidate===UNIFIED_PROTECTED_HISTORY_CANDIDATE_ARTIFACT){
+      if([UNIFIED_PROTECTED_HISTORY_CANDIDATE_ARTIFACT,COMBINED_PROTECTED_SECURITY_CANDIDATE_ARTIFACT].includes(qualificationKernelCandidate)){
         assert.equal(assembled.original_protected_history_read_registered,agent);
         assert.equal(assembled.original_protected_history_write_activated,false);
       }
