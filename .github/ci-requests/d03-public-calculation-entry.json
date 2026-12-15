@@ -1,0 +1,10 @@
+{
+  "workflow": "d03-public-calculation-entry",
+  "prepared": "6715cfbcaf1f4810a4117d177cacb20e45f9117e",
+  "site": "1643e3088ac56de5a42a2a6f1b9be7cb5194d880",
+  "siteTree": "425e5033c020c472d5f42ac494829cf2d09c8ffd",
+  "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+  "platform": "0.4.4",
+  "build": false,
+  "profile": "original-host-activation-no-delivery"
+}
