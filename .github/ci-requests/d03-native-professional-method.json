@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "6aa969eaa18334d1ef2d836e4b2f4c57bed6e620",
+  "profile": "internal-sou-w5-original-http-origin",
+  "revisions": {
+    "subject": "91881f772e8119a46119362b9f567a2048608cbd"
+  },
+  "reason": "Qualify exact original Control and isolated UI HTTP contract with inert local assets, no installed owner or Store access, no production admission."
+}
