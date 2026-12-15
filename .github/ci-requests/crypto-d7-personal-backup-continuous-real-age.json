@@ -1,0 +1,10 @@
+{
+  "workflow_id": "crypto-d7-personal-backup-continuous-real-age",
+  "prepared_sha": "1250c290f5f6185854d9c5cb54b300676b8cd3ec",
+  "candidate_sha": "796c205f2800da2288ba6015668df35f1126ba06",
+  "candidate_tree": "c22402e83682701cef7ac8f109b1c70e90e7f710",
+  "original_probe_blob": "7ba998adbf5e008e1d69db395e6b63ebf69c3d58",
+  "probe_blob": "d1b1fb769883e04866b878ff3590e35e1ede2d2f",
+  "age_archive_sha256": "63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd",
+  "purpose": "Continuous exact candidate D7 ciphertext through save, original key loss/recovery and original K036 import; no private source or product admission."
+}
