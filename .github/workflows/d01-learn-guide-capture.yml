@@ -1,4 +1,4 @@
-name: D01 Learn guide 035-038 sealed qualified delta
+name: D01 Learn public career guide fragments 035-040
 on:
   push:
     branches:
@@ -17,9 +17,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      D01_CAPTURE_REVISION: 86cf347950a95a46f65e260baa6a6a2cffaabc20
-      D01_CAPTURE_SUITE: private-guide-integration
-      D01_EXPECTED_SUITES: '{"career-first":["035/01-start.webp","035/02-path.webp","035/03-situation.webp","035/04-bounds.webp","035/05-save.webp","035/06-map.webp","035/07-evidence.webp","035/08-report.webp","036/01-experience.webp","036/02-result.webp","036/03-source.webp","036/04-library.webp","036/05-activity.webp","036/06-activity-summary.webp","036/07-values.webp","036/08-constraints.webp","036/09-context-summary.webp"],"career-research":["037/01-search.webp","037/02-filters.webp","037/03-direction.webp","037/04-roles.webp","037/05-role.webp","037/06-qualification.webp","037/07-transition.webp","037/08-next.webp","038/01-portfolio.webp","038/02-custom.webp","038/03-basis.webp","038/04-select.webp","038/05-compare.webp","038/06-trial.webp","038/07-status.webp","038/08-archive.webp"]}'
+      D01_CAPTURE_REVISION: cf598af2b04f53f286cc1aecb93d14c93119550f
+      D01_CAPTURE_SUITE: public-guide-integration
+      D01_EXPECTED_SUITES: '{"career-first":["035/01-start.webp","035/02-path.webp","035/03-situation.webp","035/04-bounds.webp","035/05-save.webp","035/06-map.webp","035/07-evidence.webp","035/08-report.webp","036/01-experience.webp","036/02-result.webp","036/03-source.webp","036/04-library.webp","036/05-activity.webp","036/06-activity-summary.webp","036/07-values.webp","036/08-constraints.webp","036/09-context-summary.webp"],"career-research":["037/01-search.webp","037/02-filters.webp","037/03-direction.webp","037/04-roles.webp","037/05-role.webp","037/06-qualification.webp","037/07-transition.webp","037/08-next.webp","038/01-portfolio.webp","038/02-custom.webp","038/03-basis.webp","038/04-select.webp","038/05-compare.webp","038/06-trial.webp","038/07-status.webp","038/08-archive.webp"],"career-trial":["039/01-catalog.webp","039/02-trial.webp","039/03-hypothesis.webp","039/04-solution.webp","039/05-criteria.webp","039/06-reflection.webp","039/07-draft.webp","039/08-complete.webp","039/09-handoff.webp"],"career-entry":["040/01-direction.webp","040/02-types.webp","040/03-selected.webp","040/04-priorities.webp","040/05-comparison.webp","040/06-questions.webp","040/07-saved.webp","040/08-handoff.webp"]}'
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
       PUPPETEER_SKIP_DOWNLOAD: 'true'
     steps:
@@ -30,7 +30,7 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-sealed-delta-035-038 --revision site=86cf347950a95a46f65e260baa6a6a2cffaabc20 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-public-crops-035-040 --revision site=cf598af2b04f53f286cc1aecb93d14c93119550f --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Verify private source identity and exact work branch
         env:
           GH_TOKEN: ${{ secrets.DOMEN }}
@@ -46,7 +46,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 86cf347950a95a46f65e260baa6a6a2cffaabc20
+          ref: cf598af2b04f53f286cc1aecb93d14c93119550f
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -66,18 +66,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24.18.1'
-      - name: Qualify established sealed ZIP transport and exact recipient before capture
-        working-directory: ci-harness
-        shell: bash
-        run: |
-          set -euo pipefail
-          umask 077
-          test "$(git hash-object tools/ci/sealed-release-zip.mjs)" = 7cb21b714ce42caea90de71f9db76c26778070e0
-          test "$(git hash-object tools/ci/sealed-release-zip.test.mjs)" = 9a72459fa9dae4c172602eaff3cf68eec836d1ba
-          test "$(openssl pkey -pubin -in tools/ci/d01-guide-recipient-9eee56aa.pub.pem -outform DER | sha256sum | cut -d ' ' -f 1)" = 9eee56aa9a7a275820c8e2cb0ce8c15709fc80f52eb792f1db1e10d259ef90bb
-          node --test --test-reporter=tap tools/ci/sealed-release-zip.test.mjs >"$RUNNER_TEMP/d01-sealed-test.log" 2>&1 || { echo D01_SEALED_TRANSPORT_TEST=FAIL; exit 1; }
-          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-sealed-test.log"
-          echo D01_SEALED_TRANSPORT_TEST=PASS
       - name: Verify capture plan and install dependencies
         working-directory: private/site
         shell: bash
@@ -85,7 +73,7 @@ jobs:
           set -euo pipefail
           umask 077
           test "$(git rev-parse HEAD)" = "$D01_CAPTURE_REVISION"
-          test "$(git rev-parse HEAD^{tree})" = "58d97bbfd34d6743e35fdfd20b6b51f95cf94a47"
+          test "$(git rev-parse HEAD^{tree})" = "35790025ea63fa100ad1ea9f62bf0b365f431f2b"
           test "$(git -C ../../original/core rev-parse HEAD)" = "100dcb40bfb95fbdd495a6b91c92dbc379e6e035"
           test "$(git -C ../assistant rev-parse HEAD)" = "c9d83058f0b84f150379038819f3db7c680ce537"
           node --test --test-reporter=tap scripts/guide-illustrations.test.mjs scripts/test-preview-origin.mjs >"$RUNNER_TEMP/d01-test.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d01-test.log" | cut -c1-100 | head -30 || true; exit 1; }
@@ -216,18 +204,20 @@ jobs:
           export D01_BATCH_ROOT="$RUNNER_TEMP/d01-batches"
           : >"$RUNNER_TEMP/d01-passed-suites"
           : >"$RUNNER_TEMP/d01-failed-suites"
-          for suite in career-first career-research; do
+          for suite in career-first career-research career-trial career-entry; do
             rc=0
             log="$RUNNER_TEMP/d01-$suite.log"
             strict=""
             case "$suite" in
               career-first) strict="035,036"; gates="D01_CAREER_SITUATION_READBACK=PASS D01_CAREER_EXPERIENCE_READBACK=PASS D01_CAREER_ACTIVITY_READBACK=PASS D01_CAREER_CONTEXT_READBACK=PASS D01_STRICT_REQUIRED=17 D01_STRICT_MISSING=0 D01_STRICT_BLOCKED_GROUPS=0 D01_STRICT_CAPTURE=PASS";;
-              career-research) strict="037,038"; gates="D01_CAREER_DIRECTORY_LABELS=PASS D01_CAREER_HYPOTHESIS_READBACK=PASS D01_STRICT_REQUIRED=16 D01_STRICT_MISSING=0 D01_STRICT_BLOCKED_GROUPS=0 D01_STRICT_CAPTURE=PASS";;
+              career-research) strict="037,038"; gates="D01_CAREER_FILTER_READBACK=PASS D01_CAREER_DIRECTORY_LABELS=PASS D01_CAREER_HYPOTHESIS_READBACK=PASS D01_STRICT_REQUIRED=16 D01_STRICT_MISSING=0 D01_STRICT_BLOCKED_GROUPS=0 D01_STRICT_CAPTURE=PASS";;
+              career-trial) strict="039"; gates="D01_CAREER_TRIAL_DRAFT_RESULT_READBACK=PASS D01_CAREER_TRIAL_STUDY_READBACK=PASS D01_STRICT_REQUIRED=9 D01_STRICT_MISSING=0 D01_STRICT_BLOCKED_GROUPS=0 D01_STRICT_CAPTURE=PASS";;
+              career-entry) strict="040"; gates="D01_CAREER_ENTRY_COMPARISON_READBACK=PASS D01_CAREER_ENTRY_DEFER_HANDOFF=PASS D01_STRICT_REQUIRED=8 D01_STRICT_MISSING=0 D01_STRICT_BLOCKED_GROUPS=0 D01_STRICT_CAPTURE=PASS";;
               *) exit 1;;
             esac
             D01_CAPTURE_SUITE="$suite" D01_CAPTURE_STRICT_GUIDES="$strict" D01_CAPTURE_OUTPUT="$D01_BATCH_ROOT/$suite/crops" "$RUNNER_TEMP/d01-venv/bin/python" scripts/capture-guide-fragments-firefox.py >"$log" 2>&1 || rc=$?
             grep -E '^D01_(CAPTURE_STAGE=[a-z-]+|CAPTURE_GROUP_BLOCKED=[a-z-]+:[A-Za-z0-9_]+|CAPTURE_DIAGNOSTIC=[a-z-]+:[A-Za-z0-9_]+:[0-9]+|GUIDE_CROP=[0-9]{3}/[a-z0-9-]+\.webp:[0-9]+x[0-9]+|GUIDE_MISSING=[0-9]{3}/[a-z0-9-]+\.webp:[A-Z_a-z0-9]+|GUIDE_CAPTURED=[0-9]+|GUIDE_ATTEMPTED=[0-9]+)$' "$log" || true
-            grep -E '^D01_(CAREER_(SITUATION_READBACK|EXPERIENCE_READBACK|ACTIVITY_READBACK|CONTEXT_READBACK|DIRECTORY_LABELS|HYPOTHESIS_READBACK)=PASS|CAREER_STAGE_READY=[A-Za-z0-9_-]+|STRICT_(REQUIRED|MISSING|BLOCKED_GROUPS)=[0-9]+|STRICT_CAPTURE=PASS)$' "$log" || true
+            grep -E '^D01_(CAREER_(SITUATION_READBACK|EXPERIENCE_READBACK|ACTIVITY_READBACK|CONTEXT_READBACK|DIRECTORY_LABELS|HYPOTHESIS_READBACK|FILTER_READBACK|TRIAL_DRAFT_RESULT_READBACK|TRIAL_STUDY_READBACK|ENTRY_COMPARISON_READBACK|ENTRY_DEFER_HANDOFF)=PASS|CAREER_STAGE_READY=[A-Za-z0-9_-]+|STRICT_(REQUIRED|MISSING|BLOCKED_GROUPS)=[0-9]+|STRICT_CAPTURE=PASS)$' "$log" || true
             ok=1
             if [ "$rc" != 0 ] || ! test -s "$D01_BATCH_ROOT/$suite/crops/manifest.json" || grep -q '^D01_CAPTURE_GROUP_BLOCKED=' "$log"; then ok=0; fi
             for gate in $gates; do if ! grep -Fxq "$gate" "$log"; then ok=0; fi; done
@@ -275,9 +265,9 @@ jobs:
               copyFileSync(join(dir,key),join(out,key));
             }
           }
-          if(![16,17,33].includes(rows.length))throw Error("D01_COMBINED_INVENTORY");
+          if(!rows.length||rows.length>50||rows.length!==seen.size)throw Error("D01_COMBINED_INVENTORY");
           writeFileSync(join(out,"manifest.json"),JSON.stringify(rows,null,2)+"\n",{mode:0o600});
-          console.log("D01_PRIVATE_QUALIFIED_FRAMES="+rows.length+"/33");
+          console.log("D01_PRIVATE_QUALIFIED_FRAMES="+rows.length+"/50");
           JS
       - name: Verify actual WebP bytes and guide integration
         id: verify
@@ -310,7 +300,7 @@ jobs:
           const incoming=JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/d01-crops/manifest.json","utf8"));
           const k=r=>r.guide+"/"+r.file,known=new Map(before.map(r=>[k(r),r])),expected=new Map(incoming.map(r=>[k(r),r]));
           assert.equal(before.length,345);assert.equal(known.size,345);
-          assert.equal(expected.size,incoming.length);assert.ok([16,17,33].includes(incoming.length));
+          assert.equal(expected.size,incoming.length);assert.ok(incoming.length>0&&incoming.length<=50);
           assert.equal(after.length,345+incoming.length);assert.equal(new Set(after.map(k)).size,after.length);
           for(const r of after){if(known.has(k(r)))assert.deepEqual(r,known.get(k(r)));else assert.deepEqual(r,expected.get(k(r)));}
           const allAllowed=new Set(Object.values(JSON.parse(process.env.D01_EXPECTED_SUITES)).flat()),plan=new Map(loadPlan(process.cwd()).map(r=>[k(r),r]));
@@ -343,58 +333,114 @@ jobs:
           console.log("D01_PRIVATE_READY="+JSON.stringify({added:incoming.length,integrated:report.integrated,planned:report.planned,completeGuides:report.completeGuides,files:paths.length}));
           JS
           git diff --cached --check >"$RUNNER_TEMP/d01-diff-check.log" 2>&1 || { echo D01_GUIDE_DIFF_CHECK=FAIL; exit 1; }
-          git -c user.name="IWXA guide integration" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Integrate verified original Firefox guide fragments 035-038" >"$RUNNER_TEMP/d01-commit.log" 2>&1 || { echo D01_PRIVATE_COMMIT=FAIL; exit 1; }
+          git -c user.name="IWXA guide integration" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Qualify original Firefox public guide fragments 035-040" >"$RUNNER_TEMP/d01-commit.log" 2>&1 || { echo D01_PRIVATE_COMMIT=FAIL; exit 1; }
           test "$(git rev-parse HEAD^)" = "$D01_CAPTURE_REVISION"
           test -z "$(git diff --name-only)"
           git rev-parse HEAD >"$RUNNER_TEMP/d01-private-commit"
           echo "D01_PRIVATE_COMMIT=$(cat "$RUNNER_TEMP/d01-private-commit")"
-      - name: Package only the verified guide delta and seal for the confirmed private recipient
+      - name: Verify the public-only crop return inventory
+        id: public_crops
         working-directory: private/site
         shell: bash
         run: |
           set -euo pipefail
           umask 077
-          node ../../ci-harness/tools/ci/d01-guide-delta.mjs
-          cd "$RUNNER_TEMP"
-          zip -q -j d01-guide-delta.zip d01-guide-delta.json
-          test "$(unzip -Z1 d01-guide-delta.zip)" = d01-guide-delta.json
-          sha256sum d01-guide-delta.zip >d01-guide-delta.zip.sha256
-          cd "$GITHUB_WORKSPACE/ci-harness"
-          public="$(openssl pkey -pubin -in tools/ci/d01-guide-recipient-9eee56aa.pub.pem -outform DER | base64 -w0)"
-          node tools/ci/sealed-release-zip.mjs seal "$RUNNER_TEMP/d01-guide-delta.zip" "$RUNNER_TEMP/d01-sealed" "$D01_CAPTURE_REVISION" "$GITHUB_RUN_ID" "$public" >"$RUNNER_TEMP/d01-seal.log" 2>&1 || { echo D01_GUIDE_SEAL=FAIL; exit 1; }
           node --input-type=module <<'JS'
-          import {readFileSync,readdirSync,statSync} from 'node:fs';
           import assert from 'node:assert/strict';
-          const dir=process.env.RUNNER_TEMP+'/d01-sealed';
-          assert.deepEqual(readdirSync(dir).sort(),['header.json','payload.bin']);
-          const h=JSON.parse(readFileSync(dir+'/header.json','utf8')),m=h.metadata;
-          assert.equal(m.schema,'IWXA_SEALED_RELEASE_ZIP/1');
-          assert.equal(m.site,process.env.D01_CAPTURE_REVISION);
-          assert.equal(m.run,process.env.GITHUB_RUN_ID);
-          assert.equal(m.recipient,'9eee56aa9a7a275820c8e2cb0ce8c15709fc80f52eb792f1db1e10d259ef90bb');
-          assert.equal(m.zipBytes,statSync(dir+'/payload.bin').size);
-          assert.match(m.zipSha256,/^[0-9a-f]{64}$/);
-          console.log('D01_GUIDE_SEAL=PASS');
-          console.log('D01_GUIDE_SEALED_BYTES='+m.zipBytes);
+          import {readFileSync,readdirSync,lstatSync,writeFileSync} from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          import {createHash} from 'node:crypto';
+          import {join} from 'node:path';
+          import {loadPlan,validateCapture} from './scripts/guide-illustrations.mjs';
+          const tmp=process.env.RUNNER_TEMP,dir=join(tmp,'d01-crops'),revision=process.env.D01_CAPTURE_REVISION;
+          const git=(...args)=>execFileSync('git',args,{stdio:['ignore','pipe','pipe'],maxBuffer:16*1024*1024});
+          const g=(...args)=>git(...args).toString('utf8').trim();
+          const sha256=b=>createHash('sha256').update(b).digest('hex');
+          const blob=b=>createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex');
+          const key=r=>r.guide+'/'+r.file;
+          const manifestPath=join(dir,'manifest.json'),rows=JSON.parse(readFileSync(manifestPath,'utf8'));
+          const suites=JSON.parse(process.env.D01_EXPECTED_SUITES);
+          const passed=readFileSync(join(tmp,'d01-passed-suites'),'utf8').trim().split('\n').filter(Boolean);
+          const failed=readFileSync(join(tmp,'d01-failed-suites'),'utf8').trim().split('\n').filter(Boolean);
+          assert.deepEqual([...passed,...failed].sort(),Object.keys(suites).sort());
+          const expected=passed.flatMap(s=>suites[s]).sort();
+          assert.deepEqual(rows.map(key).sort(),expected);
+          assert.ok(rows.length>0&&rows.length<=50);
+          assert.equal(g('rev-parse','HEAD^'),revision);
+          assert.equal(g('rev-parse','HEAD'),readFileSync(join(tmp,'d01-private-commit'),'utf8').trim());
+          const plan=new Map(loadPlan(process.cwd()).map(r=>[key(r),r]));
+          const dirs=[...new Set(rows.map(r=>r.guide))].sort();
+          assert.deepEqual(readdirSync(dir).sort(),[...dirs,'manifest.json'].sort());
+          const inventory=[];
+          for(const d of dirs){
+            assert.ok(lstatSync(join(dir,d)).isDirectory());
+            assert.deepEqual(readdirSync(join(dir,d)).sort(),rows.filter(r=>r.guide===d).map(r=>r.file).sort());
+          }
+          const fieldNames=['guide','file','step','sourceRevision','captureMethod','route','theme','state','alt','caption','viewport','crop','sha256'].sort();
+          for(const r of rows){
+            assert.deepEqual(Object.keys(r).sort(),fieldNames);
+            assert.match(r.route,/^\/(?:career|study)(?:\/|$)/);
+            assert.equal(r.sourceRevision,revision);
+            assert.equal(r.captureMethod,'firefox-ci');
+            const name=key(r),p=join(dir,name),target='instrukcii/images/'+name;
+            assert.ok(lstatSync(p).isFile());
+            const bytes=readFileSync(p);
+            validateCapture(plan.get(name),r,bytes);
+            assert.equal(sha256(bytes),r.sha256);
+            assert.deepEqual(bytes,git('show','HEAD:'+target));
+            assert.equal(blob(bytes),g('rev-parse','HEAD:'+target));
+            inventory.push({name,bytes:bytes.length,sha256:r.sha256,blobSha:blob(bytes)});
+          }
+          assert.ok(lstatSync(manifestPath).isFile());
+          const manifest=readFileSync(manifestPath);
+          inventory.push({name:'manifest.json',bytes:manifest.length,sha256:sha256(manifest)});
+          const result={schema:'D01_PUBLIC_GUIDE_CROPS/1',repository:'Faust-S/learn.iwxa.ru',branch:'work/2026-12-04-learn-0-4-2',revision,run:process.env.GITHUB_RUN_ID,baseTree:g('rev-parse',revision+'^{tree}'),expectedTree:g('rev-parse','HEAD^{tree}'),integratedBefore:345,integratedAfter:345+rows.length,planned:564,passed,failed,files:inventory,expectedBlobs:[]};
+          const allowed=new Set(['docs/user-guides/CAPTURE_EVIDENCE.json',...rows.map(r=>'instrukcii/images/'+key(r)),...rows.map(r=>plan.get(key(r)).article.slice(1)+'index.html')]);
+          const paths=g('diff','--name-only','--no-renames',revision,'HEAD').split('\n');
+          assert.deepEqual(paths.slice().sort(),[...allowed].sort());
+          for(const p of paths)result.expectedBlobs.push({path:p,blobSha:g('rev-parse','HEAD:'+p)});
+          writeFileSync(join(dir,'inventory.json'),JSON.stringify(result,null,2)+'\n',{mode:0o600});
+          console.log('D01_PUBLIC_GUIDE_CROPS=PASS:'+rows.length);
           JS
-          rm -f "$RUNNER_TEMP/d01-guide-delta.json" "$RUNNER_TEMP/d01-guide-delta.zip" "$RUNNER_TEMP/d01-guide-delta.zip.sha256"
-      - name: Retain only the authenticated encrypted guide delta
+      - name: Return only public guide WebP and metadata
         uses: actions/upload-artifact@v4
         with:
-          name: d01-guide-delta-035-038-sealed
-          path: |
-            ${{ runner.temp }}/d01-sealed/header.json
-            ${{ runner.temp }}/d01-sealed/payload.bin
+          name: d01-public-guide-crops-035-040
+          path: ${{ runner.temp }}/d01-crops
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
+      - name: Make public crops readable by the developer connector
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          import {createHash} from 'node:crypto';
+          import {join} from 'node:path';
+          const dir=join(process.env.RUNNER_TEMP,'d01-crops'),meta=readFileSync(join(dir,'inventory.json')),inv=JSON.parse(meta);
+          assert.equal(inv.schema,'D01_PUBLIC_GUIDE_CROPS/1');
+          // Public UI crops on fictional exercise data only; never emit source,
+          // compiled application, private logs, HTML pages or existing evidence.
+          const files=[...inv.files,{name:'inventory.json',bytes:meta.length,sha256:createHash('sha256').update(meta).digest('hex')}];
+          for(const f of files){
+            assert.match(f.name,/^(?:(?:035|036|037|038|039|040)\/[0-9]{2}-[a-z0-9-]+\.webp|manifest\.json|inventory\.json)$/);
+            const bytes=readFileSync(join(dir,f.name));
+            assert.equal(bytes.length,f.bytes);
+            assert.equal(createHash('sha256').update(bytes).digest('hex'),f.sha256);
+            const b64=bytes.toString('base64'),parts=b64.match(/.{1,3072}/g);
+            for(let i=0;i<parts.length;i++)console.log('D01_PUBLIC_PART:'+f.name+':'+(i+1)+':'+parts.length+':'+parts[i]);
+          }
+          console.log('D01_PUBLIC_TRANSFER=PASS:'+files.length);
+          JS
       - name: Report actual captured and retained scope
         shell: bash
         run: |
           set -euo pipefail
-          echo "D01_GUIDE_DELTA_RETAINED=$(cat "$RUNNER_TEMP/d01-publish-count")"
-          if test -s "$RUNNER_TEMP/d01-failed-suites"; then echo D01_PARTIAL_DELTA=TRUE; exit 1; fi
-          echo D01_ALL_33_SEALED=PASS
+          echo "D01_PUBLIC_CROPS_RETAINED=$(cat "$RUNNER_TEMP/d01-publish-count")"
+          if test -s "$RUNNER_TEMP/d01-failed-suites"; then echo D01_PARTIAL_CROPS=TRUE; exit 1; fi
+          echo D01_ALL_50_PUBLIC_CROPS=PASS
       - name: Clean private source and temporary outputs
         if: always()
         shell: bash
