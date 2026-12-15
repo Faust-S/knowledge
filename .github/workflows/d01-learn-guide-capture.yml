@@ -1,4 +1,4 @@
-name: D01 Learn lad guide capture and detached private return
+name: D01 Learn guide 58 Firefox and detached private return
 on:
   push:
     branches:
@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      D01_CAPTURE_REVISION: 979948db42d8e8238b6bca29dfdeedb7d880f46e
-      D01_CAPTURE_SUITE: lad
+      D01_CAPTURE_REVISION: 9acc63a1e708cd2e60f0be51f4c1fd53d2d1b274
+      D01_CAPTURE_SUITE: goal-conflict
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
       PUPPETEER_SKIP_DOWNLOAD: 'true'
     steps:
@@ -26,7 +26,7 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-042 --revision site=979948db42d8e8238b6bca29dfdeedb7d880f46e --revision core=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-058-firefox-044 --revision site=9acc63a1e708cd2e60f0be51f4c1fd53d2d1b274 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Verify detached private Git object return
         env:
           GH_TOKEN: ${{ secrets.DOMEN }}
@@ -47,14 +47,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 979948db42d8e8238b6bca29dfdeedb7d880f46e
+          ref: 9acc63a1e708cd2e60f0be51f4c1fd53d2d1b274
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/knowledge
-          ref: d055952b2fb56371dcf36559187d2afb9b70db89
+          ref: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
           path: original/core
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -74,13 +74,15 @@ jobs:
           set -euo pipefail
           umask 077
           test "$(git rev-parse HEAD)" = "$D01_CAPTURE_REVISION"
-          test "$(git -C ../../original/core rev-parse HEAD)" = "d055952b2fb56371dcf36559187d2afb9b70db89"
+          test "$(git -C ../../original/core rev-parse HEAD)" = "100dcb40bfb95fbdd495a6b91c92dbc379e6e035"
           test "$(git -C ../assistant rev-parse HEAD)" = "c9d83058f0b84f150379038819f3db7c680ce537"
           node --test --test-reporter=tap scripts/guide-illustrations.test.mjs scripts/test-preview-origin.mjs >"$RUNNER_TEMP/d01-test.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d01-test.log" | cut -c1-100 | head -30 || true; exit 1; }
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-test.log"
           node scripts/guide-illustrations.mjs check
-          node scripts/guide-illustrations.mjs plan >"$RUNNER_TEMP/d01-plan.json"
-          python3 -c 'from pathlib import Path; [compile(Path(p).read_bytes(),p,"exec") for p in ["scripts/capture-guide-fragments-firefox.py","scripts/guide_calculator_scenarios.py","scripts/guide_material_scenarios.py","scripts/guide_lad_scenarios.py"]]'
+          node scripts/guide-illustrations.mjs plan >"$RUNNER_TEMP/d01-plan-all.json"
+          cp docs/user-guides/capture-058.json "$RUNNER_TEMP/d01-plan.json"
+          node -e 'const fs=require("node:fs"), r=process.env.RUNNER_TEMP;const all=JSON.parse(fs.readFileSync(r+"/d01-plan-all.json")), partial=JSON.parse(fs.readFileSync(r+"/d01-plan.json"));if(partial.length!==3||partial.some(p=>p.guide!=="058"||!all.some(a=>a.guide===p.guide&&a.file===p.file&&a.step===p.step)))process.exit(1)'
+          python3 -c 'from pathlib import Path; [compile(Path(p).read_bytes(),p,"exec") for p in ["scripts/capture-guide-fragments-firefox.py","scripts/guide_goal_recovery.py"]]'
           npm ci --ignore-scripts --no-audit --no-fund >"$RUNNER_TEMP/d01-npm.log" 2>&1 || { echo D01_NPM=FAIL; exit 1; }
           node --test --test-reporter=tap scripts/unified/user-guides.test.mjs >"$RUNNER_TEMP/d01-guide-contract.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+ - (study user guide [0-9]{3}|calculator guide 044)' "$RUNNER_TEMP/d01-guide-contract.log" | cut -c1-120 | head -30 || true; echo D01_GUIDE_CONTRACT=FAIL; exit 1; }
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-guide-contract.log"
@@ -90,7 +92,7 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/d01-venv"
           "$RUNNER_TEMP/d01-venv/bin/pip" install --disable-pip-version-check Pillow==11.3.0 >"$RUNNER_TEMP/d01-pillow.log" 2>&1 || { echo D01_PILLOW=FAIL; exit 1; }
           echo D01_CAPTURE_SETUP=PASS
-      - name: Import exact owner-approved T3 0.4.1 inputs
+      - name: Import exact owner-approved T3 0.4.4 inputs
         env:
           GH_TOKEN: ${{ github.token }}
         working-directory: private/site
@@ -100,12 +102,12 @@ jobs:
           umask 077
           outer="$RUNNER_TEMP/d01-owner-inputs.zip"
           archive="$RUNNER_TEMP/d01-platform-inputs.zip"
-          gh api repos/Faust-S/knowledge/actions/artifacts/15824762826/zip >"$outer" 2>"$RUNNER_TEMP/d01-download.log"
-          printf '%s  %s\n' 'b9ce7d7f2147a882b243288f55c549eac49744c421e5f19b27cc8070c2db03d9' "$outer" | sha256sum --check --status
+          gh api repos/Faust-S/knowledge/actions/artifacts/16537559858/zip >"$outer" 2>"$RUNNER_TEMP/d01-download.log"
+          printf '%s  %s\n' '3d452d512611c5f2c50cfac2903cba8dd6f5a8986c4c22753fa1ce36803c5a3a' "$outer" | sha256sum --check --status
           unzip -p "$outer" platform-inputs.zip >"$archive"
-          printf '%s  %s\n' '26b66018765d9e14a4188dc37eafbfba95c364463d9970515d2b470671a1e172' "$archive" | sha256sum --check --status
+          printf '%s  %s\n' '9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb' "$archive" | sha256sum --check --status
           npm run t3:platform:verify -- "$archive" >"$RUNNER_TEMP/d01-verify.log" 2>&1 || { echo D01_PLATFORM_VERIFY=FAIL; exit 1; }
-          echo D01_T3_041_OFFICIAL_INPUT=PASS
+          echo D01_T3_044_OFFICIAL_INPUT=PASS
       - name: Assemble original Host and complete product dist
         working-directory: private/site
         shell: bash
@@ -150,10 +152,13 @@ jobs:
           done
           test "$ready" = 1 || { echo D01_ISOLATED_ORIGIN=FAIL; exit 1; }
           echo D01_ISOLATED_ORIGIN=PASS
+          export D01_058_ISOLATED=1 D01_CAPTURE_STRICT_GUIDES=058
           export D01_CAPTURE_PLAN="$RUNNER_TEMP/d01-plan.json" D01_CAPTURE_OUTPUT="$RUNNER_TEMP/d01-crops"
           rc=0
           "$RUNNER_TEMP/d01-venv/bin/python" scripts/capture-guide-fragments-firefox.py >"$RUNNER_TEMP/d01-browser.log" 2>&1 || rc=$?
           grep -E '^D01_(CAPTURE_BROWSER=Firefox|CAPTURE_STAGE=[a-z-]+|CAPTURE_GROUP_BLOCKED=[a-z-]+:[A-Za-z0-9_]+|CAPTURE_DIAGNOSTIC=[a-z-]+:[A-Za-z0-9_]+:[0-9]+|GUIDE_CROP=[0-9]{3}/[a-z0-9-]+\.webp:[0-9]+x[0-9]+|GUIDE_MISSING=[0-9]{3}/[a-z0-9-]+\.webp:[A-Z_a-z0-9]+|GUIDE_CAPTURED=[0-9]+|GUIDE_ATTEMPTED=[0-9]+)$' "$RUNNER_TEMP/d01-browser.log" || true
+          grep -Fxq 'D01_GOAL_CONFLICT_REOPEN_ONE_RECORD=PASS' "$RUNNER_TEMP/d01-browser.log" && echo D01_GOAL_CONFLICT_REOPEN_ONE_RECORD=PASS
+          grep -Fxq 'D01_STRICT_CAPTURE=PASS' "$RUNNER_TEMP/d01-browser.log"
           test -s "$D01_CAPTURE_OUTPUT/manifest.json" && test "$rc" -eq 0 || { echo D01_CAPTURE=FAIL; exit 1; }
       - name: Verify actual WebP bytes and guide integration
         id: verify
@@ -187,7 +192,7 @@ jobs:
               return sha
           root=pathlib.Path(os.environ["RUNNER_TEMP"])/"d01-crops"
           records=json.loads((root/"manifest.json").read_text())
-          assert 0<len(records)<=200
+          assert len(records)==3
           seen=set()
           tree=[]
           def blob(path,raw):
@@ -197,7 +202,9 @@ jobs:
               tree.append({"path":path,"mode":"100644","type":"blob","sha":sha})
           for row in records:
               assert row["sourceRevision"]==os.environ["D01_CAPTURE_REVISION"] and row["captureMethod"]=="firefox-ci"
-              assert re.fullmatch(r"\d{3}",row["guide"]) and re.fullmatch(r"\d{2}-[a-z0-9-]+\.webp",row["file"])
+              assert row["guide"]=="058" and re.fullmatch(r"\d{2}-[a-z0-9-]+\.webp",row["file"])
+              assert row["file"] in {"01-confirmed-save.webp","03-current-or-draft.webp","06-reopened-result.webp"}
+              assert row["route"]=="/study/goals/"
               rel=row["guide"]+"/"+row["file"]
               assert rel not in seen
               seen.add(rel)
