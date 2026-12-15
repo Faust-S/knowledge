@@ -1,4 +1,4 @@
-name: D10 complete 90 public guides and 612 verified illustrations (no publication)
+name: D10 final acceptance 96 guides and 648 illustrations - original production trust, no publication
 on:
   push:
     branches: ['ci/once/d10-guide-t3-044-integration/*']
@@ -25,12 +25,12 @@ jobs:
           path: ci-harness
       - name: Exact immutable request before private access
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-t3-044-integration --profile d10-044-guide-integration-no-publication --revision site=b8e0249679109c71c7e6b0ec1e4f6ac3d943500c --revision tree=7e873de3c7cc7161f44e7407bf78d418772e0f80 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-t3-044-integration --profile d10-044-guide-integration-no-publication --revision site=46d656547ed281459fc99c879484b322cb8c15f9 --revision tree=e19abe97b21c2676da4380788668f783553f7ec5 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035
       - name: Checkout exact D10 guide candidate
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: b8e0249679109c71c7e6b0ec1e4f6ac3d943500c
+          ref: 46d656547ed281459fc99c879484b322cb8c15f9
           fetch-depth: 64
           token: ${{ secrets.DOMEN }}
           path: site
@@ -49,15 +49,24 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          test "$(git -C site rev-parse HEAD)" = 'b8e0249679109c71c7e6b0ec1e4f6ac3d943500c'
-          test "$(git -C site rev-parse HEAD^{tree})" = '7e873de3c7cc7161f44e7407bf78d418772e0f80'
+          test "$(git -C site rev-parse HEAD)" = '46d656547ed281459fc99c879484b322cb8c15f9'
+          test "$(git -C site rev-parse HEAD^{tree})" = 'e19abe97b21c2676da4380788668f783553f7ec5'
           test "$(gh api repos/Faust-S/knowledge/actions/runs/49565967253 --jq .conclusion)" = success
           test "$(gh api repos/Faust-S/knowledge/actions/runs/49565967253 --jq .head_sha)" = c073543d5c8a76549df77500ba6f1d103a4bf03d
-          git -C site diff --exit-code 0f5fc4e9baa305987fac2d5d06137e30712d32c8 HEAD -- runtime/t3-platform src/services src/features src/components/service public/artbazi-ui.js bun.lock >/dev/null
+          git -C site diff --exit-code 0f5fc4e9baa305987fac2d5d06137e30712d32c8 HEAD -- runtime/t3-platform src/services src/features src/components/service public/artbazi-ui.js bun.lock >/dev/null ':(exclude)src/features/artbazy-sales/app/SalesBase.tsx' ':(exclude)src/features/artbazy-sales/app/SalesShared.tsx' ':(exclude)src/features/artbazy-sales/app/SalesWorkspace.tsx' ':(exclude)src/features/artbazy-sales/app/sales-workbench.css' ':(exclude)src/features/artbazy-sales/tests/sales-base-navigation.test.mjs'
           test "$(gh api repos/Faust-S/knowledge/actions/runs/49571605688 --jq .conclusion)" = success
           test "$(gh api repos/Faust-S/knowledge/actions/runs/49571605688 --jq .head_sha)" = 6e8929fd405e5f9cfe25ba39ac092865613d2601
-          test "$(git -C site diff --name-only 4a4293d25a6c9d8ed946fb1101e79e7f2049d7a4 HEAD)" = "$(printf '%s\n' 'docs/D10_GUIDE_T3_044_INTEGRATION_RU.md' 'docs/d10-guide-t3-044-current-illustrations.json' 'public/assets/instructions/decision-continuation/branch.png' 'public/assets/instructions/decision-continuation/counts.png' 'public/assets/instructions/decision-continuation/new.png' 'public/assets/instructions/decision-continuation/reopen.png' 'public/assets/instructions/decision-continuation/return.png' 'public/assets/instructions/decision-continuation/root.png' 'public/assets/instructions/decision-continuation/save.png' 'public/assets/instructions/decision-continuation/start.png' 'public/assets/instructions/plan-action/filter.png' 'public/assets/instructions/plan-review/reopen.png' 'public/assets/instructions/plan-review/save.png' 'src/data/instruction-screenshots.ts')"
-          git -C site diff --exit-code 4a4293d25a6c9d8ed946fb1101e79e7f2049d7a4 HEAD -- runtime scripts src/components src/features src/services bun.lock public/artbazi-ui.js >/dev/null
+          test "$(git -C site diff --name-only 4a4293d25a6c9d8ed946fb1101e79e7f2049d7a4 HEAD)" = "$(printf '%s\n' 'docs/D10_GUIDE_T3_044_INTEGRATION_RU.md' 'docs/d10-guide-t3-044-current-illustrations.json' 'public/assets/instructions/decision-continuation/branch.png' 'public/assets/instructions/decision-continuation/counts.png' 'public/assets/instructions/decision-continuation/new.png' 'public/assets/instructions/decision-continuation/reopen.png' 'public/assets/instructions/decision-continuation/return.png' 'public/assets/instructions/decision-continuation/root.png' 'public/assets/instructions/decision-continuation/save.png' 'public/assets/instructions/decision-continuation/start.png' 'public/assets/instructions/plan-action/filter.png' 'public/assets/instructions/plan-review/reopen.png' 'public/assets/instructions/plan-review/save.png' 'public/assets/instructions/seller-call/contact.png' 'public/assets/instructions/seller-call/next.png' 'public/assets/instructions/seller-call/outcome.png' 'public/assets/instructions/seller-call/prepare.png' 'public/assets/instructions/seller-call/question.png' 'public/assets/instructions/seller-call/save.png' 'public/assets/instructions/seller-evidence/history.png' 'public/assets/instructions/seller-evidence/open.png' 'public/assets/instructions/seller-evidence/problem.png' 'public/assets/instructions/seller-evidence/proof.png' 'public/assets/instructions/seller-evidence/result.png' 'public/assets/instructions/seller-evidence/stage.png' 'public/assets/instructions/seller-next-step/close.png' 'public/assets/instructions/seller-next-step/cycle.png' 'public/assets/instructions/seller-next-step/filter.png' 'public/assets/instructions/seller-next-step/history.png' 'public/assets/instructions/seller-next-step/open.png' 'public/assets/instructions/seller-next-step/queue.png' 'public/assets/instructions/seller-proposal/direction.png' 'public/assets/instructions/seller-proposal/guard.png' 'public/assets/instructions/seller-proposal/revision.png' 'public/assets/instructions/seller-proposal/scope.png' 'public/assets/instructions/seller-proposal/status.png' 'public/assets/instructions/seller-proposal/terms.png' 'public/assets/instructions/seller-research/contact.png' 'public/assets/instructions/seller-research/context.png' 'public/assets/instructions/seller-research/import.png' 'public/assets/instructions/seller-research/package.png' 'public/assets/instructions/seller-research/review.png' 'public/assets/instructions/seller-research/start.png' 'public/assets/instructions/seller-selection/access.png' 'public/assets/instructions/seller-selection/card.png' 'public/assets/instructions/seller-selection/company.png' 'public/assets/instructions/seller-selection/navigation.png' 'public/assets/instructions/seller-selection/search.png' 'public/assets/instructions/seller-selection/selection.png' 'scripts/capture-instruction-fragments.py' 'src/data/instruction-screenshots.ts' 'src/features/artbazy-sales/app/SalesBase.tsx' 'src/features/artbazy-sales/app/SalesShared.tsx' 'src/features/artbazy-sales/app/SalesWorkspace.tsx' 'src/features/artbazy-sales/app/sales-workbench.css' 'src/features/artbazy-sales/tests/sales-base-navigation.test.mjs')"
+          test "$(git -C site diff --name-only b8e0249679109c71c7e6b0ec1e4f6ac3d943500c HEAD)" = "$(printf '%s\n' 'docs/D10_GUIDE_T3_044_INTEGRATION_RU.md' 'docs/d10-guide-t3-044-current-illustrations.json' 'public/assets/instructions/seller-call/contact.png' 'public/assets/instructions/seller-call/next.png' 'public/assets/instructions/seller-call/outcome.png' 'public/assets/instructions/seller-call/prepare.png' 'public/assets/instructions/seller-call/question.png' 'public/assets/instructions/seller-call/save.png' 'public/assets/instructions/seller-evidence/history.png' 'public/assets/instructions/seller-evidence/open.png' 'public/assets/instructions/seller-evidence/problem.png' 'public/assets/instructions/seller-evidence/proof.png' 'public/assets/instructions/seller-evidence/result.png' 'public/assets/instructions/seller-evidence/stage.png' 'public/assets/instructions/seller-next-step/close.png' 'public/assets/instructions/seller-next-step/cycle.png' 'public/assets/instructions/seller-next-step/filter.png' 'public/assets/instructions/seller-next-step/history.png' 'public/assets/instructions/seller-next-step/open.png' 'public/assets/instructions/seller-next-step/queue.png' 'public/assets/instructions/seller-proposal/direction.png' 'public/assets/instructions/seller-proposal/guard.png' 'public/assets/instructions/seller-proposal/revision.png' 'public/assets/instructions/seller-proposal/scope.png' 'public/assets/instructions/seller-proposal/status.png' 'public/assets/instructions/seller-proposal/terms.png' 'public/assets/instructions/seller-research/contact.png' 'public/assets/instructions/seller-research/context.png' 'public/assets/instructions/seller-research/import.png' 'public/assets/instructions/seller-research/package.png' 'public/assets/instructions/seller-research/review.png' 'public/assets/instructions/seller-research/start.png' 'public/assets/instructions/seller-selection/access.png' 'public/assets/instructions/seller-selection/card.png' 'public/assets/instructions/seller-selection/company.png' 'public/assets/instructions/seller-selection/navigation.png' 'public/assets/instructions/seller-selection/search.png' 'public/assets/instructions/seller-selection/selection.png' 'scripts/capture-instruction-fragments.py' 'src/data/instruction-screenshots.ts' 'src/features/artbazy-sales/app/SalesBase.tsx' 'src/features/artbazy-sales/app/SalesShared.tsx' 'src/features/artbazy-sales/app/SalesWorkspace.tsx' 'src/features/artbazy-sales/app/sales-workbench.css' 'src/features/artbazy-sales/tests/sales-base-navigation.test.mjs')"
+          git -C site diff --exit-code 4a4293d25a6c9d8ed946fb1101e79e7f2049d7a4 HEAD -- runtime scripts src/components src/features src/services bun.lock public/artbazi-ui.js >/dev/null ':(exclude)scripts/capture-instruction-fragments.py' ':(exclude)src/features/artbazy-sales/app/SalesBase.tsx' ':(exclude)src/features/artbazy-sales/app/SalesShared.tsx' ':(exclude)src/features/artbazy-sales/app/SalesWorkspace.tsx' ':(exclude)src/features/artbazy-sales/app/sales-workbench.css' ':(exclude)src/features/artbazy-sales/tests/sales-base-navigation.test.mjs'
+          test "$(git -C site rev-parse HEAD:scripts/capture-instruction-fragments.py)" = '4fbdf6c23a3f8e4fd7bedf6459fca95d7ae2144c'
+          test "$(git -C site rev-parse HEAD:src/features/artbazy-sales/app/SalesBase.tsx)" = '2e2235a11c6d7ddeae5e112b8f0c873c42d67890'
+          test "$(git -C site rev-parse HEAD:src/features/artbazy-sales/app/SalesShared.tsx)" = '63dd5ef6a1378f8587b56bbc1dad74d408bd6c2d'
+          test "$(git -C site rev-parse HEAD:src/features/artbazy-sales/app/SalesWorkspace.tsx)" = 'e2769641e0ad4f706c4c9954fd65e75239f14bc7'
+          test "$(git -C site rev-parse HEAD:src/features/artbazy-sales/app/sales-workbench.css)" = '69984bd29760347c9ccf5b81e6fbb30ee16b2884'
+          test "$(git -C site rev-parse HEAD:src/features/artbazy-sales/tests/sales-base-navigation.test.mjs)" = 'd4e6973f85ee33def8885c5dbb583faac3525d8b'
+          git -C site diff --exit-code b8e0249679109c71c7e6b0ec1e4f6ac3d943500c HEAD -- runtime/artbazi-module/iwxa-seller-package.mjs src/features/artbazy-sales/runtime/iwxa-seller-package.mjs >/dev/null
+          echo D10_ORIGINAL_PRODUCTION_SELLER_TRUST_UNCHANGED=PASS
           test "$(git -C site rev-parse HEAD:runtime/artbazi-module/runtime/plan-action.d.mts)" = 'd68296ba3541dd7c00cf70c1a415f7c58ad327d5'
           test "$(git -C site rev-parse HEAD:runtime/artbazi-module/runtime/plan-action.mjs)" = 'ed3a623f29eb0674349817001c367d7efc4ada96'
           test "$(git -C site rev-parse HEAD:runtime/artbazi-module/tests/plan-action.test.mjs)" = 'fa9be67ba480bfebbbf2ba71b9394e7cf49d9a1c'
@@ -76,7 +85,7 @@ jobs:
           printf '%s  %s\n' '57c7e434506016342449b8a146beb92f03da488ab905291236b733500f2bb068' 'site/src/routeTree.gen.ts' | sha256sum --check --status
           git -C site diff --exit-code 6feb4659922cd5c1697737f4d69be7b3b7485700 HEAD -- scripts/build-d10-static-site.mjs scripts/build-d10-t3-site.mjs scripts/check-links.ts scripts/published-links.mjs scripts/pack-d10-hosting.py package.json >/dev/null
           echo D10_EXACT_ORIGINAL_LINKED_DECISION_DELTA=PASS
-          echo D10_GUIDE_UNAFFECTED_PRODUCT_AND_PLATFORM_PRESERVED=PASS
+          echo D10_ALL_OTHER_PRODUCT_AND_PLATFORM_PRESERVED=PASS
           test "$(git -C original rev-parse HEAD)" = '100dcb40bfb95fbdd495a6b91c92dbc379e6e035'
           test "$(git -C original rev-parse HEAD^{tree})" = '6e6ab36a94bfe71fe4104573b7034e85127cc76d'
           test "$(git -C original rev-parse HEAD:packages/t3-core)" = 'a1ea4a5939b409572f8c5c6b4410031728e70665'
@@ -114,7 +123,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for gate in check:materials check:t3:source check:t2-host-route check:types; do
+          for gate in check:materials check:t3:source check:t2-host-route check:types sales:test check:guide-release; do
             log="$RUNNER_TEMP/d10-t3-${gate//:/-}.log"
             if npm run "$gate" > "$log" 2>&1; then
               echo "D10_GUIDE_$gate=PASS"
@@ -127,15 +136,7 @@ jobs:
               exit 1
             fi
           done
-          if npm run check:guide-release > "$RUNNER_TEMP/d10-t3-guide-release.log" 2>&1; then
-            echo "::error::D10_GUIDE_RELEASE_GATE_UNEXPECTED_PASS"; exit 1
-          fi
-          if grep -Fq 'Instruction release blocked: 36 missing screenshots; 0 historical screenshots not qualified on T3 0.4.4' "$RUNNER_TEMP/d10-t3-guide-release.log" &&
-             grep -Fxq '# fail 1' "$RUNNER_TEMP/d10-t3-guide-release.log"; then
-            echo D10_GUIDE_INCOMPLETE_RELEASE_GATE=PASS
-          else
-            echo "::error::D10_GUIDE_INCOMPLETE_RELEASE_GATE=FAIL"; exit 1
-          fi
+          echo D10_GUIDE_COMPLETE_RELEASE_GATE=PASS
       - name: Compile original T3 Host with D10 and one original BLI engine
         working-directory: site
         shell: bash
@@ -261,19 +262,23 @@ jobs:
           const receipt=JSON.parse(readFileSync("docs/d10-guide-t3-044-current-illustrations.json","utf8"));
           const current=new Set(receipt.guides.flatMap(g=>g.shots.map(s=>s.key)));
           const {createHash}=await import("node:crypto");
-          assert.equal(receipt.guides.length,90);
-          assert.equal(current.size,612);
-          assert.equal(Object.keys(INSTRUCTION_SHOTS).length,612);
+          assert.equal(receipt.guides.length,96);
+          assert.equal(current.size,648);
+          assert.equal(Object.keys(INSTRUCTION_SHOTS).length,648);
           const seller=new Set(["seller-selection","seller-research","seller-call","seller-evidence","seller-proposal","seller-next-step"]);
           const incomplete=INSTRUCTIONS.filter(g=>g.steps.some(s=>s.image&&!INSTRUCTION_SHOTS[g.slug+"/"+s.image]));
-          assert.equal(incomplete.length,6);
-          assert.deepEqual(new Set(incomplete.map(g=>g.slug)),seller);
-          assert.ok(incomplete.every(g=>g.steps.filter(s=>s.image).length===6&&g.steps.every(s=>!s.image||!INSTRUCTION_SHOTS[g.slug+"/"+s.image])));
-          assert.equal(receipt.totals.currentRegisteredPng,612);
-          assert.equal(receipt.totals.currentQualifiedGuides,90);
-          assert.equal(receipt.totals.missingPng,36);
-          console.log("D10_PUBLIC_GUIDE_COMPLETENESS=PASS:90:612");
-          console.log("D10_SELLER_ONLY_REMAINING=PASS:6:36");
+          assert.equal(incomplete.length,0);
+          assert.deepEqual(new Set(receipt.guides.filter(g=>seller.has(g.slug)).map(g=>g.slug)),seller);
+          assert.ok(receipt.guides.filter(g=>seller.has(g.slug)).every(g=>g.shots.length===6&&g.qualification==="ISOLATED_SIGNED_TEST_ISSUER_TRUST_ONLY"));
+          assert.equal(receipt.sellerWitness.productionTrustChanged,false);
+          assert.equal(receipt.sellerWitness.productionPackageIssued,false);
+          assert.equal(receipt.sellerWitness.completedGuides,6);
+          assert.equal(receipt.sellerWitness.correctedResearchEvidence.geometry,"PASS");
+          assert.equal(receipt.totals.currentRegisteredPng,648);
+          assert.equal(receipt.totals.currentQualifiedGuides,96);
+          assert.equal(receipt.totals.missingPng,0);
+          console.log("D10_COMPLETE_GUIDE_INVENTORY=PASS:96:648");
+          console.log("D10_SELLER_GUIDE_INVENTORY=PASS:6:36");
 
           const verified=new Set();
           for(const guide of receipt.guides){
@@ -291,8 +296,8 @@ jobs:
               assert.equal(createHash("sha1").update("blob "+png.length+"\\0".replace("\\0","\0")).update(png).digest("hex"),shot.gitBlob);
             }
           }
-          assert.equal(verified.size,612);
-          console.log("D10_GUIDE_VERIFIED_PNG_RECEIPT=PASS:612");
+          assert.equal(verified.size,648);
+          console.log("D10_GUIDE_VERIFIED_PNG_RECEIPT=PASS:648");
 
           let guides=0,qualified=0,historical=0,missing=0,historicalGuides=0,missingGuides=0;
           for(const g of INSTRUCTIONS){
@@ -322,10 +327,10 @@ jobs:
             }
             historicalGuides+=Number(h>0);missingGuides+=Number(m>0);guides++;
           }
-          assert.deepEqual([guides,qualified,historical,missing,historicalGuides,missingGuides],[96,612,0,36,0,6]);
-          console.log("D10_RENDERED_GUIDE_EVIDENCE=PASS:96:612:0:36");
+          assert.deepEqual([guides,qualified,historical,missing,historicalGuides,missingGuides],[96,648,0,0,0,0]);
+          console.log("D10_RENDERED_GUIDE_EVIDENCE=PASS:96:648:0:0");
           console.log("D10_RENDERED_GUIDE_HISTORICAL_GROUPS=0");
-          console.log("D10_RENDERED_GUIDE_MISSING_GROUPS=6");
+          console.log("D10_RENDERED_GUIDE_MISSING_GROUPS=0");
           JS
       - name: Check generated route tree reproducibility independently
         if: always() && steps.production_dist.outcome == 'success'
