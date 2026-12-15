@@ -1,0 +1,119 @@
+name: Public Windows continuous D7 backup with real DPAPI
+on:
+  push:
+    branches:
+      - 'ci/once/crypto-d7-windows-continuous-backup/*'
+    paths:
+      - '.github/ci-requests/crypto-d7-windows-continuous-backup.json'
+permissions:
+  contents: read
+concurrency:
+  group: crypto-d7-windows-continuous-backup
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: windows-2022
+    timeout-minutes: 12
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Preserve exact checkout bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Verify exact public one-shot request
+        env:
+          BEFORE: ${{ github.event.before }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          @'
+          import os,json,subprocess
+          def git(*a): return subprocess.check_output(['git',*a],text=True).strip()
+          p='packages/t3-core/scripts/probe-k036-d7-windows-continuous-backup.mjs'
+          q='.github/ci-requests/crypto-d7-windows-continuous-backup.json'
+          r=json.load(open(q,encoding='utf-8'))
+          expected={'workflow_id':'crypto-d7-windows-continuous-backup','prepared_sha':os.environ['BEFORE'],'source_sha':'1250c290f5f6185854d9c5cb54b300676b8cd3ec','source_tree':'ba55a2b755131f80e18d3583326cb7913b7e71ea','probe_blob':git('rev-parse',os.environ['BEFORE']+':'+p),'prior_probe_blob':'d1b1fb769883e04866b878ff3590e35e1ede2d2f','windows_component_blob':'26026b905215355c0b71f754484436bc2e954c28','age_archive_sha256':'127128b0b996b289f83515cf623665c720260cbfbb3546fbf5954e5f50b7b45f','purpose':"Public Windows DPAPI recovery stage with exact candidate D7 ciphertext and original K036 import; synthetic keys and owner, no private sources."}
+          assert r==expected
+          assert os.environ['BRANCH']=='ci/once/crypto-d7-windows-continuous-backup/'+r['prepared_sha']
+          assert git('rev-list','--parents','-n','1','HEAD').split()[1:]==[r['prepared_sha']]
+          assert git('diff','--name-status',r['prepared_sha'],'HEAD')=='A\t'+q
+          assert git('rev-list','--parents','-n','1',r['prepared_sha']).split()[1:]==[r['source_sha']]
+          assert sorted(git('diff','--name-status',r['source_sha'],r['prepared_sha']).splitlines())==sorted(['A\t.github/workflows/crypto-d7-windows-continuous-backup.yml','A\t'+p])
+          assert git('rev-parse',r['source_sha']+'^{tree}')==r['source_tree']
+          assert git('hash-object','--no-filters',p)==r['probe_blob']
+          assert git('hash-object','--no-filters','packages/t3-core/scripts/probe-k036-d7-personal-backup-continuous-real-age.mjs')==r['prior_probe_blob']
+          print('EXACT_WINDOWS_CONTINUOUS_SOURCE=PASS')
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'SOURCE_PIN_FAILED' }
+      - name: Materialize exact synthetic IndexedDB fixture
+        working-directory: packages/t3-core
+        run: |
+          $ErrorActionPreference = 'Stop'
+          npm.cmd pack --ignore-scripts --pack-destination "$env:RUNNER_TEMP" fake-indexeddb@6.2.5
+          if ($LASTEXITCODE -ne 0) { throw 'FIXTURE_DOWNLOAD_FAILED' }
+          @'
+          import hashlib,base64,os,json
+          from pathlib import Path
+          p=Path(os.environ['RUNNER_TEMP'])/'fake-indexeddb-6.2.5.tgz'
+          lock=json.load(open('qualified-runtime-source/k036-security-20261204/package-lock.json',encoding='utf-8'))['packages']['node_modules/fake-indexeddb']
+          assert lock['version']=='6.2.5'
+          assert 'sha512-'+base64.b64encode(hashlib.sha512(p.read_bytes()).digest()).decode()==lock['integrity']
+          print('EXACT_FIXTURE_INTEGRITY=PASS')
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'FIXTURE_INTEGRITY_FAILED' }
+          New-Item -ItemType Directory -Force node_modules/fake-indexeddb | Out-Null
+          tar.exe -xzf "$env:RUNNER_TEMP/fake-indexeddb-6.2.5.tgz" -C node_modules/fake-indexeddb --strip-components=1
+          if ($LASTEXITCODE -ne 0) { throw 'FIXTURE_EXTRACTION_FAILED' }
+      - name: Obtain pinned official Windows age archive
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $archive = Join-Path $env:RUNNER_TEMP 'age-v1.4.0-windows-amd64.zip'
+          curl.exe --proto '=https' --tlsv1.2 --fail --silent --show-error --location --max-time 90 'https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-windows-amd64.zip' -o "$archive"
+          if ($LASTEXITCODE -ne 0) { throw 'OFFICIAL_AGE_DOWNLOAD_FAILED' }
+          @'
+          import os,zipfile,hashlib
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])
+          archive=root/'age-v1.4.0-windows-amd64.zip'
+          assert hashlib.sha256(archive.read_bytes()).hexdigest()=='127128b0b996b289f83515cf623665c720260cbfbb3546fbf5954e5f50b7b45f'
+          dest=root/'age-windows-fixture'
+          dest.mkdir()
+          with zipfile.ZipFile(archive) as z:
+              for name in ['age.exe','age-keygen.exe']:
+                  rows=[i for i in z.infolist() if i.filename.rsplit('/',1)[-1]==name and not i.is_dir()]
+                  assert len(rows)==1 and rows[0].file_size<=32*1024*1024
+                  data=z.read(rows[0])
+                  (dest/name).write_bytes(data)
+                  print('EXACT_OFFICIAL_MEMBER_SHA256 '+name+' '+hashlib.sha256(data).hexdigest())
+          print('OFFICIAL_WINDOWS_ARCHIVE_SHA256=PASS')
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'OFFICIAL_AGE_ARCHIVE_PIN_FAILED' }
+      - name: Real Windows DPAPI recovery and original D7 Kernel import
+        working-directory: packages/t3-core
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:IWXA_D7_AGE = Join-Path $env:RUNNER_TEMP 'age-windows-fixture/age.exe'
+          $env:IWXA_D7_KEYGEN = Join-Path $env:RUNNER_TEMP 'age-windows-fixture/age-keygen.exe'
+          node --version
+          node --check scripts/probe-k036-d7-windows-continuous-backup.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'SYNTAX_FAILED' }
+          node scripts/probe-k036-d7-windows-continuous-backup.mjs "$env:RUNNER_TEMP/continuous-windows.json"
+          if ($LASTEXITCODE -ne 0) { throw 'WINDOWS_WITNESS_FAILED' }
+          @'
+          import os,json
+          r=json.load(open(os.environ['RUNNER_TEMP']+'/continuous-windows.json',encoding='utf-8'))
+          assert r['status']=='PASS_SCOPED_REAL_AGE_PUBLIC_D7_ORIGINAL_KERNEL' and r['actualAge'] and r['actualDPAPI'] and not r['actualPrivateOwner']
+          assert len(r['checks'])==93 and len([x for x in r['checks'] if x.startswith('windows:')])==9
+          c=r['observations']['continuousBackup']; d=r['observations']['windowsDPAPI']
+          assert c['originalCiphertextSha256']==c['savedCiphertextSha256']==c['importedCiphertextSha256'] and c['approvedRecipientFingerprint']==c['restoredRecipientFingerprint']
+          assert c['actualOriginalKernelImport'] and c['actualDPAPI'] and c['replacementSeals']==0 and c['successfulCommits']==1
+          assert d['actualDPAPI'] and d['originalProtectedSlotRemoved'] and not d['restoredRawKeyFileWritten'] and not d['actualPrivateOwner'] and not d['independentPhysicalDevices']
+          print('IWXA_WINDOWS_CONTINUOUS_BACKUP=PASS_SCOPED_PUBLIC_D7_DPAPI_ORIGINAL_KERNEL')
+          print('WINDOWS_CONTINUOUS_BACKUP_OBSERVATION='+json.dumps(d,sort_keys=True))
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'REPORT_FAILED' }
