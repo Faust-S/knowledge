@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "cf8d6051f97e2cf9bcf91171a8308cb3e0d25b49",
+  "profile": "internal-sou-w5-original-authority-store-corrected-config",
+  "revisions": {
+    "subject": "066f936269a41c0ddbd0f5b830ba7accdb15f96b",
+    "site": "cbe7edf7781b0ba4da61ae96938013a98a055860"
+  },
+  "reason": "Targeted native Store retest after correcting mandatory iwxa-local test configuration. Prior cumulative source and Host stages passed unchanged executable code; no production admission."
+}
