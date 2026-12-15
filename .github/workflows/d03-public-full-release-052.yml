@@ -2,7 +2,7 @@ name: D03 ArtBazy 0.5.2 complete isolated release qualification
 on:
   push:
     branches:
-      - 'ci/once/d03-public-full-release-052/861d86f274b50fd19fec89391123897867942d67'
+      - 'ci/once/d03-public-full-release-052/1fe1b598185e5a4fa4bb81307ae9fb5c333be698'
     paths:
       - '.github/ci-requests/d03-public-full-release-052.json'
 permissions:
@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
-      SITE_PIN: 861d86f274b50fd19fec89391123897867942d67
-      SITE_TREE: a7c114c5794c875ba88570f0fc42416ccf44e2c8
+      SITE_PIN: 1fe1b598185e5a4fa4bb81307ae9fb5c333be698
+      SITE_TREE: 1b5b4c2d767ddff6b05efa9cbdb0228e0e7b918f
       CORE_PIN: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       T2_PIN: 9c64951cd78411283e8a416641c36d71e169fc1d
@@ -42,13 +42,13 @@ jobs:
           node --input-type=module <<'JS'
           import {readFileSync} from 'node:fs';
           const q=JSON.parse(readFileSync('.github/ci-requests/d03-public-full-release-052.json','utf8')),e=process.env;
-          if(q.build!==true||q.t2!==e.T2_PIN||q.core!==e.CORE_PIN||q.assistant!==e.ASSISTANT_PIN||q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.profile!=='artbazy-052-full-release-local-zip-no-publication'||e.GITHUB_REF_NAME!=='ci/once/d03-public-full-release-052/861d86f274b50fd19fec89391123897867942d67')process.exit(1);
+          if(q.build!==true||q.t2!==e.T2_PIN||q.core!==e.CORE_PIN||q.assistant!==e.ASSISTANT_PIN||q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.profile!=='artbazy-052-full-release-local-zip-no-publication'||e.GITHUB_REF_NAME!=='ci/once/d03-public-full-release-052/1fe1b598185e5a4fa4bb81307ae9fb5c333be698')process.exit(1);
           console.log('ONE_TIME_REQUEST=PASS');
           JS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: 861d86f274b50fd19fec89391123897867942d67
+          ref: 1fe1b598185e5a4fa4bb81307ae9fb5c333be698
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -193,13 +193,19 @@ jobs:
           export PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome || command -v google-chrome-stable)"
           test -x "$PUPPETEER_EXECUTABLE_PATH"
           status=0
-          npm run release:local -- "$GITHUB_WORKSPACE/original-t3/packages/t3-core" "$GITHUB_WORKSPACE/original-t2" "$GITHUB_WORKSPACE/original-assistant" "$stage/platform-inputs.zip" "$stage/release-work" "$stage/ArtBazy-0.5.2-hosting.zip" 2>&1 | tee "$stage/full-release.log" | awk '/^PRERENDER_PROGRESS completed=[0-9]+ total=[0-9]+ ok=[0-9]+ fail=[0-9]+ workers=[0-9]+$/ || /^PUBLIC_SHELL_STYLES_PREFLIGHT=PASS$/ || /^ARTBAZY_KERNEL_PREFLIGHT=PASS$/ || /^ARTBAZY_KERNEL_(PREFLIGHT|FINAL)_STAGE=[A-Z0-9_]+$/ || /^ARTBAZY_RELEASE_GATE=[a-z0-9_]+:(RUNNING|PASS|FAIL)$/ || /^ARTBAZY_HOST_COMPILED_GRAPH=\{/ || /^ARTBAZY_PUBLIC_HOST_(TYPES|ACTIVATION)_PASS$/ {print;fflush()}' || status=$?
+          npm run release:local -- "$GITHUB_WORKSPACE/original-t3/packages/t3-core" "$GITHUB_WORKSPACE/original-t2" "$GITHUB_WORKSPACE/original-assistant" "$stage/platform-inputs.zip" "$stage/release-work" "$stage/ArtBazy-0.5.2-hosting.zip" 2>&1 | tee "$stage/full-release.log" | awk '/^PRERENDER_PROGRESS completed=[0-9]+ total=[0-9]+ ok=[0-9]+ fail=[0-9]+ workers=[0-9]+$/ || /^PUBLIC_SHELL_STYLES_PREFLIGHT=PASS$/ || /^ARTBAZY_KERNEL_PREFLIGHT=PASS$/ || /^ARTBAZY_KERNEL_(PREFLIGHT|FINAL)_STAGE=[A-Z0-9_]+$/ || /^ARTBAZY_RELEASE_GATE=[a-z0-9_]+:(RUNNING|PASS|FAIL)$/ || /^ARTBAZY_BUILD_PHASE=[A-Z_]+:(RUNNING|PASS|FAIL)$/ || /^ARTBAZY_BUILD_PHASE_EXIT=[A-Z_]+:([0-9]+|UNKNOWN):(SIG[A-Z0-9]+|NONE)$/ || /^ARTBAZY_HOST_COMPILED_GRAPH=\{/ || /^ARTBAZY_PUBLIC_HOST_(TYPES|ACTIVATION)_PASS$/ {print;fflush()}' || status=$?
           if test "$status" -ne 0; then
             node --input-type=module - "$stage/full-release.log" <<'JS'
           import {readFileSync} from 'node:fs';
           const s=readFileSync(process.argv[2],'utf8');
           for(const c of [...new Set(s.match(/\b(?:ARTBAZY_[A-Z0-9_]{3,100}|T3_[A-Z0-9_]{3,100}|T2_[A-Z0-9_]{3,100}|TS[0-9]{4}|ERR_[A-Z0-9_]{3,80}|PASSPORT_INVALID|UNKNOWN_SERVICE|ORIGIN_MISMATCH|MISSING_LEVEL|ConnectError|SyntaxError|AssertionError|TypeError|ReferenceError)\b/g)||[])].slice(0,100))console.log('ERROR_CODE='+c);
           for(const l of s.split('\n'))if(/^ARTBAZY_COMPILED_GRAPH_(?:POLICY_VIOLATIONS|UNEXPECTED_MODULES)=/.test(l))console.log(l.slice(0,3500));
+          const categories=[['SITE_PRESERVATION',/HOLD_SITE_PRESERVATION|SITE_BASELINE_PIN/],['CATALOG_ROUTE_MISMATCH',/missingRoutes|orphanRoutes|missing route|orphan route/i],['GENERATOR_DUPLICATE_SLUG',/Duplicate published glossary slug/],['MODULE_RESOLUTION',/Cannot find (?:module|package)|Could not resolve|Failed to resolve import/i],['VITE_ROLLUP',/RollupError|Build failed|error during build/i],['NPM',/npm ERR!|npm error/i],['OOM',/heap out of memory|SIGKILL|Killed/i],['BROWSER_LAUNCH',/Failed to launch|Could not find Chrome|browser is not installed/i],['BROWSER_TIMEOUT',/TimeoutError|Waiting failed/i],['PRERENDER_ROUTE',/\[prerender:fail\]/i],['FILE_PERMISSION',/\bEACCES\b|\bEPERM\b/],['FILE_MISSING',/\bENOENT\b/]];
+          for(const [name,re] of categories)if(re.test(s))console.log('BUILD_DIAGNOSTIC_CATEGORY='+name);
+          const codes=new Map();
+          for(const m of s.matchAll(/^\[prerender:diagnostic\] \/[^\s]* codes=([A-Z0-9_,]+) html=\d+ text=\d+ links=\d+$/gm))for(const code of m[1].split(','))codes.set(code,(codes.get(code)||0)+1);
+          for(const [code,count] of codes)console.log('PRERENDER_FAILURE_COUNT='+code+':'+count);
+          for(const m of s.matchAll(/^npm (?:ERR!|error) code ([A-Z0-9_-]+)$/gm))console.log('NPM_ERROR_CODE='+m[1]);
           JS
             echo FULL_RELEASE_EXIT_CODE="$status"
           if test "$status" = 13; then echo UNSETTLED_TOP_LEVEL_AWAIT_SUSPECTED=YES; fi
