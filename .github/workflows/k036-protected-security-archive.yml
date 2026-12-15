@@ -1,0 +1,128 @@
+name: Verify corporate return import on combined protected Kernel
+on:
+  push:
+    branches: ['ci/once/k036-protected-security-archive/9a845fb15098767245510f40e6f7188cab760e4e']
+    paths: ['.github/ci-requests/k036-protected-security-archive.json']
+permissions:
+  contents: read
+jobs:
+  reproduce:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      npm_config_registry: https://registry.npmjs.org
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          path: public
+      - name: Admit exact disposable qualification request
+        working-directory: public
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = Faust-S/knowledge
+          test "$GITHUB_REF" = refs/heads/ci/once/k036-protected-security-archive/9a845fb15098767245510f40e6f7188cab760e4e
+          test "$(git rev-parse HEAD^)" = 9a845fb15098767245510f40e6f7188cab760e4e
+          git diff --exit-code HEAD^ HEAD -- packages/t3-core
+          python3 -c 'import json; q=json.load(open(".github/ci-requests/k036-protected-security-archive.json")); assert q["oneCore"]=="9a845fb15098767245510f40e6f7188cab760e4e" and q["originalT2"]=="2a85af7bb28c84eba3e2a69f4191707d3347c107" and q["publish"] is False'
+          test "$(git hash-object tools/ci/t3-041-original-k036-build.mjs)" = 8d6336257cedc7a3e0df937cf20600815b37152d
+          inputs=packages/t3-core/qualified-runtime-source/k036-security-20261204
+          test "$(git hash-object "$inputs/DEPENDENCY_RECEIPT.json")" = ed9b802a6e203d129e367f80dfc2cd2f4af5306a
+          test "$(git hash-object "$inputs/package-lock.json")" = db3d0647b268f4017b60fbcd5fb101e83e48b4a4
+          test "$(git hash-object "$inputs/package.json")" = 1d2b7aae4f644ab0110a952ca7b546cce8645e61
+          python3 -m py_compile packages/t3-core/scripts/prepare-protected-k036-candidate.py
+          echo K036_PUBLIC_BUILD_INPUTS=PASS
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T2
+          ref: '2a85af7bb28c84eba3e2a69f4191707d3347c107'
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          fetch-depth: 1
+          path: original-t2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Reproduce two independent clean original source trees and builds
+        shell: bash
+        run: |
+          set -euo pipefail
+          owner="$GITHUB_WORKSPACE/original-t2"
+          base="$owner/t2/current/final-successor"
+          core="$GITHUB_WORKSPACE/public/packages/t3-core"
+          helper="$GITHUB_WORKSPACE/public/tools/ci/t3-041-original-k036-build.mjs"
+          test "$(git -C "$owner" rev-parse HEAD)" = 2a85af7bb28c84eba3e2a69f4191707d3347c107
+          for run in first second; do
+            out="$RUNNER_TEMP/$run"
+            mkdir "$out"
+            (
+              run_private() {
+                local stage="$1"; shift
+                if ! "$@" >> "$RUNNER_TEMP/build-$run.private.log" 2>&1; then
+                  printf 'K036_FAILED_STAGE=%s:%s\n' "$run" "$stage"
+                  return 1
+                fi
+              }
+              run_private K035_ORIGINAL node "$base/canonical-source/scripts/materialize-k035-atomic-graph-successor.mjs" "$base/canonical-source-inputs/k035-rc20/SOURCE_AUTHORITY.json" "$owner" "$out/k035"
+              run_private K036_ATOMIC node "$base/canonical-source/scripts/materialize-k036-atomic-graph-qualified.mjs" "$out/k035" "$out/k036"
+              run_private IMPORT_TIMESTAMP node "$base/canonical-source/scripts/create-k036-import-time-candidate.mjs" "$out/k036" "$out/timestamp"
+              run_private SAME_STORE_HISTORY node "$base/canonical-source/scripts/create-k036-same-store-history-candidate.mjs" "$out/timestamp" "$out/db8"
+              run_private PROTECTED_HISTORY node "$base/kernel-successors/k036-protected-object-history-candidate/create-candidate.mjs" "$out/db8" "$out/protected"
+              run_private DEPENDENCY_PREPARE node "$helper" prepare "$out/protected" "$core/qualified-runtime-source/k036-security-20261204"
+              cd "$out/protected"
+              run_private NPM_INSTALL npm ci --ignore-scripts --include=dev --no-audit --no-fund
+              run_private BUILD node scripts/build.mjs
+              run_private DEPENDENCY_READBACK node "$helper" verify "$out/protected"
+            )
+            echo "K036_REPRODUCTION_$run=PASS"
+          done
+          git -C "$owner" diff --exit-code
+      - name: Use existing deterministic archive writer and verify identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          core="$GITHUB_WORKSPACE/public/packages/t3-core"
+          output="$RUNNER_TEMP/combined-archive"
+          python3 "$core/scripts/prepare-protected-k036-candidate.py" --combined-security "$core/qualified-runtime/iwxa-kernel-k036-same-store-history-20261019-qualified.1.zip" "$RUNNER_TEMP/first/protected/dist" "$RUNNER_TEMP/second/protected/dist" "$output" > "$RUNNER_TEMP/stage.log" || { echo K036_ARCHIVE_STAGE=FAIL; exit 1; }
+          python3 - "$output" <<'PY'
+          import hashlib,json,sys,zipfile
+          from pathlib import Path
+          root=Path(sys.argv[1])
+          identity=json.loads((root/'CANDIDATE_ARTIFACT_IDENTITY.json').read_text())
+          path=root/(identity['artifactId']+'.zip')
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          assert identity['artifactId']=='iwxa-kernel-k036-protected-history-20261204-candidate.3'
+          assert identity['releaseAccepted'] is False and identity['productionActivation'] is False
+          assert sha(path.read_bytes())==identity['archiveSha256']
+          with zipfile.ZipFile(path) as z:
+              assert len(z.namelist())==len(set(z.namelist()))==identity['fileCount']==4
+              assert all(sha(z.read(f['path']))==f['sha256'] for f in identity['files'])
+          print('K036_COMBINED_ARCHIVE_IDENTITY='+json.dumps(identity,separators=(',',':')))
+          print('K036_COMBINED_ARCHIVE_BYTES='+str(path.stat().st_size))
+          print('K036_ARCHIVE_READBACK=PASS')
+          PY
+      # Candidate ZIP and original source remain on the disposable runner.
+      # Only hashes and the qualification-only identity are recorded.
+      - name: Verify the original return-import regression and conflict refusal
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/first/protected"
+          ./node_modules/.bin/vitest run tests/same-workspace-event-merge.test.ts > "$RUNNER_TEMP/t2-merge.private.log" 2>&1 || { echo K036_ORIGINAL_EVENT_MERGE=FAIL; exit 1; }
+          echo K036_ORIGINAL_EVENT_MERGE=PASS
+      - name: Verify the public task and material readback contracts
+        working-directory: public/packages/t3-core
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test tests/t3-company-workspace-readback.test.mjs tests/t3-d3-independent-employee-original-enrollment.test.mjs
+      - name: Remove temporary private source and builds
+        if: always()
+        shell: bash
+        run: |
+          rm -rf -- "$GITHUB_WORKSPACE/original-t2" "$RUNNER_TEMP/first" "$RUNNER_TEMP/second" "$RUNNER_TEMP/combined-archive"
+          rm -f -- "$RUNNER_TEMP/build-first.private.log" "$RUNNER_TEMP/build-second.private.log" "$RUNNER_TEMP/t2-merge.private.log" "$RUNNER_TEMP/stage.log"
