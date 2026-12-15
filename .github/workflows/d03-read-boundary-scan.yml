@@ -1,0 +1,86 @@
+name: D03 private read boundary source address scan
+on:
+  push:
+    branches:
+      - 'ci/once/d03-read-boundary-scan/1e9a44b4c32acd223b0251073327c452a655f5a0'
+    paths:
+      - '.github/ci-requests/d03-read-boundary-scan.json'
+permissions:
+  contents: read
+jobs:
+  native:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      SITE_PIN: 1e9a44b4c32acd223b0251073327c452a655f5a0
+      SITE_TREE: ff45b5a4838a19d0f4144c5b7e762f9ed1f2d921
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-control
+          fetch-depth: 2
+          persist-credentials: false
+          show-progress: false
+      - name: Admit immutable single request
+        working-directory: ci-control
+        shell: bash
+        env:
+          EXPECTED_BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$EXPECTED_BEFORE"
+          test "$(git rev-list --parents -n 1 HEAD | wc -w)" = 2
+          test "$(git diff --name-status HEAD^ HEAD)" = "$(printf 'A\t.github/ci-requests/d03-read-boundary-scan.json')"
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          const q=JSON.parse(readFileSync('.github/ci-requests/d03-read-boundary-scan.json','utf8')),e=process.env;
+          if(q.workflow!=='d03-read-boundary-scan'||q.prepared!==e.EXPECTED_BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.build!==false||q.profile!=='addressed-native-no-host-no-delivery'||e.GITHUB_REF_NAME!=='ci/once/d03-read-boundary-scan/1e9a44b4c32acd223b0251073327c452a655f5a0')process.exit(1);
+          console.log('ONE_TIME_REQUEST=PASS');
+          JS
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazy.ru
+          ref: 1e9a44b4c32acd223b0251073327c452a655f5a0
+          token: ${{ secrets.DOMEN }}
+          path: private-site
+          persist-credentials: false
+          show-progress: false
+          fetch-depth: 1
+      - name: Verify exact original checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = "$SITE_TREE"
+          echo SITE_IDENTITY=PASS
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Locate command references by path only
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import {readFileSync,readdirSync} from 'node:fs';
+          const dir='runtime/artbazy-module/';
+          let decisions=0,research=0;
+          for(const p of readdirSync(dir)){
+            if(!/\.(ts|tsx|mjs)$/.test(p)||/\.test\.|\.d\.mts$|(?:audit|fixture|verify)[.-]/.test(p))continue;
+            const s=readFileSync(dir+p,'utf8');
+            if(!['w5-management-decision-record.mjs','module.ts','decision-work-read.mjs','public-command-boundary.mjs'].includes(p)&&/\bDECISION_RECORD_COMMANDS\.read\b|ru\.iwxa\.artbazy\.command\.decision\.read(?!-historical)\b/.test(s)){
+              decisions++;console.log('DECISION_REFERENCE='+p);
+            }
+            if(!['w5-financial-research-owner.mjs','module.ts','public-command-boundary.mjs'].includes(p)){
+              const hits=[...s.matchAll(/\bRESEARCH_COMMANDS\.read\b|ru\.iwxa\.artbazy\.command\.research\.read(?!-historical)\b/g)];
+              if(hits.length){research++;console.log('RESEARCH_REFERENCE='+p+':'+hits.length)}
+            }
+          }
+          console.log('DECISION_REFERENCE_FILES='+decisions);
+          console.log('RESEARCH_REFERENCE_FILES='+research);
+          JS
+      - name: Remove private inputs and raw logs
+        if: always()
+        run: rm -rf -- "$GITHUB_WORKSPACE/private-site" "$RUNNER_TEMP/d03-read-boundary-scan.log"
