@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-052-spatial-entities-qualification",
+  "prepared_sha": "97051982a1f8364609881822ba4d351253c9d7ad",
+  "profile": "hop-052-spatial-entities-product-recovery",
+  "revisions": {
+    "site": "0397be26645052fc7f9c6b888df32ff4d02ad74a",
+    "subject": "a6dff92bcefa223d4562d6b5667e2086f9636789",
+    "platform": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "299c3424140826f233fad65b9a06c0e6f1bc60bb"
+  }
+}
