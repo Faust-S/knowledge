@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      SUBJECT_PIN: a133daad471249c8e52af543f4a8271d31f3cdc1
-      SUBJECT_TREE: 094ff5dee6ed2c80cba28f450dd1b9ff565ab260
+      SUBJECT_PIN: 4ba749610bab228fa320d59db87539d6231dec4e
+      SUBJECT_TREE: 3022b085a55e0487643e0bf840a18328f8a1a8eb
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-method-owner-diag10-050 --revision subject=a133daad471249c8e52af543f4a8271d31f3cdc1 --reason 'Qualify DIAG10 050 exact source result matrix and original 47-check verifier, thirty-six card native Project Work transfer and cumulative Host regressions; model only, no write or execution.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-method-owner-diag05-051 --revision subject=4ba749610bab228fa320d59db87539d6231dec4e --reason 'Qualify DIAG05 051 exact source method, original 61-test module and seven fixture replays, forty-five card native Project Work transfer and cumulative Host regressions; model only, no write or execution.'
       - name: Check existing private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: a133daad471249c8e52af543f4a8271d31f3cdc1
+          ref: 4ba749610bab228fa320d59db87539d6231dec4e
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -80,7 +80,7 @@ jobs:
           report="$RUNNER_TEMP/native-report"
           dir="private-subject/PROGRAM/2026-12-14/SERVICE_OPERATIONS/intranet"
           failed=0
-          for group in methodology-dps02 methodology-dps03 methodology-dps04 projection verify workspace-binding http-preview original-research-draft-read materialize-private-w5-module; do
+          for group in methodology-dps02 methodology-dps03 methodology-dps04 methodology-dps05 projection verify workspace-binding http-preview original-research-draft-read materialize-private-w5-module; do
             log="NATIVE_$(echo "$group" | tr "[:lower:]-" "[:upper:]_").log"
             if [[ "$group" == methodology-dps02 ]]; then log="METHOD_OWNER_HANDOFF.log"; fi
             if [[ "$group" == methodology-dps03 ]]; then log="METHOD_OWNER_PRELAUNCH.log"; fi
@@ -212,7 +212,7 @@ jobs:
           set -euo pipefail
           umask 077
           mkdir -p "$RUNNER_TEMP/native-report" "$RUNNER_TEMP/native-sealed"
-          [[ "$(sha256sum ci-harness/tools/ci/d03-native-research-report-public.pem | cut -d' ' -f1)" == "6d3fac931d2ab89102855f0f042fb27fec61c689f62694e90468a511e9b1db36" ]] || { echo SEALED_REPORT_KEY=FAIL; exit 1; }
+          [[ "$(sha256sum ci-harness/tools/ci/d03-native-research-report-public.pem | cut -d' ' -f1)" == "018c51b4ed03907e294830e76ce64549392886632fea471470e3cd4cfbcf5dfc" ]] || { echo SEALED_REPORT_KEY=FAIL; exit 1; }
           if ! node ci-harness/tools/ci/d03-native-research-seal.mjs "$RUNNER_TEMP/native-report" ci-harness/tools/ci/d03-native-research-report-public.pem "$RUNNER_TEMP/native-sealed/report.json" > /dev/null 2>&1; then
             echo SEALED_REPORT=FAIL
             exit 1
