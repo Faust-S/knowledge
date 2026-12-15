@@ -14,29 +14,23 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        slug: [inquiries, customer-repeat, team-capacity, local-model, personal-agent, assistant-context, assistant-troubleshooting]
+        slug: [create-deal, pipeline-stages, deal-history, deal-loss, tasks, offline]
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
           persist-credentials: false
       - name: Verify immutable request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-public-guide-png-transfer --profile public-png-only --revision crm=e5bfcdc9036f4456674f731f3391a365527c2277 --revision assistant=067774f2c1e3f7b7fd76f03580419ff90b9431ad
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-public-guide-png-transfer --profile public-png-only --revision site=0f80e65526cca181f22e4c075d938618673e2877
       - name: Transfer only approved public illustration bytes
         env:
           GH_TOKEN: ${{ github.token }}
           GUIDE_SLUG: ${{ matrix.slug }}
         run: |
           set -euo pipefail
-          if [ "$GUIDE_SLUG" = inquiries ] || [ "$GUIDE_SLUG" = customer-repeat ]; then
-            artifact=16823821785
-            digest=70a376de7ebe011600f476ae9b73b5a16707a0311f79a433f5f2999d098e3dd3
-            revision=e5bfcdc9036f4456674f731f3391a365527c2277
-          else
-            artifact=16822473385
-            digest=6f24c107e0aa706885e25e8a6c975adaedb2b27618a997011150e7878fca6e48
-            revision=067774f2c1e3f7b7fd76f03580419ff90b9431ad
-          fi
+          artifact=16862168069
+          digest=b152e0ed879e38fe95583e572440cd715cf559547bf33de7e8de6b1579b060c8
+          revision=0f80e65526cca181f22e4c075d938618673e2877
           archive="$RUNNER_TEMP/public-guide.zip"
           trap 'rm -f "$archive"' EXIT
           curl -fsSL --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/$artifact/zip" -o "$archive"
