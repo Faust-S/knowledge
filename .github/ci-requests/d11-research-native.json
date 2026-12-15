@@ -1,0 +1,9 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "74137444e670d49c6bf8936ae5c73ff1b844ab1f",
+  "domain_sha": "dcefc3f6f2486f1cb37910917adc669f13372b52",
+  "projection_sha": "dcefc3f6f2486f1cb37910917adc669f13372b52",
+  "akis_sha": "2da527e6508582c7f3f5b21316a73e111505f865",
+  "profile": "Q109_FORECAST_DIAGNOSTICS",
+  "reason": "Qualify Q109 trace-only forecast diagnosis, frozen Q108 and matched refusal-delay contexts"
+}
