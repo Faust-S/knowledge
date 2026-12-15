@@ -1,0 +1,9 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "8b3171cf52dd91f6af7a7e6541cb0415fce14512",
+  "domain_sha": "8e6e8c307013722efc315192f3c9ffa93c928a2a",
+  "projection_sha": "8e6e8c307013722efc315192f3c9ffa93c928a2a",
+  "akis_sha": "2da527e6508582c7f3f5b21316a73e111505f865",
+  "profile": "Q111_RETURN_EXECUTION",
+  "reason": "Qualify Q111 executed standalone end-of-day return cycles and matched procurement alternatives"
+}
