@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-052-spatial-inventory-pointer",
+  "prepared_sha": "458dce6e845e7001883cc175cf85d64f3dfe8ea0",
+  "profile": "hop-052-spatial-inventory-pointer-recovery",
+  "revisions": {
+    "site": "aa452bf3461fd590d96d4121ebc0c3d9b8b4fd8c",
+    "subject": "51061897fb927ce45acc9c17566e758a25effedf",
+    "platform": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "299c3424140826f233fad65b9a06c0e6f1bc60bb"
+  }
+}
