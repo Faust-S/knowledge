@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "b9f9f0c4cbf7caceff1c75ba232f461fcdb1914f",
+  "profile": "internal-sou-w5-browser-read",
+  "revisions": {
+    "subject": "129591c00b1dce815f86f1b8bb4f2e23ea9cf235"
+  },
+  "reason": "Qualify exact canonical W5 native owner, private browser staging, browser bundle and original Host read with synthetic Kernel responses; no production admission."
+}
