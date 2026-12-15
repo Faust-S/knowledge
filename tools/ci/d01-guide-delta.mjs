@@ -17,7 +17,7 @@ function check(){
  const count=Number(readFileSync(temp+'/d01-publish-count','utf8').trim());
  const manifest=JSON.parse(readFileSync(temp+'/d01-crops/manifest.json','utf8'));
  const permitted=new Set(Object.values(JSON.parse(process.env.D01_EXPECTED_SUITES)).flat());
- assert.ok(Array.isArray(manifest)&&[8,9,17].includes(count)&&manifest.length===count&&new Set(manifest.map(key)).size===count);
+ assert.ok(Array.isArray(manifest)&&[9,11,20].includes(count)&&manifest.length===count&&new Set(manifest.map(key)).size===count);
  assert.ok(manifest.every(r=>r.sourceRevision===site&&r.captureMethod==='firefox-ci'&&permitted.has(key(r))));
  const images=new Map(manifest.map(r=>['instrukcii/images/'+key(r),r]));
  const changes=g('diff','--name-status','--no-renames',site,commit).split('\n').map(l=>l.split('\t'));
@@ -33,10 +33,10 @@ function check(){
  }
  const before=JSON.parse(git('show',site+':'+evidence)),after=JSON.parse(git('show',commit+':'+evidence));
  const old=new Map(before.map(r=>[key(r),r])),incoming=new Map(manifest.map(r=>[key(r),r]));
- assert.equal(before.length,276);assert.equal(after.length,276+count);assert.equal(new Set(after.map(key)).size,after.length);
+ assert.equal(before.length,293);assert.equal(after.length,293+count);assert.equal(new Set(after.map(key)).size,after.length);
  for(const r of after){if(old.has(key(r)))assert.deepEqual(r,old.get(key(r)));else assert.deepEqual(r,incoming.get(key(r)));}
  const passed=readFileSync(temp+'/d01-passed-suites','utf8').trim().split('\n').filter(Boolean),failed=readFileSync(temp+'/d01-failed-suites','utf8').trim().split('\n').filter(Boolean);
- const value={schema:'D01_GUIDE_DELTA/1',repository:'Faust-S/learn.iwxa.ru',branch:'work/2026-12-04-learn-0-4-2',sourceRevision:site,run,localCommit:commit,expectedTree:tree,baseTree:g('rev-parse',site+'^{tree}'),integratedBefore:276,integratedAfter:276+count,planned:564,passed,failed,manifest,files};
+ const value={schema:'D01_GUIDE_DELTA/1',repository:'Faust-S/learn.iwxa.ru',branch:'work/2026-12-04-learn-0-4-2',sourceRevision:site,run,localCommit:commit,expectedTree:tree,baseTree:g('rev-parse',site+'^{tree}'),integratedBefore:293,integratedAfter:293+count,planned:564,passed,failed,manifest,files};
  const encoded=Buffer.from(JSON.stringify(value)+'\n');assert.ok(encoded.length<9*1024*1024);
  writeFileSync(resolve(temp,'d01-guide-delta.json'),encoded,{flag:'wx',mode:0o600});
  console.log('D01_PRIVATE_DELTA=PASS:'+count+':'+files.length);
