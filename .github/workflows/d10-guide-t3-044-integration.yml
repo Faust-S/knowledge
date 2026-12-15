@@ -1,4 +1,4 @@
-name: D10 guide integration and exact generated route qualification (no publication)
+name: D10 integrated 604 current guide illustrations and restored public services (no publication)
 on:
   push:
     branches: ['ci/once/d10-guide-t3-044-integration/*']
@@ -25,12 +25,12 @@ jobs:
           path: ci-harness
       - name: Exact immutable request before private access
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-t3-044-integration --profile d10-044-guide-integration-no-publication --revision site=34f7dbc2b63e8f9abcbf342afefa35a1c26bdffe --revision tree=2259cf4000f4d7de17d38f6887d6883feb7119bf --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-t3-044-integration --profile d10-044-guide-integration-no-publication --revision site=0f5fc4e9baa305987fac2d5d06137e30712d32c8 --revision tree=25ed467a790b8c6c78ac95c6817e5ab144f927c2 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035
       - name: Checkout exact D10 guide candidate
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 34f7dbc2b63e8f9abcbf342afefa35a1c26bdffe
+          ref: 0f5fc4e9baa305987fac2d5d06137e30712d32c8
           fetch-depth: 32
           token: ${{ secrets.DOMEN }}
           path: site
@@ -49,10 +49,14 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          test "$(git -C site rev-parse HEAD)" = '34f7dbc2b63e8f9abcbf342afefa35a1c26bdffe'
-          test "$(git -C site rev-parse HEAD^{tree})" = '2259cf4000f4d7de17d38f6887d6883feb7119bf'
+          test "$(git -C site rev-parse HEAD)" = '0f5fc4e9baa305987fac2d5d06137e30712d32c8'
+          test "$(git -C site rev-parse HEAD^{tree})" = '25ed467a790b8c6c78ac95c6817e5ab144f927c2'
           git -C site diff --exit-code 7d152d77519943bc780df33a05141659e80a49f9 HEAD -- runtime src/services src/features public/artbazi-ui.js bun.lock >/dev/null
-          test "$(git -C site diff --name-only ae24351478e1d347f615b1159b0863ebd6993153 HEAD)" = "$(printf '%s\n' 'docs/D10_GUIDE_T3_044_INTEGRATION_RU.md' 'src/routeTree.gen.ts')"
+          test "$(git -C site diff --name-only 353a7cbbabcec074071872cc932622e84391ed3a HEAD)" = "$(printf '%s\n' 'docs/D10_GUIDE_T3_044_INTEGRATION_RU.md' 'docs/d10-guide-t3-044-current-illustrations.json' 'public/assets/instructions/growth-map-builder/select.png' 'scripts/tests/d10-guide-integration.test.mjs' 'src/data/instruction-screenshots.ts' 'src/data/offer-and-conversion-instructions.ts' 'src/data/planning-and-growth-instructions.ts')"
+          git -C site diff --exit-code 353a7cbbabcec074071872cc932622e84391ed3a HEAD -- runtime src/services src/features src/components/service public/artbazi-ui.js bun.lock >/dev/null
+          test "$(git -C site rev-parse HEAD:src/components/service/ObjectionsMap.tsx)" = '85f3a13f8c8e6d585d3ab48d7ee9fce6bad7f583'
+          test "$(git -C site rev-parse HEAD:src/components/service/RepeatSalesPlanner.tsx)" = '0824dcd8be93c27af0e7210a4b4348fad947ef03'
+          test "$(git -C site rev-parse HEAD:src/components/service/GrowthMapBuilder.tsx)" = '83ce94e07dcb409dc6046d8139484682c1a5094d'
           printf '%s  %s\n' '57c7e434506016342449b8a146beb92f03da488ab905291236b733500f2bb068' 'site/src/routeTree.gen.ts' | sha256sum --check --status
           git -C site diff --exit-code 6feb4659922cd5c1697737f4d69be7b3b7485700 HEAD -- scripts/build-d10-static-site.mjs scripts/build-d10-t3-site.mjs scripts/check-links.ts scripts/published-links.mjs scripts/pack-d10-hosting.py package.json >/dev/null
           echo D10_GUIDE_CONTENT_ONLY_DELTA=PASS
@@ -110,7 +114,7 @@ jobs:
           if npm run check:guide-release > "$RUNNER_TEMP/d10-t3-guide-release.log" 2>&1; then
             echo "::error::D10_GUIDE_RELEASE_GATE_UNEXPECTED_PASS"; exit 1
           fi
-          if grep -Fq 'Instruction release blocked: 44 missing screenshots; 24 historical screenshots not qualified on T3 0.4.4' "$RUNNER_TEMP/d10-t3-guide-release.log" &&
+          if grep -Fq 'Instruction release blocked: 44 missing screenshots; 0 historical screenshots not qualified on T3 0.4.4' "$RUNNER_TEMP/d10-t3-guide-release.log" &&
              grep -Fxq '# fail 1' "$RUNNER_TEMP/d10-t3-guide-release.log"; then
             echo D10_GUIDE_INCOMPLETE_RELEASE_GATE=PASS
           else
@@ -222,6 +226,29 @@ jobs:
           import {INSTRUCTION_SHOTS} from "./src/data/instruction-screenshots.ts";
           const receipt=JSON.parse(readFileSync("docs/d10-guide-t3-044-current-illustrations.json","utf8"));
           const current=new Set(receipt.guides.flatMap(g=>g.shots.map(s=>s.key)));
+          const {createHash}=await import("node:crypto");
+          assert.equal(receipt.guides.length,89);
+          assert.equal(current.size,604);
+          assert.equal(Object.keys(INSTRUCTION_SHOTS).length,604);
+          const verified=new Set();
+          for(const guide of receipt.guides){
+            for(const shot of guide.shots){
+              assert.ok(!verified.has(shot.key));
+              verified.add(shot.key);
+              const entry=INSTRUCTION_SHOTS[shot.key];
+              assert.equal(entry.revision,guide.sourceRevision);
+              assert.equal(entry.width,shot.width);
+              assert.equal(entry.height,shot.height);
+              assert.equal(entry.historical,undefined);
+              assert.equal(entry.src,"/assets/instructions/"+shot.key+".png");
+              const png=readFileSync("public"+entry.src);
+              assert.equal(createHash("sha256").update(png).digest("hex"),shot.sha256);
+              assert.equal(createHash("sha1").update("blob "+png.length+"\\0".replace("\\0","\0")).update(png).digest("hex"),shot.gitBlob);
+            }
+          }
+          assert.equal(verified.size,604);
+          console.log("D10_GUIDE_VERIFIED_PNG_RECEIPT=PASS:604");
+
           let guides=0,qualified=0,historical=0,missing=0,historicalGuides=0,missingGuides=0;
           for(const g of INSTRUCTIONS){
             const doc=parse(readFileSync("dist"+instructionPath(g.slug)+"index.html","utf8"));
@@ -250,9 +277,9 @@ jobs:
             }
             historicalGuides+=Number(h>0);missingGuides+=Number(m>0);guides++;
           }
-          assert.deepEqual([guides,qualified,historical,missing,historicalGuides,missingGuides],[96,580,24,44,3,7]);
-          console.log("D10_RENDERED_GUIDE_EVIDENCE=PASS:96:580:24:44");
-          console.log("D10_RENDERED_GUIDE_HISTORICAL_GROUPS=3");
+          assert.deepEqual([guides,qualified,historical,missing,historicalGuides,missingGuides],[96,604,0,44,0,7]);
+          console.log("D10_RENDERED_GUIDE_EVIDENCE=PASS:96:604:0:44");
+          console.log("D10_RENDERED_GUIDE_HISTORICAL_GROUPS=0");
           console.log("D10_RENDERED_GUIDE_MISSING_GROUPS=7");
           JS
       - name: Check generated route tree reproducibility independently
