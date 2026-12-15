@@ -1,0 +1,9 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "a675d9a4ff08f2578e17ff79e7d3d5da53ffe8c3",
+  "domain_sha": "a28c3d95b9431697cb1cbb8385355b8b8908e7de",
+  "projection_sha": "a28c3d95b9431697cb1cbb8385355b8b8908e7de",
+  "akis_sha": "2da527e6508582c7f3f5b21316a73e111505f865",
+  "profile": "Q115_PREDICTIVE_RETURNS",
+  "reason": "Qualify Q115 causal predictive return valuation and bounded S4 route replay"
+}
