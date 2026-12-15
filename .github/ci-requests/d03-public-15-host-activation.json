@@ -1,0 +1,10 @@
+{
+  "workflow": "d03-public-15-host-activation",
+  "prepared": "41bde8a2ac78db15d0219f2156bf2d2c94d7ec63",
+  "site": "eb3da5c43b7260cffdf1a88d1347b1e5e6306491",
+  "siteTree": "df1d6a124b332fb2d6460ed27f01a03be8eea48b",
+  "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+  "platform": "0.4.4",
+  "build": false,
+  "profile": "original-host-activation-no-delivery"
+}
