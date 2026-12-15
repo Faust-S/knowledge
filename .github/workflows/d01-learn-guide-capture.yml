@@ -1,4 +1,4 @@
-name: D01 guide 043 complete three-domain browser capture and retained integration delta
+name: D01 Learn guide 041-042 sealed qualified delta
 on:
   push:
     branches:
@@ -17,9 +17,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      D01_CAPTURE_REVISION: 556a81de35e591e9deb90b348f57c4cb0eb347fd
-      D01_CAPTURE_SUITE: career-business-full
-      D01_EXPECTED_SUITES: '{"career-business-full":["043/01-business.webp","043/02-experience.webp","043/03-save.webp","043/04-source.webp","043/05-revision.webp","043/06-personal.webp","043/07-reserve.webp","043/08-learning.webp","043/09-results.webp","043/10-club.webp","043/11-week.webp","043/12-coordination.webp","043/13-next.webp"]}'
+      D01_CAPTURE_REVISION: 3f2352e1a5dfc5abb8451232eb95759585a452cc
+      D01_CAPTURE_SUITE: private-guide-integration
+      D01_EXPECTED_SUITES: '{"career-evidence":["041/01-find.webp","041/02-actions.webp","041/03-source.webp","041/04-result.webp","041/05-claims.webp","041/06-evidence.webp","041/07-observations.webp","041/08-archive.webp"],"career-cycle":["042/01-period.webp","042/02-action.webp","042/03-criteria.webp","042/04-progress.webp","042/05-early.webp","042/06-facts.webp","042/07-note.webp","042/08-summary.webp","042/09-history.webp"]}'
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
       PUPPETEER_SKIP_DOWNLOAD: 'true'
     steps:
@@ -30,7 +30,7 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-sealed-delta-043 --revision site=556a81de35e591e9deb90b348f57c4cb0eb347fd --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision club_site=c0d1b9f08e53321802fef9ae49e094d571f32fb3 --revision club_core=88642c3750ed1dd5f1977635d4378bb7c7a84d98 --revision club_support=e70de29b72b83e2546f7ab74b17572685a728c17 --revision marketops_site=b811ba4ec94fa2bdcdb9e77d09bac9bd1364286a --revision kernel_support=49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-sealed-delta-041-042 --revision site=3f2352e1a5dfc5abb8451232eb95759585a452cc --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Verify private source identity and exact work branch
         env:
           GH_TOKEN: ${{ secrets.DOMEN }}
@@ -46,7 +46,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 556a81de35e591e9deb90b348f57c4cb0eb347fd
+          ref: 3f2352e1a5dfc5abb8451232eb95759585a452cc
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -63,40 +63,6 @@ jobs:
           path: private/assistant
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/club.iwxa.ru
-          ref: c0d1b9f08e53321802fef9ae49e094d571f32fb3
-          path: private/club
-          persist-credentials: false
-          token: ${{ secrets.DOMEN }}
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/knowledge
-          ref: 88642c3750ed1dd5f1977635d4378bb7c7a84d98
-          path: original/club-core
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/T2
-          ref: e70de29b72b83e2546f7ab74b17572685a728c17
-          path: private/club-support
-          persist-credentials: false
-          token: ${{ secrets.DOMEN }}
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/market-ops.ru
-          ref: b811ba4ec94fa2bdcdb9e77d09bac9bd1364286a
-          path: private/marketops
-          persist-credentials: false
-          token: ${{ secrets.DOMEN }}
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/T2
-          ref: 49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7
-          path: private/kernel-support
-          persist-credentials: false
-          token: ${{ secrets.DOMEN }}
       - uses: actions/setup-node@v4
         with:
           node-version: '24.18.1'
@@ -108,7 +74,7 @@ jobs:
           umask 077
           test "$(git hash-object tools/ci/sealed-release-zip.mjs)" = 7cb21b714ce42caea90de71f9db76c26778070e0
           test "$(git hash-object tools/ci/sealed-release-zip.test.mjs)" = 9a72459fa9dae4c172602eaff3cf68eec836d1ba
-          test "$(openssl pkey -pubin -in tools/ci/d01-guide-recipient-2c50cb3c.pub.pem -outform DER | sha256sum | cut -d ' ' -f 1)" = 2c50cb3cc6240561b9176284e4358b8db1d02e5117f46587379a1abac5c88c77
+          test "$(openssl pkey -pubin -in tools/ci/d01-guide-recipient-2190cce2.pub.pem -outform DER | sha256sum | cut -d ' ' -f 1)" = 2190cce2a92b220eab87fdcdb916726a75662057c716b9d15b0af13e85b2ae66
           node --test --test-reporter=tap tools/ci/sealed-release-zip.test.mjs >"$RUNNER_TEMP/d01-sealed-test.log" 2>&1 || { echo D01_SEALED_TRANSPORT_TEST=FAIL; exit 1; }
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-sealed-test.log"
           echo D01_SEALED_TRANSPORT_TEST=PASS
@@ -119,14 +85,14 @@ jobs:
           set -euo pipefail
           umask 077
           test "$(git rev-parse HEAD)" = "$D01_CAPTURE_REVISION"
-          test "$(git rev-parse HEAD^{tree})" = "b19a9268c3cd5b5435ff5e2e3b8dd55cc1890e42"
+          test "$(git rev-parse HEAD^{tree})" = "ec4da19c21e883730dde81779a34e018a43c1eed"
           test "$(git -C ../../original/core rev-parse HEAD)" = "100dcb40bfb95fbdd495a6b91c92dbc379e6e035"
           test "$(git -C ../assistant rev-parse HEAD)" = "c9d83058f0b84f150379038819f3db7c680ce537"
           node --test --test-reporter=tap scripts/guide-illustrations.test.mjs scripts/test-preview-origin.mjs >"$RUNNER_TEMP/d01-test.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d01-test.log" | cut -c1-100 | head -30 || true; exit 1; }
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-test.log"
           node scripts/guide-illustrations.mjs check
           node scripts/guide-illustrations.mjs plan >"$RUNNER_TEMP/d01-plan.json"
-          python3 -c 'from pathlib import Path; [compile(Path(p).read_bytes(),p,"exec") for p in ["scripts/capture-guide-fragments-firefox.py","scripts/guide_calculator_scenarios.py","scripts/guide_material_scenarios.py","scripts/guide_lad_scenarios.py","scripts/guide_practice_scenarios.py","scripts/guide_practice_authoring.py","scripts/guide_practice_handoff.py","scripts/guide_mind_scenarios.py","scripts/guide_city_scenarios.py","scripts/guide_mind_leisure.py","scripts/guide_mind_tools.py","scripts/guide_mind_labs.py","scripts/guide_mind_documents.py","scripts/guide_career_first.py","scripts/guide_career_research.py","scripts/guide_career_trial.py","scripts/guide_career_entry.py","scripts/guide_career_evidence.py","scripts/guide_career_cycle.py","scripts/guide_career_business_local.py","scripts/guide_career_exchange.py","scripts/guide_career_marketops.py","scripts/guide_career_club.py","scripts/guide_exchange_workspace_catalog.py","scripts/guide_coordination_evidence.py","scripts/test-guide-exchange-workspace-catalog.py","scripts/test-guide-coordination-evidence.py"]]'
+          python3 -c 'from pathlib import Path; [compile(Path(p).read_bytes(),p,"exec") for p in ["scripts/capture-guide-fragments-firefox.py","scripts/guide_calculator_scenarios.py","scripts/guide_material_scenarios.py","scripts/guide_material_route.py","scripts/guide_lad_scenarios.py","scripts/guide_practice_scenarios.py","scripts/guide_practice_authoring.py","scripts/guide_practice_handoff.py","scripts/guide_mind_scenarios.py","scripts/guide_city_scenarios.py","scripts/guide_mind_leisure.py","scripts/guide_mind_tools.py","scripts/guide_mind_labs.py","scripts/guide_mind_documents.py","scripts/guide_career_first.py","scripts/guide_career_research.py","scripts/guide_career_trial.py","scripts/guide_career_entry.py","scripts/guide_career_evidence.py","scripts/guide_career_cycle.py","scripts/guide_career_business_local.py"]]'
           npm ci --ignore-scripts --no-audit --no-fund >"$RUNNER_TEMP/d01-npm.log" 2>&1 || { echo D01_NPM=FAIL; exit 1; }
           node --test --test-reporter=tap scripts/test-mind-editors.mjs >"$RUNNER_TEMP/d01-mind-editors.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d01-mind-editors.log" | cut -c1-150 | head -30 || true; echo D01_MIND_EDITORS=FAIL; exit 1; }
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-mind-editors.log"
@@ -143,15 +109,15 @@ jobs:
           node --test --test-reporter=tap scripts/test-career-review-cycle.mjs scripts/test-career-review-presentation.mjs >"$RUNNER_TEMP/d01-career-cycle.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-career-cycle.log" || true; echo D01_CAREER_CYCLE=FAIL; exit 1; }
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-career-cycle.log"
           echo D01_CAREER_CYCLE=PASS
-          node --test --test-reporter=tap scripts/test-career-business.mjs scripts/test-career-business-coordination.mjs scripts/test-career-economics.mjs >"$RUNNER_TEMP/d01-business.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-business.log" || true; echo D01_CAREER_BUSINESS_CONTRACT=FAIL; exit 1; }
-          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-business.log"
-          echo D01_CAREER_BUSINESS_CONTRACT=PASS
           node --test --test-reporter=tap scripts/unified/user-guides.test.mjs >"$RUNNER_TEMP/d01-guide-contract.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+ - (study user guide [0-9]{3}|calculator guide 044)' "$RUNNER_TEMP/d01-guide-contract.log" | cut -c1-120 | head -30 || true; echo D01_GUIDE_CONTRACT=FAIL; exit 1; }
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-guide-contract.log"
           echo D01_GUIDE_CONTRACT=PASS
           node --test --test-reporter=tap scripts/test-calculator-native-catalog.mjs >"$RUNNER_TEMP/d01-catalog-contract.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d01-catalog-contract.log" | cut -c1-150 | head -30 || true; echo D01_CALCULATOR_CATALOG=FAIL; exit 1; }
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-catalog-contract.log"
           echo D01_CALCULATOR_CATALOG=PASS
+          node --test --test-reporter=tap scripts/test-calculator-native-page.mjs scripts/test-calculator-native-owner.mjs >"$RUNNER_TEMP/d01-calculator-owner.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d01-calculator-owner.log" | cut -c1-150 | head -30 || true; echo D01_CALCULATOR_OWNER=FAIL; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-calculator-owner.log"
+          echo D01_CALCULATOR_OWNER=PASS
           node --test --test-reporter=tap scripts/test-calculator-native-result-view.mjs scripts/test-study-cabinet-layout.mjs >"$RUNNER_TEMP/d01-result-layout-contract.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d01-result-layout-contract.log" | cut -c1-150 | head -30 || true; echo D01_RESULT_LAYOUT=FAIL; exit 1; }
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-result-layout-contract.log"
           echo D01_RESULT_LAYOUT=PASS
@@ -160,6 +126,11 @@ jobs:
           echo D01_PRACTICE_CONTRACT=PASS
           command -v firefox >/dev/null
           command -v geckodriver >/dev/null
+          if ! command -v pdftotext >/dev/null; then
+            sudo apt-get update >"$RUNNER_TEMP/d01-poppler.log" 2>&1 && sudo apt-get install -y --no-install-recommends poppler-utils >>"$RUNNER_TEMP/d01-poppler.log" 2>&1 || { echo D01_PDF_TOOL=FAIL; exit 1; }
+          fi
+          command -v pdftotext >/dev/null
+          echo D01_PDF_TOOL=PASS
           python3 -m venv "$RUNNER_TEMP/d01-venv"
           "$RUNNER_TEMP/d01-venv/bin/pip" install --disable-pip-version-check Pillow==11.3.0 >"$RUNNER_TEMP/d01-pillow.log" 2>&1 || { echo D01_PILLOW=FAIL; exit 1; }
           echo D01_CAPTURE_SETUP=PASS
@@ -210,91 +181,7 @@ jobs:
           fi
           npm run verify:hosting-dist >"$RUNNER_TEMP/d01-hosting.log" 2>&1 || { echo D01_DIST_VERIFY=FAIL; exit 1; }
           echo D01_DIST=PASS
-      - name: Build original MarketOps owner dist using pinned T3 and Kernel support
-        working-directory: private/marketops
-        shell: bash
-        run: |
-          set -euo pipefail
-          umask 077
-          test "$(git rev-parse HEAD)" = "b811ba4ec94fa2bdcdb9e77d09bac9bd1364286a"
-          test "$(git rev-parse HEAD^{tree})" = "5dde764e69e967f00e3d2dafc3a967f6cc9bc694"
-          test "$(git -C ../kernel-support rev-parse HEAD)" = "49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7"
-          run_check() {
-            name="$1"; shift
-            rc=0
-            "$@" >"$RUNNER_TEMP/d01-d08-$name.log" 2>&1 || rc=$?
-            if [ "$rc" != 0 ]; then
-              grep -Eo 'D08_[A-Z0-9_]+|MARKETOPS_[A-Z0-9_]+|T3_[A-Z0-9_]+|error TS[0-9]+|AssertionError|TypeError|ReferenceError|SyntaxError' "$RUNNER_TEMP/d01-d08-$name.log" | sort -u | head -30 || true
-              echo "D01_043_D08_BUILD_$name=FAIL"
-              exit "$rc"
-            fi
-            echo "D01_043_D08_BUILD_$name=PASS"
-          }
-          run_check INSTALL npm ci --no-audit --no-fund
-          git restore --source=HEAD -- src/routeTree.gen.ts
-          archive="$RUNNER_TEMP/d01-platform-inputs.zip"
-          run_check INPUTS npm run check:t3:inputs -- "$archive"
-          run_check HOST npm run prepare:t3:host -- "$GITHUB_WORKSPACE/original/core/packages/t3-core" "$RUNNER_TEMP/d01-d08-host" "$archive" "$GITHUB_WORKSPACE/private/assistant"
-          run_check HOST_READBACK npm run check:t3:host -- "$RUNNER_TEMP/d01-d08-host"
-          run_check KERNEL npm run prepare:t3:kernel -- "$GITHUB_WORKSPACE/private/kernel-support" "$RUNNER_TEMP/d01-d08-kernel" "$archive"
-          grep -q "D08_T3_KERNEL_SECURITY_SUCCESSOR_STAGED=PASS" "$RUNNER_TEMP/d01-d08-KERNEL.log"
-          run_check RETAIN npm run retain:t3:inputs -- "$RUNNER_TEMP/d01-d08-host" "$RUNNER_TEMP/d01-d08-kernel" "$archive"
-          run_check RETAIN_READBACK npm run check:t3:retained
-          export PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome || command -v chromium)"
-          run_check PRODUCT npm run build
-          test -f dist/_iwxa/domain.json
-          node --input-type=module -e 'import{readFileSync}from"node:fs";import assert from"node:assert/strict";const p=JSON.parse(readFileSync("dist/_iwxa/services/ru.iwxa.marketops.workspace.json","utf8")),q=JSON.parse(readFileSync("../site/_iwxa/services/ru.iwxa.learn.career.json","utf8")),id="ru.iwxa.marketops.business-project";assert.deepEqual(p.schemas[id],q.schemas[id]);assert.ok(p.permissions.objects.write.includes(id));assert.ok(q.permissions.objects.read.includes(id)&&!q.permissions.objects.write.includes(id)&&!q.permissions.objects.delete.includes(id));console.log("D01_043_D08_OWNER_DIST_SCHEMA=PASS")'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24.18.1'
-      - name: Authenticate original Club T3 0.4.3 distribution
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          umask 077
-          test "$(gh api repos/Faust-S/knowledge/actions/runs/48779041789 --jq '.conclusion')" = success
-          outer="$RUNNER_TEMP/d01-club-outer.zip"
-          archive="$RUNNER_TEMP/d01-club-platform.zip"
-          gh api repos/Faust-S/knowledge/actions/artifacts/16518434606/zip >"$outer" 2>"$RUNNER_TEMP/d01-club-download.log"
-          printf '%s  %s\n' faed0d9d690c4dd247791e3df53aeacb95f3c133c133133fec4c934557d64169 "$outer" | sha256sum -c --status
-          unzip -p "$outer" platform-inputs.zip >"$archive"
-          printf '%s  %s\n' c8bdcf768484442e08f9ddba33fa78ed6813b77f5e2e73971cb73fb1dd31fb62 "$archive" | sha256sum -c --status
-          echo D01_043_D02_OFFICIAL_INPUT=PASS
-      - name: Build original Club dist using its own exact retained inputs
-        working-directory: private/club
-        shell: bash
-        run: |
-          set -euo pipefail
-          umask 077
-          test "$(git rev-parse HEAD)" = "c0d1b9f08e53321802fef9ae49e094d571f32fb3"
-          test "$(git rev-parse HEAD^{tree})" = "1f460802247b0847c546ea9f2f82bbf35c2393d1"
-          test "$(git -C ../../original/club-core rev-parse HEAD)" = "88642c3750ed1dd5f1977635d4378bb7c7a84d98"
-          test "$(git -C ../club-support rev-parse HEAD)" = "e70de29b72b83e2546f7ab74b17572685a728c17"
-          export IWXA_T2_SOURCE_DIR="$GITHUB_WORKSPACE/private/club-support"
-          archive="$RUNNER_TEMP/d01-club-platform.zip"
-          run_check() {
-            name="$1"; shift
-            rc=0
-            "$@" >"$RUNNER_TEMP/d01-d02-$name.log" 2>&1 || rc=$?
-            if [ "$rc" != 0 ]; then
-              grep -Eo 'CLUB_[A-Z0-9_]+|T2_[A-Z0-9_]+|T3_[A-Z0-9_]+|error TS[0-9]+|AssertionError|TypeError|ReferenceError|SyntaxError' "$RUNNER_TEMP/d01-d02-$name.log" | sort -u | head -30 || true
-              echo "D01_043_D02_BUILD_$name=FAIL"
-              exit "$rc"
-            fi
-            echo "D01_043_D02_BUILD_$name=PASS"
-          }
-          run_check INSTALL npm ci --no-audit --no-fund
-          run_check INPUT npm run t3:platform:verify -- "$archive"
-          run_check HOST npm run t3:host:prepare -- "$GITHUB_WORKSPACE/original/club-core/packages/t3-core" "$RUNNER_TEMP/d01-club-host" "$archive" "$GITHUB_WORKSPACE/private/assistant"
-          run_check BASELINE npm run build:t2:site
-          run_check KERNEL npm run t3:kernel-support:prepare -- "$PWD/dist" "$IWXA_T2_SOURCE_DIR" "$RUNNER_TEMP/d01-club-kernel" "$archive"
-          run_check RETAIN npm run t3:inputs:retain -- "$RUNNER_TEMP/d01-club-host" "$RUNNER_TEMP/d01-club-kernel" "$archive"
-          run_check PRODUCT npm run build:t3:site -- "$RUNNER_TEMP/d01-club-host" "$RUNNER_TEMP/d01-club-kernel" "$archive"
-          run_check RELEASE npm run check:club-release
-          node --input-type=module -e 'import{readFileSync}from"node:fs";import assert from"node:assert/strict";const p=JSON.parse(readFileSync("dist/_iwxa/services/ru.iwxa.club.workspace.json","utf8")),q=JSON.parse(readFileSync("../site/_iwxa/services/ru.iwxa.learn.career.json","utf8")),id="ru.iwxa.club.project-draft";assert.deepEqual(p.schemas[id],q.schemas[id]);assert.ok(p.permissions.objects.write.includes(id));assert.ok(q.permissions.objects.read.includes(id)&&!q.permissions.objects.write.includes(id)&&!q.permissions.objects.delete.includes(id));console.log("D01_043_D02_OWNER_DIST_SCHEMA=PASS")'
-      - name: Capture real UI elements at three isolated original application origins
+      - name: Capture real UI elements at isolated original HTTPS origin
         id: capture
         working-directory: private/site
         shell: bash
@@ -304,8 +191,6 @@ jobs:
           # The production hostname resolves exclusively to the loopback server.
           printf '127.0.0.1 learn.iwxa.ru\n' | sudo tee -a /etc/hosts >/dev/null
           test "$(getent ahostsv4 learn.iwxa.ru | awk '{print $1}' | sort -u)" = 127.0.0.1
-          printf '127.0.0.2 market-ops.ru\n' | sudo tee -a /etc/hosts >/dev/null
-          test "$(getent ahostsv4 market-ops.ru | awk '{print $1}' | sort -u)" = 127.0.0.2
           openssl req -x509 -newkey rsa:2048 -nodes -days 1 -keyout "$RUNNER_TEMP/d01-tls.key" -out "$RUNNER_TEMP/d01-tls.crt" -subj /CN=learn.iwxa.ru -addext subjectAltName=DNS:learn.iwxa.ru >"$RUNNER_TEMP/d01-tls.log" 2>&1
           sudo iptables -t nat -A OUTPUT -d 127.0.0.1/32 -p tcp --dport 443 -j REDIRECT --to-ports 18443
           node --input-type=module >"$RUNNER_TEMP/d01-server.log" 2>&1 <<'JS' &
@@ -317,45 +202,9 @@ jobs:
           await serveProduct({...p,transport:{https:true,host:'127.0.0.1',port:18443,key:readFileSync(process.env.RUNNER_TEMP+'/d01-tls.key'),cert:readFileSync(process.env.RUNNER_TEMP+'/d01-tls.crt')}});
           JS
           server=$!
-          club_port=18743
-          (cd ../club && PORT="$club_port" node scripts/serve-current-static.mjs dist --t3-loopback) >"$RUNNER_TEMP/d01-club-preview.log" 2>&1 &
-          club_server=$!
-          cleanup() {
-            kill "$server" "$club_server" ${market_server:-} ${driver:-} 2>/dev/null || true
-            sudo iptables -t nat -D OUTPUT -d 127.0.0.1/32 -p tcp --dport 443 -j REDIRECT --to-ports 18443 || true
-            if [ -n "${market_port:-}" ]; then sudo iptables -t nat -D OUTPUT -d 127.0.0.2/32 -p tcp --dport 443 -j REDIRECT --to-ports "$market_port" || true; fi
-          }
-          trap cleanup EXIT
-          node --input-type=module >"$RUNNER_TEMP/d01-d08-preview.log" 2>&1 <<'JS' &
-          import {startD08T3Preview} from '../marketops/scripts/preview-t3.mjs';
-          import {resolve} from 'node:path';
-          import {writeFileSync} from 'node:fs';
-          const p=await startD08T3Preview({coreSource:resolve('../../original/core/packages/t3-core')});
-          if(p.origin!=='https://market-ops.ru'||!Number.isInteger(p.port)||p.port<1024||p.port>65535)throw Error('D08_ISOLATED_PREVIEW');
-          writeFileSync(process.env.RUNNER_TEMP+'/d01-market-port',String(p.port),{flag:'wx',mode:0o600});
-          JS
-          market_server=$!
-          market_port=""
-          for i in $(seq 1 45); do
-            test -s "$RUNNER_TEMP/d01-market-port" && break
-            kill -0 "$market_server" 2>/dev/null || { echo D01_043_D08_PREVIEW=FAIL; exit 1; }
-            sleep 1
-          done
-          test -s "$RUNNER_TEMP/d01-market-port"
-          market_port="$(cat "$RUNNER_TEMP/d01-market-port")"
-          [[ "$market_port" =~ ^[0-9]{4,5}$ ]]
-          test "$market_port" -ge 1024 && test "$market_port" -le 65535
-          sudo iptables -t nat -A OUTPUT -d 127.0.0.2/32 -p tcp --dport 443 -j REDIRECT --to-ports "$market_port"
-          club_ready=0
-          for i in $(seq 1 40); do
-            if curl -fsS --noproxy '*' --max-time 3 -D "$RUNNER_TEMP/d01-club-headers" "http://localhost:$club_port/_iwxa/domain.json" -o "$RUNNER_TEMP/d01-club-domain.json" && grep -qi '^x-club-local-preview: not-for-deployment' "$RUNNER_TEMP/d01-club-headers"; then club_ready=1; break; fi
-            sleep 1
-          done
-          test "$club_ready" = 1 || { echo D01_043_D02_ISOLATED_ORIGIN=FAIL; exit 1; }
-          node --input-type=module -e 'import{readFileSync}from"node:fs";const d=JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/d01-club-domain.json","utf8"));if(d.origin!=="http://localhost:18743")throw Error("D02_DOMAIN");console.log("D01_043_D02_ISOLATED_ORIGIN=PASS")'
-          export D01_043_CLUB_PORT="$club_port" D01_043_CLUB_ISOLATED=1
           geckodriver --host 127.0.0.1 --port 4444 >"$RUNNER_TEMP/d01-gecko.log" 2>&1 &
           driver=$!
+          trap 'kill "$server" "$driver" 2>/dev/null || true; sudo iptables -t nat -D OUTPUT -d 127.0.0.1/32 -p tcp --dport 443 -j REDIRECT --to-ports 18443 || true' EXIT
           ready=0
           for i in $(seq 1 40); do
             if curl -fsSk --noproxy '*' --resolve learn.iwxa.ru:443:127.0.0.1 --max-time 3 -D "$RUNNER_TEMP/d01-origin-headers" https://learn.iwxa.ru/ -o /dev/null && grep -qi '^X-IWXA-Product: full-t3' "$RUNNER_TEMP/d01-origin-headers"; then ready=1; break; fi
@@ -363,51 +212,73 @@ jobs:
           done
           test "$ready" = 1 || { echo D01_ISOLATED_ORIGIN=FAIL; exit 1; }
           echo D01_ISOLATED_ORIGIN=PASS
-          curl -fsSk --noproxy '*' --resolve market-ops.ru:443:127.0.0.2 --max-time 10 https://market-ops.ru/_iwxa/domain.json -o "$RUNNER_TEMP/d01-market-domain.json"
-          node --input-type=module -e 'import{readFileSync}from"node:fs";const d=JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/d01-market-domain.json","utf8"));if(d.origin!=="https://market-ops.ru"||d.runtime?.artifactId!=="iwxa-kernel-k036-security-20261204-qualified.1")throw Error("D08_DOMAIN");console.log("D01_043_D08_ISOLATED_ORIGIN=PASS")'
-          export D01_043_MARKETOPS_ISOLATED=1
           export D01_CAPTURE_PLAN="$RUNNER_TEMP/d01-plan.json" D01_CAPTURE_OUTPUT="$RUNNER_TEMP/d01-crops"
-          rc=0
-          "$RUNNER_TEMP/d01-venv/bin/python" scripts/capture-guide-fragments-firefox.py >"$RUNNER_TEMP/d01-browser.log" 2>&1 || rc=$?
-          grep -E '^D01_(CAPTURE_BROWSER=Firefox|CAPTURE_STAGE=[a-z-]+|CAPTURE_GROUP_BLOCKED=[a-z-]+:[A-Za-z0-9_]+|CAPTURE_DIAGNOSTIC=[a-z-]+:[A-Za-z0-9_]+:[0-9]+|GUIDE_CROP=[0-9]{3}/[a-z0-9-]+\.webp:[0-9]+x[0-9]+|GUIDE_MISSING=[0-9]{3}/[a-z0-9-]+\.webp:[A-Z_a-z0-9]+|GUIDE_CAPTURED=[0-9]+|GUIDE_ATTEMPTED=[0-9]+)$' "$RUNNER_TEMP/d01-browser.log" || true
-          grep -E '^D01_(CAREER_BUSINESS_BASELINE_READBACK=PASS|CAREER_BUSINESS_PLAN_READBACK=PASS|CAREER_BUSINESS_COMPARISON_READBACK=PASS|CAREER_BUSINESS_STUDY_HANDOFF=PASS|CAREER_BUSINESS_WORK_READBACK=PASS|CAREER_BUSINESS_WORK_HISTORY=PASS|CAREER_BUSINESS_TASK_READBACK=PASS)$' "$RUNNER_TEMP/d01-browser.log" || true
-          grep -E '^D01_043_(D02_ROUTE_PREPARED|D02_WEEK_PREPARED|D02_OWNER_RECORDS|NATIVE_EXPORT|NATIVE_IMPORT|D02_IMPORTED_SOURCE|D02_WEEK_ROUTE_READBACK|D02_SOURCE_UNCHANGED)=PASS$' "$RUNNER_TEMP/d01-browser.log" || true
-          grep -E '^D01_043_(D08_OWNER_PROJECT|NATIVE_EXPORT|NATIVE_IMPORT|D08_IMPORTED_SOURCE|D08_ATTACHMENT_READBACK|D08_SOURCE_UNCHANGED)=PASS$' "$RUNNER_TEMP/d01-browser.log" || true
-          grep -E '^(D01_043_COORDINATION_HISTORICAL_STUDY|D01_043_COORDINATION_APPOINTMENT_SCOPE|D01_043_COORDINATION_COUNTS|D01_043_THREE_SOURCE_COORDINATION)=PASS$' "$RUNNER_TEMP/d01-browser.log" || true
-          test -s "$D01_CAPTURE_OUTPUT/manifest.json" && test "$rc" -eq 0 || { echo D01_CAPTURE=FAIL; exit 1; }
-          grep -Fxq D01_043_D02_ROUTE_PREPARED=PASS "$RUNNER_TEMP/d01-browser.log"
-          grep -Fxq D01_043_D02_WEEK_PREPARED=PASS "$RUNNER_TEMP/d01-browser.log"
-          grep -Fxq D01_043_D02_OWNER_RECORDS=PASS "$RUNNER_TEMP/d01-browser.log"
-          test "$(grep -Fxc D01_043_NATIVE_EXPORT=PASS "$RUNNER_TEMP/d01-browser.log")" = 2
-          test "$(grep -Fxc D01_043_NATIVE_IMPORT=PASS "$RUNNER_TEMP/d01-browser.log")" = 2
-          grep -Fxq D01_043_D02_IMPORTED_SOURCE=PASS "$RUNNER_TEMP/d01-browser.log"
-          grep -Fxq D01_043_D02_WEEK_ROUTE_READBACK=PASS "$RUNNER_TEMP/d01-browser.log"
-          grep -Fxq D01_043_D02_SOURCE_UNCHANGED=PASS "$RUNNER_TEMP/d01-browser.log"
-          grep -Fxq D01_043_D08_OWNER_PROJECT=PASS "$RUNNER_TEMP/d01-browser.log"
-          grep -Fxq D01_043_D08_IMPORTED_SOURCE=PASS "$RUNNER_TEMP/d01-browser.log"
-          grep -Fxq D01_043_D08_ATTACHMENT_READBACK=PASS "$RUNNER_TEMP/d01-browser.log"
-          grep -Fxq D01_043_D08_SOURCE_UNCHANGED=PASS "$RUNNER_TEMP/d01-browser.log"
-          grep -Fxq D01_043_COORDINATION_HISTORICAL_STUDY=PASS "$RUNNER_TEMP/d01-browser.log"
-          grep -Fxq D01_043_COORDINATION_APPOINTMENT_SCOPE=PASS "$RUNNER_TEMP/d01-browser.log"
-          grep -Fxq D01_043_COORDINATION_COUNTS=PASS "$RUNNER_TEMP/d01-browser.log"
-          grep -Fxq D01_043_THREE_SOURCE_COORDINATION=PASS "$RUNNER_TEMP/d01-browser.log"
-          grep -Fxq D01_CAREER_BUSINESS_BASELINE_READBACK=PASS "$RUNNER_TEMP/d01-browser.log"
-          grep -Fxq D01_CAREER_BUSINESS_PLAN_READBACK=PASS "$RUNNER_TEMP/d01-browser.log"
-          grep -Fxq D01_CAREER_BUSINESS_COMPARISON_READBACK=PASS "$RUNNER_TEMP/d01-browser.log"
-          grep -Fxq D01_CAREER_BUSINESS_STUDY_HANDOFF=PASS "$RUNNER_TEMP/d01-browser.log"
-          grep -Fxq D01_CAREER_BUSINESS_WORK_READBACK=PASS "$RUNNER_TEMP/d01-browser.log"
-          grep -Fxq D01_CAREER_BUSINESS_WORK_HISTORY=PASS "$RUNNER_TEMP/d01-browser.log"
-          grep -Fxq D01_CAREER_BUSINESS_TASK_READBACK=PASS "$RUNNER_TEMP/d01-browser.log"
-          ! grep -q "^D01_CAPTURE_GROUP_BLOCKED=" "$RUNNER_TEMP/d01-browser.log"
-          node --input-type=module <<'JS'
-          import {readFileSync} from "node:fs";
-          const rows=JSON.parse(readFileSync(process.env.D01_CAPTURE_OUTPUT+"/manifest.json","utf8"));
-          const expected=["01-business.webp","02-experience.webp","03-save.webp","04-source.webp","05-revision.webp","06-personal.webp","07-reserve.webp","08-learning.webp","09-results.webp","10-club.webp","11-week.webp","12-coordination.webp","13-next.webp"].sort();
-          if(!Array.isArray(rows)||rows.length!==13||rows.some(r=>r.guide!=="043"||r.sourceRevision!==process.env.D01_CAPTURE_REVISION)||JSON.stringify(rows.map(r=>r.file).sort())!==JSON.stringify(expected))throw Error("D01_043_LOCAL_INVENTORY");
-          console.log("D01_043_FULL=13/13");
-          JS
-          printf '%s\n' career-business-full >"$RUNNER_TEMP/d01-passed-suites"
+          export D01_BATCH_ROOT="$RUNNER_TEMP/d01-batches"
+          : >"$RUNNER_TEMP/d01-passed-suites"
           : >"$RUNNER_TEMP/d01-failed-suites"
+          for suite in career-evidence career-cycle; do
+            rc=0
+            log="$RUNNER_TEMP/d01-$suite.log"
+            strict=""
+            case "$suite" in
+              career-evidence) strict="041"; gates="D01_CAREER_EVIDENCE_EXPERIENCE_READBACK=PASS D01_CAREER_EVIDENCE_SOURCE_READBACK=PASS D01_CAREER_EVIDENCE_ARCHIVE_RESTORE=PASS D01_STRICT_REQUIRED=8 D01_STRICT_MISSING=0 D01_STRICT_BLOCKED_GROUPS=0 D01_STRICT_CAPTURE=PASS";;
+              career-cycle) strict="042"; gates="D01_CAREER_CYCLE_NATIVE_WEEKS=PASS D01_CAREER_REVIEW_PLAN_COUNTS=2,1,1 D01_CAREER_CYCLE_PLAN_READBACK=PASS D01_CAREER_CYCLE_REVIEW_READBACK=PASS D01_STRICT_REQUIRED=9 D01_STRICT_MISSING=0 D01_STRICT_BLOCKED_GROUPS=0 D01_STRICT_CAPTURE=PASS";;
+              *) exit 1;;
+            esac
+            D01_CAPTURE_SUITE="$suite" D01_CAPTURE_STRICT_GUIDES="$strict" D01_CAPTURE_OUTPUT="$D01_BATCH_ROOT/$suite/crops" "$RUNNER_TEMP/d01-venv/bin/python" scripts/capture-guide-fragments-firefox.py >"$log" 2>&1 || rc=$?
+            grep -E '^D01_(CAPTURE_STAGE=[a-z-]+|CAPTURE_GROUP_BLOCKED=[a-z-]+:[A-Za-z0-9_]+|CAPTURE_DIAGNOSTIC=[a-z-]+:[A-Za-z0-9_]+:[0-9]+|GUIDE_CROP=[0-9]{3}/[a-z0-9-]+\.webp:[0-9]+x[0-9]+|GUIDE_MISSING=[0-9]{3}/[a-z0-9-]+\.webp:[A-Z_a-z0-9]+|GUIDE_CAPTURED=[0-9]+|GUIDE_ATTEMPTED=[0-9]+)$' "$log" || true
+            grep -E '^D01_(CAREER_EVIDENCE_(EXPERIENCE_READBACK|SOURCE_READBACK|ARCHIVE_RESTORE)=PASS|CAREER_CYCLE_(NATIVE_WEEKS|PLAN_READBACK|REVIEW_READBACK)=PASS|CAREER_REVIEW_PLAN_COUNTS=[0-9]+,[0-9]+,[0-9]+|STRICT_(REQUIRED|MISSING|BLOCKED_GROUPS)=[0-9]+|STRICT_CAPTURE=PASS)$' "$log" || true
+            ok=1
+            if [ "$rc" != 0 ] || ! test -s "$D01_BATCH_ROOT/$suite/crops/manifest.json" || grep -q '^D01_CAPTURE_GROUP_BLOCKED=' "$log"; then ok=0; fi
+            for gate in $gates; do if ! grep -Fxq "$gate" "$log"; then ok=0; fi; done
+            if [ "$ok" = 1 ]; then
+              if ! D01_BATCH_SUITE="$suite" node --input-type=module >"$RUNNER_TEMP/d01-batch-$suite.log" 2>&1 <<'JS'
+          import {readFileSync,lstatSync,readdirSync} from "node:fs";
+          import {join} from "node:path";
+          import {loadPlan,validateCapture} from "./scripts/guide-illustrations.mjs";
+          const suite=process.env.D01_BATCH_SUITE,expected=JSON.parse(process.env.D01_EXPECTED_SUITES)[suite];
+          const dir=join(process.env.D01_BATCH_ROOT,suite,"crops");
+          const batch=JSON.parse(readFileSync(join(dir,"manifest.json"),"utf8"));
+          if(!Array.isArray(batch)||batch.length!==expected.length||batch.some(r=>r.sourceRevision!==process.env.D01_CAPTURE_REVISION)||JSON.stringify(batch.map(r=>r.guide+"/"+r.file).sort())!==JSON.stringify(expected.slice().sort()))throw Error("D01_BATCH_INVENTORY");
+          const guides=[...new Set(expected.map(x=>x.slice(0,3)))].sort();
+          if(JSON.stringify(readdirSync(dir).sort())!==JSON.stringify([...guides,"manifest.json"].sort()))throw Error("D01_BATCH_FILES");
+          for(const g of guides)if(JSON.stringify(readdirSync(join(dir,g)).sort())!==JSON.stringify(expected.filter(x=>x.startsWith(g+"/")).map(x=>x.slice(4)).sort()))throw Error("D01_BATCH_FILES");
+          const plan=new Map(loadPlan(process.cwd()).map(r=>[r.guide+"/"+r.file,r]));
+          for(const r of batch){const key=r.guide+"/"+r.file,src=join(dir,key);if(!lstatSync(src).isFile()||!plan.has(key))throw Error("D01_BATCH_FILE");validateCapture(plan.get(key),r,readFileSync(src));}
+          JS
+              then ok=0; fi
+            fi
+            if [ "$ok" = 1 ]; then
+              printf '%s\n' "$suite" >>"$RUNNER_TEMP/d01-passed-suites"
+              echo "D01_PRIVATE_BATCH=$suite:PASS"
+            else
+              printf '%s\n' "$suite" >>"$RUNNER_TEMP/d01-failed-suites"
+              echo "D01_PRIVATE_BATCH=$suite:FAIL"
+            fi
+          done
+          test -s "$RUNNER_TEMP/d01-passed-suites" || { echo D01_PRIVATE_BATCHES=NONE; exit 1; }
+          node --input-type=module <<'JS'
+          import {readFileSync,writeFileSync,mkdirSync,copyFileSync} from "node:fs";
+          import {join} from "node:path";
+          const root=process.env.D01_BATCH_ROOT,out=process.env.D01_CAPTURE_OUTPUT;
+          const suites=JSON.parse(process.env.D01_EXPECTED_SUITES),passed=readFileSync(process.env.RUNNER_TEMP+"/d01-passed-suites","utf8").trim().split("\n");
+          const rows=[],seen=new Set();
+          for(const suite of passed){
+            if(!Object.hasOwn(suites,suite))throw Error("D01_BATCH_SUITE");
+            const dir=join(root,suite,"crops"),batch=JSON.parse(readFileSync(join(dir,"manifest.json"),"utf8"));
+            if(batch.length!==suites[suite].length||JSON.stringify(batch.map(r=>r.guide+"/"+r.file).sort())!==JSON.stringify(suites[suite].slice().sort()))throw Error("D01_BATCH_INVENTORY");
+            for(const r of batch){
+              const key=r.guide+"/"+r.file;
+              if(seen.has(key)||r.sourceRevision!==process.env.D01_CAPTURE_REVISION)throw Error("D01_BATCH_DUPLICATE");
+              seen.add(key);rows.push(r);
+              mkdirSync(join(out,r.guide),{recursive:true,mode:0o700});
+              copyFileSync(join(dir,key),join(out,key));
+            }
+          }
+          if(![8,9,17].includes(rows.length))throw Error("D01_COMBINED_INVENTORY");
+          writeFileSync(join(out,"manifest.json"),JSON.stringify(rows,null,2)+"\n",{mode:0o600});
+          console.log("D01_PRIVATE_QUALIFIED_FRAMES="+rows.length+"/17");
+          JS
       - name: Verify actual WebP bytes and guide integration
         id: verify
         working-directory: private/site
@@ -438,9 +309,9 @@ jobs:
           const before=JSON.parse(git("show","HEAD:"+evidence)),after=JSON.parse(readFileSync(evidence,"utf8"));
           const incoming=JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/d01-crops/manifest.json","utf8"));
           const k=r=>r.guide+"/"+r.file,known=new Map(before.map(r=>[k(r),r])),expected=new Map(incoming.map(r=>[k(r),r]));
-          assert.equal(before.length,263);assert.equal(known.size,263);
-          assert.equal(expected.size,incoming.length);assert.equal(incoming.length,13);
-          assert.equal(after.length,263+incoming.length);assert.equal(new Set(after.map(k)).size,after.length);
+          assert.equal(before.length,276);assert.equal(known.size,276);
+          assert.equal(expected.size,incoming.length);assert.ok([8,9,17].includes(incoming.length));
+          assert.equal(after.length,276+incoming.length);assert.equal(new Set(after.map(k)).size,after.length);
           for(const r of after){if(known.has(k(r)))assert.deepEqual(r,known.get(k(r)));else assert.deepEqual(r,expected.get(k(r)));}
           const allAllowed=new Set(Object.values(JSON.parse(process.env.D01_EXPECTED_SUITES)).flat()),plan=new Map(loadPlan(process.cwd()).map(r=>[k(r),r]));
           const pages=new Map(),paths=[evidence],images=[];
@@ -459,20 +330,20 @@ jobs:
             }
             assert.equal(html,git("show","HEAD:"+page),"Non-figure page modification");paths.push(page);
           }
-          assert.equal(new Set(paths).size,paths.length);assert.equal(pages.size,1);assert.equal(paths.length,15);
+          assert.equal(new Set(paths).size,paths.length);
           assert.deepEqual(git("diff","--name-only","-z").split("\0").filter(Boolean).sort(),[evidence,...pages.keys()].sort());
           assert.equal(git("diff","--cached","--name-only"),"");git("add","--",...paths);
           assert.deepEqual(git("diff","--cached","--name-only","-z").split("\0").filter(Boolean).sort(),paths.slice().sort());
           const expectedStatus=[["M",evidence],...[...pages.keys()].map(p=>["M",p]),...images.map(p=>["A",p])].map(x=>x.join("\t")).sort();
           assert.deepEqual(git("diff","--cached","--name-status","--no-renames").trim().split("\n").sort(),expectedStatus);
           const report=JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/d01-guide-status.json","utf8"));
-          assert.equal(report.guides,66);assert.equal(report.planned,564);assert.equal(report.integrated,after.length);assert.equal(report.remaining,564-after.length);assert.equal(report.integrated,276);assert.equal(report.byGuide.find(x=>x.guide==="043")?.integrated,13);
+          assert.equal(report.guides,66);assert.equal(report.planned,564);assert.equal(report.integrated,after.length);assert.equal(report.remaining,564-after.length);
           writeFileSync(process.env.RUNNER_TEMP+"/d01-publish-count",String(incoming.length)+"\n",{mode:0o600});
           console.log("D01_GUIDE_DIFF=PASS");
           console.log("D01_PRIVATE_READY="+JSON.stringify({added:incoming.length,integrated:report.integrated,planned:report.planned,completeGuides:report.completeGuides,files:paths.length}));
           JS
           git diff --cached --check >"$RUNNER_TEMP/d01-diff-check.log" 2>&1 || { echo D01_GUIDE_DIFF_CHECK=FAIL; exit 1; }
-          git -c user.name="IWXA guide integration" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Integrate verified original Firefox guide fragments 043" >"$RUNNER_TEMP/d01-commit.log" 2>&1 || { echo D01_PRIVATE_COMMIT=FAIL; exit 1; }
+          git -c user.name="IWXA guide integration" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Integrate verified original Firefox guide fragments 041-042" >"$RUNNER_TEMP/d01-commit.log" 2>&1 || { echo D01_PRIVATE_COMMIT=FAIL; exit 1; }
           test "$(git rev-parse HEAD^)" = "$D01_CAPTURE_REVISION"
           test -z "$(git diff --name-only)"
           git rev-parse HEAD >"$RUNNER_TEMP/d01-private-commit"
@@ -489,7 +360,7 @@ jobs:
           test "$(unzip -Z1 d01-guide-delta.zip)" = d01-guide-delta.json
           sha256sum d01-guide-delta.zip >d01-guide-delta.zip.sha256
           cd "$GITHUB_WORKSPACE/ci-harness"
-          public="$(openssl pkey -pubin -in tools/ci/d01-guide-recipient-2c50cb3c.pub.pem -outform DER | base64 -w0)"
+          public="$(openssl pkey -pubin -in tools/ci/d01-guide-recipient-2190cce2.pub.pem -outform DER | base64 -w0)"
           node tools/ci/sealed-release-zip.mjs seal "$RUNNER_TEMP/d01-guide-delta.zip" "$RUNNER_TEMP/d01-sealed" "$D01_CAPTURE_REVISION" "$GITHUB_RUN_ID" "$public" >"$RUNNER_TEMP/d01-seal.log" 2>&1 || { echo D01_GUIDE_SEAL=FAIL; exit 1; }
           node --input-type=module <<'JS'
           import {readFileSync,readdirSync,statSync} from 'node:fs';
@@ -500,7 +371,7 @@ jobs:
           assert.equal(m.schema,'IWXA_SEALED_RELEASE_ZIP/1');
           assert.equal(m.site,process.env.D01_CAPTURE_REVISION);
           assert.equal(m.run,process.env.GITHUB_RUN_ID);
-          assert.equal(m.recipient,'2c50cb3cc6240561b9176284e4358b8db1d02e5117f46587379a1abac5c88c77');
+          assert.equal(m.recipient,'2190cce2a92b220eab87fdcdb916726a75662057c716b9d15b0af13e85b2ae66');
           assert.equal(m.zipBytes,statSync(dir+'/payload.bin').size);
           assert.match(m.zipSha256,/^[0-9a-f]{64}$/);
           console.log('D01_GUIDE_SEAL=PASS');
@@ -510,7 +381,7 @@ jobs:
       - name: Retain only the authenticated encrypted guide delta
         uses: actions/upload-artifact@v4
         with:
-          name: d01-guide-delta-043-sealed
+          name: d01-guide-delta-041-042-sealed
           path: |
             ${{ runner.temp }}/d01-sealed/header.json
             ${{ runner.temp }}/d01-sealed/payload.bin
@@ -523,7 +394,7 @@ jobs:
           set -euo pipefail
           echo "D01_GUIDE_DELTA_RETAINED=$(cat "$RUNNER_TEMP/d01-publish-count")"
           if test -s "$RUNNER_TEMP/d01-failed-suites"; then echo D01_PARTIAL_DELTA=TRUE; exit 1; fi
-          echo D01_ALL_13_SEALED=PASS
+          echo D01_ALL_17_SEALED=PASS
       - name: Clean private source and temporary outputs
         if: always()
         shell: bash
