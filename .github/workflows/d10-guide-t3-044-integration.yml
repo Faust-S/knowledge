@@ -25,12 +25,12 @@ jobs:
           path: ci-harness
       - name: Exact immutable request before private access
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-t3-044-integration --profile d10-044-guide-integration-no-publication --revision site=8db8ba71ed4f5eda674d99e1ffec0a18d6c48803 --revision tree=889450bdd7ae7c2b5b2193771f2506876438e5b7 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-t3-044-integration --profile d10-044-guide-integration-no-publication --revision site=4a4293d25a6c9d8ed946fb1101e79e7f2049d7a4 --revision tree=5cfe625368bbda7540f7395444d2d655f30676f4 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035
       - name: Checkout exact D10 guide candidate
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 8db8ba71ed4f5eda674d99e1ffec0a18d6c48803
+          ref: 4a4293d25a6c9d8ed946fb1101e79e7f2049d7a4
           fetch-depth: 32
           token: ${{ secrets.DOMEN }}
           path: site
@@ -49,8 +49,8 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          test "$(git -C site rev-parse HEAD)" = '8db8ba71ed4f5eda674d99e1ffec0a18d6c48803'
-          test "$(git -C site rev-parse HEAD^{tree})" = '889450bdd7ae7c2b5b2193771f2506876438e5b7'
+          test "$(git -C site rev-parse HEAD)" = '4a4293d25a6c9d8ed946fb1101e79e7f2049d7a4'
+          test "$(git -C site rev-parse HEAD^{tree})" = '5cfe625368bbda7540f7395444d2d655f30676f4'
           test "$(gh api repos/Faust-S/knowledge/actions/runs/49565967253 --jq .conclusion)" = success
           test "$(gh api repos/Faust-S/knowledge/actions/runs/49565967253 --jq .head_sha)" = c073543d5c8a76549df77500ba6f1d103a4bf03d
           git -C site diff --exit-code 0f5fc4e9baa305987fac2d5d06137e30712d32c8 HEAD -- runtime/t3-platform src/services src/features src/components/service public/artbazi-ui.js bun.lock >/dev/null
@@ -62,6 +62,7 @@ jobs:
           test "$(git -C site rev-parse HEAD:runtime/artbazi-module/commercial-commands.ts)" = 'a57ae7218493434cbecd5423656c0b34ba2712e0'
           test "$(git -C site rev-parse HEAD:runtime/artbazi-module/tests/commercial-kernel.test.ts)" = '46f99a270bb7beddffc680bdb9b1a5f99796721a'
           test "$(git -C site rev-parse HEAD:scripts/tests/d10-commercial-review-signals.test.mjs)" = '3a74036f9939d942ac6920a1919789f172c41a94'
+          test "$(git -C site rev-parse HEAD:scripts/tests/d10-workspace-ux-navigation.test.mjs)" = '428bee533280d503da0b48368f7919127ebb04a5'
           test "$(git -C site rev-parse HEAD:src/data/analytics-instructions.ts)" = '4dfb60173a4075e7a862d9fa44e93f951c56181f'
           test "$(git -C site rev-parse HEAD:scripts/instruction-captures/plan-action.json)" = '8e40849031060bfc1e7fdefb0b5fb103de50691e'
           test "$(git -C site rev-parse HEAD:scripts/instruction-captures/plan-review.json)" = '39a073c97c83dac45758e64d18200a3767e69335'
@@ -380,7 +381,7 @@ jobs:
             extra=()
             if [ "$slug" = offline ]; then extra+=(--offline-test-ca "$RUNNER_TEMP/d10-offline-tls/ca.pem"); fi
             if python3 -c 'import json,sys;sys.exit(0 if json.load(open(sys.argv[1])).get("syntheticWorkspace") is True else 1)' "scripts/instruction-captures/$slug.json"; then extra+=(--synthetic-workspace); else extra+=(--public-test-ca "$RUNNER_TEMP/d10-offline-tls/ca.pem"); fi
-            if python3 scripts/capture-instruction-fragments.py --origin https://127.0.0.1:4342 "${extra[@]}" --spec "scripts/instruction-captures/$slug.json" --output "$RUNNER_TEMP/instruction-batch/$slug" --revision 8db8ba71ed4f5eda674d99e1ffec0a18d6c48803 > "$log" 2>&1; then
+            if python3 scripts/capture-instruction-fragments.py --origin https://127.0.0.1:4342 "${extra[@]}" --spec "scripts/instruction-captures/$slug.json" --output "$RUNNER_TEMP/instruction-batch/$slug" --revision 4a4293d25a6c9d8ed946fb1101e79e7f2049d7a4 > "$log" 2>&1; then
               echo "INSTRUCTION_GUIDE=$slug:PASS"
               touch "$RUNNER_TEMP/instruction-batch/$slug/.verified"
               passed=$((passed+1))
@@ -410,7 +411,7 @@ jobs:
           source=root/"instruction-batch"
           output=root/"d10-public-guide-crops"
           output.mkdir()
-          revision="8db8ba71ed4f5eda674d99e1ffec0a18d6c48803"
+          revision="4a4293d25a6c9d8ed946fb1101e79e7f2049d7a4"
           approved=["plan-action","plan-review","decision-continuation"]
           spec_root=pathlib.Path(os.environ["GITHUB_WORKSPACE"])/"site"/"scripts/instruction-captures"
           completed=[]
@@ -459,7 +460,7 @@ jobs:
         if: ${{ !cancelled() && steps.public_crops.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: d10-public-guide-crops-8db8ba71-t3-044-linked-decisions
+          name: d10-public-guide-crops-4a4293d2-t3-044-linked-decisions
           path: ${{ runner.temp }}/d10-public-guide-crops
           if-no-files-found: error
           retention-days: 30
