@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      SUBJECT_PIN: 95d72354a9fd962dcaefa1b9ea7ca84bc3feeaf8
-      SUBJECT_TREE: e6020b48cc8ce0c7a9fb020f2d07de4fb2ac258d
+      SUBJECT_PIN: 6a61bb88847f330d6af30208064046a5378491a7
+      SUBJECT_TREE: 3caf079e525d2e06617531ac5374ebf477a1cfb3
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-w5-browser-read-corrected-pin --revision subject=95d72354a9fd962dcaefa1b9ea7ca84bc3feeaf8 --reason 'Qualify corrected canonical W5 owner transfer pin, exact private reader, original staging and synthetic Host read; no production admission.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-w5-browser-read-http-regression --revision subject=6a61bb88847f330d6af30208064046a5378491a7 --reason 'Qualify corrected cumulative HTTP inventory, exact W5 staging, original Host typecheck and synthetic read; no production admission.'
       - name: Check existing private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 95d72354a9fd962dcaefa1b9ea7ca84bc3feeaf8
+          ref: 6a61bb88847f330d6af30208064046a5378491a7
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
