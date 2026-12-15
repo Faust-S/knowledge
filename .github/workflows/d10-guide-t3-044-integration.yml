@@ -1,4 +1,4 @@
-name: D10 remaining historical public guide requalification on original T3 0.4.4 (no publication)
+name: D10 theme and first money guide requalification on original T3 0.4.4 (no publication)
 on:
   push:
     branches: ['ci/once/d10-guide-t3-044-integration/*']
@@ -25,12 +25,12 @@ jobs:
           path: ci-harness
       - name: Exact immutable request before private access
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-t3-044-integration --profile d10-044-guide-integration-no-publication --revision site=254ea41b1173b39a67867464df35dbb05aa45068 --revision tree=b0d6dfb4819177dac09223995493d1cd34c68ca5 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-t3-044-integration --profile d10-044-guide-integration-no-publication --revision site=f00f20f619ccd7a03c5510fdd4b9a8b1dda70a17 --revision tree=4d0988c945490de6f8f7b3566dbb4d9f1b557c95 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035
       - name: Checkout exact D10 guide candidate
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 254ea41b1173b39a67867464df35dbb05aa45068
+          ref: f00f20f619ccd7a03c5510fdd4b9a8b1dda70a17
           fetch-depth: 32
           token: ${{ secrets.DOMEN }}
           path: site
@@ -49,10 +49,10 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          test "$(git -C site rev-parse HEAD)" = '254ea41b1173b39a67867464df35dbb05aa45068'
-          test "$(git -C site rev-parse HEAD^{tree})" = 'b0d6dfb4819177dac09223995493d1cd34c68ca5'
+          test "$(git -C site rev-parse HEAD)" = 'f00f20f619ccd7a03c5510fdd4b9a8b1dda70a17'
+          test "$(git -C site rev-parse HEAD^{tree})" = '4d0988c945490de6f8f7b3566dbb4d9f1b557c95'
           git -C site diff --exit-code 7d152d77519943bc780df33a05141659e80a49f9 HEAD -- runtime src/services src/features public/artbazi-ui.js bun.lock >/dev/null
-          test "$(git -C site diff --name-only a5921e79576cf9ef39e87c4e31875d0f6ec3b13d HEAD)" = "$(printf '%s\n' 'scripts/capture-instruction-fragments.py' 'scripts/tests/d10-guide-integration.test.mjs')"
+          test "$(git -C site diff --name-only 2357c75742824b05931dfd0deed8388e75739718 HEAD)" = "$(printf '%s\n' 'scripts/capture-instruction-fragments.py' 'scripts/instruction-captures/first-money-step.json' 'scripts/tests/d10-guide-integration.test.mjs' 'src/data/offer-and-conversion-instructions.ts' 'src/data/planning-and-growth-instructions.ts')"
           git -C site diff --exit-code 6feb4659922cd5c1697737f4d69be7b3b7485700 HEAD -- scripts/build-d10-static-site.mjs scripts/build-d10-t3-site.mjs scripts/check-links.ts scripts/published-links.mjs scripts/pack-d10-hosting.py package.json >/dev/null
           echo D10_GUIDE_CONTENT_ONLY_DELTA=PASS
           echo D10_GUIDE_ORIGINAL_PRODUCT_AND_PLATFORM_PRESERVED=PASS
@@ -217,10 +217,10 @@ jobs:
           plan=json.loads(pathlib.Path("docs/d10-instruction-plan.json").read_text(encoding="utf-8"))
           historical=json.loads(pathlib.Path("docs/d10-instruction-qualification-inventory.json").read_text(encoding="utf-8"))
           current=json.loads(pathlib.Path("docs/d10-guide-t3-044-current-illustrations.json").read_text(encoding="utf-8"))
-          chosen=[x["slug"] for g in plan if g["id"] in ("start","tools","launch") for x in g["items"]]
-          assert chosen==["first-steps","home-widgets","theme","tool-search","situations-routes","materials","situation-navigator","quick-marketing-diagnostic","lead-cost-calculator","ad-payback-calculator","ad-load-calculator","offer-check","objections-map","landing-audit","sales-funnel-diagnostic","conversion-simulator","sales-plan-calculator","sales-team-diagnostic","repeat-sales-planner","growth-map-builder","ninety-day-plan-builder","launch-navigator","first-money-step","first-offer-builder","first-client-segment","first-channel-choice","first-ad-test-planner","first-sales-script","seven-day-launch-plan"], "D10_HISTORICAL_GROUP_SELECTION"
-          assert current["totals"]["registeredPng"]==604 and current["totals"]["currentRegisteredPng"]==405
-          assert current["totals"]["registeredGuides"]==89 and current["totals"]["currentQualifiedGuides"]==60
+          chosen=[x["slug"] for g in plan for x in g["items"] if x["slug"] in ("theme","first-money-step")]
+          assert chosen==["theme","first-money-step"], "D10_HISTORICAL_GROUP_SELECTION"
+          assert current["totals"]["registeredPng"]==604 and current["totals"]["currentRegisteredPng"]==568
+          assert current["totals"]["registeredGuides"]==89 and current["totals"]["currentQualifiedGuides"]==84
           now={g["slug"] for g in current["guides"]}
           records={g["slug"]:g for group in historical["groups"] for g in group["guides"]}
           files=set(subprocess.check_output(["git","ls-files","-z"]).decode().split("\0"))
@@ -233,8 +233,8 @@ jobs:
               assert len(keys)==len(spec["shots"])==record["registeredPng"]==record["plannedPng"]
               assert keys<=files and all(re.fullmatch(r"public/assets/instructions/[a-z0-9-]+/[a-z0-9-]+\.png",key) for key in keys)
               count+=len(keys)
-          assert len(chosen)==29 and count==199, "D10_HISTORICAL_EXPECTED_COUNTS"
-          print("D10_HISTORICAL_SELECTION=PASS:29:199")
+          assert len(chosen)==2 and count==12, "D10_HISTORICAL_EXPECTED_COUNTS"
+          print("D10_HISTORICAL_SELECTION=PASS:2:12")
           PY
       - name: Capture exact rendered elements in isolated synthetic Firefox profiles
         id: guide_capture
@@ -271,12 +271,12 @@ jobs:
           mkdir -p "$RUNNER_TEMP/instruction-batch"
           passed=0
           failed=0
-          for slug in first-steps home-widgets theme tool-search situations-routes materials situation-navigator quick-marketing-diagnostic lead-cost-calculator ad-payback-calculator ad-load-calculator offer-check objections-map landing-audit sales-funnel-diagnostic conversion-simulator sales-plan-calculator sales-team-diagnostic repeat-sales-planner growth-map-builder ninety-day-plan-builder launch-navigator first-money-step first-offer-builder first-client-segment first-channel-choice first-ad-test-planner first-sales-script seven-day-launch-plan; do
+          for slug in theme first-money-step; do
             log="$RUNNER_TEMP/instruction-capture-$slug.log"
             extra=()
             if [ "$slug" = offline ]; then extra+=(--offline-test-ca "$RUNNER_TEMP/d10-offline-tls/ca.pem"); fi
             if python3 -c 'import json,sys;sys.exit(0 if json.load(open(sys.argv[1])).get("syntheticWorkspace") is True else 1)' "scripts/instruction-captures/$slug.json"; then extra+=(--synthetic-workspace); else extra+=(--public-test-ca "$RUNNER_TEMP/d10-offline-tls/ca.pem"); fi
-            if python3 scripts/capture-instruction-fragments.py --origin https://127.0.0.1:4342 "${extra[@]}" --spec "scripts/instruction-captures/$slug.json" --output "$RUNNER_TEMP/instruction-batch/$slug" --revision 254ea41b1173b39a67867464df35dbb05aa45068 > "$log" 2>&1; then
+            if python3 scripts/capture-instruction-fragments.py --origin https://127.0.0.1:4342 "${extra[@]}" --spec "scripts/instruction-captures/$slug.json" --output "$RUNNER_TEMP/instruction-batch/$slug" --revision f00f20f619ccd7a03c5510fdd4b9a8b1dda70a17 > "$log" 2>&1; then
               echo "INSTRUCTION_GUIDE=$slug:PASS"
               touch "$RUNNER_TEMP/instruction-batch/$slug/.verified"
               passed=$((passed+1))
@@ -293,7 +293,7 @@ jobs:
           done
           echo "INSTRUCTION_GUIDES_PASSED=$passed"
           echo "INSTRUCTION_GUIDES_FAILED=$failed"
-          test "$passed" -eq 29 && test "$failed" -eq 0
+          test "$passed" -eq 2 && test "$failed" -eq 0
       - name: Collect verified public guide illustrations
         id: public_crops
         if: ${{ !cancelled() && (steps.guide_capture.outcome == 'success' || steps.guide_capture.outcome == 'failure') }}
@@ -306,8 +306,8 @@ jobs:
           source=root/"instruction-batch"
           output=root/"d10-public-guide-crops"
           output.mkdir()
-          revision="254ea41b1173b39a67867464df35dbb05aa45068"
-          approved=["first-steps","home-widgets","theme","tool-search","situations-routes","materials","situation-navigator","quick-marketing-diagnostic","lead-cost-calculator","ad-payback-calculator","ad-load-calculator","offer-check","objections-map","landing-audit","sales-funnel-diagnostic","conversion-simulator","sales-plan-calculator","sales-team-diagnostic","repeat-sales-planner","growth-map-builder","ninety-day-plan-builder","launch-navigator","first-money-step","first-offer-builder","first-client-segment","first-channel-choice","first-ad-test-planner","first-sales-script","seven-day-launch-plan"]
+          revision="f00f20f619ccd7a03c5510fdd4b9a8b1dda70a17"
+          approved=["theme","first-money-step"]
           spec_root=pathlib.Path(os.environ["GITHUB_WORKSPACE"])/"site"/"scripts/instruction-captures"
           completed=[]
           inventory=[]
@@ -355,7 +355,7 @@ jobs:
         if: ${{ !cancelled() && steps.public_crops.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: d10-public-guide-crops-254ea41b-t3-044-historical-public
+          name: d10-public-guide-crops-f00f20f6-t3-044-theme-money
           path: ${{ runner.temp }}/d10-public-guide-crops
           if-no-files-found: error
           retention-days: 30
@@ -432,6 +432,14 @@ jobs:
           const compare=(name,x,y)=>{
             const same=sorted(x)===sorted(y);
             console.log("D10_ROUTE_DIAG_"+name+"="+(same?"MATCH":"DIFFER")+":"+x.length+":"+y.length);
+            if(!same&&["BINDINGS","INTERFACE_MEMBERS"].includes(name)){
+              const before=new Map(x),after=new Map(y);
+              const keys=[...new Set([...before.keys(),...after.keys()])].filter(k=>before.get(k)!==after.get(k));
+              console.log("D10_ROUTE_DIAG_CHANGED_"+name+"="+keys.filter(k=>/^[A-Za-z0-9_:]+$/.test(k)).join(","));
+              const stripTrailingComma=s=>JSON.stringify(JSON.parse(s).filter((v,i,a)=>!(v[0]===ts.SyntaxKind.CommaToken&&[ts.SyntaxKind.CloseBraceToken,ts.SyntaxKind.CloseParenToken,ts.SyntaxKind.CloseBracketToken].includes(a[i+1]?.[0]))));
+              const commaOnly=keys.filter(k=>before.has(k)&&after.has(k)&&stripTrailingComma(before.get(k))===stripTrailingComma(after.get(k)));
+              console.log("D10_ROUTE_DIAG_TRAILING_COMMA_ONLY_"+name+"="+commaOnly.length+":"+keys.length);
+            }
           };
           for(const [name,key] of [["IMPORTS","imports"],["BINDINGS","bindings"],["ROOT_CHILDREN","children"],["INTERFACE_MEMBERS","interfaces"],["MODULE_MEMBERS","moduleRoutes"],["OTHER","other"]])compare(name,a[key],b[key]);
           for(const [name,key] of [["IDS","routeIds"],["PATHS","routePaths"]])compare(name,a[key].map(x=>[x,""]),b[key].map(x=>[x,""]));
