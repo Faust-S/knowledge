@@ -1,4 +1,4 @@
-name: D01 Learn real calculator recovery guide 048 (controlled receipt loss, no image return)
+name: D01 Learn material search guide 049 (two missing frames, no image return)
 on:
   push:
     branches:
@@ -17,8 +17,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      D01_CAPTURE_REVISION: 1bf0574dd2477796b379c0bb4ba7d0c584752a53
-      D01_CAPTURE_SUITE: calculator-recovery
+      D01_CAPTURE_REVISION: 60bfedf5d4fa7ce38ff3004f6ca5c5f89a05f798
+      D01_CAPTURE_SUITE: material-search-missing
+      D01_CAPTURE_STRICT_GUIDES: '049'
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
       PUPPETEER_SKIP_DOWNLOAD: 'true'
     steps:
@@ -29,11 +30,11 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-048-recovery --revision site=1bf0574dd2477796b379c0bb4ba7d0c584752a53 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-049-search --revision site=60bfedf5d4fa7ce38ff3004f6ca5c5f89a05f798 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 1bf0574dd2477796b379c0bb4ba7d0c584752a53
+          ref: 60bfedf5d4fa7ce38ff3004f6ca5c5f89a05f798
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -60,7 +61,7 @@ jobs:
           set -euo pipefail
           umask 077
           test "$(git rev-parse HEAD)" = "$D01_CAPTURE_REVISION"
-          test "$(git rev-parse HEAD^{tree})" = "e62d1022897561751034ca0d18b9ec749f323639"
+          test "$(git rev-parse HEAD^{tree})" = "c63f132431551b34074c6da42db02a01e59b5994"
           test "$(git -C ../../original/core rev-parse HEAD)" = "100dcb40bfb95fbdd495a6b91c92dbc379e6e035"
           test "$(git -C ../assistant rev-parse HEAD)" = "c9d83058f0b84f150379038819f3db7c680ce537"
           node --test --test-reporter=tap scripts/guide-illustrations.test.mjs scripts/test-preview-origin.mjs >"$RUNNER_TEMP/d01-test.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d01-test.log" | cut -c1-100 | head -30 || true; exit 1; }
@@ -186,17 +187,21 @@ jobs:
           rc=0
           "$RUNNER_TEMP/d01-venv/bin/python" scripts/capture-guide-fragments-firefox.py >"$RUNNER_TEMP/d01-browser.log" 2>&1 || rc=$?
           grep -E '^D01_(CAPTURE_BROWSER=Firefox|CAPTURE_STAGE=[a-z-]+|CAPTURE_GROUP_BLOCKED=[a-z-]+:[A-Za-z0-9_]+|CAPTURE_DIAGNOSTIC=[a-z-]+:[A-Za-z0-9_]+:[0-9]+|GUIDE_CROP=[0-9]{3}/[a-z0-9-]+\.webp:[0-9]+x[0-9]+|GUIDE_MISSING=[0-9]{3}/[a-z0-9-]+\.webp:[A-Z_a-z0-9]+|GUIDE_CAPTURED=[0-9]+|GUIDE_ATTEMPTED=[0-9]+)$' "$RUNNER_TEMP/d01-browser.log" || true
-          grep -E '^D01_CALCULATOR_RECOVERY_(COMMITTED|RECONCILED)=PASS$' "$RUNNER_TEMP/d01-browser.log" || true
+          grep -E '^D01_(MATERIAL_CASE_CARD=PASS|MATERIAL_GLOSSARY_TERM=PASS|STRICT_REQUIRED=[0-9]+|STRICT_MISSING=[0-9]+|STRICT_BLOCKED_GROUPS=[0-9]+|STRICT_CAPTURE=PASS)$' "$RUNNER_TEMP/d01-browser.log" || true
           test -s "$D01_CAPTURE_OUTPUT/manifest.json" && test "$rc" -eq 0 || { echo D01_CAPTURE=FAIL; exit 1; }
-          grep -Fxq D01_CALCULATOR_RECOVERY_COMMITTED=PASS "$RUNNER_TEMP/d01-browser.log"
-          grep -Fxq D01_CALCULATOR_RECOVERY_RECONCILED=PASS "$RUNNER_TEMP/d01-browser.log"
+          grep -Fxq D01_MATERIAL_CASE_CARD=PASS "$RUNNER_TEMP/d01-browser.log"
+          grep -Fxq D01_MATERIAL_GLOSSARY_TERM=PASS "$RUNNER_TEMP/d01-browser.log"
+          grep -Fxq D01_STRICT_REQUIRED=8 "$RUNNER_TEMP/d01-browser.log"
+          grep -Fxq D01_STRICT_MISSING=0 "$RUNNER_TEMP/d01-browser.log"
+          grep -Fxq D01_STRICT_BLOCKED_GROUPS=0 "$RUNNER_TEMP/d01-browser.log"
+          grep -Fxq D01_STRICT_CAPTURE=PASS "$RUNNER_TEMP/d01-browser.log"
           ! grep -q '^D01_CAPTURE_GROUP_BLOCKED=' "$RUNNER_TEMP/d01-browser.log"
           node --input-type=module <<'JS'
           import {readFileSync} from "node:fs";
           const rows=JSON.parse(readFileSync(process.env.D01_CAPTURE_OUTPUT+"/manifest.json","utf8"));
-          const expected=["048/07-recovery.webp"];
-          if(!Array.isArray(rows)||rows.length!==1||rows.some(r=>r.sourceRevision!==process.env.D01_CAPTURE_REVISION)||JSON.stringify(rows.map(r=>r.guide+"/"+r.file).sort())!==JSON.stringify(expected))throw Error("D01_048_RECOVERY_INVENTORY");
-          console.log("D01_048_RECOVERY=1/1");
+          const expected=["049/04-term.webp","049/06-cases.webp"];
+          if(!Array.isArray(rows)||rows.length!==2||rows.some(r=>r.sourceRevision!==process.env.D01_CAPTURE_REVISION)||JSON.stringify(rows.map(r=>r.guide+"/"+r.file).sort())!==JSON.stringify(expected))throw Error("D01_049_SEARCH_INVENTORY");
+          console.log("D01_049_SEARCH=2/2");
           JS
       - name: Verify actual WebP bytes and guide integration
         id: verify
@@ -217,7 +222,14 @@ jobs:
           set -euo pipefail
           umask 077
           node scripts/guide-illustrations.mjs status >"$RUNNER_TEMP/d01-guide-status.json"
-          node --input-type=module -e 'import{readFileSync}from"node:fs";const r=JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/d01-guide-status.json","utf8"));if(r.guides!==66||r.planned!==564||r.integrated!==251||r.remaining!==313||r.completeGuides!==18||r.byGuide.find(x=>x.guide==='048')?.integrated!==6)throw Error("D01_TRANSIENT_GUIDE_INVENTORY");console.log("D01_TRANSIENT_GUIDES="+JSON.stringify({guides:r.guides,planned:r.planned,integrated:r.integrated,remaining:r.remaining,completeGuides:r.completeGuides,returned:0}))'
+          node --input-type=module <<'JS'
+          import {readFileSync} from "node:fs";
+          const r=JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/d01-guide-status.json","utf8"));
+          const g=r.byGuide.filter(x=>x.guide==="049");
+          if(r.guides!==66||r.planned!==564||r.integrated!==252||r.remaining!==312||r.completeGuides!==19||g.length!==1||g[0].planned!==8||g[0].integrated!==8||g[0].remaining!==0||g[0].complete!==true)throw Error("D01_TRANSIENT_GUIDE_INVENTORY");
+          console.log("D01_TRANSIENT_GUIDES="+JSON.stringify({guides:r.guides,planned:r.planned,integrated:r.integrated,remaining:r.remaining,completeGuides:r.completeGuides,returned:0}));
+          console.log("D01_049_TRANSIENT=8/8");
+          JS
           echo D01_IMAGE_RETURN=DISABLED_NO_PRIVATE_KEY_LOCATOR
       - name: Clean private source and temporary outputs
         if: always()
