@@ -1,0 +1,10 @@
+{
+  "workflow_id": "crypto-d7-backup-import-real-age",
+  "prepared_sha": "739c9f2fe11984cd686f5fcab551c428b52512b8",
+  "candidate_sha": "88810ffad6bb78312da41f140a4b33f6dd39dd9e",
+  "candidate_tree": "b531086fc829b17e9e24dd124e4daa8be8297446",
+  "original_probe_blob": "7ba998adbf5e008e1d69db395e6b63ebf69c3d58",
+  "probe_blob": "4d67df4402e9b2237216bd742fea643e6a71eff4",
+  "age_archive_sha256": "63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd",
+  "purpose": "Actual original public D7 receive and Kernel import of recovered single-recipient original K036 backup; no private source or product admission."
+}
