@@ -1,0 +1,12 @@
+{
+  "workflow": "d03-public-release-graph-browser",
+  "prepared": "74129bf3de21f25f0310ae7d1425df15525c63e9",
+  "site": "4574be2f3bc4b010398df302d0d96d4ba411e597",
+  "siteTree": "5099d287feb064676758e97d55282c11d384b6a2",
+  "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "t2": "9c64951cd78411283e8a416641c36d71e169fc1d",
+  "platform": "0.4.4",
+  "build": true,
+  "profile": "original-host-release-graph-focused-firefox-no-delivery"
+}
