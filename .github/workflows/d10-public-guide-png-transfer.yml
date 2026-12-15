@@ -14,23 +14,23 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        slug: [receipts, refunds, payment-calendar, accepted-sales, campaign, campaign-targets, campaign-expenses, expense-import, attribution, price-experiment, incrementality, seasonal-budget, budget-decisions]
+        slug: [theme, first-money-step]
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
           persist-credentials: false
       - name: Verify immutable request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-public-guide-png-transfer --profile public-png-only --revision site=ca7c23028978a7ba600414d9e3dd56e5c8bff646
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-public-guide-png-transfer --profile public-png-only --revision site=f00f20f619ccd7a03c5510fdd4b9a8b1dda70a17
       - name: Transfer only approved public illustration bytes
         env:
           GH_TOKEN: ${{ github.token }}
           GUIDE_SLUG: ${{ matrix.slug }}
         run: |
           set -euo pipefail
-          artifact=16865138186
-          digest=e45596dabe8d68ab43fb2fffb3beb7071a2dcd52faa4687ef42cd0f93d3bf2f8
-          revision=ca7c23028978a7ba600414d9e3dd56e5c8bff646
+          artifact=16883111913
+          digest=81b383e520899ba19799b9a88b76b8725c695d3e1689d56c6b37237793d1d8d0
+          revision=f00f20f619ccd7a03c5510fdd4b9a8b1dda70a17
           archive="$RUNNER_TEMP/public-guide.zip"
           trap 'rm -f "$archive"' EXIT
           curl -fsSL --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/$artifact/zip" -o "$archive"
