@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-052-spatial-inventory-qualification",
+  "prepared_sha": "1f716611900ade3cb4e3885ad464795ec3386fc6",
+  "profile": "hop-052-spatial-inventory-product-recovery",
+  "revisions": {
+    "site": "fc9ae07249d45518d618159e6b09c45609a2974e",
+    "subject": "51061897fb927ce45acc9c17566e758a25effedf",
+    "platform": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "299c3424140826f233fad65b9a06c0e6f1bc60bb"
+  }
+}
