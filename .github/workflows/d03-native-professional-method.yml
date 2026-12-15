@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      SUBJECT_PIN: fab3d435e3343a2de12667c9af816381d7897b9a
-      SUBJECT_TREE: 57f3c3c36e0e88a81ecdd5baadb6bc06f700bd81
+      SUBJECT_PIN: 734ad56368167729033584164469370615f8f19b
+      SUBJECT_TREE: ac83d94cf3d7dd95f14735f154fdf7b80e9a0451
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-w5-cabinet-signed-host-fixtures --revision subject=fab3d435e3343a2de12667c9af816381d7897b9a --reason 'Qualify explicit W5 private cabinet selection, stale read invalidation and original signed Host contract fixtures with no production admission.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-w5-original-authority-store --revision subject=734ad56368167729033584164469370615f8f19b --revision site=cbe7edf7781b0ba4da61ae96938013a98a055860 --reason 'Qualify exact W5 read passport and original K036 Store with original cryptographic corporate Access in a disposable Node platform fixture; no production admission.'
       - name: Check existing private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: fab3d435e3343a2de12667c9af816381d7897b9a
+          ref: 734ad56368167729033584164469370615f8f19b
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -71,6 +71,37 @@ jobs:
           [[ "$(git -C original-platform rev-parse 'HEAD^{tree}')" == "6e6ab36a94bfe71fe4104573b7034e85127cc76d" ]]
           [[ "$(git -C original-platform rev-parse HEAD:packages/t3-core)" == "a1ea4a5939b409572f8c5c6b4410031728e70665" ]]
           echo SOU_PLATFORM_SOURCE_IDENTITY=PASS
+      - name: Verify existing read scope for pinned site configuration
+        env:
+          READ_TOKEN: ${{ secrets.DOMEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+          [[ -n "$READ_TOKEN" ]]
+          status="$(curl --silent --max-time 30 --output /dev/null --write-out '%{http_code}' -H "Authorization: Bearer $READ_TOKEN" -H 'Accept: application/vnd.github+json' 'https://api.github.com/repos/Faust-S/artbazy.ru/git/commits/cbe7edf7781b0ba4da61ae96938013a98a055860')" || status=000
+          printf 'PINNED_SITE_READ_ACCESS=%s\n' "$status"
+          [[ "$status" == 200 ]]
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazy.ru
+          ref: cbe7edf7781b0ba4da61ae96938013a98a055860
+          token: ${{ secrets.DOMEN }}
+          path: pinned-site
+          persist-credentials: false
+          show-progress: false
+          sparse-checkout: |
+            runtime/t3-config/calculation-passport.json
+            runtime/t3-config/domain.json
+            runtime/t3-config/security/capability-control-plane.json
+          sparse-checkout-cone-mode: false
+      - name: Verify pinned site configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$(git -C pinned-site rev-parse HEAD)" == "cbe7edf7781b0ba4da61ae96938013a98a055860" ]]
+          [[ "$(git -C pinned-site rev-parse 'HEAD^{tree}')" == "633454d36cef88b813181591b878ce42ef6b0d17" ]]
+          echo SOU_PINNED_SITE_IDENTITY=PASS
       - name: Execute private source tests and exact original staging
         shell: bash
         run: |
@@ -201,6 +232,37 @@ jobs:
           fi
           rm -rf "$stage"
           exit "$failed"
+      - name: Execute original signed W5 Store qualification
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          report="$RUNNER_TEMP/native-report"
+          mkdir -p "$report"
+          root="$GITHUB_WORKSPACE/original-platform/packages/t3-core"
+          source="$root/qualified-runtime-source/k036-security-20261204"
+          archive="$root/qualified-runtime/iwxa-kernel-k036-security-20261204-qualified.1.zip"
+          work="$(mktemp -d "$RUNNER_TEMP/sou-store.XXXXXX")"
+          trap 'rm -rf "$work"' EXIT
+          if ! (
+            [[ "$(sha256sum "$archive" | cut -d' ' -f1)" == "3c7dbbb0fe4d2ee4ac24d4f90b9eccf3fd069ee2b8e708791bb92c94181f07cd" ]]
+            unzip -q "$archive" -d "$work"
+            mapfile -t runtimes < <(find "$work" -type f -path '*/_iwxa/runtime/0.3.6/runtime.js')
+            [[ "${#runtimes[@]}" == 1 ]]
+            qualified="${runtimes[0]%/_iwxa/runtime/0.3.6/runtime.js}"
+            (cd "$source" && npm ci --ignore-scripts --no-audit --no-fund)
+            export SOU_PRIVATE_SUBJECT="$GITHUB_WORKSPACE/private-subject"
+            export SOU_PINNED_SITE="$GITHUB_WORKSPACE/pinned-site"
+            export SOU_QUALIFIED_KERNEL="$qualified"
+            export SOU_QUALIFIED_ARCHIVE="$archive"
+            export SOU_IDB_MODULE="$source/node_modules/fake-indexeddb/build/esm/index.js"
+            cp "$SOU_PRIVATE_SUBJECT/PROGRAM/2026-12-14/SERVICE_OPERATIONS/intranet/w5-original-authority-store.test.mjs" "$root/tests/sou-w5-original-authority-store.test.mjs"
+            (cd "$root" && node --test tests/sou-w5-original-authority-store.test.mjs)
+          ) >"$report/ORIGINAL_SIGNED_STORE.log" 2>&1; then
+            echo SOU_ORIGINAL_SIGNED_STORE=FAIL
+            exit 1
+          fi
+          echo SOU_ORIGINAL_SIGNED_STORE=PASS
       - name: Seal bounded private diagnostics
         id: seal
         if: always()
