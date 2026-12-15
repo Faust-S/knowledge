@@ -1,0 +1,139 @@
+name: Verify original Kernel event merge
+on:
+  push:
+    branches: ['ci/once/k036-december-event-merge/32c3d4e56f90e111eab30afed91a1aa1d55f1867']
+    paths: ['.github/ci-requests/k036-december-event-merge.json']
+permissions:
+  contents: read
+jobs:
+  reproduce:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      npm_config_registry: https://registry.npmjs.org
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          path: public
+      - name: Admit exact disposable qualification request
+        working-directory: public
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = Faust-S/knowledge
+          test "$GITHUB_REF" = refs/heads/ci/once/k036-december-event-merge/32c3d4e56f90e111eab30afed91a1aa1d55f1867
+          test "$(git rev-parse HEAD^)" = 9a845fb15098767245510f40e6f7188cab760e4e
+          git diff --exit-code HEAD^ HEAD -- packages/t3-core
+          python3 -c 'import json; q=json.load(open(".github/ci-requests/k036-december-event-merge.json")); assert q["oneCore"]=="9a845fb15098767245510f40e6f7188cab760e4e" and q["originalT2"]=="32c3d4e56f90e111eab30afed91a1aa1d55f1867" and q["publish"] is False'
+          test "$(git hash-object tools/ci/t3-041-original-k036-build.mjs)" = 8d6336257cedc7a3e0df937cf20600815b37152d
+          inputs=packages/t3-core/qualified-runtime-source/k036-security-20261204
+          test "$(git hash-object "$inputs/DEPENDENCY_RECEIPT.json")" = ed9b802a6e203d129e367f80dfc2cd2f4af5306a
+          test "$(git hash-object "$inputs/package-lock.json")" = db3d0647b268f4017b60fbcd5fb101e83e48b4a4
+          test "$(git hash-object "$inputs/package.json")" = 1d2b7aae4f644ab0110a952ca7b546cce8645e61
+          test "$(git hash-object "$inputs/KERNEL_RELEASE.json")" = 408e223b65afdb3d7b73a68ceca94d33fa16a633
+          echo K036_PUBLIC_BUILD_INPUTS=PASS
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T2
+          ref: '32c3d4e56f90e111eab30afed91a1aa1d55f1867'
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          fetch-depth: 1
+          path: original-t2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Build exact baseline and two clean candidates
+        shell: bash
+        run: |
+          set -euo pipefail
+          owner="$GITHUB_WORKSPACE/original-t2"
+          base="$owner/t2/current/final-successor"
+          core="$GITHUB_WORKSPACE/public/packages/t3-core"
+          helper="$GITHUB_WORKSPACE/public/tools/ci/t3-041-original-k036-build.mjs"
+          work="$(mktemp -d "$RUNNER_TEMP/k036-event-XXXXXXXX")"
+          printf '%s\n' "$work" > "$RUNNER_TEMP/k036-event-root"
+          log="$work/private.log"
+          run_private() {
+            local stage="$1"; shift
+            if ! "$@" >> "$log" 2>&1; then
+              printf 'K036_FAILED_STAGE=%s\n' "$stage"
+              exit 1
+            fi
+          }
+          test "$(git -C "$owner" rev-parse HEAD)" = 32c3d4e56f90e111eab30afed91a1aa1d55f1867
+          test "$(git hash-object "$base/canonical-source/scripts/create-k036-canonical-event-merge-candidate.mjs")" = 004a0a5d27ad53de14d473cb9f292c5cc26e7bb5
+          test "$(git hash-object "$base/kernel-successors/k036-canonical-event-merge-20261125/same-workspace-event-merge.test.ts")" = 3053e735f850922d3c1392170383619645e066c1
+          for kind in baseline first second; do
+            out="$work/$kind"
+            mkdir "$out"
+            (
+              run_private "$kind:ORIGINAL" node "$base/canonical-source/scripts/materialize-k035-atomic-graph-successor.mjs" "$base/canonical-source-inputs/k035-rc20/SOURCE_AUTHORITY.json" "$owner" "$out/k035"
+              run_private "$kind:ATOMIC" node "$base/canonical-source/scripts/materialize-k036-atomic-graph-qualified.mjs" "$out/k035" "$out/k036"
+              run_private "$kind:TIMESTAMP" node "$base/canonical-source/scripts/create-k036-import-time-candidate.mjs" "$out/k036" "$out/timestamp"
+              if test "$kind" = baseline; then
+                run_private BASELINE_HISTORY node "$base/canonical-source/scripts/create-k036-same-store-history-candidate.mjs" "$out/timestamp" "$out/final"
+              else
+                run_private "$kind:EVENT_MERGE" node "$base/canonical-source/scripts/create-k036-canonical-event-merge-candidate.mjs" "$out/timestamp" "$out/final"
+              fi
+              run_private "$kind:DEPENDENCIES" node "$helper" prepare "$out/final" "$core/qualified-runtime-source/k036-security-20261204"
+              cd "$out/final"
+              run_private "$kind:INSTALL" npm ci --ignore-scripts --include=dev --no-audit --no-fund
+              run_private "$kind:BUILD" node scripts/build.mjs
+              run_private "$kind:DEPENDENCY_READBACK" node "$helper" verify "$out/final"
+            )
+            printf 'K036_BUILD_%s=PASS\n' "$kind"
+          done
+          echo K036_SOURCE_DIFF_BEGIN
+          run_private SOURCE_AND_DIST_VERIFY python3 - "$work" "$core/qualified-runtime-source/k036-security-20261204/KERNEL_RELEASE.json" <<'PY'
+          import hashlib, json, pathlib, sys
+          paths=pathlib.Path
+          work, receipt=map(paths, sys.argv[1:])
+          rel='src/package/import/commit.ts'
+          orig=(work/'baseline/final'/rel).read_bytes()
+          fix=(work/'first/final'/rel).read_bytes()
+          assert 1 <= orig.count(b'if (JSON.stringify(existing) !== JSON.stringify(e)) {') <= 8
+          assert orig.replace(b'if (JSON.stringify(existing) !== JSON.stringify(e)) {',b'if (canonicalize(existing) !== canonicalize(e)) {') == fix
+          assert fix == (work/'second/final'/rel).read_bytes()
+          def all_src(root):
+              return {p.relative_to(root): hashlib.sha256(p.read_bytes()).digest() for p in root.rglob('*') if p.is_file()}
+          original=all_src(work/'baseline/final/src')
+          patched=all_src(work/'first/final/src')
+          assert original.keys()==patched.keys()
+          assert [str(p) for p in original if original[p]!=patched[p]]==['package/import/commit.ts']
+          records=json.loads(receipt.read_text())['files']
+          assert len(records)==4
+          for row in records:
+              file=row['path']
+              a,b,c=[(work/k/'final/dist'/file).read_bytes() for k in ('baseline','first','second')]
+              assert hashlib.sha256(a).hexdigest()==row['sha256']
+              assert a==b if not file.endswith('/runtime.js') else a!=b
+              assert b==c
+          PY
+          echo K036_DECEMBER_BASELINE=PASS
+          echo K036_SINGLE_SOURCE_CHANGE=PASS
+          echo K036_CANDIDATE_DETERMINISTIC=PASS
+          sha256sum "$work/first/final/dist/_iwxa/runtime/0.3.6/runtime.js" | cut -d ' ' -f1 | sed 's/^/K036_RUNTIME_SHA256=/'
+          cd "$work/first/final"
+          report="$work/merge.json"
+          code=0
+          node node_modules/vitest/vitest.mjs run --config vitest.config.ts --fileParallelism=false --reporter=json --outputFile="$report" tests/same-workspace-event-merge.test.ts tests/same-store-event-history.test.ts tests/import-commit-atomicity.test.ts tests/round-trip.test.ts >> "$log" 2>&1 || code=$?
+          if test -s "$report"; then
+            python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print("K036_TEST_RESULTS="+json.dumps({k:d.get(k) for k in ("numTotalTests","numPassedTests","numFailedTests","numPendingTests")},separators=(",",":"))); assert d["success"] and not d["numFailedTests"] and d["numPassedTests"]>0' "$report" || { echo K036_EVENT_MERGE=FAIL; exit 1; }
+          else
+            echo K036_EVENT_MERGE=NO_REPORT
+            exit 1
+          fi
+          test "$code" -eq 0
+          echo K036_EVENT_MERGE=PASS
+      - name: Remove temporary private source and builds
+        if: always()
+        shell: bash
+        run: |
+          rm -rf -- "$GITHUB_WORKSPACE/original-t2"
+          find "$RUNNER_TEMP" -maxdepth 1 -type d -name 'k036-event-*' -exec rm -rf -- {} +
+          rm -f -- "$RUNNER_TEMP/k036-event-root" "$RUNNER_TEMP/k036-security-source-files.json"
