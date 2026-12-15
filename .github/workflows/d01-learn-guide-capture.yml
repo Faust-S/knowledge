@@ -1,4 +1,4 @@
-name: D01 Learn guide 029-032 sealed qualified delta
+name: D01 Learn guide 035-038 sealed qualified delta
 on:
   push:
     branches:
@@ -17,9 +17,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      D01_CAPTURE_REVISION: 2e0dd1a23852f0411e1c419272b448b0017f60af
+      D01_CAPTURE_REVISION: 86cf347950a95a46f65e260baa6a6a2cffaabc20
       D01_CAPTURE_SUITE: private-guide-integration
-      D01_EXPECTED_SUITES: '{"mind-tools":["029/01-thesis.webp","029/02-reasons.webp","029/03-evidence.webp","029/04-assumption.webp","029/05-objection.webp","029/06-graph.webp","029/07-review.webp","029/08-saved.webp","030/01-question.webp","030/02-options.webp","030/03-criteria.webp","030/04-scores.webp","030/05-missing.webp","030/06-ranking.webp","030/07-sensitivity.webp","030/08-saved.webp","031/01-question.webp","031/02-streams.webp","031/03-factors.webp","031/04-operation.webp","031/05-dimension.webp","031/06-range.webp","031/07-sensitivity.webp","031/08-saved.webp","032/01-goal.webp","032/02-slots.webp","032/03-tasks.webp","032/04-dependencies.webp","032/05-cycle.webp","032/06-load.webp","032/07-unplaced.webp","032/08-saved.webp"]}'
+      D01_EXPECTED_SUITES: '{"career-first":["035/01-start.webp","035/02-path.webp","035/03-situation.webp","035/04-bounds.webp","035/05-save.webp","035/06-map.webp","035/07-evidence.webp","035/08-report.webp","036/01-experience.webp","036/02-result.webp","036/03-source.webp","036/04-library.webp","036/05-activity.webp","036/06-activity-summary.webp","036/07-values.webp","036/08-constraints.webp","036/09-context-summary.webp"],"career-research":["037/01-search.webp","037/02-filters.webp","037/03-direction.webp","037/04-roles.webp","037/05-role.webp","037/06-qualification.webp","037/07-transition.webp","037/08-next.webp","038/01-portfolio.webp","038/02-custom.webp","038/03-basis.webp","038/04-select.webp","038/05-compare.webp","038/06-trial.webp","038/07-status.webp","038/08-archive.webp"]}'
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
       PUPPETEER_SKIP_DOWNLOAD: 'true'
     steps:
@@ -30,7 +30,7 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-sealed-delta-029-032 --revision site=2e0dd1a23852f0411e1c419272b448b0017f60af --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-sealed-delta-035-038 --revision site=86cf347950a95a46f65e260baa6a6a2cffaabc20 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Verify private source identity and exact work branch
         env:
           GH_TOKEN: ${{ secrets.DOMEN }}
@@ -46,7 +46,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 2e0dd1a23852f0411e1c419272b448b0017f60af
+          ref: 86cf347950a95a46f65e260baa6a6a2cffaabc20
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -74,7 +74,7 @@ jobs:
           umask 077
           test "$(git hash-object tools/ci/sealed-release-zip.mjs)" = 7cb21b714ce42caea90de71f9db76c26778070e0
           test "$(git hash-object tools/ci/sealed-release-zip.test.mjs)" = 9a72459fa9dae4c172602eaff3cf68eec836d1ba
-          test "$(openssl pkey -pubin -in tools/ci/d01-guide-recipient-7ab72f2a.pub.pem -outform DER | sha256sum | cut -d ' ' -f 1)" = 7ab72f2ae983f1fd44feea8be112af336447a91d6a32a92c2c62828fbe71aff8
+          test "$(openssl pkey -pubin -in tools/ci/d01-guide-recipient-9eee56aa.pub.pem -outform DER | sha256sum | cut -d ' ' -f 1)" = 9eee56aa9a7a275820c8e2cb0ce8c15709fc80f52eb792f1db1e10d259ef90bb
           node --test --test-reporter=tap tools/ci/sealed-release-zip.test.mjs >"$RUNNER_TEMP/d01-sealed-test.log" 2>&1 || { echo D01_SEALED_TRANSPORT_TEST=FAIL; exit 1; }
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-sealed-test.log"
           echo D01_SEALED_TRANSPORT_TEST=PASS
@@ -85,7 +85,7 @@ jobs:
           set -euo pipefail
           umask 077
           test "$(git rev-parse HEAD)" = "$D01_CAPTURE_REVISION"
-          test "$(git rev-parse HEAD^{tree})" = "dc458a2be8fd1cd5c35e049fab7e7628ccb28306"
+          test "$(git rev-parse HEAD^{tree})" = "58d97bbfd34d6743e35fdfd20b6b51f95cf94a47"
           test "$(git -C ../../original/core rev-parse HEAD)" = "100dcb40bfb95fbdd495a6b91c92dbc379e6e035"
           test "$(git -C ../assistant rev-parse HEAD)" = "c9d83058f0b84f150379038819f3db7c680ce537"
           node --test --test-reporter=tap scripts/guide-illustrations.test.mjs scripts/test-preview-origin.mjs >"$RUNNER_TEMP/d01-test.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d01-test.log" | cut -c1-100 | head -30 || true; exit 1; }
@@ -216,17 +216,18 @@ jobs:
           export D01_BATCH_ROOT="$RUNNER_TEMP/d01-batches"
           : >"$RUNNER_TEMP/d01-passed-suites"
           : >"$RUNNER_TEMP/d01-failed-suites"
-          for suite in mind-tools; do
+          for suite in career-first career-research; do
             rc=0
             log="$RUNNER_TEMP/d01-$suite.log"
             strict=""
             case "$suite" in
-              mind-tools) strict="029,030,031,032"; gates="D01_STRICT_REQUIRED=32 D01_STRICT_MISSING=0 D01_STRICT_BLOCKED_GROUPS=0 D01_STRICT_CAPTURE=PASS";;
+              career-first) strict="035,036"; gates="D01_CAREER_SITUATION_READBACK=PASS D01_CAREER_EXPERIENCE_READBACK=PASS D01_CAREER_ACTIVITY_READBACK=PASS D01_CAREER_CONTEXT_READBACK=PASS D01_STRICT_REQUIRED=17 D01_STRICT_MISSING=0 D01_STRICT_BLOCKED_GROUPS=0 D01_STRICT_CAPTURE=PASS";;
+              career-research) strict="037,038"; gates="D01_CAREER_DIRECTORY_LABELS=PASS D01_CAREER_HYPOTHESIS_READBACK=PASS D01_STRICT_REQUIRED=16 D01_STRICT_MISSING=0 D01_STRICT_BLOCKED_GROUPS=0 D01_STRICT_CAPTURE=PASS";;
               *) exit 1;;
             esac
             D01_CAPTURE_SUITE="$suite" D01_CAPTURE_STRICT_GUIDES="$strict" D01_CAPTURE_OUTPUT="$D01_BATCH_ROOT/$suite/crops" "$RUNNER_TEMP/d01-venv/bin/python" scripts/capture-guide-fragments-firefox.py >"$log" 2>&1 || rc=$?
             grep -E '^D01_(CAPTURE_STAGE=[a-z-]+|CAPTURE_GROUP_BLOCKED=[a-z-]+:[A-Za-z0-9_]+|CAPTURE_DIAGNOSTIC=[a-z-]+:[A-Za-z0-9_]+:[0-9]+|GUIDE_CROP=[0-9]{3}/[a-z0-9-]+\.webp:[0-9]+x[0-9]+|GUIDE_MISSING=[0-9]{3}/[a-z0-9-]+\.webp:[A-Z_a-z0-9]+|GUIDE_CAPTURED=[0-9]+|GUIDE_ATTEMPTED=[0-9]+)$' "$log" || true
-            grep -E '^D01_(STRICT_(REQUIRED|MISSING|BLOCKED_GROUPS)=[0-9]+|STRICT_CAPTURE=PASS)$' "$log" || true
+            grep -E '^D01_(CAREER_(SITUATION_READBACK|EXPERIENCE_READBACK|ACTIVITY_READBACK|CONTEXT_READBACK|DIRECTORY_LABELS|HYPOTHESIS_READBACK)=PASS|CAREER_STAGE_READY=[A-Za-z0-9_-]+|STRICT_(REQUIRED|MISSING|BLOCKED_GROUPS)=[0-9]+|STRICT_CAPTURE=PASS)$' "$log" || true
             ok=1
             if [ "$rc" != 0 ] || ! test -s "$D01_BATCH_ROOT/$suite/crops/manifest.json" || grep -q '^D01_CAPTURE_GROUP_BLOCKED=' "$log"; then ok=0; fi
             for gate in $gates; do if ! grep -Fxq "$gate" "$log"; then ok=0; fi; done
@@ -274,9 +275,9 @@ jobs:
               copyFileSync(join(dir,key),join(out,key));
             }
           }
-          if(rows.length!==32)throw Error("D01_COMBINED_INVENTORY");
+          if(![16,17,33].includes(rows.length))throw Error("D01_COMBINED_INVENTORY");
           writeFileSync(join(out,"manifest.json"),JSON.stringify(rows,null,2)+"\n",{mode:0o600});
-          console.log("D01_PRIVATE_QUALIFIED_FRAMES="+rows.length+"/32");
+          console.log("D01_PRIVATE_QUALIFIED_FRAMES="+rows.length+"/33");
           JS
       - name: Verify actual WebP bytes and guide integration
         id: verify
@@ -308,9 +309,9 @@ jobs:
           const before=JSON.parse(git("show","HEAD:"+evidence)),after=JSON.parse(readFileSync(evidence,"utf8"));
           const incoming=JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/d01-crops/manifest.json","utf8"));
           const k=r=>r.guide+"/"+r.file,known=new Map(before.map(r=>[k(r),r])),expected=new Map(incoming.map(r=>[k(r),r]));
-          assert.equal(before.length,313);assert.equal(known.size,313);
-          assert.equal(expected.size,incoming.length);assert.equal(incoming.length,32);
-          assert.equal(after.length,313+incoming.length);assert.equal(new Set(after.map(k)).size,after.length);
+          assert.equal(before.length,345);assert.equal(known.size,345);
+          assert.equal(expected.size,incoming.length);assert.ok([16,17,33].includes(incoming.length));
+          assert.equal(after.length,345+incoming.length);assert.equal(new Set(after.map(k)).size,after.length);
           for(const r of after){if(known.has(k(r)))assert.deepEqual(r,known.get(k(r)));else assert.deepEqual(r,expected.get(k(r)));}
           const allAllowed=new Set(Object.values(JSON.parse(process.env.D01_EXPECTED_SUITES)).flat()),plan=new Map(loadPlan(process.cwd()).map(r=>[k(r),r]));
           const pages=new Map(),paths=[evidence],images=[];
@@ -342,7 +343,7 @@ jobs:
           console.log("D01_PRIVATE_READY="+JSON.stringify({added:incoming.length,integrated:report.integrated,planned:report.planned,completeGuides:report.completeGuides,files:paths.length}));
           JS
           git diff --cached --check >"$RUNNER_TEMP/d01-diff-check.log" 2>&1 || { echo D01_GUIDE_DIFF_CHECK=FAIL; exit 1; }
-          git -c user.name="IWXA guide integration" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Integrate verified original Firefox guide fragments 029-032" >"$RUNNER_TEMP/d01-commit.log" 2>&1 || { echo D01_PRIVATE_COMMIT=FAIL; exit 1; }
+          git -c user.name="IWXA guide integration" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Integrate verified original Firefox guide fragments 035-038" >"$RUNNER_TEMP/d01-commit.log" 2>&1 || { echo D01_PRIVATE_COMMIT=FAIL; exit 1; }
           test "$(git rev-parse HEAD^)" = "$D01_CAPTURE_REVISION"
           test -z "$(git diff --name-only)"
           git rev-parse HEAD >"$RUNNER_TEMP/d01-private-commit"
@@ -359,7 +360,7 @@ jobs:
           test "$(unzip -Z1 d01-guide-delta.zip)" = d01-guide-delta.json
           sha256sum d01-guide-delta.zip >d01-guide-delta.zip.sha256
           cd "$GITHUB_WORKSPACE/ci-harness"
-          public="$(openssl pkey -pubin -in tools/ci/d01-guide-recipient-7ab72f2a.pub.pem -outform DER | base64 -w0)"
+          public="$(openssl pkey -pubin -in tools/ci/d01-guide-recipient-9eee56aa.pub.pem -outform DER | base64 -w0)"
           node tools/ci/sealed-release-zip.mjs seal "$RUNNER_TEMP/d01-guide-delta.zip" "$RUNNER_TEMP/d01-sealed" "$D01_CAPTURE_REVISION" "$GITHUB_RUN_ID" "$public" >"$RUNNER_TEMP/d01-seal.log" 2>&1 || { echo D01_GUIDE_SEAL=FAIL; exit 1; }
           node --input-type=module <<'JS'
           import {readFileSync,readdirSync,statSync} from 'node:fs';
@@ -370,7 +371,7 @@ jobs:
           assert.equal(m.schema,'IWXA_SEALED_RELEASE_ZIP/1');
           assert.equal(m.site,process.env.D01_CAPTURE_REVISION);
           assert.equal(m.run,process.env.GITHUB_RUN_ID);
-          assert.equal(m.recipient,'7ab72f2ae983f1fd44feea8be112af336447a91d6a32a92c2c62828fbe71aff8');
+          assert.equal(m.recipient,'9eee56aa9a7a275820c8e2cb0ce8c15709fc80f52eb792f1db1e10d259ef90bb');
           assert.equal(m.zipBytes,statSync(dir+'/payload.bin').size);
           assert.match(m.zipSha256,/^[0-9a-f]{64}$/);
           console.log('D01_GUIDE_SEAL=PASS');
@@ -380,7 +381,7 @@ jobs:
       - name: Retain only the authenticated encrypted guide delta
         uses: actions/upload-artifact@v4
         with:
-          name: d01-guide-delta-029-032-sealed
+          name: d01-guide-delta-035-038-sealed
           path: |
             ${{ runner.temp }}/d01-sealed/header.json
             ${{ runner.temp }}/d01-sealed/payload.bin
@@ -393,7 +394,7 @@ jobs:
           set -euo pipefail
           echo "D01_GUIDE_DELTA_RETAINED=$(cat "$RUNNER_TEMP/d01-publish-count")"
           if test -s "$RUNNER_TEMP/d01-failed-suites"; then echo D01_PARTIAL_DELTA=TRUE; exit 1; fi
-          echo D01_ALL_32_SEALED=PASS
+          echo D01_ALL_33_SEALED=PASS
       - name: Clean private source and temporary outputs
         if: always()
         shell: bash
