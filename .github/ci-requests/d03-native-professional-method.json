@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "82d10516c15ba428b5db7e7b053ad1a903de6951",
+  "profile": "internal-sou-method-owner-diag02-044",
+  "revisions": {
+    "subject": "3c5c2d70da8ae0a6336fec123ffe6b774175ee64"
+  },
+  "reason": "Qualify exact DIAG02 044 professional review projection, original source and report binding, corrected 043 DOM assertion and cumulative Host regressions; model only, no production admission."
+}
