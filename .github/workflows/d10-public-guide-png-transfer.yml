@@ -14,28 +14,28 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        slug: [assistant, client-contacts, today, create-client, import-inquiries, market-offer, proposal-revisions, task-filters]
+        slug: [inquiries, customer-repeat, team-capacity, local-model, personal-agent, assistant-context, assistant-troubleshooting]
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
           persist-credentials: false
       - name: Verify immutable request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-public-guide-png-transfer --profile public-png-only --revision batch=37e71303dfc6b68c9afe4191b7e9a294b7f6ad34 --revision tasks=7794890062d3262c5688e2cfb2adf2bae7e71ccf
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-public-guide-png-transfer --profile public-png-only --revision crm=e5bfcdc9036f4456674f731f3391a365527c2277 --revision assistant=067774f2c1e3f7b7fd76f03580419ff90b9431ad
       - name: Transfer only approved public illustration bytes
         env:
           GH_TOKEN: ${{ github.token }}
           GUIDE_SLUG: ${{ matrix.slug }}
         run: |
           set -euo pipefail
-          if [ "$GUIDE_SLUG" = task-filters ]; then
-            artifact=16819234583
-            digest=81ecb5a155d508c5d7d1a15fa008c4d9e2bd87abe7162479f424ef220a95d90b
-            revision=7794890062d3262c5688e2cfb2adf2bae7e71ccf
+          if [ "$GUIDE_SLUG" = inquiries ] || [ "$GUIDE_SLUG" = customer-repeat ]; then
+            artifact=16823821785
+            digest=70a376de7ebe011600f476ae9b73b5a16707a0311f79a433f5f2999d098e3dd3
+            revision=e5bfcdc9036f4456674f731f3391a365527c2277
           else
-            artifact=16818224981
-            digest=8f2252e9070851f1ea0533e173023d9f4614224784c3cc089255a32b98fc91f5
-            revision=37e71303dfc6b68c9afe4191b7e9a294b7f6ad34
+            artifact=16822473385
+            digest=6f24c107e0aa706885e25e8a6c975adaedb2b27618a997011150e7878fca6e48
+            revision=067774f2c1e3f7b7fd76f03580419ff90b9431ad
           fi
           archive="$RUNNER_TEMP/public-guide.zip"
           trap 'rm -f "$archive"' EXIT
@@ -67,7 +67,7 @@ jobs:
                   assert len(raw)==e["bytes"] and hashlib.sha256(raw).hexdigest()==e["sha256"]
                   encoded=base64.b64encode(raw).decode("ascii")
                   parts=[encoded[i:i+6000] for i in range(0,len(encoded),6000)]
-                  print("D10_PUBLIC_FILE="+json.dumps({"name":name,"sha256":e["sha256"],"bytes":len(raw),"parts":len(parts)},separators=(",",":")))
+                  print("D10_PUBLIC_FILE="+json.dumps({"name":name,"sha256":e["sha256"],"gitBlob":hashlib.sha1(("blob "+str(len(raw))+"\0").encode()+raw).hexdigest(),"bytes":len(raw),"parts":len(parts)},separators=(",",":")))
                   for i,part in enumerate(parts): print(f"D10_PUBLIC_PART={name}:{i}:{part}")
               print("D10_PUBLIC_TRANSFER="+slug+":PASS:"+str(len(names)))
           PY
