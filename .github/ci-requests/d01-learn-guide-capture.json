@@ -1,0 +1,16 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d01-learn-guide-capture",
+  "profile": "learn-guide-firefox-sealed-delta-043",
+  "prepared_sha": "ad792c314ffe10b1c381e4c61f5dc6c4b0be2735",
+  "revisions": {
+    "site": "556a81de35e591e9deb90b348f57c4cb0eb347fd",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "club_site": "c0d1b9f08e53321802fef9ae49e094d571f32fb3",
+    "club_core": "88642c3750ed1dd5f1977635d4378bb7c7a84d98",
+    "club_support": "e70de29b72b83e2546f7ab74b17572685a728c17",
+    "marketops_site": "b811ba4ec94fa2bdcdb9e77d09bac9bd1364286a",
+    "kernel_support": "49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7"
+  }
+}
