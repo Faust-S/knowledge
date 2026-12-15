@@ -1,0 +1,9 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "d2e5c4d6251aa6515c005c503d81d5f022f9afc4",
+  "domain_sha": "5f5bd442965c08a2e15b463c93a0598bfb0550f4",
+  "projection_sha": "5f5bd442965c08a2e15b463c93a0598bfb0550f4",
+  "akis_sha": "2da527e6508582c7f3f5b21316a73e111505f865",
+  "profile": "Q112_RELEASED_VEHICLE",
+  "reason": "Qualify Q112 causal released-vehicle append, protected active reservations and consent/valuation sensitivity"
+}
