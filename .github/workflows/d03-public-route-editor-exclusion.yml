@@ -2,7 +2,7 @@ name: D03 public route professional editor exclusion qualification
 on:
   push:
     branches:
-      - 'ci/once/d03-public-route-editor-exclusion/7e7b7dea2ef1139296d9238769660119886ce5ab'
+      - 'ci/once/d03-public-route-editor-exclusion/335f521c0b9d3b0b7ea0afac9dd954e230f2324d'
     paths:
       - '.github/ci-requests/d03-public-route-editor-exclusion.json'
 permissions:
@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      SITE_PIN: 7e7b7dea2ef1139296d9238769660119886ce5ab
-      SITE_TREE: fa02d68ca0576f0fd593f0a38b9d4475845b5395
+      SITE_PIN: 335f521c0b9d3b0b7ea0afac9dd954e230f2324d
+      SITE_TREE: b6f61854794d053c8ae55a152846fc0f838ee4d6
       CORE_PIN: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       PUPPETEER_SKIP_DOWNLOAD: 'true'
@@ -41,13 +41,13 @@ jobs:
           node --input-type=module <<'JS'
           import {readFileSync} from 'node:fs';
           const q=JSON.parse(readFileSync('.github/ci-requests/d03-public-route-editor-exclusion.json','utf8')),e=process.env;
-          if(q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.profile!=='original-host-activation-no-delivery'||e.GITHUB_REF_NAME!=='ci/once/d03-public-route-editor-exclusion/7e7b7dea2ef1139296d9238769660119886ce5ab')process.exit(1);
+          if(q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.profile!=='original-host-activation-no-delivery'||e.GITHUB_REF_NAME!=='ci/once/d03-public-route-editor-exclusion/335f521c0b9d3b0b7ea0afac9dd954e230f2324d')process.exit(1);
           console.log('ONE_TIME_REQUEST=PASS');
           JS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: 7e7b7dea2ef1139296d9238769660119886ce5ab
+          ref: 335f521c0b9d3b0b7ea0afac9dd954e230f2324d
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
