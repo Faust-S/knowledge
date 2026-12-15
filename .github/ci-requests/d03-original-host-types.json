@@ -1,0 +1,10 @@
+{
+  "workflow": "d03-original-host-types",
+  "prepared": "b4d13bee8d9dbd2daaab13a92232d1a07618bbc1",
+  "site": "62a42b8cb4877229a8b7f2d292e5c6172b28dfd8",
+  "siteTree": "a4c086e69d894fe46d0284e5fca75755d414b6ad",
+  "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+  "platform": "0.4.4",
+  "build": false,
+  "profile": "original-host-typecheck-no-build-no-delivery"
+}
