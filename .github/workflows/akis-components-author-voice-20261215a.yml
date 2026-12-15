@@ -1,0 +1,200 @@
+name: AKIS interactive components editorial qualification
+on:
+  push:
+    branches: ['ci/once/akis-components-author-voice-20261215a/*']
+    paths: ['.github/ci-requests/akis-components-author-voice-20261215a.json']
+permissions:
+  contents: read
+concurrency:
+  group: akis-components-author-voice-20261215a
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: github.event_name == 'push' && !github.event.created && !github.event.deleted && !github.event.forced
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      LOVABLE_BUILD_TARGET: static
+      NITRO_PRESET: node-server
+      SERVER_PRESET: node-server
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          path: request
+      - name: Verify one-time request
+        working-directory: request
+        run: |
+          set -euo pipefail
+          parent="$(git rev-parse HEAD^)"
+          test "$(git rev-list --parents -n1 HEAD | wc -w)" -eq 2
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$GITHUB_REF_NAME" = "ci/once/akis-components-author-voice-20261215a/$parent"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/akis-components-author-voice-20261215a.json')"
+          export PREPARED="$parent"
+          node -e 'const fs=require("node:fs"),r=JSON.parse(fs.readFileSync(".github/ci-requests/akis-components-author-voice-20261215a.json","utf8")),e=JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH,"utf8"));if(Object.keys(r).sort().join(",")!=="prepared_sha,profile,site_sha,workflow"||r.workflow!=="akis-components-author-voice-20261215a"||r.prepared_sha!==process.env.PREPARED||e.before!==process.env.PREPARED||e.after!==process.env.GITHUB_SHA||r.site_sha!=="82815afdd79f294189b3aaf0ae567e04d7aad374"||r.profile!=="laboratory-source-coherence-thirty-two-routes")process.exit(1)'
+          echo "RESEARCH_REQUEST=PASS"
+      - name: Checkout exact site candidate
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-ru-1
+          ref: 82815afdd79f294189b3aaf0ae567e04d7aad374
+          token: ${{ secrets.DOMEN }}
+          path: site
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check browser harness syntax and plural API contracts
+        working-directory: site
+        run: |
+          set -euo pipefail
+          node --check scripts/check-research-zone-browser.mjs
+          node -e 'const s=require("node:fs").readFileSync("scripts/check-research-zone-browser.mjs","utf8"),h=s.slice(s.indexOf(" const verifyConcordance="),s.indexOf(" for(const width of [320,1440])for(const theme",s.indexOf(" const verifyConcordance=")));if(!h||[...h.matchAll(/page\.\$\$eval\([^,\n]+,xs=>/g)].length!==4||/page\.\$eval\([^,\n]+,xs=>/.test(h))process.exit(1);console.log("RESEARCH_BROWSER_CONTRACT=PASS")'
+      - name: Original native tests
+        working-directory: site
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "82815afdd79f294189b3aaf0ae567e04d7aad374"
+          npm run check:research-zone > "$RUNNER_TEMP/research-unit.log" 2>&1 || { grep -E '^not ok [0-9]+|^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/research-unit.log" || true; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/research-unit.log"
+          node --test scripts/check-research-public-results.test.mjs > "$RUNNER_TEMP/public-results.log" 2>&1 || { grep -E '^not ok [0-9]+|^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/public-results.log" || true; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/public-results.log"
+          echo "LAB_PUBLIC_RESULTS=PASS"
+          echo "RESEARCH_NODE=PASS"
+      - name: Original Python and browser liquidity parity
+        working-directory: site
+        run: |
+          set -euo pipefail
+          python3 scripts/check-logistics-python.py > "$RUNNER_TEMP/research-python.log" 2>&1 || { echo "RESEARCH_PYTHON_PARITY=FAIL"; exit 1; }
+          grep '^LOGISTICS_PYTHON_PARITY=PASS' "$RUNNER_TEMP/research-python.log"
+      - name: Verify four prepared life-course compositions and original finite Python policies
+        working-directory: site
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "82815afdd79f294189b3aaf0ae567e04d7aad374"
+          for module in dynamic-work-bridge prospective-route-bridge formation-bridge preparation-bridge; do
+            echo "PREPARED_MODULE=$module"
+            node --test "scripts/check-$module.test.mjs" > "$RUNNER_TEMP/module.log" 2>&1 || { grep -E '^not ok [0-9]+|^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/module.log" || true; exit 1; }
+            grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/module.log"
+            echo "PREPARED_MODULE_PASS=$module"
+          done
+      - uses: oven-sh/setup-bun@v2
+      - name: Frozen dependencies and Chromium
+        working-directory: site
+        run: |
+          set -euo pipefail
+          bun install --frozen-lockfile > "$RUNNER_TEMP/research-install.log" 2>&1 || { echo "RESEARCH_INSTALL=FAIL"; exit 1; }
+          bunx puppeteer browsers install chrome > "$RUNNER_TEMP/research-chrome.log" 2>&1 || { echo "RESEARCH_CHROME=FAIL"; exit 1; }
+          echo "RESEARCH_INSTALL=PASS"
+      - name: Qualify three AKIS model surfaces and exact whole-economy data
+        working-directory: site
+        run: |
+          set -euo pipefail
+          node --test scripts/check-akis-whole-economy.test.mjs scripts/check-akis-model-integration.test.mjs scripts/check-akis-r1w2-parity.test.mjs scripts/check-akis-network.test.mjs scripts/check-akis-network-integration.test.mjs > "$RUNNER_TEMP/akis-models.log" 2>&1 || { grep -E '^not ok [0-9]+|^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/akis-models.log" | cut -c1-200 || true; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/akis-models.log"
+          npm run check:akis:economics > "$RUNNER_TEMP/akis-economics.log" 2>&1 || { grep -E '^not ok [0-9]+|^# (tests|pass|fail) [0-9]+$|^HISTORICAL_EXACT|^INTEGRATED_HISTORICAL' "$RUNNER_TEMP/akis-economics.log" | cut -c1-200 || true; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$|^HISTORICAL_EXACT=PASS|^INTEGRATED_HISTORICAL=PASS' "$RUNNER_TEMP/akis-economics.log"
+          echo "AKIS_WHOLE_NATIVE=PASS"
+      - name: Qualify standalone logistics research model
+        working-directory: site
+        run: |
+          set -euo pipefail
+          node --experimental-strip-types --test scripts/check-logistics-model.test.mjs > "$RUNNER_TEMP/logistics-model.log" 2>&1 || { grep -E '^not ok [0-9]+|^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/logistics-model.log" | cut -c1-200 || true; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/logistics-model.log"
+          echo "LOGISTICS_MODEL_NATIVE=PASS"
+      - name: Qualify standalone life-time research model
+        working-directory: site
+        run: |
+          set -euo pipefail
+          node --experimental-strip-types --test scripts/check-life-time-model.test.mjs > "$RUNNER_TEMP/life-time-model.log" 2>&1 || { grep -E '^not ok [0-9]+|^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/life-time-model.log" | cut -c1-200 || true; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/life-time-model.log"
+          echo "LIFE_TIME_MODEL_NATIVE=PASS"
+      - name: Qualify standalone BazMed research model
+        working-directory: site
+        run: |
+          set -euo pipefail
+          node --test scripts/check-bazmed-model.test.mjs > "$RUNNER_TEMP/bazmed-model.log" 2>&1 || { grep -E '^not ok [0-9]+|^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/bazmed-model.log" | cut -c1-200 || true; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/bazmed-model.log"
+          echo "BAZMED_MODEL_NATIVE=PASS"
+      - name: Qualify standalone Learn research model
+        working-directory: site
+        run: |
+          set -euo pipefail
+          node --test scripts/check-learn-model.test.mjs > "$RUNNER_TEMP/learn-model.log" 2>&1 || { grep -E '^not ok [0-9]+|^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/learn-model.log" | cut -c1-200 || true; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/learn-model.log"
+          echo "LEARN_MODEL_NATIVE=PASS"
+      - name: Qualify standalone Club research model
+        working-directory: site
+        run: |
+          set -euo pipefail
+          node --test scripts/check-club-model.test.mjs > "$RUNNER_TEMP/club-model.log" 2>&1 || { grep -E '^not ok [0-9]+|^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/club-model.log" | cut -c1-200 || true; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/club-model.log"
+          echo "CLUB_MODEL_NATIVE=PASS"
+      - name: Retrieve immutable historical model for original audit
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-ru-1
+          ref: 1bd4734c0b84b2f26d1e63a98b435e089a931611
+          token: ${{ secrets.DOMEN }}
+          path: historical-model
+          persist-credentials: false
+      - name: Reproduce qualified audit and check exact public projection
+        working-directory: site
+        run: |
+          set -euo pipefail
+          node scripts/project-research-concordance-021.mjs --check
+          model=public/interactive/akis-general-system.html
+          archived="../historical-model/$model"
+          test "$(git hash-object "$archived")" = "911bb7a8400c627d1be9f30d04227f09045beda7"
+          test "$(git hash-object "$model")" = "04e2a1df81d8ac9e15511567787457cb34371ba7"
+          node -e 'const fs=require("node:fs"),a=fs.readFileSync(process.argv[1]),b=fs.readFileSync(process.argv[2]),marker=Buffer.from("let generalLens="),x=a.indexOf(marker),y=b.indexOf(marker);if(x<=0||x!==y||!a.subarray(0,x).equals(b.subarray(0,y)))process.exit(1);console.log("AKIS_ORIGINAL_ENGINE=PASS bytes="+x)' "$archived" "$model"
+          saved="$(mktemp "$RUNNER_TEMP/akis-candidate.XXXXXX")"
+          cp "$model" "$saved"
+          trap 'cp "$saved" "$model"; rm -f "$saved"' EXIT
+          cp "$archived" "$model"
+          test "$(git hash-object "$model")" = "911bb7a8400c627d1be9f30d04227f09045beda7"
+          node research/research-zone/legacy-model-audit/run-all.mjs > "$RUNNER_TEMP/research-audit-022.log" 2>&1 || { grep -E '^AUDIT_FAILED verify[-a-z]*\.mjs' "$RUNNER_TEMP/research-audit-022.log" | cut -c1-100 || true; echo "RESEARCH_AUDIT=FAIL"; exit 1; }
+          tail -1 "$RUNNER_TEMP/research-audit-022.log" | node -e 'let s="";process.stdin.on("data",x=>s+=x);process.stdin.on("end",()=>{const j=JSON.parse(s);if(j.status!=="PASS"||j.verifiers!==8)process.exit(1);console.log("RESEARCH_AUDIT=PASS verifiers=8")})'
+          cp "$saved" "$model"
+          rm -f "$saved"
+          trap - EXIT
+          test "$(git hash-object "$model")" = "04e2a1df81d8ac9e15511567787457cb34371ba7"
+          git diff --exit-code
+          echo "AKIS_HISTORICAL_AUDIT_REPLAY=PASS candidate_restored=true"
+          git diff --exit-code -- research/research-zone/legacy-model-audit
+      - name: Build and typecheck exact candidate
+        working-directory: site
+        run: |
+          set -euo pipefail
+          node scripts/sync-akis-scientific-basis.mjs --check > "$RUNNER_TEMP/research-basis.log" 2>&1
+          node scripts/sync-route-tree.mjs > "$RUNNER_TEMP/research-routes.log" 2>&1 || { echo "RESEARCH_ROUTE_TREE=FAIL"; exit 1; }
+          npx tsx scripts/generate-sitemap.ts > "$RUNNER_TEMP/research-sitemap.log" 2>&1
+          npx vite build > "$RUNNER_TEMP/research-build.log" 2>&1 || { echo "RESEARCH_BUILD=FAIL"; grep -Eo 'error TS[0-9]+|\[vite[^]]*\]' "$RUNNER_TEMP/research-build.log" | head -15 || true; exit 1; }
+          echo "RESEARCH_BUILD=PASS"
+          npx tsc --noEmit > "$RUNNER_TEMP/research-types.log" 2>&1 || { echo "RESEARCH_TYPES=FAIL"; grep -Eo 'error TS[0-9]+' "$RUNNER_TEMP/research-types.log" | sort | uniq -c || true; grep -E '^(src/routes/science\.research\.|src/lib/research/)' "$RUNNER_TEMP/research-types.log" | cut -c1-160 | head -15 || true; exit 1; }
+          echo "RESEARCH_TYPES=PASS"
+      - name: Prerender thirty-seven research and legacy routes
+        working-directory: site
+        env:
+          IWXA_PRERENDER_ROUTES: /science/,/science/research/,/science/research/life-time/,/science/life-time-model/,/science/research/life-course/,/science/club-model/,/science/research/learn/,/science/learn-model/,/science/research/bazmed/,/science/bazmed-model/,/science/research/logistics/,/science/logistics-model/,/science/research/akis/,/science/akis/,/science/akis-model/,/science/akis-economics/,/science/akis-network/,/science/akis-architecture/,/science/akis-organizational-code/,/science/akis-delegation-costs/,/science/akis-coordination/,/science/akis-configurations/,/science/akis-agency-control/,/science/akis-formation/,/science/akis-process-debt/,/science/akis-trace-value/,/science/akis-semantic-economy/,/science/akis-negative-model/,/science/akis-sector-environments/,/science/akis-opportunities/,/science/akis-process-modes/,/science/akis-organization-cost/,/science/akis-enterprise-exit/,/science/akis-production/,/science/akis-operator/,/science/akis-interfirm/,/science/scientific-development/
+        run: |
+          set -euo pipefail
+          npx tsx scripts/prerender.ts > "$RUNNER_TEMP/research-prerender.log" 2>&1 || {
+            echo "RESEARCH_PRERENDER=FAIL"
+            node -e 'const fs=require("node:fs"),p="dist/readability-report.json";if(fs.existsSync(p)){const j=JSON.parse(fs.readFileSync(p,"utf8"));const rows=Array.isArray(j)?j:j.pages??j.reports??[];for(const r of rows)if(r.problems?.length){const kinds=r.problems.map(p=>typeof p!=="string"?"OTHER":p.startsWith("body text ")?"TEXT_LENGTH":p.startsWith("expected keyword")?"KEYWORD":p.startsWith("runtime errors")?"RUNTIME":p.startsWith("internal hrefs")?"INTERNAL_HREF":p.startsWith("missing <")?"MISSING_METADATA_OR_H1":p.startsWith("og:url")?"CANONICAL_MISMATCH":p.startsWith("canonical")?"CANONICAL_SLASH":p.startsWith("[hydration")?"HYDRATION":p.startsWith("html too small")?"HTML_LENGTH":p.startsWith("empty")?"EMPTY":p.startsWith("no <a")?"LINKS":"OTHER");console.log("RESEARCH_FAILED_ROUTE="+r.route+" kinds="+kinds.join(",")+" length="+r.bodyTextLength+" threshold="+r.threshold+" keyword="+r.keywordFound)}}' || true
+            grep -E '^\[prerender\] FAILED|^\[prerender\] (done|routes)' "$RUNNER_TEMP/research-prerender.log" || true
+            exit 1
+          }
+          echo "RESEARCH_PRERENDER=PASS"
+      - name: Browser interaction and static cold load
+        working-directory: site
+        run: |
+          set -euo pipefail
+          npm run check:research-zone:browser > "$RUNNER_TEMP/research-browser.log" 2>&1 || { grep -E '^(RESEARCH_(STATIC|HTTP|BROWSER|CONCORDANCE_VIEW)|LAB_RESULT_LAYOUT|AKIS_WHOLE_BROWSER|LOGISTICS_MODEL_LAYOUT|LOGISTICS_MODEL_LAYOUT_DETAIL|LOGISTICS_MODEL_BROWSER|LIFE_TIME_MODEL_LAYOUT|LIFE_TIME_MODEL_LAYOUT_DETAIL|LIFE_TIME_MODEL_BROWSER|BAZMED_MODEL_LAYOUT|BAZMED_MODEL_LAYOUT_DETAIL|BAZMED_MODEL_BROWSER|LEARN_MODEL_LAYOUT|LEARN_MODEL_LAYOUT_DETAIL|LEARN_MODEL_BROWSER|CLUB_MODEL_LAYOUT|CLUB_MODEL_LAYOUT_DETAIL|CLUB_MODEL_BROWSER)=' "$RUNNER_TEMP/research-browser.log" | cut -c1-5000 || true; echo "RESEARCH_BROWSER_RUN=FAIL"; exit 1; }
+          grep -E '^(RESEARCH_(STATIC|HTTP|BROWSER|CONCORDANCE_VIEW)|LAB_RESULT_LAYOUT|AKIS_WHOLE_BROWSER|LOGISTICS_MODEL_LAYOUT|LOGISTICS_MODEL_LAYOUT_DETAIL|LOGISTICS_MODEL_BROWSER|LIFE_TIME_MODEL_LAYOUT|LIFE_TIME_MODEL_LAYOUT_DETAIL|LIFE_TIME_MODEL_BROWSER|BAZMED_MODEL_LAYOUT|BAZMED_MODEL_LAYOUT_DETAIL|BAZMED_MODEL_BROWSER|LEARN_MODEL_LAYOUT|LEARN_MODEL_LAYOUT_DETAIL|LEARN_MODEL_BROWSER|CLUB_MODEL_LAYOUT|CLUB_MODEL_LAYOUT_DETAIL|CLUB_MODEL_BROWSER)=' "$RUNNER_TEMP/research-browser.log"
+          echo "RESEARCH_NATIVE_SUBSET=PASS"
+      # Private code, logs, built site and browser data remain inside the runner.
+      # No release, deploy or artifact transfer. Targeted subset, not full-site qualification.
