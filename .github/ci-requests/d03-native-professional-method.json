@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "c048dcfd554acd8ef24a5fc9b9354cd4ae3c2ed6",
+  "profile": "internal-sou-method-owner-diag33-045",
+  "revisions": {
+    "subject": "b2ad40b159da0602e99227f75b88997689115af4"
+  },
+  "reason": "Qualify exact DIAG33 045 owner handoff, original research fixture replay and limitations, cumulative original private Host regressions; model only, no production admission."
+}
