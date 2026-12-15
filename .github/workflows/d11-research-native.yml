@@ -1,4 +1,4 @@
-name: D11 Q110 independent return route opportunities
+name: D11 Q111 executed return cycles
 on:
   push:
     branches: ['ci/once/d11-research-native/**']
@@ -37,7 +37,7 @@ jobs:
           chain=git('rev-list','--parents','-n','1','HEAD').split()
           assert len(chain)==2 and chain[0]==sha
           parent=chain[1]
-          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='b2db09283f8e2d3aae8525647fdc114522a001d5',projection_sha='b2db09283f8e2d3aae8525647fdc114522a001d5',akis_sha='2da527e6508582c7f3f5b21316a73e111505f865',profile='Q110_RETURN_ROUTE_SURVEY',reason='Qualify Q110 bounded independent return-trip opportunities in frozen CASE006 schedules')
+          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='8e6e8c307013722efc315192f3c9ffa93c928a2a',projection_sha='8e6e8c307013722efc315192f3c9ffa93c928a2a',akis_sha='2da527e6508582c7f3f5b21316a73e111505f865',profile='Q111_RETURN_EXECUTION',reason='Qualify Q111 executed standalone end-of-day return cycles and matched procurement alternatives')
           assert os.environ['GITHUB_REF']=='refs/heads/ci/once/d11-research-native/'+parent
           event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
           assert event['before']==parent and event['after']==sha
@@ -52,13 +52,13 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$GH_TOKEN" || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
-          got=$(gh api "repos/Faust-S/advice-logistics/commits/b2db09283f8e2d3aae8525647fdc114522a001d5" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
-          test "$got" = "b2db09283f8e2d3aae8525647fdc114522a001d5"
+          got=$(gh api "repos/Faust-S/advice-logistics/commits/8e6e8c307013722efc315192f3c9ffa93c928a2a" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
+          test "$got" = "8e6e8c307013722efc315192f3c9ffa93c928a2a"
           echo PRIVATE_READ=PASS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics
-          ref: b2db09283f8e2d3aae8525647fdc114522a001d5
+          ref: 8e6e8c307013722efc315192f3c9ffa93c928a2a
           token: ${{ secrets.DOMEN }}
           path: private-projection
           persist-credentials: false
@@ -90,6 +90,9 @@ jobs:
             research/agentic-logistics/Q109_FORECAST_DIAGNOSTICS_EVIDENCE.json
             research/agentic-logistics/q110_return_route_survey.mjs
             research/agentic-logistics/test_q110_return_route_survey.mjs
+            research/agentic-logistics/Q110_RETURN_ROUTE_SURVEY_EVIDENCE.json
+            research/agentic-logistics/q111_return_execution.mjs
+            research/agentic-logistics/test_q111_return_execution.mjs
       - uses: actions/setup-node@v4
         with:
           node-version: '24.11.1'
@@ -97,103 +100,103 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private-projection rev-parse HEAD)" = "b2db09283f8e2d3aae8525647fdc114522a001d5"
-          for pair in model/logistics/case006-data.ts:246f4b5fc80db4f22e3a8e3460b331671d2a8fd2 model/logistics/case006-returnable-packaging.ts:b24ecbc490e621f55d5541ba957e0ba56574229d model/logistics/engine.ts:b6d2025beacb69d0fff503d7c5392809679d6854 model/logistics/execution.ts:8708af8efbe6669991c5e478545fe999ed4ec070 model/logistics/inventory.ts:5ecba3431293a46c479a6b3c81255b211fcadca3 model/logistics/warehouse.ts:33edb68e6c8a7a967cb74c551eb7727b86b2e6d3 tests/case006-returnable-packaging.test.mjs:5fa6caccc2bcb6e623e843f69d79681c660c5ea0 research/agentic-logistics/q105_circular_packaging.mjs:a7d7c92ee7999458e28cf6320dda3d04badf43fe research/agentic-logistics/test_q105_circular_packaging.mjs:a2edf67579cccde8d3465c24a85de4393a6bc8dc research/agentic-logistics/Q104_PHYSICAL_RESERVES_EVIDENCE.json:cb5ccb15aa44f12f2b6f996181f72576fa632c2c research/agentic-logistics/q106_packaging_priority.mjs:082c0ccba180c793f0bb5c0a76c18edbf184ca5e research/agentic-logistics/test_q106_packaging_priority.mjs:31c33f7ed120bb2ff926d724adbe91076a2a2c4a research/agentic-logistics/Q105_CIRCULAR_PACKAGING_EVIDENCE.json:9fe0ec69277c417fdeabacbec2fec5f7b6922f6c research/agentic-logistics/Q106_PACKAGING_PRIORITY_EVIDENCE.json:dfe43c55224e164068c531cf0bc98b2517101965 research/agentic-logistics/q107_adaptive_packaging.mjs:4be21b20ddd983d1883d13755a529b37a937b3fa research/agentic-logistics/test_q107_adaptive_packaging.mjs:ca124068f3f0bc6cec98d93a84e8b2764c08b1cc research/agentic-logistics/Q107_ADAPTIVE_PACKAGING_EVIDENCE.json:4721e83f72ff96dd83c77901d27310401505705f research/agentic-logistics/q108_forecast_packaging.mjs:8e2d34f4d367d8ed0ddc9f9830b6500af922da75 research/agentic-logistics/test_q108_forecast_packaging.mjs:0d4714cd73927df4f1814a2b1d663f3420131865 research/agentic-logistics/Q108_FORECAST_PACKAGING_EVIDENCE.json:99cd1ed779a34ce3a687db6bb8ac078049407e8c research/agentic-logistics/q109_diagnose_forecast.mjs:123f542509d0a057d01fe748c860b14bf65583f0 research/agentic-logistics/test_q109_diagnose_forecast.mjs:21a524027f4fb0ba5531d2d9ddc4719403c89c6c research/agentic-logistics/Q109_FORECAST_DIAGNOSTICS_EVIDENCE.json:205175589a064d306077c1caf84562e1a9048e76 research/agentic-logistics/q110_return_route_survey.mjs:f50e2fa88a3218af716cdde83c9190ee67efa9af research/agentic-logistics/test_q110_return_route_survey.mjs:49363be1c4c9d8af9147f85d129973fdecf8642d; do
+          test "$(git -C private-projection rev-parse HEAD)" = "8e6e8c307013722efc315192f3c9ffa93c928a2a"
+          for pair in model/logistics/case006-data.ts:246f4b5fc80db4f22e3a8e3460b331671d2a8fd2 model/logistics/case006-returnable-packaging.ts:6508d9e00b52afe069c9adf40958309ea9f401c1 model/logistics/engine.ts:b6d2025beacb69d0fff503d7c5392809679d6854 model/logistics/execution.ts:8708af8efbe6669991c5e478545fe999ed4ec070 model/logistics/inventory.ts:5ecba3431293a46c479a6b3c81255b211fcadca3 model/logistics/warehouse.ts:33edb68e6c8a7a967cb74c551eb7727b86b2e6d3 tests/case006-returnable-packaging.test.mjs:5fa6caccc2bcb6e623e843f69d79681c660c5ea0 research/agentic-logistics/q105_circular_packaging.mjs:83f8580dc5f852d4d477cc6c0e45ce90858e3ce3 research/agentic-logistics/test_q105_circular_packaging.mjs:a2edf67579cccde8d3465c24a85de4393a6bc8dc research/agentic-logistics/Q104_PHYSICAL_RESERVES_EVIDENCE.json:cb5ccb15aa44f12f2b6f996181f72576fa632c2c research/agentic-logistics/q106_packaging_priority.mjs:082c0ccba180c793f0bb5c0a76c18edbf184ca5e research/agentic-logistics/test_q106_packaging_priority.mjs:31c33f7ed120bb2ff926d724adbe91076a2a2c4a research/agentic-logistics/Q105_CIRCULAR_PACKAGING_EVIDENCE.json:9fe0ec69277c417fdeabacbec2fec5f7b6922f6c research/agentic-logistics/Q106_PACKAGING_PRIORITY_EVIDENCE.json:dfe43c55224e164068c531cf0bc98b2517101965 research/agentic-logistics/q107_adaptive_packaging.mjs:4be21b20ddd983d1883d13755a529b37a937b3fa research/agentic-logistics/test_q107_adaptive_packaging.mjs:ca124068f3f0bc6cec98d93a84e8b2764c08b1cc research/agentic-logistics/Q107_ADAPTIVE_PACKAGING_EVIDENCE.json:4721e83f72ff96dd83c77901d27310401505705f research/agentic-logistics/q108_forecast_packaging.mjs:8e2d34f4d367d8ed0ddc9f9830b6500af922da75 research/agentic-logistics/test_q108_forecast_packaging.mjs:0d4714cd73927df4f1814a2b1d663f3420131865 research/agentic-logistics/Q108_FORECAST_PACKAGING_EVIDENCE.json:99cd1ed779a34ce3a687db6bb8ac078049407e8c research/agentic-logistics/q109_diagnose_forecast.mjs:123f542509d0a057d01fe748c860b14bf65583f0 research/agentic-logistics/test_q109_diagnose_forecast.mjs:21a524027f4fb0ba5531d2d9ddc4719403c89c6c research/agentic-logistics/Q109_FORECAST_DIAGNOSTICS_EVIDENCE.json:205175589a064d306077c1caf84562e1a9048e76 research/agentic-logistics/q110_return_route_survey.mjs:c28b4f331328f2d5aa8b9cf71a2616661769cda6 research/agentic-logistics/test_q110_return_route_survey.mjs:49363be1c4c9d8af9147f85d129973fdecf8642d research/agentic-logistics/Q110_RETURN_ROUTE_SURVEY_EVIDENCE.json:11c1404706c8a6cd10499725a178f196a3ff2f91 research/agentic-logistics/q111_return_execution.mjs:9ca3e58981c56b22063bf26b1dd45d38d20d3288 research/agentic-logistics/test_q111_return_execution.mjs:c07aab92a7f03d108de9ce00ca3d6824bf0f9360; do
             f="${pair%%:*}"; expected="${pair#*:}"
             test "$(git -C private-projection hash-object "$f")" = "$expected"
           done
           echo SOURCE=PASS
-      - name: Verify all 47 module tests
+      - name: Verify all 54 module tests
         working-directory: private-projection
         shell: bash
         run: |
           set -euo pipefail
           umask 077
-          if ! node --disable-warning=ExperimentalWarning --test --test-reporter=tap tests/case006-returnable-packaging.test.mjs research/agentic-logistics/test_q105_circular_packaging.mjs research/agentic-logistics/test_q106_packaging_priority.mjs research/agentic-logistics/test_q107_adaptive_packaging.mjs research/agentic-logistics/test_q108_forecast_packaging.mjs research/agentic-logistics/test_q109_diagnose_forecast.mjs research/agentic-logistics/test_q110_return_route_survey.mjs > "$RUNNER_TEMP/q110-tests.log" 2>&1; then
-            grep -E '^(not ok|# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$|  error:|  code:|  expected:|  actual:|    at )' "$RUNNER_TEMP/q110-tests.log" | head -60 || true
-            echo Q110_TESTS=FAIL
+          if ! node --disable-warning=ExperimentalWarning --test --test-reporter=tap tests/case006-returnable-packaging.test.mjs research/agentic-logistics/test_q105_circular_packaging.mjs research/agentic-logistics/test_q106_packaging_priority.mjs research/agentic-logistics/test_q107_adaptive_packaging.mjs research/agentic-logistics/test_q108_forecast_packaging.mjs research/agentic-logistics/test_q109_diagnose_forecast.mjs research/agentic-logistics/test_q110_return_route_survey.mjs research/agentic-logistics/test_q111_return_execution.mjs > "$RUNNER_TEMP/q111-tests.log" 2>&1; then
+            grep -E '^(not ok|# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$|  error:|  code:|  expected:|  actual:|    at )' "$RUNNER_TEMP/q111-tests.log" | head -70 || true
+            echo Q111_TESTS=FAIL
             exit 1
           fi
-          grep -Fx '# tests 47' "$RUNNER_TEMP/q110-tests.log"
-          grep -Fx '# pass 47' "$RUNNER_TEMP/q110-tests.log"
-          grep -Fx '# fail 0' "$RUNNER_TEMP/q110-tests.log"
-          echo Q110_TESTS=PASS
-      - name: Survey frozen return route opportunities and verify aggregates
+          grep -Fx '# tests 54' "$RUNNER_TEMP/q111-tests.log"
+          grep -Fx '# pass 54' "$RUNNER_TEMP/q111-tests.log"
+          grep -Fx '# fail 0' "$RUNNER_TEMP/q111-tests.log"
+          echo Q111_TESTS=PASS
+      - name: Execute return cycles and independently verify procurement comparisons
         working-directory: private-projection
         shell: bash
         run: |
           set -euo pipefail
           umask 077
-          evidence="research/agentic-logistics/Q109_FORECAST_DIAGNOSTICS_EVIDENCE.json"
-          if ! node --disable-warning=ExperimentalWarning research/agentic-logistics/q110_return_route_survey.mjs "$evidence" > "$RUNNER_TEMP/q110.json" 2> "$RUNNER_TEMP/q110-error.log"; then
-            grep -E 'AssertionError|Error: D11_|code: .ERR_ASSERTION|q110_return_route_survey.mjs:[0-9]+|actual:|expected:' "$RUNNER_TEMP/q110-error.log" | head -20 || true
-            echo Q110_EVALUATION=FAIL
+          evidence="research/agentic-logistics/Q110_RETURN_ROUTE_SURVEY_EVIDENCE.json"
+          if ! node --disable-warning=ExperimentalWarning research/agentic-logistics/q111_return_execution.mjs "$evidence" > "$RUNNER_TEMP/q111.json" 2> "$RUNNER_TEMP/q111-error.log"; then
+            grep -E 'AssertionError|Error: D11_|code: .ERR_ASSERTION|q111_return_execution.mjs:[0-9]+|actual:|expected:' "$RUNNER_TEMP/q111-error.log" | head -25 || true
+            echo Q111_EVALUATION=FAIL
             exit 1
           fi
-          python3 - "$RUNNER_TEMP/q110.json" "$evidence" <<'PY'
+          python3 - "$RUNNER_TEMP/q111.json" "$evidence" <<'PY'
           import json,sys,hashlib
           from pathlib import Path
           raw=Path(sys.argv[1]).read_bytes();d=json.loads(raw)
           prior=json.loads(Path(sys.argv[2]).read_bytes())['contextQualification']['aggregate']
-          assert d['scope']=='Q110_BOUNDED_RETURN_ONLY_ROUTE_SURVEY'
-          assert d['limit']=='FROZEN_SYNTHETIC_OPPORTUNITIES_CONDITIONAL_PICKUP_WINDOWS_NO_EXECUTION_OR_AVOIDED_PURCHASE_CLAIM'
-          c=d['counts']
-          assert (c['simulations'],c['frozen'],c['assetDayAudits'])==(200,200,4800)
-          pol=['combined','forecast-stock'];modes=['after-all','append-to-vehicle']
-          def check(s):
-              assert all(type(x)==int and x>=0 for x in s.values())
-              assert s['days']==11 and 0<=s['coincidentDays']<=s['shortageDays']<=11
-              assert 0<=s['feasibleDays']<=s['stockAndSlotDays']<=s['stockDays']<=s['shortageDays']
-              assert s['singleDays']<=s['feasibleDays'] and s['pairDays']<=s['feasibleDays']
-              assert s['feasibleDays']<=s['singleDays']+s['pairDays']
-              assert 0<=s['usefulDays']<=s['readyDays']<=s['feasibleDays']
-              assert s['readyAdvantageDays']<=s['readyDays'] and s['usefulAdvantageDays']<=s['usefulDays']
-              assert s['usefulAdvantageDays']<=s['readyAdvantageDays']
-              assert s['physical']==s['audits']==s['single']+s['pair']==s['owned']+s['contracted']
-              assert s['checks']==sum(s[k] for k in ['physical','capacityRejected','timeRejected','unloadRejected','travelRejected'])
-              assert 0<=s['selectedUseful']<=s['selectedReady']<=s['selectedUnits']<=s['stockUnitDays']
-              assert s['selectedUsefulPurchaseCents']<=s['selectedPurchaseCents']
+          assert d['scope']=='Q111_EXECUTED_STANDALONE_RETURN_CYCLES'
+          assert d['limit']=='SYNTHETIC_CONFIRMED_WINDOWS_END_OF_DAY_ONLY_NO_EMPIRICAL_OR_LIFECYCLE_CLAIM'
+          c=d['counts'];assert (c['simulations'],c['frozen'],c['assetDayAudits'])==(1000,200,24000)
+          pol=['combined','forecast-stock']
+          variants=['frozen','return','opening-plus','purchase-less','purchase-less-return']
+          pairs=[('frozen','return'),('frozen','opening-plus'),('frozen','purchase-less'),('frozen','purchase-less-return'),('purchase-less','purchase-less-return'),('opening-plus','return')]
+          aggregate={k:0 for k in ['assetDayAudits','capacityChecks','pickupLines','returnTrips','returnUnits','routeChecks']}
           assert set(d['rows'])==set(prior['rows'])
           for g,rows in d['rows'].items():
               assert set(rows)==set(prior['rows'][g])
               for name,r in rows.items():
                   assert set(r)==set(pol)
                   for p in pol:
-                      q=prior['rows'][g][name][p]
-                      assert r[p]['score']==q['score']
-                      for mode in modes:
-                          s=r[p]['stats'][mode];check(s)
-                          assert s['shortageDays']==q['stats']['shortageDays']
-                          assert s['coincidentDays']==q['stats']['shortageWithMatureNoDeliveryDays']
-                          if mode=='after-all':assert s['stockDays']==s['coincidentDays']
+                      assert set(r[p])==set(variants)
+                      assert r[p]['frozen']['score']==prior['rows'][g][name][p]['score']
+                      for k,x in r[p].items():
+                          s=x['score'];a=x['audit'];l=x['ledger']
+                          assert len(s)==7 and 0<=s[1]<=s[0]<=288
+                          assert a['assetDayAudits']==24 and a['timely']==s[1] and a['pendingOrderDays']==s[2]
+                          assert l['adjustedCostCents']==round(s[3]*100)+l['openingCents']
+                          assert abs(l['adjustedCostCents']-sum(l[n] for n in ['openingCents','purchaseCents','transportCents','handlingCents','unfilledCents','holdingCents']))<=3
+                          assert 0<=l['returnTrips']<=11 and l['returnUnits']<=s[4]
+                          assert l['returnTrips']<=l['returnStops']<=2*l['returnTrips'] and l['routeChecks']==l['returnStops']
+                          assert l['returnTransportCents']<=l['transportCents']
+                          if k not in ['return','purchase-less-return']:assert l['returnTrips']==l['returnUnits']==0
+                          assert (l['openingCents']>0)==(k=='opening-plus')
+                          assert (l['removedCents']>0)==(k in ['purchase-less','purchase-less-return'])
+                          for n in ['assetDayAudits','capacityChecks','pickupLines']:aggregate[n]+=a[n]
+                          for n in ['returnTrips','returnUnits','routeChecks']:aggregate[n]+=l[n]
               for p in pol:
-                  for mode in modes:
-                      s=d['summary'][g][p][mode]
-                      assert s=={k:sum(r[p]['stats'][mode][k] for r in rows.values()) for k in s}
+                  for base,newer in pairs:
+                      s=dict(better=0,equal=0,worse=0,volumeGain=0,volumeLoss=0,netDelivered=0,netTimely=0,netPendingDays=0,netCostCents=0,costLower=0,serviceAndCostNonWorse=0,maxGain=0,maxLoss=0)
+                      for r in rows.values():
+                          a,b=r[p][base],r[p][newer]
+                          n=b['score'][0]-a['score'][0];m=b['score'][1]-a['score'][1];w=b['score'][2]-a['score'][2]
+                          cost=b['ledger']['adjustedCostCents']-a['ledger']['adjustedCostCents'];rel=n or m or -w or -cost
+                          s['better' if rel>0 else 'worse' if rel<0 else 'equal']+=1
+                          s['volumeGain']+=n>0;s['volumeLoss']+=n<0
+                          s['netDelivered']+=n;s['netTimely']+=m;s['netPendingDays']+=w;s['netCostCents']+=cost
+                          s['costLower']+=cost<0;s['serviceAndCostNonWorse']+=n>=0 and m>=0 and w<=0 and cost<=0
+                          s['maxGain']=max(s['maxGain'],n);s['maxLoss']=max(s['maxLoss'],-n)
+                      assert s==d['comparisons'][g][p+':'+newer+':'+base]
+          assert all(c[k]==v for k,v in aggregate.items())
           for p in pol:
-              s=d['s4'][p];assert len(s['days'])==11
-              assert s['score']==d['rows']['stress']['S4'][p]['score']
-              assert s['stats']==d['rows']['stress']['S4'][p]['stats']
-          for key,x in d['examples'].items():
-              z=x['candidate'];v=z['value'];run=z['run']
-              assert 1<=len(z['pickups'])<=2
-              assert v['units']==sum(l['units'] for p in z['pickups'] for l in p['lines'])
-              assert v['readyUnits']==sum(v['ready'].values())<=x['spareWash']
-              assert v['usefulUnits']==sum(v['useful'].values())
-              assert all(v['useful'][k]<=v['ready'][k] and v['useful'][k]<=x['deficit'][k] for k in v['useful'])
-              assert v['directCents']==z['transportCents']+v['handlingCents']
-              assert v['marginCents']==v['purchaseCents']-v['directCents']
-              assert v['usefulMarginCents']==v['usefulPurchaseCents']-v['directCents']
-          print('Q110_SHA256='+hashlib.sha256(raw).hexdigest())
-          # Emit only synthetic observation results, not repository source.
-          for k in ['scope','counts','summary','s4','examples','limit']:
-              print('Q110_PART_'+k+'='+json.dumps(d[k],sort_keys=True,separators=(',',':')))
+              for k in variants:
+                  x=d['s4'][p][k]
+                  assert len(x['days'])==12 and sum(t['delivered'] for t in x['days'])==x['score'][0]
+                  assert {n:v for n,v in x.items() if n!='days'}==d['rows']['stress']['S4'][p][k]
+                  trips=[t['returnTrip'] for t in x['days'] if t['returnTrip']]
+                  assert len(trips)==x['ledger']['returnTrips']
+          print('Q111_SHA256='+hashlib.sha256(raw).hexdigest())
+          for k in ['scope','counts','comparisons','s4','limit']:
+              print('Q111_PART_'+k+'='+json.dumps(d[k],sort_keys=True,separators=(',',':')))
           for g,rows in d['rows'].items():
               for name,r in rows.items():
-                  print('Q110_ROW='+json.dumps([g,name,r],sort_keys=True,separators=(',',':')))
-          print('Q110_EVALUATION=PASS')
+                  print('Q111_ROW='+json.dumps([g,name,r],sort_keys=True,separators=(',',':')))
+          print('Q111_EVALUATION=PASS')
           PY
       - name: Remove private outputs
         if: always()
         shell: bash
-        run: rm -rf private-projection "$RUNNER_TEMP/q110-tests.log" "$RUNNER_TEMP/q110.json" "$RUNNER_TEMP/q110-error.log"
+        run: rm -rf private-projection "$RUNNER_TEMP/q111-tests.log" "$RUNNER_TEMP/q111.json" "$RUNNER_TEMP/q111-error.log"
