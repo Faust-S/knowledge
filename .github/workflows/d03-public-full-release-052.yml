@@ -2,7 +2,7 @@ name: D03 ArtBazy 0.5.2 complete isolated release qualification
 on:
   push:
     branches:
-      - 'ci/once/d03-public-full-release-052/76500ee41a254991af7e4bcc870ec447c17f2fe7'
+      - 'ci/once/d03-public-full-release-052/044a43c7b3ead77121eabc64bce9da91b0b3d2e8'
     paths:
       - '.github/ci-requests/d03-public-full-release-052.json'
 permissions:
@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
-      SITE_PIN: 76500ee41a254991af7e4bcc870ec447c17f2fe7
-      SITE_TREE: 74b1ce578dc755c53beebccbd1062f6aa8a8c751
+      SITE_PIN: 044a43c7b3ead77121eabc64bce9da91b0b3d2e8
+      SITE_TREE: 2b895cb8a86c3cf591fc53fc42d63aabcbcc5a8d
       CORE_PIN: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       T2_PIN: 9c64951cd78411283e8a416641c36d71e169fc1d
@@ -42,13 +42,13 @@ jobs:
           node --input-type=module <<'JS'
           import {readFileSync} from 'node:fs';
           const q=JSON.parse(readFileSync('.github/ci-requests/d03-public-full-release-052.json','utf8')),e=process.env;
-          if(q.build!==true||q.t2!==e.T2_PIN||q.core!==e.CORE_PIN||q.assistant!==e.ASSISTANT_PIN||q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.profile!=='artbazy-052-full-release-local-zip-no-publication'||e.GITHUB_REF_NAME!=='ci/once/d03-public-full-release-052/76500ee41a254991af7e4bcc870ec447c17f2fe7')process.exit(1);
+          if(q.build!==true||q.t2!==e.T2_PIN||q.core!==e.CORE_PIN||q.assistant!==e.ASSISTANT_PIN||q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.profile!=='artbazy-052-full-release-local-zip-no-publication'||e.GITHUB_REF_NAME!=='ci/once/d03-public-full-release-052/044a43c7b3ead77121eabc64bce9da91b0b3d2e8')process.exit(1);
           console.log('ONE_TIME_REQUEST=PASS');
           JS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: 76500ee41a254991af7e4bcc870ec447c17f2fe7
+          ref: 044a43c7b3ead77121eabc64bce9da91b0b3d2e8
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -99,6 +99,8 @@ jobs:
           test "$(git -C original-t3 rev-parse HEAD)" = "$CORE_PIN"
           test "$(git -C original-assistant rev-parse HEAD)" = "$ASSISTANT_PIN"
           test "$(git -C original-t2 rev-parse HEAD)" = "$T2_PIN"
+          test "$(git -C private-site rev-parse 98be9dd4c5d5f97ef01dab5ed95c00bbbfb18ce0^{tree})" = "6b4b1a2b0aa4ca61abbe6f41907ac68e5d194404"
+          echo SITE_BASELINE_TREE=PASS
           echo EXACT_SOURCE_PINS=PASS
           curl -fsSL --retry 2 -H "Authorization: Bearer $PLATFORM_ARTIFACT_TOKEN" -H 'Accept: application/vnd.github+json' -o "$stage/release-artifact.zip" https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/16537559858/zip
           printf '%s  %s\n' 3d452d512611c5f2c50cfac2903cba8dd6f5a8986c4c22753fa1ce36803c5a3a "$stage/release-artifact.zip" | sha256sum --check --status
