@@ -1,0 +1,9 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "6990ff0159ced3502d8710d490db54767e2626c4",
+  "domain_sha": "6ecc54a8be82c0064b0e3f37a6e70eba8fdf5c56",
+  "projection_sha": "6ecc54a8be82c0064b0e3f37a6e70eba8fdf5c56",
+  "akis_sha": "2da527e6508582c7f3f5b21316a73e111505f865",
+  "profile": "Q113_RETURN_DIAGNOSTICS",
+  "reason": "Qualify Q113 observational selection gates, actual early departures and matched negative trajectories"
+}
