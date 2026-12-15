@@ -2,7 +2,7 @@ name: D03 public context and questionnaire separation qualification
 on:
   push:
     branches:
-      - 'ci/once/d03-public-context-preference/aabf42c25796897b5583c0f2c9955581b2c38687'
+      - 'ci/once/d03-public-context-preference/7958052b191df37100d9bea148fb4cfea1e48fcd'
     paths:
       - '.github/ci-requests/d03-public-context-preference.json'
 permissions:
@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      SITE_PIN: aabf42c25796897b5583c0f2c9955581b2c38687
-      SITE_TREE: 41216f564cb38ea05a0d667364212c836a73b2df
+      SITE_PIN: 7958052b191df37100d9bea148fb4cfea1e48fcd
+      SITE_TREE: e690faff818b6b15c2f108a7c7c51887dce55834
       CORE_PIN: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       PUPPETEER_SKIP_DOWNLOAD: 'true'
@@ -41,13 +41,13 @@ jobs:
           node --input-type=module <<'JS'
           import {readFileSync} from 'node:fs';
           const q=JSON.parse(readFileSync('.github/ci-requests/d03-public-context-preference.json','utf8')),e=process.env;
-          if(q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.profile!=='original-host-activation-no-delivery'||e.GITHUB_REF_NAME!=='ci/once/d03-public-context-preference/aabf42c25796897b5583c0f2c9955581b2c38687')process.exit(1);
+          if(q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.profile!=='original-host-activation-no-delivery'||e.GITHUB_REF_NAME!=='ci/once/d03-public-context-preference/7958052b191df37100d9bea148fb4cfea1e48fcd')process.exit(1);
           console.log('ONE_TIME_REQUEST=PASS');
           JS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: aabf42c25796897b5583c0f2c9955581b2c38687
+          ref: 7958052b191df37100d9bea148fb4cfea1e48fcd
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
