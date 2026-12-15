@@ -2,7 +2,7 @@ name: D03 original Host production compilation and emitted graph audit
 on:
   push:
     branches:
-      - 'ci/once/d03-public-compiled-graph/211a0b53362b8a788322eea536100fb8bc92be39'
+      - 'ci/once/d03-public-compiled-graph/0513ec16a55de3dd687fb3366a11687244cb1680'
     paths:
       - '.github/ci-requests/d03-public-compiled-graph.json'
 permissions:
@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      SITE_PIN: 211a0b53362b8a788322eea536100fb8bc92be39
-      SITE_TREE: 5b230eb4739b17a7e65a438f8002d6013735db13
+      SITE_PIN: 0513ec16a55de3dd687fb3366a11687244cb1680
+      SITE_TREE: 9155bc7bbbb9f2f85062f660dbfd9209fba2c760
       CORE_PIN: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       PUPPETEER_SKIP_DOWNLOAD: 'true'
@@ -41,13 +41,13 @@ jobs:
           node --input-type=module <<'JS'
           import {readFileSync} from 'node:fs';
           const q=JSON.parse(readFileSync('.github/ci-requests/d03-public-compiled-graph.json','utf8')),e=process.env;
-          if(q.build!==true||q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.profile!=='original-host-compiled-graph-no-delivery'||e.GITHUB_REF_NAME!=='ci/once/d03-public-compiled-graph/211a0b53362b8a788322eea536100fb8bc92be39')process.exit(1);
+          if(q.build!==true||q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.profile!=='original-host-compiled-graph-no-delivery'||e.GITHUB_REF_NAME!=='ci/once/d03-public-compiled-graph/0513ec16a55de3dd687fb3366a11687244cb1680')process.exit(1);
           console.log('ONE_TIME_REQUEST=PASS');
           JS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: 211a0b53362b8a788322eea536100fb8bc92be39
+          ref: 0513ec16a55de3dd687fb3366a11687244cb1680
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -109,6 +109,7 @@ jobs:
           import {readFileSync} from 'node:fs';
           const s=readFileSync(process.argv[2],'utf8');
           for(const m of [...s.matchAll(/(?:^|\n)not ok (\d+) /g)].slice(0,40))console.log('FAILED_TEST_INDEX='+m[1]);
+          for(const l of s.split('\n')){const m=l.match(/^# ARTBAZY_COMPILED_GRAPH_POLICY_VIOLATIONS=(\[[A-Za-z0-9_.,\-\"/]+\])$/);if(m)console.log('ARTBAZY_COMPILED_GRAPH_POLICY_VIOLATIONS='+m[1])}
           for(const m of [...s.matchAll(/(?:[a-z0-9-]+)\.test\.mjs:\d+:\d+/g)].slice(0,40))console.log('FAILED_TEST_LOCATION='+m[0]);
           for(const c of [...new Set(s.match(/\b(?:ARTBAZY_[A-Z0-9_]{3,100}|PAYMENT_LINK_[A-Z0-9_]{3,100}|CALC_[A-Z0-9_]{3,100}|ERR_[A-Z0-9_]{3,80}|SyntaxError|AssertionError|TypeError|ReferenceError)\b/g)||[])].slice(0,40))console.log('ERROR_CODE='+c);
           JS
