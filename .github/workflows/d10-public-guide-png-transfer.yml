@@ -1,4 +1,4 @@
-name: D10 public guide PNG transfer (no build)
+name: D10 transfer one changed public guide illustration (no build)
 on:
   push:
     branches: ['ci/once/d10-public-guide-png-transfer/*']
@@ -14,23 +14,23 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        slug: [theme, first-money-step]
+        slug: [growth-map-builder]
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
           persist-credentials: false
       - name: Verify immutable request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-public-guide-png-transfer --profile public-png-only --revision site=f00f20f619ccd7a03c5510fdd4b9a8b1dda70a17
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-public-guide-png-transfer --profile public-png-only --revision site=353a7cbbabcec074071872cc932622e84391ed3a
       - name: Transfer only approved public illustration bytes
         env:
           GH_TOKEN: ${{ github.token }}
           GUIDE_SLUG: ${{ matrix.slug }}
         run: |
           set -euo pipefail
-          artifact=16883111913
-          digest=81b383e520899ba19799b9a88b76b8725c695d3e1689d56c6b37237793d1d8d0
-          revision=f00f20f619ccd7a03c5510fdd4b9a8b1dda70a17
+          artifact=16892125575
+          digest=d903df3ed4d65c543c87ef4069a09069e6f68ab77446f15ebd525b63c5444b24
+          revision=353a7cbbabcec074071872cc932622e84391ed3a
           archive="$RUNNER_TEMP/public-guide.zip"
           trap 'rm -f "$archive"' EXIT
           curl -fsSL --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/$artifact/zip" -o "$archive"
@@ -56,12 +56,15 @@ jobs:
                   assert len(raw)==e["bytes"] and hashlib.sha256(raw).hexdigest()==e["sha256"]
               assert {n for n in entries if n.startswith(slug+"/") and n.endswith(".png")}==names
               # These are the same already-published public help PNGs, not source code.
-              for name in sorted(names|{slug+"/screenshots.json"}):
+              for name in [slug+"/select.png"]:
                   raw=z.read(name); e=entries[name]
                   assert len(raw)==e["bytes"] and hashlib.sha256(raw).hexdigest()==e["sha256"]
+                  assert name=="growth-map-builder/select.png" and len(raw)==15961
+                  assert hashlib.sha256(raw).hexdigest()=="c4caca2b778bdb68c47342ada93771305d30c583cb69ec0780bb4d20e0dbc993"
+                  assert hashlib.sha1(("blob "+str(len(raw))+"\0").encode()+raw).hexdigest()=="7c17fbdaa998f781ea10255aa2b02f5f32dcc42a"
                   encoded=base64.b64encode(raw).decode("ascii")
                   parts=[encoded[i:i+6000] for i in range(0,len(encoded),6000)]
                   print("D10_PUBLIC_FILE="+json.dumps({"name":name,"sha256":e["sha256"],"gitBlob":hashlib.sha1(("blob "+str(len(raw))+"\0").encode()+raw).hexdigest(),"bytes":len(raw),"parts":len(parts)},separators=(",",":")))
                   for i,part in enumerate(parts): print(f"D10_PUBLIC_PART={name}:{i}:{part}")
-              print("D10_PUBLIC_TRANSFER="+slug+":PASS:"+str(len(names)))
+              print("D10_PUBLIC_TRANSFER="+slug+":PASS:1")
           PY
