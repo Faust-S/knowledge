@@ -1,4 +1,4 @@
-name: D11 Q102 event-triggered logistics repair
+name: D11 Q103 logistics flexibility cost
 on:
   push:
     branches: ['ci/once/d11-research-native/**']
@@ -37,7 +37,7 @@ jobs:
           chain=git('rev-list','--parents','-n','1','HEAD').split()
           assert len(chain)==2 and chain[0]==sha
           parent=chain[1]
-          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='d6556bb74ff03ea847dd1cc2a0194f2d7b699fb0',projection_sha='eca845ecf6dc19b592030467f1e59f70e939f6d6',akis_sha='2da527e6508582c7f3f5b21316a73e111505f865',profile='Q102_EVENT_REPAIR',reason='Qualify Q102 event-triggered logistics plan repair preserving irrevocable physical decisions against Q101 causal optimum')
+          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='d6556bb74ff03ea847dd1cc2a0194f2d7b699fb0',projection_sha='e044cee49a50b60b0dc4faaa325a0e1dfbd11751',akis_sha='2da527e6508582c7f3f5b21316a73e111505f865',profile='Q103_FLEXIBILITY_COST',reason='Qualify Q103 minimum no-return scenario cost premium for preserving causal logistics service and cost optima')
           assert os.environ['GITHUB_REF']=='refs/heads/ci/once/d11-research-native/'+parent
           event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
           assert event['before']==parent and event['after']==sha
@@ -52,13 +52,13 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$GH_TOKEN" || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
-          got=$(gh api "repos/Faust-S/advice-logistics/commits/eca845ecf6dc19b592030467f1e59f70e939f6d6" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
-          test "$got" = "eca845ecf6dc19b592030467f1e59f70e939f6d6"
+          got=$(gh api "repos/Faust-S/advice-logistics/commits/e044cee49a50b60b0dc4faaa325a0e1dfbd11751" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
+          test "$got" = "e044cee49a50b60b0dc4faaa325a0e1dfbd11751"
           echo PRIVATE_READ=PASS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics
-          ref: eca845ecf6dc19b592030467f1e59f70e939f6d6
+          ref: e044cee49a50b60b0dc4faaa325a0e1dfbd11751
           token: ${{ secrets.DOMEN }}
           path: private-projection
           persist-credentials: false
@@ -73,6 +73,9 @@ jobs:
             research/agentic-logistics/l2/test_q101_causal_chain.py
             research/agentic-logistics/l2/q102_event_repair.py
             research/agentic-logistics/l2/test_q102_event_repair.py
+            research/agentic-logistics/l2/q103_flexibility_cost.py
+            research/agentic-logistics/l2/test_q103_flexibility_cost.py
+            research/agentic-logistics/Q102_EVENT_REPAIR_EVIDENCE.json
             research/agentic-logistics/Q101_CAUSAL_CHAIN_EVIDENCE.json
             research/agentic-logistics/Q100_PHYSICAL_CHAIN_EVIDENCE.json
       - uses: actions/setup-python@v5
@@ -82,96 +85,129 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private-projection rev-parse HEAD)" = "eca845ecf6dc19b592030467f1e59f70e939f6d6"
-          for pair in verify_cooperative_transport.py:e048b3280d98bcb0b6a54a37d989e424486c33a1 verify_production_transport_calendar.py:c2e71d90318be0005de41b5b43e67d94651d9132 q100_physical_chain.py:7fe5d0bc3d97bf4c5e7055c059ed7763ed4e0976 test_q100_physical_chain.py:d83d097d1ff84ddb5b582e68017ccae35ae86393 q101_causal_chain.py:fb30b2570e8107dc17b9ea9838ac3a51dd2af1aa test_q101_causal_chain.py:7921d2c7e458b8deb47f78c5ac35bb2770deff8e q102_event_repair.py:31a7ed8775e775276e7879f2141517d062b7949f test_q102_event_repair.py:65ff1edc5ded271f7026c239a652bc3d3ec11089; do
+          test "$(git -C private-projection rev-parse HEAD)" = "e044cee49a50b60b0dc4faaa325a0e1dfbd11751"
+          for pair in verify_cooperative_transport.py:e048b3280d98bcb0b6a54a37d989e424486c33a1 verify_production_transport_calendar.py:c2e71d90318be0005de41b5b43e67d94651d9132 q100_physical_chain.py:7fe5d0bc3d97bf4c5e7055c059ed7763ed4e0976 test_q100_physical_chain.py:d83d097d1ff84ddb5b582e68017ccae35ae86393 q101_causal_chain.py:fb30b2570e8107dc17b9ea9838ac3a51dd2af1aa test_q101_causal_chain.py:7921d2c7e458b8deb47f78c5ac35bb2770deff8e q102_event_repair.py:31a7ed8775e775276e7879f2141517d062b7949f test_q102_event_repair.py:65ff1edc5ded271f7026c239a652bc3d3ec11089 q103_flexibility_cost.py:8afe1dc9f373e718911a0bcccd6ecc66d83792b2 test_q103_flexibility_cost.py:2c814e3f1c80ba4bdd207c32a264214b05e650ac; do
             f="${pair%%:*}"; expected="${pair#*:}"
             test "$(git -C private-projection hash-object "research/agentic-logistics/l2/$f")" = "$expected"
           done
           python -m pip install --disable-pip-version-check --no-cache-dir numpy==2.3.5 scipy==1.17.0 networkx==3.6.1 > "$RUNNER_TEMP/q100-install.log" 2>&1 || { echo DEPENDENCIES=FAIL; exit 1; }
           echo SOURCE_AND_DEPENDENCIES=PASS
-      - name: Verify physical logistics tests through Q102
+      - name: Verify physical logistics tests through Q103
         working-directory: private-projection/research/agentic-logistics/l2
         shell: bash
         run: |
           set -euo pipefail
           umask 077
-          if ! python -m unittest test_q100_physical_chain test_q101_causal_chain test_q102_event_repair > "$RUNNER_TEMP/q102-tests.log" 2>&1; then
-            grep -E '^Ran [0-9]+ tests in [0-9.]+s$|^FAILED \(' "$RUNNER_TEMP/q102-tests.log" || true
-            echo Q102_TESTS=FAIL
+          if ! python -m unittest test_q100_physical_chain test_q101_causal_chain test_q102_event_repair test_q103_flexibility_cost > "$RUNNER_TEMP/q103-tests.log" 2>&1; then
+            grep -E '^Ran [0-9]+ tests in [0-9.]+s$|^FAILED \(' "$RUNNER_TEMP/q103-tests.log" || true
+            echo Q103_TESTS=FAIL
             exit 1
           fi
-          grep -E '^Ran 18 tests in [0-9.]+s$' "$RUNNER_TEMP/q102-tests.log"
-          grep -Fx OK "$RUNNER_TEMP/q102-tests.log"
-          echo Q102_TESTS=PASS
-      - name: Evaluate Q102 observed return event repair
+          grep -E '^Ran 24 tests in [0-9.]+s$' "$RUNNER_TEMP/q103-tests.log"
+          grep -Fx OK "$RUNNER_TEMP/q103-tests.log"
+          echo Q103_TESTS=PASS
+      - name: Evaluate Q103 minimum logistics flexibility cost
         working-directory: private-projection/research/agentic-logistics/l2
         shell: bash
         run: |
           set -euo pipefail
           umask 077
-          evidence="$GITHUB_WORKSPACE/private-projection/research/agentic-logistics/Q101_CAUSAL_CHAIN_EVIDENCE.json"
-          test "$(git hash-object "$evidence")" = "61bf5dc0e3a7d3a024dff9b7a1993f13f6d5cd7c"
-          if ! python q102_event_repair.py "$evidence" > "$RUNNER_TEMP/q102.json" 2> "$RUNNER_TEMP/q102-error.log"; then
-            echo Q102_EVALUATION=FAIL
+          evidence101="$GITHUB_WORKSPACE/private-projection/research/agentic-logistics/Q101_CAUSAL_CHAIN_EVIDENCE.json"
+          evidence102="$GITHUB_WORKSPACE/private-projection/research/agentic-logistics/Q102_EVENT_REPAIR_EVIDENCE.json"
+          test "$(git hash-object "$evidence101")" = "61bf5dc0e3a7d3a024dff9b7a1993f13f6d5cd7c"
+          test "$(git hash-object "$evidence102")" = "7edc50419ba43b3d0946725391ef05ec30e16e8d"
+          if ! python q103_flexibility_cost.py "$evidence101" "$evidence102" > "$RUNNER_TEMP/q103.json" 2> "$RUNNER_TEMP/q103-error.log"; then
+            echo Q103_EVALUATION=FAIL
             exit 1
           fi
-          python - "$RUNNER_TEMP/q102.json" "$evidence" <<'PY'
+          python - "$RUNNER_TEMP/q103.json" "$evidence101" "$evidence102" <<'PY'
           import json,sys,hashlib
-          from collections import Counter
           from pathlib import Path
+          from collections import Counter
           raw=Path(sys.argv[1]).read_bytes();d=json.loads(raw)
-          prior=json.loads(Path(sys.argv[2]).read_bytes())['contextQualification']['aggregate']
-          h=hashlib.sha256((json.dumps(prior,sort_keys=True,separators=(',',':'))+'\n').encode()).hexdigest()
-          assert h=='4457a7b2115260d0afd2b1b321f33beaf4424bad8c20a6a125606c8e3fb243e9'
-          assert set(d)=={'scope','q101AggregateSha256','bundles','modes','branchesPerBundle','rows','totals','versusStatic','versusCausal','policy','scopeLimit'}
-          assert d['scope']=='Q102_CONFIRMED_RETURN_EVENT_PLAN_REPAIR' and d['q101AggregateSha256']==h
-          assert (d['bundles'],d['modes'],d['branchesPerBundle'])==(3,4,3)
-          assert d['policy']=='NO_UNCONFIRMED_RETURNS_KEEP_ALL_PAST_DECISIONS_REPAIR_AT_OBSERVED_ARRIVAL'
-          assert d['scopeLimit']=='EXACT_FINITE_CONDITIONAL_COMPLETION_CLASSICAL_ONLINE_BASELINE_NO_AI_OR_FIELD_CLAIM'
-          assert set(d['rows'])==set(prior['rows'])
+          def load(path):
+              a=json.loads(Path(path).read_bytes())['contextQualification']['aggregate']
+              return a,hashlib.sha256((json.dumps(a,sort_keys=True,separators=(',',':'))+'\n').encode()).hexdigest()
+          p101,h1=load(sys.argv[2]);p102,h2=load(sys.argv[3])
+          assert h1=='4457a7b2115260d0afd2b1b321f33beaf4424bad8c20a6a125606c8e3fb243e9'
+          assert h2=='0963b3a13f72057845c1367404411b5a0faac24c8ca457008274fd06b91c2f6d'
+          assert set(d)=={'scope','q101AggregateSha256','q102AggregateSha256','bundles','modes','variants','rows','totals','classification','policy','scopeLimit'}
+          assert d['scope']=='Q103_LOGISTICS_FLEXIBILITY_COST' and d['q101AggregateSha256']==h1 and d['q102AggregateSha256']==h2
+          assert (d['bundles'],d['modes'],d['variants'])==(3,4,3)
+          assert d['policy']=='MINIMIZE_NO_RETURN_BRANCH_PREMIUM_AT_FIXED_CAUSAL_SERVICE_OR_FULL_OPTIMUM'
+          assert d['scopeLimit']=='CLASSICAL_FINITE_SCENARIO_MODEL_NO_RESERVE_AUTHORITY_AI_OR_FIELD_CLAIM'
+          assert p101['unresolved']==0 and p102['totals']['nativeMatches']==36
+          assert set(d['rows'])==set(p101['rows'])==set(p102['rows'])
           def key(s):return s[0],s[1],-s[2]
-          def cmp(a,b):
-              assert key(a)<=key(b)
-              return 'WORST_SERVICE' if a[0]!=b[0] else 'TOTAL_SERVICE' if a[1]!=b[1] else 'COST' if a[2]!=b[2] else 'EQUAL'
-          tot=Counter();gains=Counter();gaps=Counter()
-          for name,row in d['rows'].items():
-              assert set(row)==set(prior['rows'][name])
+          tot=Counter()
+          cls={k:Counter() for k in ('onlineGap','zeroPremiumGain','necessaryServicePremium','necessaryFullPremium')}
+          for bundle,row in d['rows'].items():
+              assert set(row)==set(p101['rows'][bundle])==set(p102['rows'][bundle])
               for mode,r in row.items():
-                  assert set(r)=={'score','branches','root','replans','informationChecks','diagnostics','versusStatic','versusCausal'}
-                  before=prior['rows'][name][mode]
-                  s=before['static']['score'];c=before['causal']['score']
-                  bs=r['branches'];assert len(bs)==3 and r['replans']==[1,1,0]
-                  assert r['root']==bs[-1]
-                  for j,b in enumerate(bs):
-                      assert set(b)=={'delivered','orders','cost','km','vehicles','peak','packedUndelivered','emptyFinal','minEmpty'}
-                      assert all(type(n) is int and n>=0 for n in b.values())
-                      avail=7+int(j<2)
-                      assert b['delivered']+b['packedUndelivered']+b['emptyFinal']==avail
-                      assert b['orders']<=b['delivered']<=2*b['orders'] and b['orders']<=6 and b['vehicles']<=3
-                      assert b['peak']<=(8 if name=='B01' else 5) and b['packedUndelivered']<=b['peak']
-                      assert b['minEmpty']<=b['emptyFinal']
-                      assert (b['delivered'],-b['cost']) >= (r['root']['delivered'],-r['root']['cost'])
-                  assert r['root']['delivered']==s[0] and 3*r['root']['cost']==s[2]
-                  assert r['score']==[min(b['delivered'] for b in bs),sum(b['delivered'] for b in bs),sum(b['cost'] for b in bs)]
-                  assert r['score'][0]==s[0]==c[0]
-                  assert r['versusStatic']==cmp(s,r['score']) and r['versusCausal']==cmp(r['score'],c)
-                  gains[r['versusStatic']]+=1;gaps[r['versusCausal']]+=1
-                  n=r['informationChecks'];assert n==(105 if name=='B03' else 115)
-                  diag=r['diagnostics']
-                  assert diag.keys()<={'routeSets','candidateSchedules','feasibleSchedules','nativeUnresolved','nativeMatches','calls','lockedRoutes','lockedStarts','cacheHits'}
-                  assert all(type(n) is int and n>=0 for n in diag.values())
-                  assert diag['calls']==3 and diag.get('nativeMatches',0)+diag.get('nativeUnresolved',0)==3
-                  assert 3<=diag['feasibleSchedules']<=diag['candidateSchedules']<=8*diag['routeSets']
-                  assert diag.get('lockedRoutes',0)<=6 and diag.get('lockedStarts',0)<=12
-                  tot.update(diag);tot['informationChecks']+=n;tot['branchAudits']+=3
-          assert dict(tot)==d['totals'] and dict(gains)==d['versusStatic'] and dict(gaps)==d['versusCausal']
-          assert tot['calls']==36 and tot['branchAudits']==36 and tot['informationChecks']==1340
-          assert sum(gains.values())==sum(gaps.values())==12
-          print('Q102_REPAIR_SHA256='+hashlib.sha256(raw).hexdigest())
-          print('Q102_REPAIR_RESULT='+json.dumps(d,sort_keys=True,separators=(',',':')))
-          print('Q102_REPAIR=PASS')
+                  assert set(r)=={'static','online','causal','witnessedPremium','variants','classification'}
+                  old=p101['rows'][bundle][mode];online=p102['rows'][bundle][mode]
+                  assert r['static']==old['static']['score'] and r['causal']==old['causal']['score'] and r['online']==online['score']
+                  g,a,u,k=r['static'][0],online['root']['cost'],r['causal'][1],r['causal'][2]
+                  assert r['static'][2]==3*a and online['branches'][-1]==online['root']
+                  assert p101['references'][bundle][mode]['hindsightBranches'][-1]==[g,a]
+                  assert r['static'][0]==r['online'][0]==r['causal'][0]
+                  assert key(r['static'])<=key(r['online'])<=key(r['causal'])
+                  premium=old['causal']['branches'][-1]['cost']-a
+                  assert old['causal']['branches'][-1]['delivered']==g and r['witnessedPremium']==premium>=0
+                  variants=r['variants'];assert set(variants)=={'zero','service','full'}
+                  for variant,v in variants.items():
+                      n=1 if variant=='full' else 2
+                      tot['comparisons']+=1
+                      assert type(v['solvedStages']) is int
+                      tot['solvedStages']+=v['solvedStages']
+                      status=v['status'];assert status in ('UNRESOLVED','OPTIMAL');tot[status]+=1
+                      if status=='UNRESOLVED':
+                          assert set(v)=={'status','solvedStages'} and 0<=v['solvedStages']<n
+                          continue
+                      assert set(v)=={'status','solvedStages','score','absentPremium','branches','informationChecks'}
+                      assert v['solvedStages']==n
+                      branches=v['branches'];assert len(branches)==3
+                      for j,b in enumerate(branches):
+                          assert set(b)=={'delivered','orders','cost','km','vehicles','peak','packedUndelivered','emptyFinal','minEmpty'}
+                          assert all(type(x) is int and x>=0 for x in b.values())
+                          assert b['delivered']+b['packedUndelivered']+b['emptyFinal']==7+int(j<2)
+                          assert b['orders']<=b['delivered']<=2*b['orders'] and b['orders']<=6 and b['vehicles']<=3
+                          assert b['peak']<=(8 if bundle=='B01' else 5) and b['packedUndelivered']<=b['peak']
+                          assert b['minEmpty']<=b['emptyFinal']
+                      assert v['score']==[min(b['delivered'] for b in branches),sum(b['delivered'] for b in branches),sum(b['cost'] for b in branches)]
+                      assert v['score'][0]==branches[-1]['delivered']==g
+                      assert v['absentPremium']==branches[-1]['cost']-a>=0
+                      if variant=='zero':
+                          assert v['absentPremium']==0 and key(r['online'])<=key(v['score'])<=key(r['causal'])
+                      else:
+                          assert v['score'][1]==u and v['score'][2]>=k and v['absentPremium']<=premium
+                          if variant=='full':assert v['score']==r['causal']
+                      ncheck=105 if bundle=='B03' else 115
+                      assert v['informationChecks']==ncheck
+                      tot['informationChecks']+=ncheck;tot['auditedBranches']+=3
+                  z,s,f=(variants[v] for v in ('zero','service','full'))
+                  if s['status']==f['status']=='OPTIMAL':
+                      assert s['absentPremium']<=f['absentPremium']
+                      if s['absentPremium']==f['absentPremium']:assert s['score']==f['score']
+                  if z['status']==s['status']=='OPTIMAL':
+                      assert (z['score'][1]==u)==(s['absentPremium']==0)
+                      if s['absentPremium']==0:assert z['score']==s['score']
+                  if z['status']==f['status']=='OPTIMAL':
+                      assert (z['score']==r['causal'])==(f['absentPremium']==0)
+                  c=dict(onlineGap='SERVICE' if r['online'][1]<u else 'COST' if r['online'][2]>k else 'NONE',
+                      zeroPremiumGain='UNRESOLVED' if z['status']!='OPTIMAL' else 'SERVICE' if z['score'][1]>r['online'][1] else 'COST' if z['score'][2]<r['online'][2] else 'NONE',
+                      necessaryServicePremium='UNRESOLVED' if s['status']!='OPTIMAL' else 'POSITIVE' if s['absentPremium'] else 'ZERO',
+                      necessaryFullPremium='UNRESOLVED' if f['status']!='OPTIMAL' else 'POSITIVE' if f['absentPremium'] else 'ZERO')
+                  assert r['classification']==c
+                  for k,v in c.items():cls[k][v]+=1
+          assert all(sum(x.values())==12 for x in cls.values()) and d['classification']=={k:dict(v) for k,v in cls.items()}
+          assert d['totals']==dict(tot)
+          assert tot['comparisons']==36 and tot['OPTIMAL']+tot['UNRESOLVED']==36 and tot['solvedStages']<=60
+          print('Q103_FLEX_SHA256='+hashlib.sha256(raw).hexdigest())
+          print('Q103_FLEX_RESULT='+json.dumps(d,sort_keys=True,separators=(',',':')))
+          print('Q103_FLEX=PASS')
           PY
       - name: Remove private outputs
         if: always()
         shell: bash
-        run: rm -rf private-projection "$RUNNER_TEMP/q100-install.log" "$RUNNER_TEMP/q102-tests.log" "$RUNNER_TEMP/q102.json" "$RUNNER_TEMP/q102-error.log"
+        run: rm -rf private-projection "$RUNNER_TEMP/q100-install.log" "$RUNNER_TEMP/q103-tests.log" "$RUNNER_TEMP/q103.json" "$RUNNER_TEMP/q103-error.log"
