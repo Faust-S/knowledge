@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-052-spatial-route-diagnostics",
+  "prepared_sha": "754c179b2ad0645ee764aa8197a7e13c5c0a66c2",
+  "profile": "hop-052-spatial-route-diagnostics-cumulative",
+  "revisions": {
+    "site": "4fe67ce159440f204cd8f2a5a5bf93431b1090d2",
+    "subject": "0c5c56958eec02fe15d0c96387f86dc79e08e598",
+    "platform": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "299c3424140826f233fad65b9a06c0e6f1bc60bb"
+  }
+}
