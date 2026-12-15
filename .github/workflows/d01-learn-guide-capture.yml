@@ -1,4 +1,4 @@
-name: D01 Learn real calculator recovery guide 048 (controlled receipt loss, no image return)
+name: D01 Learn calculator guide 048 storage PDF and recovery (four missing frames, no image return)
 on:
   push:
     branches:
@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      D01_CAPTURE_REVISION: 1bf0574dd2477796b379c0bb4ba7d0c584752a53
-      D01_CAPTURE_SUITE: calculator-recovery
+      D01_CAPTURE_REVISION: 4ab6381221763dd93b6437eb4e5b65820fbf68b0
+      D01_CAPTURE_SUITE: calculator-storage-recovery
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
       PUPPETEER_SKIP_DOWNLOAD: 'true'
     steps:
@@ -29,11 +29,11 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-048-recovery --revision site=1bf0574dd2477796b379c0bb4ba7d0c584752a53 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-048-combined --revision site=4ab6381221763dd93b6437eb4e5b65820fbf68b0 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 1bf0574dd2477796b379c0bb4ba7d0c584752a53
+          ref: 4ab6381221763dd93b6437eb4e5b65820fbf68b0
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -60,7 +60,7 @@ jobs:
           set -euo pipefail
           umask 077
           test "$(git rev-parse HEAD)" = "$D01_CAPTURE_REVISION"
-          test "$(git rev-parse HEAD^{tree})" = "e62d1022897561751034ca0d18b9ec749f323639"
+          test "$(git rev-parse HEAD^{tree})" = "c205102e39e3cf50b94b6c847f15b5a0c82bcd1a"
           test "$(git -C ../../original/core rev-parse HEAD)" = "100dcb40bfb95fbdd495a6b91c92dbc379e6e035"
           test "$(git -C ../assistant rev-parse HEAD)" = "c9d83058f0b84f150379038819f3db7c680ce537"
           node --test --test-reporter=tap scripts/guide-illustrations.test.mjs scripts/test-preview-origin.mjs >"$RUNNER_TEMP/d01-test.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d01-test.log" | cut -c1-100 | head -30 || true; exit 1; }
@@ -101,6 +101,11 @@ jobs:
           echo D01_PRACTICE_CONTRACT=PASS
           command -v firefox >/dev/null
           command -v geckodriver >/dev/null
+          if ! command -v pdftotext >/dev/null; then
+            sudo apt-get update >"$RUNNER_TEMP/d01-poppler.log" 2>&1 && sudo apt-get install -y --no-install-recommends poppler-utils >>"$RUNNER_TEMP/d01-poppler.log" 2>&1 || { echo D01_PDF_TOOL=FAIL; exit 1; }
+          fi
+          command -v pdftotext >/dev/null
+          echo D01_PDF_TOOL=PASS
           python3 -m venv "$RUNNER_TEMP/d01-venv"
           "$RUNNER_TEMP/d01-venv/bin/pip" install --disable-pip-version-check Pillow==11.3.0 >"$RUNNER_TEMP/d01-pillow.log" 2>&1 || { echo D01_PILLOW=FAIL; exit 1; }
           echo D01_CAPTURE_SETUP=PASS
@@ -183,20 +188,46 @@ jobs:
           test "$ready" = 1 || { echo D01_ISOLATED_ORIGIN=FAIL; exit 1; }
           echo D01_ISOLATED_ORIGIN=PASS
           export D01_CAPTURE_PLAN="$RUNNER_TEMP/d01-plan.json" D01_CAPTURE_OUTPUT="$RUNNER_TEMP/d01-crops"
-          rc=0
-          "$RUNNER_TEMP/d01-venv/bin/python" scripts/capture-guide-fragments-firefox.py >"$RUNNER_TEMP/d01-browser.log" 2>&1 || rc=$?
-          grep -E '^D01_(CAPTURE_BROWSER=Firefox|CAPTURE_STAGE=[a-z-]+|CAPTURE_GROUP_BLOCKED=[a-z-]+:[A-Za-z0-9_]+|CAPTURE_DIAGNOSTIC=[a-z-]+:[A-Za-z0-9_]+:[0-9]+|GUIDE_CROP=[0-9]{3}/[a-z0-9-]+\.webp:[0-9]+x[0-9]+|GUIDE_MISSING=[0-9]{3}/[a-z0-9-]+\.webp:[A-Z_a-z0-9]+|GUIDE_CAPTURED=[0-9]+|GUIDE_ATTEMPTED=[0-9]+)$' "$RUNNER_TEMP/d01-browser.log" || true
-          grep -E '^D01_CALCULATOR_RECOVERY_(COMMITTED|RECONCILED)=PASS$' "$RUNNER_TEMP/d01-browser.log" || true
-          test -s "$D01_CAPTURE_OUTPUT/manifest.json" && test "$rc" -eq 0 || { echo D01_CAPTURE=FAIL; exit 1; }
-          grep -Fxq D01_CALCULATOR_RECOVERY_COMMITTED=PASS "$RUNNER_TEMP/d01-browser.log"
-          grep -Fxq D01_CALCULATOR_RECOVERY_RECONCILED=PASS "$RUNNER_TEMP/d01-browser.log"
-          ! grep -q '^D01_CAPTURE_GROUP_BLOCKED=' "$RUNNER_TEMP/d01-browser.log"
+          export D01_BATCH_ROOT="$RUNNER_TEMP/d01-batches"
+          for suite in calculator-storage calculator-recovery; do
+            rc=0
+            log="$RUNNER_TEMP/d01-$suite.log"
+            D01_CAPTURE_SUITE="$suite" D01_CAPTURE_OUTPUT="$D01_BATCH_ROOT/$suite/crops" "$RUNNER_TEMP/d01-venv/bin/python" scripts/capture-guide-fragments-firefox.py >"$log" 2>&1 || rc=$?
+            grep -E '^D01_(CAPTURE_BROWSER=Firefox|CAPTURE_STAGE=[a-z-]+|CAPTURE_GROUP_BLOCKED=[a-z-]+:[A-Za-z0-9_]+|CAPTURE_DIAGNOSTIC=[a-z-]+:[A-Za-z0-9_]+:[0-9]+|GUIDE_CROP=[0-9]{3}/[a-z0-9-]+\.webp:[0-9]+x[0-9]+|GUIDE_MISSING=[0-9]{3}/[a-z0-9-]+\.webp:[A-Z_a-z0-9]+|GUIDE_CAPTURED=[0-9]+|GUIDE_ATTEMPTED=[0-9]+)$' "$log" || true
+            grep -E '^D01_CALCULATOR_(STORAGE_(AREA|REOPEN|PDF)|RECOVERY_(COMMITTED|RECONCILED))=PASS$|^D01_CALCULATOR_STORAGE_READ=(GRANTS|AREA_LIST|AREA_SCOPE|AREA_READBACK|OBJECT_LIST|OBJECT_IDENTITY|OBJECT_READBACK|RPC|UNAVAILABLE)$|^D01_CALCULATOR_REOPEN_BOUNDS=[0-9-]+x[0-9-]+:[0-9]+x[0-9]+:(inside|outside)$' "$log" || true
+            test -s "$D01_BATCH_ROOT/$suite/crops/manifest.json" && test "$rc" -eq 0 || { echo D01_CAPTURE=FAIL; exit 1; }
+            ! grep -q '^D01_CAPTURE_GROUP_BLOCKED=' "$log"
+            if [ "$suite" = calculator-storage ]; then
+              grep -Fxq D01_CALCULATOR_STORAGE_AREA=PASS "$log"
+              grep -Fxq D01_CALCULATOR_STORAGE_REOPEN=PASS "$log"
+              grep -Fxq D01_CALCULATOR_STORAGE_PDF=PASS "$log"
+            else
+              grep -Fxq D01_CALCULATOR_RECOVERY_COMMITTED=PASS "$log"
+              grep -Fxq D01_CALCULATOR_RECOVERY_RECONCILED=PASS "$log"
+            fi
+          done
           node --input-type=module <<'JS'
-          import {readFileSync} from "node:fs";
-          const rows=JSON.parse(readFileSync(process.env.D01_CAPTURE_OUTPUT+"/manifest.json","utf8"));
-          const expected=["048/07-recovery.webp"];
-          if(!Array.isArray(rows)||rows.length!==1||rows.some(r=>r.sourceRevision!==process.env.D01_CAPTURE_REVISION)||JSON.stringify(rows.map(r=>r.guide+"/"+r.file).sort())!==JSON.stringify(expected))throw Error("D01_048_RECOVERY_INVENTORY");
-          console.log("D01_048_RECOVERY=1/1");
+          import {readFileSync,writeFileSync,mkdirSync,copyFileSync,lstatSync,readdirSync} from "node:fs";
+          import {join} from "node:path";
+          const root=process.env.D01_BATCH_ROOT,out=process.env.D01_CAPTURE_OUTPUT;
+          const suites={"calculator-storage":["048/02-area.webp","048/05-reopen.webp","048/09-pdf.webp"],"calculator-recovery":["048/07-recovery.webp"]};
+          const rows=[],seen=new Set(),files=[];
+          for(const [suite,expected] of Object.entries(suites)){
+            const dir=join(root,suite,"crops");
+            const batch=JSON.parse(readFileSync(join(dir,"manifest.json"),"utf8"));
+            if(!Array.isArray(batch)||batch.length!==expected.length||batch.some(r=>r.guide!=="048"||r.sourceRevision!==process.env.D01_CAPTURE_REVISION)||JSON.stringify(batch.map(r=>r.guide+"/"+r.file).sort())!==JSON.stringify(expected.slice().sort()))throw Error("D01_048_BATCH_INVENTORY");
+            if(JSON.stringify(readdirSync(dir).sort())!==JSON.stringify(["048","manifest.json"])||JSON.stringify(readdirSync(join(dir,"048")).sort())!==JSON.stringify(expected.map(x=>x.slice(4)).sort()))throw Error("D01_048_BATCH_FILES");
+            for(const r of batch){
+              const key=r.guide+"/"+r.file,src=join(dir,key);
+              if(seen.has(key)||!lstatSync(src).isFile())throw Error("D01_048_DUPLICATE_OR_FILE");
+              seen.add(key);rows.push(r);files.push([src,key]);
+            }
+          }
+          if(seen.size!==4)throw Error("D01_048_COMBINED_INVENTORY");
+          mkdirSync(join(out,"048"),{recursive:true,mode:0o700});
+          for(const [src,key] of files)copyFileSync(src,join(out,key));
+          writeFileSync(join(out,"manifest.json"),JSON.stringify(rows,null,2)+"\n",{mode:0o600});
+          console.log("D01_048_COMBINED=4/4");
           JS
       - name: Verify actual WebP bytes and guide integration
         id: verify
@@ -217,7 +248,14 @@ jobs:
           set -euo pipefail
           umask 077
           node scripts/guide-illustrations.mjs status >"$RUNNER_TEMP/d01-guide-status.json"
-          node --input-type=module -e 'import{readFileSync}from"node:fs";const r=JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/d01-guide-status.json","utf8"));if(r.guides!==66||r.planned!==564||r.integrated!==251||r.remaining!==313||r.completeGuides!==18||r.byGuide.find(x=>x.guide==='048')?.integrated!==6)throw Error("D01_TRANSIENT_GUIDE_INVENTORY");console.log("D01_TRANSIENT_GUIDES="+JSON.stringify({guides:r.guides,planned:r.planned,integrated:r.integrated,remaining:r.remaining,completeGuides:r.completeGuides,returned:0}))'
+          node --input-type=module <<'JS'
+          import {readFileSync} from "node:fs";
+          const r=JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/d01-guide-status.json","utf8"));
+          const g=r.byGuide.filter(x=>x.guide==="048");
+          if(r.guides!==66||r.planned!==564||r.integrated!==254||r.remaining!==310||r.completeGuides!==18||g.length!==1||g[0].planned!==10||g[0].integrated!==9||g[0].remaining!==1||g[0].complete!==false)throw Error("D01_TRANSIENT_GUIDE_INVENTORY");
+          console.log("D01_TRANSIENT_GUIDES="+JSON.stringify({guides:r.guides,planned:r.planned,integrated:r.integrated,remaining:r.remaining,completeGuides:r.completeGuides,returned:0}));
+          console.log("D01_048_TRANSIENT=9/10");
+          JS
           echo D01_IMAGE_RETURN=DISABLED_NO_PRIVATE_KEY_LOCATOR
       - name: Clean private source and temporary outputs
         if: always()
