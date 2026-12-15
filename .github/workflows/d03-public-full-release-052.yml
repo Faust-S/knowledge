@@ -2,7 +2,7 @@ name: D03 ArtBazy 0.5.2 complete isolated release qualification
 on:
   push:
     branches:
-      - 'ci/once/d03-public-full-release-052/044a43c7b3ead77121eabc64bce9da91b0b3d2e8'
+      - 'ci/once/d03-public-full-release-052/861d86f274b50fd19fec89391123897867942d67'
     paths:
       - '.github/ci-requests/d03-public-full-release-052.json'
 permissions:
@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
-      SITE_PIN: 044a43c7b3ead77121eabc64bce9da91b0b3d2e8
-      SITE_TREE: 2b895cb8a86c3cf591fc53fc42d63aabcbcc5a8d
+      SITE_PIN: 861d86f274b50fd19fec89391123897867942d67
+      SITE_TREE: a7c114c5794c875ba88570f0fc42416ccf44e2c8
       CORE_PIN: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       T2_PIN: 9c64951cd78411283e8a416641c36d71e169fc1d
@@ -42,13 +42,13 @@ jobs:
           node --input-type=module <<'JS'
           import {readFileSync} from 'node:fs';
           const q=JSON.parse(readFileSync('.github/ci-requests/d03-public-full-release-052.json','utf8')),e=process.env;
-          if(q.build!==true||q.t2!==e.T2_PIN||q.core!==e.CORE_PIN||q.assistant!==e.ASSISTANT_PIN||q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.profile!=='artbazy-052-full-release-local-zip-no-publication'||e.GITHUB_REF_NAME!=='ci/once/d03-public-full-release-052/044a43c7b3ead77121eabc64bce9da91b0b3d2e8')process.exit(1);
+          if(q.build!==true||q.t2!==e.T2_PIN||q.core!==e.CORE_PIN||q.assistant!==e.ASSISTANT_PIN||q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.profile!=='artbazy-052-full-release-local-zip-no-publication'||e.GITHUB_REF_NAME!=='ci/once/d03-public-full-release-052/861d86f274b50fd19fec89391123897867942d67')process.exit(1);
           console.log('ONE_TIME_REQUEST=PASS');
           JS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: 044a43c7b3ead77121eabc64bce9da91b0b3d2e8
+          ref: 861d86f274b50fd19fec89391123897867942d67
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -201,7 +201,9 @@ jobs:
           for(const c of [...new Set(s.match(/\b(?:ARTBAZY_[A-Z0-9_]{3,100}|T3_[A-Z0-9_]{3,100}|T2_[A-Z0-9_]{3,100}|TS[0-9]{4}|ERR_[A-Z0-9_]{3,80}|PASSPORT_INVALID|UNKNOWN_SERVICE|ORIGIN_MISMATCH|MISSING_LEVEL|ConnectError|SyntaxError|AssertionError|TypeError|ReferenceError)\b/g)||[])].slice(0,100))console.log('ERROR_CODE='+c);
           for(const l of s.split('\n'))if(/^ARTBAZY_COMPILED_GRAPH_(?:POLICY_VIOLATIONS|UNEXPECTED_MODULES)=/.test(l))console.log(l.slice(0,3500));
           JS
-            echo FULL_RELEASE=FAIL
+            echo FULL_RELEASE_EXIT_CODE="$status"
+          if test "$status" = 13; then echo UNSETTLED_TOP_LEVEL_AWAIT_SUSPECTED=YES; fi
+          echo FULL_RELEASE=FAIL
             exit "$status"
           fi
           echo FULL_RELEASE=PASS
