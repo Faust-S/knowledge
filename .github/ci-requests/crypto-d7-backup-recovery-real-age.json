@@ -1,0 +1,10 @@
+{
+  "workflow_id": "crypto-d7-backup-recovery-real-age",
+  "prepared_sha": "8b36015f993417f447d730ab3281f03bf79f0497",
+  "candidate_sha": "88810ffad6bb78312da41f140a4b33f6dd39dd9e",
+  "candidate_tree": "b531086fc829b17e9e24dd124e4daa8be8297446",
+  "original_probe_blob": "7ba998adbf5e008e1d69db395e6b63ebf69c3d58",
+  "probe_blob": "f0776e1bf4047ab8405479dfb74f5245ee97dae4",
+  "age_archive_sha256": "63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd",
+  "purpose": "One direct owner recipient and independent recovery key for original synthetic K036 bytes; no private source or product admission."
+}
