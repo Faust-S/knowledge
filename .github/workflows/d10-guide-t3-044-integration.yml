@@ -1,4 +1,4 @@
-name: D10 seller guides - native selector correction and isolated signed TEST fixture
+name: D10 seller guides - qualify exact capture-only delta and signed TEST fixture
 on:
   push:
     branches: ['ci/once/d10-guide-t3-044-integration/*']
@@ -64,8 +64,10 @@ jobs:
           git -C site diff --exit-code 0f5fc4e9baa305987fac2d5d06137e30712d32c8 HEAD -- runtime/t3-platform src/services src/features src/components/service public/artbazi-ui.js bun.lock >/dev/null
           test "$(gh api repos/Faust-S/knowledge/actions/runs/49571605688 --jq .conclusion)" = success
           test "$(gh api repos/Faust-S/knowledge/actions/runs/49571605688 --jq .head_sha)" = 6e8929fd405e5f9cfe25ba39ac092865613d2601
-          test "$(git -C site diff --name-only 4a4293d25a6c9d8ed946fb1101e79e7f2049d7a4 HEAD)" = "$(printf '%s\n' 'docs/D10_GUIDE_T3_044_INTEGRATION_RU.md' 'docs/d10-guide-t3-044-current-illustrations.json' 'public/assets/instructions/decision-continuation/branch.png' 'public/assets/instructions/decision-continuation/counts.png' 'public/assets/instructions/decision-continuation/new.png' 'public/assets/instructions/decision-continuation/reopen.png' 'public/assets/instructions/decision-continuation/return.png' 'public/assets/instructions/decision-continuation/root.png' 'public/assets/instructions/decision-continuation/save.png' 'public/assets/instructions/decision-continuation/start.png' 'public/assets/instructions/plan-action/filter.png' 'public/assets/instructions/plan-review/reopen.png' 'public/assets/instructions/plan-review/save.png' 'src/data/instruction-screenshots.ts')"
-          git -C site diff --exit-code 4a4293d25a6c9d8ed946fb1101e79e7f2049d7a4 HEAD -- runtime scripts src/components src/features src/services bun.lock public/artbazi-ui.js >/dev/null
+          test "$(git -C site diff --name-only 4a4293d25a6c9d8ed946fb1101e79e7f2049d7a4 HEAD)" = "$(printf '%s\n' 'docs/D10_GUIDE_T3_044_INTEGRATION_RU.md' 'docs/d10-guide-t3-044-current-illustrations.json' 'public/assets/instructions/decision-continuation/branch.png' 'public/assets/instructions/decision-continuation/counts.png' 'public/assets/instructions/decision-continuation/new.png' 'public/assets/instructions/decision-continuation/reopen.png' 'public/assets/instructions/decision-continuation/return.png' 'public/assets/instructions/decision-continuation/root.png' 'public/assets/instructions/decision-continuation/save.png' 'public/assets/instructions/decision-continuation/start.png' 'public/assets/instructions/plan-action/filter.png' 'public/assets/instructions/plan-review/reopen.png' 'public/assets/instructions/plan-review/save.png' 'scripts/capture-instruction-fragments.py' 'src/data/instruction-screenshots.ts')"
+          git -C site diff --exit-code 4a4293d25a6c9d8ed946fb1101e79e7f2049d7a4 HEAD -- runtime scripts src/components src/features src/services bun.lock public/artbazi-ui.js >/dev/null ':(exclude)scripts/capture-instruction-fragments.py'
+          test "$(git -C site rev-parse HEAD:scripts/capture-instruction-fragments.py)" = '702aee779b324cceda4ddd0ed532f0df6fb16af6'
+          echo D10_EXACT_CAPTURE_ONLY_DELTA=PASS
           test "$(git -C site rev-parse HEAD:runtime/artbazi-module/runtime/plan-action.d.mts)" = 'd68296ba3541dd7c00cf70c1a415f7c58ad327d5'
           test "$(git -C site rev-parse HEAD:runtime/artbazi-module/runtime/plan-action.mjs)" = 'ed3a623f29eb0674349817001c367d7efc4ada96'
           test "$(git -C site rev-parse HEAD:runtime/artbazi-module/tests/plan-action.test.mjs)" = 'fa9be67ba480bfebbbf2ba71b9394e7cf49d9a1c'
