@@ -1,0 +1,904 @@
+name: D09 HOP 0.5.2 spatial inventory and cumulative product qualification
+on:
+  push:
+    branches: ['ci/once/d09-hop-052-spatial-inventory-qualification/**']
+    paths: ['.github/ci-requests/d09-hop-052-spatial-inventory-qualification.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: d09-hop-functional-qualification
+  cancel-in-progress: false
+jobs:
+  hosting:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 85
+    env:
+      SITE_PIN: fc9ae07249d45518d618159e6b09c45609a2974e
+      SUBJECT_PIN: 51061897fb927ce45acc9c17566e758a25effedf
+      D09_HOP_051_RASTER_WITNESS: '1'
+      D09_HOP_051_RGBA_WITNESS: '1'
+      D09_HOP_051_COMPRESSED_WITNESS: '1'
+      D09_HOP_051_COMPACT_WITNESS: '1'
+      D09_HOP_051_PNG8_WITNESS: '1'
+      D09_HOP_051_DETAILED_PLAYBACK_WITNESS: '1'
+      D09_HOP_051_DETAILED_DRAFT_WITNESS: '1'
+      D09_HOP_051_DETAILED_SAVE_WITNESS: '1'
+      D09_HOP_051_DETAILED_PLAYER_WITNESS: '1'
+      D09_HOP_051_DETAILED_BANK_WITNESS: '1'
+      D09_HOP_051_DETAILED_EXPRESSION_WITNESS: '1'
+      D09_HOP_051_DETAILED_SCENARIO_WITNESS: '1'
+      D09_HOP_051_DETAILED_VISEME_WITNESS: '1'
+      D09_HOP_051_ARTICULATION_TIMELINE_WITNESS: '1'
+      D09_HOP_051_SPEECH_ARTICULATION_WITNESS: '1'
+      D09_HOP_051_WAV_ARTICULATION_WITNESS: '1'
+      D09_HOP_051_SAVED_AUDIO_WITNESS: '1'
+      D09_HOP_051_INDIVIDUAL_SPEECH_WITNESS: '1'
+      D09_HOP_051_PREPARED_SPEECH_WITNESS: '1'
+      D09_HOP_051_CONTINUOUS_SPEECH_WITNESS: '1'
+      T3_PIN: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+      ASSISTANT_PIN: 299c3424140826f233fad65b9a06c0e6f1bc60bb
+      D09_ORIGIN: https://hop.iwxa.ru:9443
+      D09_PREVIEW_PRODUCTION_LOOPBACK: '1'
+      D09_T3_043_RECOVERY_WITNESS: '1'
+      D09_T3_ALLOW_REAL_MODEL: '0'
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-harness
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Admit one pinned request
+        working-directory: ci-harness
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-052-spatial-inventory-qualification --profile hop-052-spatial-inventory-product-recovery --revision site="$SITE_PIN" --revision subject="$SUBJECT_PIN" --revision platform="$T3_PIN" --revision assistant="$ASSISTANT_PIN"
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/hop.iwxa.ru
+          ref: fc9ae07249d45518d618159e6b09c45609a2974e
+          token: ${{ secrets.DOMEN }}
+          path: private-site
+          fetch-depth: 2
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/hop
+          ref: ${{ env.SUBJECT_PIN }}
+          token: ${{ secrets.DOMEN }}
+          path: private-subject
+          fetch-depth: 1
+          persist-credentials: false
+          show-progress: false
+          sparse-checkout: |
+            src/lib
+            tests
+            models
+      - name: Verify exact spatial canon and site parity
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C private-subject rev-parse HEAD)" = "$SUBJECT_PIN"
+          test "$(git -C private-subject rev-parse 'HEAD^{tree}')" = 2db7244f57dd70eaeca2f7ffd3e8affe5d1e5a6d
+          test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
+          test "$(git -C private-site rev-parse HEAD^)" = 0397be26645052fc7f9c6b888df32ff4d02ad74a
+          test "$(git -C private-site diff --name-only HEAD^ HEAD)" = $'docs/D09_HOP_052_DEVELOPMENT_RU.md\npackage.json\npublic/assets/hop-assistant-skills.json\nruntime/t3-platform/0.4.4/release.json\nsrc/components/player/ProjectPlayer.tsx\nsrc/components/player/SpatialSceneBoard.tsx\nsrc/components/player/__tests__/SpatialInventory.test.tsx\nsrc/content/public-pages.ts\nsrc/lib/__tests__/spatial-package-native.test.ts\nsrc/lib/__tests__/spatial-runtime.test.ts\nsrc/lib/spatial-inventory.ts\nsrc/lib/spatial-scene.ts\nsrc/lib/workspace-runtime.ts\ntests/d09-spatial-inventory.test.mjs\ntests/d09-spatial-scene.browser.mjs'
+          test "$(git -C private-site rev-parse HEAD:src/components/workspace/__tests__/SpatialSceneAssistant.test.tsx)" = 0c6e095eb0f82ce1ab7552dcb078dd111d25a089
+          echo D09_SPATIAL_INVENTORY_DELTA=PASS
+          for file in src/lib/spatial-inventory.ts tests/d09-spatial-inventory.test.mjs src/lib/spatial-grid.ts src/lib/spatial-map.ts src/lib/spatial-scene.ts src/lib/spatial-authoring.ts src/lib/spatial-assistant.ts src/lib/spatial-entities.ts tests/d09-spatial-entities.test.mjs tests/d09-spatial-layout.test.mjs src/lib/__tests__/spatial-layout-native.test.ts tests/d09-spatial-assistant.test.mjs tests/d09-spatial-grid.test.mjs tests/d09-spatial-scene.test.mjs tests/d09-spatial-authoring.test.mjs src/lib/__tests__/spatial-runtime.test.ts src/lib/__tests__/spatial-authoring-native.test.ts src/lib/__tests__/spatial-package-native.test.ts; do
+            test "$(git -C private-subject rev-parse "HEAD:$file")" = "$(git -C private-site rev-parse "HEAD:$file")"
+          done
+          test "$(git -C private-site rev-parse HEAD:tests/d09-spatial-scene.browser.mjs)" = a8e0ba020fc4f3582e2ab8f51c86ad1c12368cc6
+          test "$(git -C private-subject rev-parse HEAD:models/assistant-skills.json)" = "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)"
+          echo D09_SPATIAL_SKILLS_PARITY=PASS
+          echo D09_SPATIAL_EXACT_PAIR=PASS
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: ${{ env.T3_PIN }}
+          path: original-platform
+          persist-credentials: false
+          sparse-checkout: packages/t3-core
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: ${{ env.ASSISTANT_PIN }}
+          token: ${{ secrets.DOMEN }}
+          path: private-assistant
+          persist-credentials: false
+          show-progress: false
+          sparse-checkout: browser-local-inference/domain-assistant
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: iwxa-t3-044-exchange-recovery-candidate
+          run-id: 48812869587
+          repository: Faust-S/knowledge
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/hop-input
+      - name: Build pinned local HTTPS dist with original platform
+        env:
+          D09_T3_CORE_SOURCE: ${{ github.workspace }}/original-platform/packages/t3-core
+          D09_T3_ASSISTANT_SOURCE: ${{ github.workspace }}/private-assistant
+          D09_T3_PLATFORM_ARCHIVE: ${{ runner.temp }}/hop-input/platform-inputs.zip
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN" || { echo D09_PIN_SITE_COMMIT=FAIL; exit 1; }
+          echo D09_PIN_SITE_COMMIT=PASS
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 145a723701cb8e0341812f5b11f3aeb707a15514 || { echo D09_PIN_SITE_TREE=FAIL; exit 1; }
+          echo D09_PIN_SITE_TREE=PASS
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/stage-audio-document.test.ts)" = 4047cf62de1df67f3693b4edf472023efc34308f || { echo D09_PIN_LINE_SPEECH_DOCUMENT_TEST=FAIL; exit 1; }
+          echo D09_PIN_LINE_SPEECH_DOCUMENT_TEST=PASS
+          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = 5ed5a9cbd3050bf00ee9c52738951f5f586adce3 || { echo D09_PIN_ASSISTANT_SKILLS_BLOB=FAIL; exit 1; }
+          echo D09_PIN_ASSISTANT_SKILLS_BLOB=PASS
+          test "$(git -C original-platform rev-parse 'HEAD^{tree}')" = 6e6ab36a94bfe71fe4104573b7034e85127cc76d || { echo D09_PIN_T3_TREE=FAIL; exit 1; }
+          echo D09_PIN_T3_TREE=PASS
+          test "$(git -C original-platform rev-parse HEAD)" = "$T3_PIN" || { echo D09_PIN_T3_COMMIT=FAIL; exit 1; }
+          echo D09_PIN_T3_COMMIT=PASS
+          test "$(git -C private-assistant rev-parse HEAD)" = "$ASSISTANT_PIN" || { echo D09_PIN_ASSISTANT_COMMIT=FAIL; exit 1; }
+          echo D09_PIN_ASSISTANT_COMMIT=PASS
+          test "$(git -C original-platform rev-parse HEAD:packages/t3-core)" = a1ea4a5939b409572f8c5c6b4410031728e70665 || { echo D09_PIN_T3_CORE_TREE=FAIL; exit 1; }
+          echo D09_PIN_T3_CORE_TREE=PASS
+          test "$(git -C private-assistant rev-parse 'HEAD^{tree}')" = db113c87fc718bfd374ef34b41bbdef16fc48642 || { echo D09_PIN_ASSISTANT_TREE=FAIL; exit 1; }
+          echo D09_PIN_ASSISTANT_TREE=PASS
+          if ! test -f "$D09_T3_PLATFORM_ARCHIVE"; then
+            input="$(find "$RUNNER_TEMP/hop-input" -type f -name platform-inputs.zip -print)"
+            test -f "$input"
+            install -m 600 "$input" "$D09_T3_PLATFORM_ARCHIVE"
+          fi
+          printf '%s  %s\n' 9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb "$D09_T3_PLATFORM_ARCHIVE" | sha256sum -c --status
+          export PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome || command -v google-chrome-stable)"
+          test -x "$PUPPETEER_EXECUTABLE_PATH"
+          cd private-site
+          summarize_failure() {
+            python3 - "$1" <<'PY'
+          from pathlib import Path
+          import re, sys
+          s = Path(sys.argv[1]).read_text(encoding="utf-8", errors="replace")
+          s = re.sub(r"\x1b\[[0-9;]*m", "", s)
+          checks = [
+            ("prerender",r"\btsx scripts/prerender\.ts\b"),
+            ("featured-library",r"\btsx scripts/build-featured-work-library\.ts\b"),
+            ("recipient",r"\bbuild:recipient-offline\b"),
+            ("types",r"(?:\btsc --noEmit\b|\b(?:typecheck|check:types)\b)"),
+            ("assembly",r"(?:\bD09_INTEGRATED_SITE_ASSEMBLED_NOT_QUALIFIED\b|\bD09_SITE_ONLY_[A-Z0-9_]+)"),
+            ("retained-t3",r"\bD09_T3_RETAINED_HOST_SOURCE_AND_BYTES=PASS\b"),
+            ("vite",r"\bvite (?:v\d|build)\b"),
+          ]
+          stages = [(m.start(), label) for label,rx in checks for m in re.finditer(rx,s)]
+          print("BUILD_LAST_STAGE=" + (max(stages)[1] if stages else "unknown"))
+          m = list(re.finditer(r"\[prerender\] done\. ok=(\d{1,6}) fail=(\d{1,6})",s))
+          if m:
+              print("PRERENDER_OK=" + m[-1][1]); print("PRERENDER_FAILED=" + m[-1][2])
+          failures = {
+            "BROWSER_TIMEOUT": r"(?:Navigation timeout|TimeoutError|Timed out after)",
+            "BROWSER_LAUNCH": r"(?:Failed to launch the browser process|Could not find Chrome|Browser was not found)",
+            "BROWSER_PAGE": r"(?:pageerror:|console\.error:)",
+            "BROWSER_REQUEST": r"(?:request failed:|net::ERR_)",
+            "ROUTE_CONTENT": r"(?:missing (?:text|keyword|h1)|body text|internal links)",
+            "RESOURCE_LIMIT": r"(?:JavaScript heap out of memory|ENOSPC|ENOMEM|SIGKILL)",
+            "FILESYSTEM": r"(?:ENOENT|EACCES|EEXIST)",
+            "TYPECHECK": r"\berror TS\d{4}\b",
+          }
+          print("BUILD_FAILURE_FLAGS=" + (",".join(k for k,rx in failures.items() if re.search(rx,s,re.I)) or "NONE"))
+          codes = re.findall(r"\b(?:Error: )((?:D09|T3|T2)_[A-Z0-9_]{5,85})(?![A-Za-z0-9_/.-])",s)
+          if codes: print("BUILD_INTERNAL_ERROR=" + codes[-1])
+          allow={"spatial-inventory.ts","SpatialInventory.test.tsx","spatial-grid.ts","spatial-map.ts","spatial-scene.ts","spatial-authoring.ts","spatial-assistant.ts","spatial-entities.ts","spatial-layout-native.test.ts","SpatialSceneEntities.test.tsx","SpatialEntityGlyph.tsx","HopT2Port.ts","hop-t2-port.d.ts","site-host-port.ts","SpatialSceneAssistant.tsx","SpatialSceneAssistant.test.tsx","spatial-runtime.test.ts","spatial-authoring-native.test.ts","spatial-package-native.test.ts","SpatialSceneEditor.tsx","SpatialSceneEditor.test.tsx","SpatialSceneBoard.tsx","SceneSettingsPanel.tsx","project-model.ts","workspace-runtime.ts","variable-references.ts","variable-references.test.ts","action-rules.ts","ActionsInspector.tsx","project-validator.ts","stage-audio-command.ts","stage-audio-action-runtime.test.ts","StageAudioLibraryEditor.test.tsx","asset-api.ts","stage-audio-player.ts","stage-speech-transition-project.ts","StageLineSpeechEditor.tsx","stage-audio-player.test.ts","stage-audio-project.test.ts","stage-audio-native-transfer.test.ts","stage-audio-transfer.ts","stage-audio-transfer.test.ts","character-file.ts","character-file.test.ts","SavedStageAudio.tsx","ProjectPlayer.tsx","SceneRenderer.tsx","ProjectPlayer.saved-stage-audio.test.tsx","ExternalStageTransferPanel.tsx","ExternalStageTransferPanel.test.tsx","stage-transfer.ts"}
+          for file,line,column,code in sorted(set(re.findall(r"(?m)^([^\r\n(]+)\((\d+),(\d+)\): error (TS\d{4})",s)))[:40]:
+              name=Path(file.strip()).name
+              print("D09_TYPECHECK_LOCATION="+(name if name in allow else "other")+":"+code+":"+line+":"+column)
+          PY
+          }
+          wrap() {
+            local label="$1" log; shift; log="$RUNNER_TEMP/hop-${label}.log"
+            if "$@" >"$log" 2>&1; then
+              echo "${label}=PASS"
+            else
+              echo "${label}=FAIL"; summarize_failure "$log"; exit 1
+            fi
+          }
+          wrap HOP_DEPENDENCIES npm ci --no-audit --no-fund
+          wrap HOP_TYPECHECK npm run typecheck
+          wrap HOP_SPATIAL_BROWSER_SYNTAX node --check tests/d09-spatial-scene.browser.mjs
+          wrap HOP_SPATIAL_NODE node --experimental-strip-types --test --test-reporter=tap tests/d09-spatial-grid.test.mjs tests/d09-spatial-scene.test.mjs tests/d09-spatial-authoring.test.mjs tests/d09-spatial-assistant.test.mjs tests/d09-spatial-entities.test.mjs tests/d09-spatial-layout.test.mjs tests/d09-spatial-inventory.test.mjs
+          spatial_node_log="$RUNNER_TEMP/hop-HOP_SPATIAL_NODE.log"
+          grep -Fxq '# tests 75' "$spatial_node_log"
+          grep -Fxq '# pass 75' "$spatial_node_log"
+          grep -Fxq '# fail 0' "$spatial_node_log"
+          echo D09_SPATIAL_NODE_75=PASS
+          wrap HOP_PIN_TESTS node --test tests/d09-host-source-identity.test.mjs tests/d09-offline-inventory.test.mjs tests/d09-hosting-dist.test.mjs
+          node --check tests/d09-original-t2-project-save.browser.mjs
+          node --check tests/support/d09-saved-stage-audio-witness.mjs
+          node --check tests/support/d09-guided-artwork-inventory.mjs
+          wrap HOP_GUIDED_ARTWORK_INVENTORY node --test --test-reporter=tap tests/d09-guided-artwork-inventory.test.mjs
+          artwork_log="$RUNNER_TEMP/hop-HOP_GUIDED_ARTWORK_INVENTORY.log"
+          if grep -Fxq '# tests 11' "$artwork_log" && grep -Fxq '# pass 11' "$artwork_log"; then
+            echo D09_GUIDED_ARTWORK_INVENTORY_11=PASS
+          else
+            echo D09_GUIDED_ARTWORK_INVENTORY_11=FAIL
+            exit 1
+          fi
+          node --check tests/support/d09-speech-route-topology.mjs
+          node --check tests/support/d09-speech-window-trace.mjs
+          wrap HOP_DIALOGUE_MOTION_CACHE node --experimental-strip-types --test --test-reporter=tap tests/d09-dialogue-motion-cache.test.mjs
+          cache_log="$RUNNER_TEMP/hop-HOP_DIALOGUE_MOTION_CACHE.log"
+          if grep -Fxq '# tests 4' "$cache_log" && grep -Fxq '# pass 4' "$cache_log"; then
+            echo D09_DIALOGUE_MOTION_CACHE_4=PASS
+          else
+            echo D09_DIALOGUE_MOTION_CACHE_4=FAIL
+            exit 1
+          fi
+          wrap HOP_SPEECH_WINDOW_TRACE node --test --test-reporter=tap tests/d09-speech-window-trace.test.mjs
+          trace_log="$RUNNER_TEMP/hop-HOP_SPEECH_WINDOW_TRACE.log"
+          if grep -Fxq '# tests 4' "$trace_log" && grep -Fxq '# pass 4' "$trace_log"; then
+            echo D09_SPEECH_WINDOW_TRACE_4=PASS
+          else
+            echo D09_SPEECH_WINDOW_TRACE_4=FAIL
+            exit 1
+          fi
+          wrap HOP_SPEECH_ROUTE_TOPOLOGY node --test --test-reporter=tap tests/d09-speech-route-topology.test.mjs
+          route_log="$RUNNER_TEMP/hop-HOP_SPEECH_ROUTE_TOPOLOGY.log"
+          if grep -Fxq '# tests 23' "$route_log" && grep -Fxq '# pass 23' "$route_log" && test "$(grep -Ec '^ok [0-9]+ - physical speech route accepts ' "$route_log")" = 4 && test "$(grep -Ec '^ok [0-9]+ - physical speech route rejects ' "$route_log")" = 19; then
+            echo D09_SPEECH_ROUTE_TOPOLOGY_23=PASS
+          else
+            echo D09_SPEECH_ROUTE_TOPOLOGY_23=FAIL
+            exit 1
+          fi
+          wrap HOP_SPEECH_TOPOLOGY node --experimental-strip-types --test --test-reporter=tap tests/d09-stage-speech-binding.test.mjs
+          topology_log="$RUNNER_TEMP/hop-HOP_SPEECH_TOPOLOGY.log"
+          if grep -Fxq '# tests 22' "$topology_log" && grep -Fxq '# pass 22' "$topology_log" && test "$(grep -Ec '^ok [0-9]+ - physical isolation topology ' "$topology_log")" = 14; then
+            echo D09_SPEECH_TOPOLOGY_14=PASS
+          else
+            echo D09_SPEECH_TOPOLOGY_14=FAIL
+            exit 1
+          fi
+          test "$(git rev-parse HEAD:runtime/t3-platform/0.4.4/release.json)" = 5ad138ed77647ce11901eaf53f04a24ce7fca89e
+          python3 - <<'PY'
+          import json,subprocess
+          from pathlib import Path
+          p="runtime/t3-platform/0.4.4/release.json"
+          previous=json.loads(subprocess.check_output(["git","show","HEAD^:"+p],text=True))
+          current=json.loads(Path(p).read_text())
+          old=previous.pop("skills")
+          new=current.pop("skills")
+          assert previous==current
+          assert old["sourceCommit"]=="9a11049eaa026d42449a11d145d3da329aca3422"
+          assert old["blob"]=="393b8bda14d2248174b50e8a63e95f006315b913"
+          assert new=={**old,"sourceCommit":"51061897fb927ce45acc9c17566e758a25effedf","blob":"5ed5a9cbd3050bf00ee9c52738951f5f586adce3"}
+          print("D09_T3_044_UNCHANGED_PIN=PASS")
+          print("D09_SPATIAL_SUBJECT_SKILLS_PIN=PASS")
+          PY
+          wrap HOP_T3_INPUTS npm run t3:prepare
+          grep -Eq '^D09_T3_ASSISTANT_GUIDANCE=\{.*"spatialProposalContext":"PASS"\}$' "$RUNNER_TEMP/hop-HOP_T3_INPUTS.log"
+          echo D09_SPATIAL_ORIGINAL_PROTOCOL=PASS
+          wrap HOP_REMIX_ACTION_IDENTITY ./node_modules/.bin/tsx --test --test-reporter=tap tests/d09-remix-asset-links.test.mjs
+          remix_log="$RUNNER_TEMP/hop-HOP_REMIX_ACTION_IDENTITY.log"
+          if grep -Fxq '# tests 4' "$remix_log" && grep -Fxq '# pass 4' "$remix_log" && test "$(grep -Ec '^ok [0-9]+ - expanded dialogue entrance action IDs follow native owners through repeated Remix$' "$remix_log")" = 1; then
+            echo D09_REMIX_ACTION_IDENTITY=PASS
+          else
+            echo D09_REMIX_ACTION_IDENTITY=FAIL
+            exit 1
+          fi
+          unset D09_T3_CORE_SOURCE D09_T3_ASSISTANT_SOURCE D09_T3_PLATFORM_ARCHIVE
+          spatial_failed=0
+          if ./node_modules/.bin/vitest run src/lib/__tests__/spatial-runtime.test.ts src/lib/__tests__/spatial-authoring-native.test.ts src/lib/__tests__/spatial-package-native.test.ts src/components/workspace/__tests__/SpatialSceneEditor.test.tsx src/components/workspace/__tests__/SpatialSceneAssistant.test.tsx src/lib/__tests__/spatial-layout-native.test.ts src/components/workspace/__tests__/SpatialSceneEntities.test.tsx src/components/player/__tests__/SpatialInventory.test.tsx --reporter=json --outputFile="$RUNNER_TEMP/hop-spatial-early.json" >"$RUNNER_TEMP/hop-spatial-early.log" 2>&1; then echo D09_SPATIAL_EARLY=PASS; else echo D09_SPATIAL_EARLY=FAIL; spatial_failed=1; fi
+          python3 - "$RUNNER_TEMP/hop-spatial-early.json" EARLY <<'PY'
+          import json,sys
+          from pathlib import Path
+          p=Path(sys.argv[1]); mode=sys.argv[2]
+          report=json.loads(p.read_text()) if p.is_file() else {}
+          expected={"spatial-runtime.test.ts":3,"spatial-authoring-native.test.ts":3,"spatial-package-native.test.ts":3,"SpatialSceneEditor.test.tsx":2,"SpatialSceneAssistant.test.tsx":5,"spatial-layout-native.test.ts":3,"SpatialSceneEntities.test.tsx":2,"SpatialInventory.test.tsx":1}
+          good=True
+          for name,count in expected.items():
+              suites=[s for s in report.get("testResults",[]) if Path(s.get("name","")).name==name]
+              statuses=[a.get("status") for s in suites for a in s.get("assertionResults",[])]
+              ok=len(suites)==1 and statuses==["passed"]*count
+              print("D09_SPATIAL_"+mode+"_SUITE="+json.dumps({"suite":name,"required":count,"passed":statuses.count("passed"),"result":"PASS" if ok else "FAIL"}))
+              for i,status in enumerate(statuses,1):
+                  if status!="passed": print("D09_SPATIAL_"+mode+"_FAILURE="+json.dumps({"suite":name,"ordinal":i}))
+              good=good and ok
+          if not good: sys.exit(1)
+          PY
+          test "$spatial_failed" = 0
+          # Generated featured/standalone inputs and the pinned platform must
+          # exist before the focused tests. Full regression remains mandatory.
+          early_failed=0
+          if ./node_modules/.bin/vitest run src/lib/__tests__/stage-audio-library.test.ts src/lib/__tests__/stage-audio-project.test.ts src/lib/__tests__/stage-audio-document.test.ts src/lib/__tests__/stage-audio-transfer.test.ts src/lib/__tests__/stage-audio-native-transfer.test.ts src/lib/__tests__/stage-audio-player.test.ts src/lib/__tests__/stage-audio-action-runtime.test.ts src/lib/__tests__/variable-references.test.ts src/integrations/pixel/character-file.test.ts src/components/workspace/__tests__/ExternalStageTransferPanel.test.tsx src/components/player/__tests__/ProjectPlayer.saved-stage-audio.test.tsx src/components/workspace/inspector/__tests__/StageAudioLibraryEditor.test.tsx src/lib/__tests__/stage-audio-rehearsal.test.ts src/hop-core/package/__tests__/package.test.ts --reporter=json --outputFile="$RUNNER_TEMP/hop-audio-early.json" >"$RUNNER_TEMP/hop-audio-early.log" 2>&1; then echo D09_AUDIO_EARLY=PASS; else echo D09_AUDIO_EARLY=FAIL; early_failed=1; fi
+          python3 - "$RUNNER_TEMP/hop-audio-early.json" <<'PY'
+          import json,re,sys
+          from pathlib import Path
+          p=Path(sys.argv[1])
+          if p.exists():
+              r=json.loads(p.read_text())
+              print("D09_AUDIO_EARLY_COUNTS="+json.dumps({k:r.get(k) for k in ("numTotalTests","numPassedTests","numFailedTests","numPendingTests","numTotalTestSuites","numPassedTestSuites")}))
+              names={"stage-audio-library.test.ts","stage-audio-project.test.ts","stage-audio-document.test.ts","stage-audio-transfer.test.ts","stage-audio-native-transfer.test.ts","stage-audio-player.test.ts","stage-audio-action-runtime.test.ts","variable-references.test.ts","character-file.test.ts","ExternalStageTransferPanel.test.tsx","ProjectPlayer.saved-stage-audio.test.tsx","StageAudioLibraryEditor.test.tsx","stage-audio-rehearsal.test.ts","package.test.ts"}
+              for suite in r.get("testResults",[]):
+                  name=Path(suite.get("name","unknown")).name
+                  if name not in names: continue
+                  entries=suite.get("assertionResults",[])
+                  print("D09_AUDIO_EARLY_SUITE="+json.dumps({"suite":name,"passed":sum(t.get("status")=="passed" for t in entries),"failed":sum(t.get("status")=="failed" for t in entries),"status":suite.get("status")}))
+                  if suite.get("status")=="failed" and not entries:
+                      message=str(suite.get("message",""))
+                      flags=[flag for flag,pattern in (("NOT_FUNCTION",r"is not a function"),("UNDEFINED",r"undefined"),("TDZ",r"before initialization|uninitialized"),("MISSING_EXPORT",r"does not provide an export|not exported|No .* export"),("MISSING_MODULE",r"Cannot find module|Failed to resolve import"),("SYNTAX",r"SyntaxError|TransformError"),("TYPE",r"TypeError"),("REFERENCE",r"ReferenceError"),("SDK_BINDING",r"collectAssetUsages|asset-api|replaceAssetBytes")) if re.search(pattern,message,re.I)]
+                      known=names|{"asset-api.ts","asset-transactions.ts","stage-audio-player.ts","stage-transfer.ts","project-model.ts","stage-audio-project.ts","stage-audio-library.ts","index.ts"}
+                      locations=sorted(set((file,int(line),int(col)) for file,line,col in re.findall(r"([A-Za-z0-9_.-]+\.tsx?):(\d{1,5}):(\d{1,5})",message) if file in known))[:10]
+                      print("D09_AUDIO_EARLY_LOAD_FAILURE="+json.dumps({"suite":name,"flags":flags,"locations":locations}))
+                  for index,entry in enumerate(entries,1):
+                      if entry.get("status")!="failed": continue
+                      messages="\n".join(str(x) for x in entry.get("failureMessages",[]))
+                      kind=next((x for x in ("TypeError","ReferenceError","RangeError","AssertionError","SyntaxError") if x in messages),"other")
+                      locations=sorted(set((int(line),int(col)) for line,col in re.findall(re.escape(name)+r":(\d{1,5}):(\d{1,5})",messages)))[:8]
+                      flags=[flag for flag,pattern in (("NOT_FUNCTION",r"is not a function"),("UNDEFINED",r"undefined"),("TIMEOUT",r"timeout|timed out"),("MISSING_MODULE",r"Cannot find module|Failed to resolve import"),("SDK_BINDING",r"collectAssetUsages|deleteUnusedAsset|replaceAssetBytes")) if re.search(pattern,messages,re.I)]
+                      print("D09_AUDIO_EARLY_FAILURE="+json.dumps({"suite":name,"ordinal":index,"category":kind,"locations":locations,"flags":flags}))
+          PY
+          python3 - "$RUNNER_TEMP/hop-audio-early.json" <<'PY'
+          import json,sys
+          from pathlib import Path
+          p=Path(sys.argv[1])
+          matches=[]
+          if p.is_file():
+              r=json.loads(p.read_text())
+              for suite in r.get("testResults",[]):
+                  if Path(suite.get("name","")).name!="stage-audio-project.test.ts": continue
+                  for entry in suite.get("assertionResults",[]):
+                      title=entry.get("title") or entry.get("fullName") or ""
+                      if title.endswith("preserves three shared WAV lanes in a physical reader remix and permits independent editing"):
+                          matches.append(entry.get("status"))
+          ok=matches==["passed"]
+          print("D09_SAVED_AUDIO_REMIX_NATIVE_EARLY="+("PASS" if ok else "FAIL"))
+          exported=[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="stage-audio-project.test.ts" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith("exports a library-authored three-lane WAV through the same verified dry-run used by T2")] if p.is_file() else []
+          export_ok=exported==["passed"]
+          print("D09_SAVED_AUDIO_T2_EXPORT_EARLY="+("PASS" if export_ok else "FAIL"))
+          canonical=[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="package.test.ts" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith("accepts reordered JSON members from native WAV metadata without accepting changed content")] if p.is_file() else []
+          canonical_ok=canonical==["passed"]
+          print("D09_SAVED_AUDIO_CANONICAL_ROUNDTRIP_EARLY="+("PASS" if canonical_ok else "FAIL"))
+          integrity=[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="stage-audio-project.test.ts" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith("rejects missing, truncated and altered managed WAV bytes before issuing a verified export or save receipt")] if p.is_file() else []
+          integrity_ok=integrity==["passed"]
+          print("D09_SAVED_AUDIO_WAV_INTEGRITY_EARLY="+("PASS" if integrity_ok else "FAIL"))
+          command_titles=["admits only bounded native audio command parameters without implicit source or lane fallback","executes only authorized prepared native lanes, restarts independently and rejects stale targets","rolls back selected lanes when a native synchronous start is rejected","dispatches only to the current stage, never queues an unprepared command or authorizes play itself"]
+          command_results=[[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="stage-audio-player.test.ts" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith(title)] for title in command_titles] if p.is_file() else []
+          command_ok=command_results==[["passed"]]*len(command_titles)
+          runtime_titles=["uses the normal action order and conditions, without mutating the input state","fails closed for missing permission, target check, malformed params, hidden target or wrong scene","invalidates prior intent on hide, ancestor hide, scene transition or finish, including hide then show","repeated events have fresh tokens; acknowledgement cannot delete a newer command"]
+          runtime_results=[[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="stage-audio-action-runtime.test.ts" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith(title)] for title in runtime_titles] if p.is_file() else []
+          player_results=[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="ProjectPlayer.saved-stage-audio.test.tsx" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith("routes saved stop commands to prepared lanes, rejects synthetic play, and releases on hide then show")] if p.is_file() else []
+          command_ok=command_ok and runtime_results==[["passed"]]*len(runtime_titles) and player_results==["passed"]
+          authoring_checks=[("variable-references.test.ts","indexes and renames an audio action condition without treating its target as a variable"),("stage-audio-project.test.ts","admits only saved same-scene audio targets and preserves native rule references through physical remix"),("StageAudioLibraryEditor.test.tsx","saves selected stage and lane through the existing wizard and offers stop only on timers")]
+          authoring_results=[[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name==name for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith(title)] for name,title in authoring_checks] if p.is_file() else []
+          command_ok=command_ok and authoring_results==[["passed"]]*len(authoring_checks)
+          print("D09_SAVED_AUDIO_COMMAND_"+"EARLY"+"="+("PASS" if command_ok else "FAIL"))
+          transition_titles=[["stage-audio-player.test.ts","prepares one silent successor and promotes it synchronously for the exact trusted transition without restarting background"],["stage-audio-player.test.ts","consumes a denied or mismatched successor without playing or stopping the current lane"],["stage-audio-player.test.ts","discards an unfinished successor when a gesture arrives, including a decoder that resolves late"],["stage-audio-player.test.ts","a native speech/all stop consumes even a silent successor without stopping unselected background"],["stage-audio-player.test.ts","rechecks saved revision at promotion and drops a prepared successor on ordinary clear or release"],["ProjectPlayer.saved-stage-audio.test.tsx","prepares the next recorded actor silently and consumes it on a synthetic native transition without autoplay"],["ProjectPlayer.saved-stage-audio.test.tsx","routes each individual recording only to its own explicitly assigned actor (preview)"],["ProjectPlayer.saved-stage-audio.test.tsx","routes each individual recording only to its own explicitly assigned actor (standalone)"]]
+          transition_results=[[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name==name for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith(title)] for name,title in transition_titles] if p.is_file() else []
+          transition_ok=transition_results==[["passed"]]*len(transition_titles)
+          print("D09_SPEECH_TRANSITION_"+"EARLY"+"="+("PASS" if transition_ok else "FAIL"))
+          command_ok=command_ok and transition_ok
+          continuous_titles=["rolls one opted-in silent successor across three committed lines without replaying shared channels","does not rearm continuous preparation after cancel","does not rearm continuous preparation after stop","does not rearm continuous preparation after denied","does not rearm continuous preparation after hidden","releases a late continuous decoder after opt-out without playing or scheduling another"]
+          continuous_results=[[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="ProjectPlayer.saved-stage-audio.test.tsx" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith(title)] for title in continuous_titles] if p.is_file() else []
+          continuous_ok=continuous_results==[["passed"]]*len(continuous_titles)
+          print("D09_CONTINUOUS_SPEECH_"+"EARLY"+"="+("PASS" if continuous_ok else "FAIL"))
+          command_ok=command_ok and continuous_ok
+          lifecycle_titles=["invalidates a manually prepared successor when its actor disappears and does not silently rearm","resets the surviving audio controls when a ready owner scope is replaced","does not resurrect released controls when an old scope decoder finishes after replacement"]
+          lifecycle_results=[[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="ProjectPlayer.saved-stage-audio.test.tsx" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith(title)] for title in lifecycle_titles] if p.is_file() else []
+          lifecycle_ok=lifecycle_results==[["passed"]]*len(lifecycle_titles)
+          print("D09_SPEECH_LIFECYCLE_"+"EARLY"+"="+("PASS" if lifecycle_ok else "FAIL"))
+          command_ok=command_ok and lifecycle_ok
+          decoder_titles=["releases failed individual speech and its manual successor without stopping shared audio","releases failed individual speech and its continuous successor without stopping shared audio","recovers from a rejected native speech play after promotion without replaying the shared channels"]
+          decoder_results=[[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="ProjectPlayer.saved-stage-audio.test.tsx" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith(title)] for title in decoder_titles] if p.is_file() else []
+          decoder_ok=decoder_results==[["passed"]]*len(decoder_titles)
+          print("D09_SPEECH_DECODER_RECOVERY_"+"EARLY"+"="+("PASS" if decoder_ok else "FAIL"))
+          command_ok=command_ok and decoder_ok
+          responsive_titles=["cancels a manual speech successor on responsive device change without interrupting current playback","cancels a continuous speech successor on responsive device change without interrupting current playback","cancels a pending speech successor on responsive device change without interrupting current playback"]
+          responsive_results=[[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="ProjectPlayer.saved-stage-audio.test.tsx" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith(title)] for title in responsive_titles] if p.is_file() else []
+          responsive_ok=responsive_results==[["passed"]]*len(responsive_titles)
+          print("D09_SPEECH_RESPONSIVE_"+"EARLY"+"="+("PASS" if responsive_ok else "FAIL"))
+          command_ok=command_ok and responsive_ok
+          if not (ok and export_ok and canonical_ok and integrity_ok and command_ok): sys.exit(1)
+          PY
+          test "$early_failed" = 0
+          retry_failed=0
+          if npm test -- src/components/workspace/__tests__/SceneRenderer.motion.test.tsx -t 'repaints a cached late viseme once on a single-pose actor and drops superseded or hidden cues|preserves an active routed viseme across motion replacement and clears it on actor or channel replacement' --reporter=json --outputFile="$RUNNER_TEMP/hop-viseme-retry.json" >"$RUNNER_TEMP/hop-viseme-retry.log" 2>&1; then :; else retry_failed=1; fi
+          python3 - "$RUNNER_TEMP/hop-viseme-retry.json" EARLY <<'PY'
+          import json,sys,re
+          from pathlib import Path
+          p=Path(sys.argv[1]); label=sys.argv[2]
+          r=json.loads(p.read_text()) if p.is_file() else {}
+          good=True
+          for marker,title in [("CACHED_VISEME_RETRY","repaints a cached late viseme once on a single-pose actor and drops superseded or hidden cues"),("SPEECH_MOTION_SUBSCRIPTION","preserves an active routed viseme across motion replacement and clears it on actor or channel replacement")]:
+              results=[entry for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="SceneRenderer.motion.test.tsx" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith(title)]
+              ok=[entry.get("status") for entry in results]==["passed"]
+              print("D09_"+marker+"_"+label+"="+("PASS" if ok else "FAIL"))
+              if not ok:
+                  for entry in results:
+                      messages="\n".join(str(m) for m in entry.get("failureMessages",[]))
+                      category=next((x for x in ("TypeError","ReferenceError","RangeError","AssertionError","SyntaxError","TimeoutError") if x in messages),"other")
+                      locations=sorted(set((int(line),int(col)) for line,col in re.findall(r"SceneRenderer\.motion\.test\.tsx:(\d{1,5}):(\d{1,5})",messages)))[:8]
+                      print("D09_"+marker+"_FAILURE="+json.dumps({"mode":label,"category":category,"locations":locations}))
+              good=good and ok
+          if not good: sys.exit(1)
+          PY
+          test "$retry_failed" = 0
+          if ./node_modules/.bin/vitest run src/lib/__tests__/stage-dialogue-project.test.ts -t 'retains verified motion admission on native rereads but rejects changed detached drawings' --reporter=json --outputFile="$RUNNER_TEMP/hop-dialogue-cache.json" >"$RUNNER_TEMP/hop-dialogue-cache.log" 2>&1; then :; else echo D09_DIALOGUE_NATIVE_CACHE_EARLY=FAIL; exit 1; fi
+          python3 - "$RUNNER_TEMP/hop-dialogue-cache.json" <<'PY'
+          import json,sys
+          from pathlib import Path
+          p=Path(sys.argv[1])
+          r=json.loads(p.read_text()) if p.is_file() else {}
+          title="retains verified motion admission on native rereads but rejects changed detached drawings"
+          statuses=[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="stage-dialogue-project.test.ts" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith(title)]
+          ok=statuses==["passed"]
+          print("D09_DIALOGUE_NATIVE_CACHE_EARLY="+("PASS" if ok else "FAIL"))
+          if not ok: sys.exit(1)
+          PY
+          python3 - EARLY "$RUNNER_TEMP/hop-audio-early.json" <<'PY'
+          import json,sys
+          from pathlib import Path
+          expected=["canonicalizes fixed lanes and preserves multiple distinct uses of one asset","rejects unknown schemas/slots and wrong lane kinds; retains known malformed references for repair","requires a unique matching WAV descriptor within existing workspace limits","admits the same canonical speech slot without introducing an asset path","rejects all stage-wide background and effect combinations for a line","rejects malformed document envelopes before admitting the line","rejects wrong clip kinds and invalid saved clip fields","admits relative articulation keys matching the exact saved clip duration","rejects a mismatched duration or malformed articulation timeline","preserves input and returns detached canonical metadata on repeated reads","requires a uniquely matching WAV descriptor rather than a valid clip alone"]
+          good=True
+          for label,filename in zip(sys.argv[1::2],sys.argv[2::2]):
+              try:
+                  report=json.loads(Path(filename).read_text())
+                  entries=[entry for suite in report.get("testResults",[]) if Path(suite.get("name","")).name=="stage-audio-document.test.ts" for entry in suite.get("assertionResults",[])]
+                  statuses={title:[entry.get("status") for entry in entries if entry.get("title")==title or (not entry.get("title") and (entry.get("fullName") or "").endswith(title))] for title in expected}
+                  passed=sum(status==["passed"] for status in statuses.values())
+                  ok=len(entries)==len(expected) and passed==len(expected)
+              except (OSError,ValueError,TypeError,AttributeError):
+                  passed=0
+                  ok=False
+              print("D09_LINE_SPEECH_DOCUMENT_"+label+"_COUNTS="+json.dumps({"required":len(expected),"passed":passed}))
+              print("D09_LINE_SPEECH_DOCUMENT_"+label+"="+("PASS" if ok else "FAIL"))
+              good=good and ok
+          if not good: sys.exit(1)
+          PY
+          wrap HOP_BUILD npm run build
+          grep -qx 'D09_T3_RETAINED_HOST_SOURCE_AND_BYTES=PASS' "$RUNNER_TEMP/hop-HOP_BUILD.log"
+      - name: Verify full retained inventory and exact original T3 bytes
+        id: inventory
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFileSync,readdirSync,lstatSync} from 'node:fs';
+          import {join} from 'node:path';
+          import {createHash} from 'node:crypto';
+          import {inspectD09OfflineInventory,D09_OWNERSHIP_FILES} from './scripts/d09-offline-inventory.mjs';
+          import {inspectD09T3CornerShell} from './scripts/check-d09-hosting-dist.mjs';
+          import {pin} from './scripts/d09-t3-integration.mjs';
+          const sha=b=>createHash('sha256').update(b).digest('hex');
+          const root='dist', files=[];
+          function walk(dir,prefix=''){
+            for(const e of readdirSync(dir,{withFileTypes:true})){
+              const name=prefix+e.name,path=join(dir,e.name);
+              assert.ok(!e.isSymbolicLink()&& !lstatSync(path).isSymbolicLink());
+              if(e.isDirectory())walk(path,name+'/');
+              else {assert.ok(e.isFile());files.push(name);}
+            }
+          }
+          walk(root);
+          const read=name=>readFileSync(join(root,name));
+          assert.equal(pin.version,'0.4.4');
+          assert.equal(pin.sourceCommit,process.env.T3_PIN);
+          assert.equal(pin.qualificationArtifact,16537559858);
+          const origin=process.env.D09_ORIGIN;
+          const m=JSON.parse(read('t3-offline-manifest.json'));
+          const report=inspectD09OfflineInventory(files,m,origin,read);
+          const domain=JSON.parse(read('_iwxa/domain.json'));
+          assert.equal(domain.origin,origin);
+          assert.equal(domain.runtime.artifactId,pin.kernelArtifact);
+          assert.equal(sha(read('_iwxa/runtime/0.3.6/runtime.js')),pin.originalRuntimeSha256);
+          assert.equal(createHash('sha1').update('blob '+read('assets/hop-assistant-skills.json').length+'\0').update(read('assets/hop-assistant-skills.json')).digest('hex'),pin.skills.blob);
+          for(const name of D09_OWNERSHIP_FILES)assert.ok(read(name).equals(readFileSync(join('public',name))));
+          inspectD09T3CornerShell(root,origin);
+          assert.equal(files.filter(p=>/^workspace\/assets\/model-worker-[A-Za-z0-9_-]+\.js$/.test(p)).length,1);
+          assert.ok(read('.htaccess').toString().includes("http://127.0.0.1:*"));
+          console.log('D09_T3_043_INVENTORY='+JSON.stringify({files:files.length,entries:report.manifestEntries,pages:report.pages,bytes:report.totalBytes,version:report.manifestVersion}));
+          console.log('D09_T3_043_KERNEL_SKILLS_CORNER_CONTROLS=PASS');
+          JS
+      - name: Requalify exact product on T3 0.4.4
+        working-directory: private-site
+        env:
+          D09_HOP_051_RGBA_DIAGNOSTICS: '1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          failed=0
+          if npm test -- --reporter=json --outputFile="$RUNNER_TEMP/hop-test-result.json" >"$RUNNER_TEMP/hop-tests.log" 2>&1; then echo D09_REGRESSION=PASS; else echo D09_REGRESSION=FAIL; failed=1; fi
+          if python3 - "$RUNNER_TEMP/hop-test-result.json" FULL <<'PY'
+          import json,sys,re
+          from pathlib import Path
+          p=Path(sys.argv[1]); label=sys.argv[2]
+          r=json.loads(p.read_text()) if p.is_file() else {}
+          good=True
+          for marker,title in [("CACHED_VISEME_RETRY","repaints a cached late viseme once on a single-pose actor and drops superseded or hidden cues"),("SPEECH_MOTION_SUBSCRIPTION","preserves an active routed viseme across motion replacement and clears it on actor or channel replacement")]:
+              results=[entry for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="SceneRenderer.motion.test.tsx" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith(title)]
+              ok=[entry.get("status") for entry in results]==["passed"]
+              print("D09_"+marker+"_"+label+"="+("PASS" if ok else "FAIL"))
+              if not ok:
+                  for entry in results:
+                      messages="\n".join(str(m) for m in entry.get("failureMessages",[]))
+                      category=next((x for x in ("TypeError","ReferenceError","RangeError","AssertionError","SyntaxError","TimeoutError") if x in messages),"other")
+                      locations=sorted(set((int(line),int(col)) for line,col in re.findall(r"SceneRenderer\.motion\.test\.tsx:(\d{1,5}):(\d{1,5})",messages)))[:8]
+                      print("D09_"+marker+"_FAILURE="+json.dumps({"mode":label,"category":category,"locations":locations}))
+              good=good and ok
+          title="retains verified motion admission on native rereads but rejects changed detached drawings"
+          cache_results=[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="stage-dialogue-project.test.ts" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith(title)]
+          cache_ok=cache_results==["passed"]
+          print("D09_DIALOGUE_NATIVE_CACHE_FULL="+("PASS" if cache_ok else "FAIL"))
+          if not (good and cache_ok): sys.exit(1)
+          PY
+          then :; else failed=1; fi
+          python3 - "$RUNNER_TEMP/hop-test-result.json" <<'PY'
+          import json,sys
+          from pathlib import Path
+          p=Path(sys.argv[1])
+          if p.exists():
+              r=json.loads(p.read_text())
+              print("D09_REGRESSION_COUNTS="+json.dumps({k:r.get(k) for k in ("numTotalTests","numPassedTests","numFailedTests","numPendingTests","numTotalTestSuites","numPassedTestSuites")}))
+              from collections import Counter
+              failures=Counter(Path(t.get("name","unknown")).name for t in r.get("testResults",[]) if t.get("status")=="failed")
+              allowed={"pixel-full-hd-artwork.test.ts","pixel-high-resolution-character.test.ts","pixel-index-codec.test.ts","pixel-artwork-rgba-equality.test.ts","PixelLayerStudio.test.tsx","PixelAvatarEditor.test.tsx","pixel-alpha-artwork.test.ts","pixel-direct-rgba.test.ts","pixel-rgba-zlib.test.ts","pixel-compact-rgba.test.ts","pixel-png.test.ts","pixel-detailed-figure-pose.test.ts","pixel-detailed-playback.test.ts","pixel-figure-pose-edit.test.ts","pixel-detailed-motion-document.test.ts","SceneRenderer.motion.test.tsx","pixel-figure-motion-bank.test.ts","pixel-figure-motion-cue.test.ts","pixel-actor-motion-profile.test.ts","workspace-runtime.test.ts","ActionsInspector.pixel-reaction.test.tsx","ProjectPlayer.pixel-reaction.test.tsx","stage-dialogue-project.test.ts","stage-author-overview.test.ts","stage-travel-project.test.ts","project-validator.test.ts","ProjectPlayer.stage-dialogue.test.tsx","pixel-figure-expression.test.ts","pixel-figure-reaction.test.ts","pixel-actor-control-contract.test.ts","pixel-actor-interoperability.test.ts","stage-dialogue-speech.test.ts","DialogueSpeech.test.tsx","ProjectPlayer.local-dialogue-speech.test.tsx","pixel-figure-viseme.test.ts","pixel-articulation-timeline.test.ts","pixel-articulation-playback.test.ts","ArticulationTimelinePreview.test.tsx","speech-articulation.test.ts","SpeechArticulationRehearsal.test.tsx","stage-speech-channel.test.ts","ProjectPlayer.stage-speech-articulation.test.tsx","StageDialogueStudio.test.tsx","stage-speaker-binding.test.ts","stage-speaker-fragment.test.ts","stage-audio-clip.test.ts","stage-audio-wav.test.ts","stage-audio-rehearsal.test.ts","LocalWavArticulationRehearsal.test.tsx","stage-audio-mix.test.ts","local-stage-wav.test.ts","StageAudioMixRehearsal.test.tsx","stage-audio-package.test.ts","stage-audio-document.test.ts","stage-audio-project.test.ts","stage-audio-library.test.ts","StageAudioLibraryEditor.test.tsx","asset-transactions.test.ts","stage-audio-library.test.ts","stage-audio-project.test.ts","stage-audio-document.test.ts","stage-audio-transfer.test.ts","stage-audio-native-transfer.test.ts","stage-audio-player.test.ts","stage-audio-action-runtime.test.ts","variable-references.test.ts","character-file.test.ts","ExternalStageTransferPanel.test.tsx","ProjectPlayer.saved-stage-audio.test.tsx"}
+              print("D09_RASTER_TEST_FAILURE_COUNTS="+json.dumps({name:failures[name] for name in sorted(allowed) if failures[name]}))
+              # Only fixed categories and numeric test ordinals/durations, not raw messages or private paths.
+              for suite in r.get("testResults",[]):
+                  name=Path(suite.get("name","unknown")).name
+                  if name not in {"pixel-direct-rgba.test.ts","StageDialogueStudio.test.tsx","stage-dialogue-project.test.ts","stage-audio-wav.test.ts","stage-audio-clip.test.ts","stage-audio-mix.test.ts","local-stage-wav.test.ts","StageAudioMixRehearsal.test.tsx","stage-audio-package.test.ts","stage-audio-document.test.ts","stage-audio-project.test.ts","stage-audio-library.test.ts","StageAudioLibraryEditor.test.tsx","asset-transactions.test.ts"}: continue
+                  for index,entry in enumerate(suite.get("assertionResults",[]),1):
+                      if entry.get("status")!="failed": continue
+                      msg=json.dumps([entry.get("failureMessages",[]),entry.get("failureDetails",[])]).lower()
+                      kind="timeout" if "timed out" in msg or "timeout" in msg else "assertion" if "assertionerror" in msg or "expected" in msg else "other"
+                      duration=entry.get("duration")
+                      print(("D09_RGBA_FAILURE_DETAIL=" if name=="pixel-direct-rgba.test.ts" else "D09_TARGET_FAILURE_DETAIL=")+json.dumps({"suite":name,"ordinal":index,"category":kind,"duration_ms":round(duration) if isinstance(duration,(int,float)) else None}))
+          PY
+          # Independent single-file run, never substitutes for or resets full regression failure.
+          if ./node_modules/.bin/vitest run src/lib/__tests__/pixel-direct-rgba.test.ts --reporter=verbose >"$RUNNER_TEMP/hop-rgba-isolated.log" 2>&1; then echo D09_RGBA_ISOLATED=PASS; else echo D09_RGBA_ISOLATED=FAIL; failed=1; fi
+          python3 - "$RUNNER_TEMP/hop-tests.log" "$RUNNER_TEMP/hop-rgba-isolated.log" <<'PY'
+          import re,sys
+          from pathlib import Path
+          phases="sparse-source|sparse-encode|sparse-decode|dense-source|dense-encode|dense-decode|document-write|document-read|schema-reject"
+          for mode,path in zip(("full","isolated"),sys.argv[1:]):
+              s=re.sub(r"\x1b\[[0-9;]*m","",Path(path).read_text(encoding="utf-8",errors="replace"))
+              for phase,elapsed,result in re.findall(r"(?m)^D09_RGBA_TEST_PHASE=("+phases+r"):(\d{1,8}):(PASS|FAIL)\s*$",s):
+                  print("D09_RGBA_PHASE="+mode+":"+phase+":"+elapsed+":"+result)
+          PY
+          # Repeat the exact failing suite independently; full regression remains mandatory.
+          if ./node_modules/.bin/vitest run src/components/workspace/inspector/__tests__/StageDialogueStudio.test.tsx --reporter=json --outputFile="$RUNNER_TEMP/hop-dialogue-isolated.json" >"$RUNNER_TEMP/hop-dialogue-isolated.log" 2>&1; then echo D09_DIALOGUE_ISOLATED=PASS; else echo D09_DIALOGUE_ISOLATED=FAIL; failed=1; fi
+          python3 - "$RUNNER_TEMP/hop-tests.log" "$RUNNER_TEMP/hop-dialogue-isolated.log" "$RUNNER_TEMP/hop-dialogue-isolated.json" <<'PY'
+          import re,sys,json
+          from pathlib import Path
+          phases="SETUP|ASSET_COMMITTED|DIALOGUE_CREATED|CHOOSER_READY|DRAFT_SELECTED|SPEAKER_SAVED|THOUGHT_SELECTED|COMPLETE"
+          for mode,path in zip(("full","isolated"),sys.argv[1:3]):
+              s=re.sub(r"\x1b\[[0-9;]*m","",Path(path).read_text(encoding="utf-8",errors="replace"))
+              for phase in re.findall(r"(?m)^D09_STAGE_SPEAKER_PHASE=("+phases+r")\s*$",s):
+                  print("D09_STAGE_SPEAKER_PHASE="+mode+":"+phase)
+          p=Path(sys.argv[3])
+          if p.exists():
+              r=json.loads(p.read_text())
+              print("D09_DIALOGUE_ISOLATED_COUNTS="+json.dumps({k:r.get(k) for k in ("numTotalTests","numPassedTests","numFailedTests","numPendingTests")}))
+              for suite in r.get("testResults",[]):
+                  if Path(suite.get("name","unknown")).name!="StageDialogueStudio.test.tsx": continue
+                  for index,entry in enumerate(suite.get("assertionResults",[]),1):
+                      if entry.get("status")!="failed": continue
+                      msg=json.dumps([entry.get("failureMessages",[]),entry.get("failureDetails",[])]).lower()
+                      kind="timeout" if "timed out" in msg or "timeout" in msg else "assertion" if "assertionerror" in msg or "expected" in msg else "other"
+                      print("D09_DIALOGUE_ISOLATED_FAILURE="+json.dumps({"ordinal":index,"category":kind}))
+          PY
+          # Isolated native audio regression, with only bounded numerical diagnostics.
+          if ./node_modules/.bin/vitest run src/lib/__tests__/stage-audio-library.test.ts src/lib/__tests__/stage-audio-project.test.ts src/lib/__tests__/stage-audio-document.test.ts src/lib/__tests__/stage-audio-transfer.test.ts src/lib/__tests__/stage-audio-native-transfer.test.ts src/lib/__tests__/stage-audio-player.test.ts src/lib/__tests__/stage-audio-action-runtime.test.ts src/lib/__tests__/variable-references.test.ts src/integrations/pixel/character-file.test.ts src/components/workspace/__tests__/ExternalStageTransferPanel.test.tsx src/components/player/__tests__/ProjectPlayer.saved-stage-audio.test.tsx src/components/workspace/inspector/__tests__/StageAudioLibraryEditor.test.tsx src/lib/__tests__/stage-audio-rehearsal.test.ts src/hop-core/package/__tests__/package.test.ts --reporter=json --outputFile="$RUNNER_TEMP/hop-audio-isolated.json" >"$RUNNER_TEMP/hop-audio-isolated.log" 2>&1; then echo D09_AUDIO_ISOLATED=PASS; else echo D09_AUDIO_ISOLATED=FAIL; failed=1; fi
+          if python3 - FULL "$RUNNER_TEMP/hop-test-result.json" ISOLATED "$RUNNER_TEMP/hop-audio-isolated.json" <<'PY'
+          import json,sys
+          from pathlib import Path
+          expected=["canonicalizes fixed lanes and preserves multiple distinct uses of one asset","rejects unknown schemas/slots and wrong lane kinds; retains known malformed references for repair","requires a unique matching WAV descriptor within existing workspace limits","admits the same canonical speech slot without introducing an asset path","rejects all stage-wide background and effect combinations for a line","rejects malformed document envelopes before admitting the line","rejects wrong clip kinds and invalid saved clip fields","admits relative articulation keys matching the exact saved clip duration","rejects a mismatched duration or malformed articulation timeline","preserves input and returns detached canonical metadata on repeated reads","requires a uniquely matching WAV descriptor rather than a valid clip alone"]
+          good=True
+          for label,filename in zip(sys.argv[1::2],sys.argv[2::2]):
+              try:
+                  report=json.loads(Path(filename).read_text())
+                  entries=[entry for suite in report.get("testResults",[]) if Path(suite.get("name","")).name=="stage-audio-document.test.ts" for entry in suite.get("assertionResults",[])]
+                  statuses={title:[entry.get("status") for entry in entries if entry.get("title")==title or (not entry.get("title") and (entry.get("fullName") or "").endswith(title))] for title in expected}
+                  passed=sum(status==["passed"] for status in statuses.values())
+                  ok=len(entries)==len(expected) and passed==len(expected)
+              except (OSError,ValueError,TypeError,AttributeError):
+                  passed=0
+                  ok=False
+              print("D09_LINE_SPEECH_DOCUMENT_"+label+"_COUNTS="+json.dumps({"required":len(expected),"passed":passed}))
+              print("D09_LINE_SPEECH_DOCUMENT_"+label+"="+("PASS" if ok else "FAIL"))
+              good=good and ok
+          if not good: sys.exit(1)
+          PY
+          then :; else failed=1; fi
+          python3 - "$RUNNER_TEMP/hop-test-result.json" "$RUNNER_TEMP/hop-audio-isolated.json" <<'PY'
+          import re,sys,json
+          from pathlib import Path
+          names={"stage-audio-library.test.ts","stage-audio-project.test.ts","stage-audio-document.test.ts","stage-audio-transfer.test.ts","stage-audio-native-transfer.test.ts","stage-audio-player.test.ts","stage-audio-action-runtime.test.ts","variable-references.test.ts","character-file.test.ts","ExternalStageTransferPanel.test.tsx","ProjectPlayer.saved-stage-audio.test.tsx","StageAudioLibraryEditor.test.tsx","stage-audio-rehearsal.test.ts","package.test.ts"}
+          for mode,path in zip(("full","isolated"),sys.argv[1:]):
+              p=Path(path)
+              if not p.exists(): continue
+              r=json.loads(p.read_text())
+              if mode=="isolated":
+                  print("D09_AUDIO_ISOLATED_COUNTS="+json.dumps({k:r.get(k) for k in ("numTotalTests","numPassedTests","numFailedTests","numPendingTests")}))
+              for suite in r.get("testResults",[]):
+                  name=Path(suite.get("name","unknown")).name
+                  if name not in names: continue
+                  for index,entry in enumerate(suite.get("assertionResults",[]),1):
+                      if entry.get("status")!="failed": continue
+                      messages="\n".join(str(x) for x in entry.get("failureMessages",[]))
+                      kind=next((x for x in ("TypeError","ReferenceError","RangeError","AssertionError","SyntaxError") if x in messages),"other")
+                      locations=sorted(set((int(line),int(col)) for line,col in re.findall(re.escape(name)+r":(\d{1,5}):(\d{1,5})",messages)))[:8]
+                      print("D09_AUDIO_FAILURE_LOCATION="+json.dumps({"mode":mode,"suite":name,"ordinal":index,"category":kind,"locations":locations}))
+          PY
+          if python3 - "$RUNNER_TEMP/hop-test-result.json" "$RUNNER_TEMP/hop-audio-isolated.json" <<'PY'
+          import json,sys
+          from pathlib import Path
+          good=True
+          for label,path in zip(("FULL","ISOLATED"),sys.argv[1:]):
+              p=Path(path)
+              matches=[]
+              if p.is_file():
+                  r=json.loads(p.read_text())
+                  for suite in r.get("testResults",[]):
+                      if Path(suite.get("name","")).name!="stage-audio-project.test.ts": continue
+                      for entry in suite.get("assertionResults",[]):
+                          title=entry.get("title") or entry.get("fullName") or ""
+                          if title.endswith("preserves three shared WAV lanes in a physical reader remix and permits independent editing"):
+                              matches.append(entry.get("status"))
+              ok=matches==["passed"]
+              print("D09_SAVED_AUDIO_REMIX_NATIVE_"+label+"="+("PASS" if ok else "FAIL"))
+              exported=[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="stage-audio-project.test.ts" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith("exports a library-authored three-lane WAV through the same verified dry-run used by T2")] if p.is_file() else []
+              export_ok=exported==["passed"]
+              print("D09_SAVED_AUDIO_T2_EXPORT_"+label+"="+("PASS" if export_ok else "FAIL"))
+              canonical=[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="package.test.ts" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith("accepts reordered JSON members from native WAV metadata without accepting changed content")] if p.is_file() else []
+              canonical_ok=canonical==["passed"]
+              print("D09_SAVED_AUDIO_CANONICAL_ROUNDTRIP_"+label+"="+("PASS" if canonical_ok else "FAIL"))
+              integrity=[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="stage-audio-project.test.ts" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith("rejects missing, truncated and altered managed WAV bytes before issuing a verified export or save receipt")] if p.is_file() else []
+              integrity_ok=integrity==["passed"]
+              print("D09_SAVED_AUDIO_WAV_INTEGRITY_"+label+"="+("PASS" if integrity_ok else "FAIL"))
+              command_titles=["admits only bounded native audio command parameters without implicit source or lane fallback","executes only authorized prepared native lanes, restarts independently and rejects stale targets","rolls back selected lanes when a native synchronous start is rejected","dispatches only to the current stage, never queues an unprepared command or authorizes play itself"]
+              command_results=[[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="stage-audio-player.test.ts" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith(title)] for title in command_titles] if p.is_file() else []
+              command_ok=command_results==[["passed"]]*len(command_titles)
+              runtime_titles=["uses the normal action order and conditions, without mutating the input state","fails closed for missing permission, target check, malformed params, hidden target or wrong scene","invalidates prior intent on hide, ancestor hide, scene transition or finish, including hide then show","repeated events have fresh tokens; acknowledgement cannot delete a newer command"]
+              runtime_results=[[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="stage-audio-action-runtime.test.ts" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith(title)] for title in runtime_titles] if p.is_file() else []
+              player_results=[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="ProjectPlayer.saved-stage-audio.test.tsx" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith("routes saved stop commands to prepared lanes, rejects synthetic play, and releases on hide then show")] if p.is_file() else []
+              command_ok=command_ok and runtime_results==[["passed"]]*len(runtime_titles) and player_results==["passed"]
+              authoring_checks=[("variable-references.test.ts","indexes and renames an audio action condition without treating its target as a variable"),("stage-audio-project.test.ts","admits only saved same-scene audio targets and preserves native rule references through physical remix"),("StageAudioLibraryEditor.test.tsx","saves selected stage and lane through the existing wizard and offers stop only on timers")]
+              authoring_results=[[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name==name for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith(title)] for name,title in authoring_checks] if p.is_file() else []
+              command_ok=command_ok and authoring_results==[["passed"]]*len(authoring_checks)
+              print("D09_SAVED_AUDIO_COMMAND_"+label+"="+("PASS" if command_ok else "FAIL"))
+              transition_titles=[["stage-audio-player.test.ts","prepares one silent successor and promotes it synchronously for the exact trusted transition without restarting background"],["stage-audio-player.test.ts","consumes a denied or mismatched successor without playing or stopping the current lane"],["stage-audio-player.test.ts","discards an unfinished successor when a gesture arrives, including a decoder that resolves late"],["stage-audio-player.test.ts","a native speech/all stop consumes even a silent successor without stopping unselected background"],["stage-audio-player.test.ts","rechecks saved revision at promotion and drops a prepared successor on ordinary clear or release"],["ProjectPlayer.saved-stage-audio.test.tsx","prepares the next recorded actor silently and consumes it on a synthetic native transition without autoplay"],["ProjectPlayer.saved-stage-audio.test.tsx","routes each individual recording only to its own explicitly assigned actor (preview)"],["ProjectPlayer.saved-stage-audio.test.tsx","routes each individual recording only to its own explicitly assigned actor (standalone)"]]
+              transition_results=[[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name==name for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith(title)] for name,title in transition_titles] if p.is_file() else []
+              transition_ok=transition_results==[["passed"]]*len(transition_titles)
+              print("D09_SPEECH_TRANSITION_"+label+"="+("PASS" if transition_ok else "FAIL"))
+              command_ok=command_ok and transition_ok
+              continuous_titles=["rolls one opted-in silent successor across three committed lines without replaying shared channels","does not rearm continuous preparation after cancel","does not rearm continuous preparation after stop","does not rearm continuous preparation after denied","does not rearm continuous preparation after hidden","releases a late continuous decoder after opt-out without playing or scheduling another"]
+              continuous_results=[[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="ProjectPlayer.saved-stage-audio.test.tsx" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith(title)] for title in continuous_titles] if p.is_file() else []
+              continuous_ok=continuous_results==[["passed"]]*len(continuous_titles)
+              print("D09_CONTINUOUS_SPEECH_"+label+"="+("PASS" if continuous_ok else "FAIL"))
+              command_ok=command_ok and continuous_ok
+              lifecycle_titles=["invalidates a manually prepared successor when its actor disappears and does not silently rearm","resets the surviving audio controls when a ready owner scope is replaced","does not resurrect released controls when an old scope decoder finishes after replacement"]
+              lifecycle_results=[[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="ProjectPlayer.saved-stage-audio.test.tsx" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith(title)] for title in lifecycle_titles] if p.is_file() else []
+              lifecycle_ok=lifecycle_results==[["passed"]]*len(lifecycle_titles)
+              print("D09_SPEECH_LIFECYCLE_"+label+"="+("PASS" if lifecycle_ok else "FAIL"))
+              command_ok=command_ok and lifecycle_ok
+              decoder_titles=["releases failed individual speech and its manual successor without stopping shared audio","releases failed individual speech and its continuous successor without stopping shared audio","recovers from a rejected native speech play after promotion without replaying the shared channels"]
+              decoder_results=[[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="ProjectPlayer.saved-stage-audio.test.tsx" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith(title)] for title in decoder_titles] if p.is_file() else []
+              decoder_ok=decoder_results==[["passed"]]*len(decoder_titles)
+              print("D09_SPEECH_DECODER_RECOVERY_"+label+"="+("PASS" if decoder_ok else "FAIL"))
+              command_ok=command_ok and decoder_ok
+              responsive_titles=["cancels a manual speech successor on responsive device change without interrupting current playback","cancels a continuous speech successor on responsive device change without interrupting current playback","cancels a pending speech successor on responsive device change without interrupting current playback"]
+              responsive_results=[[entry.get("status") for suite in r.get("testResults",[]) if Path(suite.get("name","")).name=="ProjectPlayer.saved-stage-audio.test.tsx" for entry in suite.get("assertionResults",[]) if (entry.get("title") or entry.get("fullName") or "").endswith(title)] for title in responsive_titles] if p.is_file() else []
+              responsive_ok=responsive_results==[["passed"]]*len(responsive_titles)
+              print("D09_SPEECH_RESPONSIVE_"+label+"="+("PASS" if responsive_ok else "FAIL"))
+              command_ok=command_ok and responsive_ok
+              good=good and ok and export_ok and canonical_ok and integrity_ok and command_ok
+          if not good: sys.exit(1)
+          PY
+          then :; else failed=1; fi
+          if python3 - "$RUNNER_TEMP/hop-test-result.json" FULL <<'PY'
+          import json,sys
+          from pathlib import Path
+          p=Path(sys.argv[1]); mode=sys.argv[2]
+          report=json.loads(p.read_text()) if p.is_file() else {}
+          expected={"spatial-runtime.test.ts":3,"spatial-authoring-native.test.ts":3,"spatial-package-native.test.ts":3,"SpatialSceneEditor.test.tsx":2,"SpatialSceneAssistant.test.tsx":5,"spatial-layout-native.test.ts":3,"SpatialSceneEntities.test.tsx":2,"SpatialInventory.test.tsx":1}
+          good=True
+          for name,count in expected.items():
+              suites=[s for s in report.get("testResults",[]) if Path(s.get("name","")).name==name]
+              statuses=[a.get("status") for s in suites for a in s.get("assertionResults",[])]
+              ok=len(suites)==1 and statuses==["passed"]*count
+              print("D09_SPATIAL_"+mode+"_SUITE="+json.dumps({"suite":name,"required":count,"passed":statuses.count("passed"),"result":"PASS" if ok else "FAIL"}))
+              for i,status in enumerate(statuses,1):
+                  if status!="passed": print("D09_SPATIAL_"+mode+"_FAILURE="+json.dumps({"suite":name,"ordinal":i}))
+              good=good and ok
+          if not good: sys.exit(1)
+          PY
+          then echo D09_SPATIAL_FULL=PASS; else echo D09_SPATIAL_FULL=FAIL; failed=1; fi
+          if npm run test:d09 >"$RUNNER_TEMP/hop-native.log" 2>&1; then echo D09_NATIVE_CONTRACT=PASS; else echo D09_NATIVE_CONTRACT=FAIL; failed=1; fi
+          python3 - "$RUNNER_TEMP/hop-native.log" <<'PY'
+          import re,sys
+          from pathlib import Path
+          s=re.sub(r"\x1b\[[0-9;]*m","",Path(sys.argv[1]).read_text(encoding="utf-8",errors="replace"))
+          for k,v in re.findall(r"(?m)^(?:ℹ |# )(tests|pass|fail|skipped|cancelled|todo) (\d+)\s*$",s):
+              print("D09_NATIVE_COUNT_"+k.upper()+"="+v)
+          for p,n in sorted(set(re.findall(r"test at (?:file://[^ \n]*?/)?(tests/[a-zA-Z0-9._/-]+\.mjs):(\d+)",s))):
+              print("D09_NATIVE_FAILURE_FILE="+p+":"+n)
+          PY
+          test "$failed" = 0
+      - name: Exercise real HOP editor, offline mode, saved project recovery and Exchange
+        if: always() && steps.inventory.outcome == 'success'
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          export PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome || command -v google-chrome-stable)"
+          test -x "$PUPPETEER_EXECUTABLE_PATH"
+          mkdir "$RUNNER_TEMP/hop-tls"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=hop.iwxa.ru' -addext 'subjectAltName=DNS:hop.iwxa.ru' -keyout "$RUNNER_TEMP/hop-tls/key.pem" -out "$RUNNER_TEMP/hop-tls/cert.pem" >/dev/null 2>&1
+          export D09_PREVIEW_CERT_PATH="$RUNNER_TEMP/hop-tls/cert.pem"
+          export D09_PREVIEW_KEY_PATH="$RUNNER_TEMP/hop-tls/key.pem"
+          printf '\n127.0.0.1 hop.iwxa.ru # D09_T3_043_LOCAL_ONLY\n' | sudo tee -a /etc/hosts >/dev/null
+          failed=0
+          witness() {
+            local label="$1" script="$2" log="$RUNNER_TEMP/hop-browser-$1.log"
+            if timeout 30m node "$script" >"$log" 2>&1; then echo "$label=PASS"; else echo "$label=FAIL"; failed=1; fi
+            grep -E '^D09_[A-Z0-9_]+=(PASS|FAIL)$|^D09_T3_043_FULL_STATUS_MS=[0-9]+$|^D09_RGBA_GRADIENT_COLORS=[0-9]+$' "$log" || true
+            grep -E '^D09_(CANVAS_HIT_DIAGNOSTIC|CANVAS_FOCUS_DIAGNOSTIC|WITNESS_FAILURE)=\{[A-Za-z0-9_" :,.-]+\}$|^D09_CANVAS_FOCUS_DIAGNOSTIC=UNAVAILABLE$' "$log" || true
+            grep -E '^D09_PROJECT_T2_SAVE_DIAGNOSTIC=\{"phase":"(idle|workspace|export|lookup|commit|confirmed|newer-dirty|blocked|rejected|missing)","at":"(guard|draft|validation|workspace|export|lookup|commit|none)","exportCode":"(NO_SESSION|SESSION_INVALID|SESSION_CHANGED|PACKAGE_INVALID|EXPORT_VERIFY_FAILED|USER_CANCELLED|PERMISSION_DENIED|OUT_OF_MEMORY|UNSUPPORTED_FILE_API|SAVER_ERROR|none)","busy":(true|false)\}$' "$log" || true
+            grep -oE '^D09_PROJECT_[A-Z0-9_]+=FAIL|D09_T3_[A-Z0-9_]{4,80}' "$log" | sort -u | tail -30 || true
+            python3 - "$log" <<'PY'
+          import json,sys
+          from pathlib import Path
+          prefix="D09_SPEECH_PLAYBACK_DIAGNOSTIC="
+          states={"idle","starting","playing","waiting","paused","ended","error","absent"}
+          visemes={"open","round","wide","closed","","other"}
+          def lane(v):
+              return isinstance(v,dict) and set(v)=={"state","position"} and v["state"] in states and (v["position"] is None or type(v["position"]) is int and 0<=v["position"]<=8000)
+          def actor(v):
+              return isinstance(v,dict) and set(v)=={"count","playing","viseme"} and type(v["count"]) is int and 0<=v["count"]<=3 and type(v["playing"]) is bool and v["viseme"] in visemes
+          trace_prefix="D09_SPEECH_SECOND_TRACE="
+          routes={"PREVIEW","PREVIEW_READBACK","OFFLINE","PUBLIC_FILE","REMIX_READBACK","EXCHANGE_FULL","EXCHANGE_NEW_WORKSPACE"}
+          counts={"bothPlaying","targetPainted","targetNeutral","sourceNonNeutral","exact"}
+          trace_keys=counts|{"route","mode","samples","firstMs","lastMs","maxGapMs"}
+          def trace(v):
+              if not isinstance(v,dict) or set(v)!=trace_keys or v["route"] not in routes or v["mode"] not in {"PREPARED","CONTINUOUS"}: return False
+              n=v["samples"]
+              if type(n) is not int or not 0<=n<=4096 or any(type(v[k]) is not int or not 0<=v[k]<=n for k in counts): return False
+              if v["exact"]>min(v["bothPlaying"],v["targetPainted"]) or v["targetPainted"]+v["targetNeutral"]>n: return False
+              gap=v["maxGapMs"]
+              if type(gap) is not int or not 0<=gap<=2499: return False
+              if not n: return v["firstMs"] is None and v["lastMs"] is None and gap==0
+              return all(type(v[k]) is int and 4500<=v[k]<7000 for k in ("firstMs","lastMs"))
+          for line in Path(sys.argv[1]).read_text(encoding="utf-8",errors="replace").splitlines():
+              if line.startswith(trace_prefix) and len(line)<=1024:
+                  try:
+                      v=json.loads(line[len(trace_prefix):])
+                      if trace(v): print(trace_prefix+json.dumps(v,separators=(",",":")))
+                  except (ValueError,TypeError,KeyError): pass
+                  continue
+              if not line.startswith(prefix) or len(line)>1024: continue
+              try:
+                  v=json.loads(line[len(prefix):])
+                  if set(v)=={"background","effect","speech","actors"} and all(lane(v[k]) for k in ("background","effect","speech")) and isinstance(v["actors"],list) and len(v["actors"])==2 and all(actor(a) for a in v["actors"]):
+                      print(prefix+json.dumps(v,separators=(",",":")))
+              except (ValueError,TypeError,KeyError): pass
+          PY
+            sleep 2
+          }
+          witness D09_T3_BROWSER tests/d09-t3-user.browser.mjs
+          witness D09_PROJECT_RECOVERY_EXCHANGE tests/d09-original-t2-project-save.browser.mjs
+          witness D09_SPATIAL_BROWSER tests/d09-spatial-scene.browser.mjs
+          spatial_log="$RUNNER_TEMP/hop-browser-D09_SPATIAL_BROWSER.log"
+          grep -E '^D09_SPATIAL_FAILURE=\{"phase":"[A-Z_]+","category":"(TIMEOUT|ASSERTION|OTHER)"\}$' "$spatial_log" || true
+          for marker in AUTHOR ASSISTANT_CONTEXT ASSISTANT_REVIEW ASSISTANT_STALE PREVIEW T2_SAVE T2_READBACK PREVIEW_READBACK PHYSICAL_IWXA OFFLINE PUBLIC_FILE REMIX REMIX_READBACK COMPLETE; do
+            if test "$(grep -Fxc "D09_SPATIAL_${marker}=PASS" "$spatial_log")" != 1; then
+              echo "D09_SPATIAL_${marker}=FAIL"
+              failed=1
+            fi
+          done
+          export D09_SPATIAL_ENTITIES=1
+          witness D09_SPATIAL_ENTITY_BROWSER tests/d09-spatial-scene.browser.mjs
+          unset D09_SPATIAL_ENTITIES
+          entity_log="$RUNNER_TEMP/hop-browser-D09_SPATIAL_ENTITY_BROWSER.log"
+          grep -E '^D09_SPATIAL_ENTITY_FAILURE=\{"phase":"[A-Z_]+","category":"(TIMEOUT|ASSERTION|OTHER)"\}$' "$entity_log" || true
+          for marker in AUTHOR ASSISTANT_CONTEXT ASSISTANT_REVIEW ASSISTANT_STALE AUTHOR_ENTITIES PROPOSAL_CONFLICT PREVIEW PREVIEW_ENCOUNTERS PREVIEW_INVENTORY INVENTORY_BEFORE_SAVE T2_SAVE T2_READBACK PREVIEW_READBACK PREVIEW_READBACK_ENCOUNTERS PREVIEW_READBACK_INVENTORY PHYSICAL_IWXA OFFLINE OFFLINE_ENCOUNTERS OFFLINE_INVENTORY PUBLIC_FILE PUBLIC_FILE_ENCOUNTERS PUBLIC_FILE_INVENTORY REMIX REMIX_READBACK REMIX_READBACK_ENCOUNTERS REMIX_READBACK_INVENTORY REMIX_EDIT COMPLETE; do
+            if test "$(grep -Fxc "D09_SPATIAL_ENTITY_${marker}=PASS" "$entity_log")" != 1; then
+              echo "D09_SPATIAL_ENTITY_${marker}=FAIL"
+              failed=1
+            fi
+          done
+          # Require every new end-to-end marker, not only process exit.
+          for marker in VISEME_PREVIEW ARTICULATION_MANUAL ARTICULATION_CLOCK SPEECH_ARTICULATION_EVENTS WAV_ADMISSION WAV_CLOCK REACTION_PRESET_AUTHOR REACTION_PRESET_READBACK SCENARIO_AUTHOR SCENARIO_PHYSICAL_IWXA SCENARIO_PREVIEW SCENARIO_PREVIEW_READBACK SCENARIO_OFFLINE SCENARIO_PUBLIC_FILE; do
+            if ! grep -Fxq "D09_DETAILED_512_${marker}=PASS" "$RUNNER_TEMP/hop-browser-D09_PROJECT_RECOVERY_EXCHANGE.log"; then
+              echo "D09_DETAILED_512_${marker}=FAIL"
+              failed=1
+            fi
+          done
+          for marker in AUTHOR PHYSICAL_IWXA PREVIEW PREVIEW_READBACK OFFLINE PUBLIC_FILE REMIX; do
+            if ! grep -Fxq "D09_SAVED_STAGE_AUDIO_${marker}=PASS" "$RUNNER_TEMP/hop-browser-D09_PROJECT_RECOVERY_EXCHANGE.log"; then
+              echo "D09_SAVED_STAGE_AUDIO_${marker}=FAIL"
+              failed=1
+            fi
+          done
+          for marker in AUTHOR PHYSICAL_IWXA PREVIEW PREVIEW_READBACK OFFLINE PUBLIC_FILE REMIX; do
+            if ! grep -Fxq "D09_SCENARIO_AUDIO_${marker}=PASS" "$RUNNER_TEMP/hop-browser-D09_PROJECT_RECOVERY_EXCHANGE.log"; then
+              echo "D09_SCENARIO_AUDIO_${marker}=FAIL"
+              failed=1
+            fi
+          done
+          for marker in AUTHOR REAPPROVAL PHYSICAL_IWXA PREVIEW PREVIEW_READBACK OFFLINE PUBLIC_FILE REMIX; do
+            if ! grep -Fxq "D09_INDIVIDUAL_SPEECH_${marker}=PASS" "$RUNNER_TEMP/hop-browser-D09_PROJECT_RECOVERY_EXCHANGE.log"; then
+              echo "D09_INDIVIDUAL_SPEECH_${marker}=FAIL"
+              failed=1
+            fi
+          done
+          for marker in AUTHOR PHYSICAL_IWXA PREVIEW PREVIEW_READBACK OFFLINE PUBLIC_FILE REMIX; do
+            if ! grep -Fxq "D09_PREPARED_SPEECH_${marker}=PASS" "$RUNNER_TEMP/hop-browser-D09_PROJECT_RECOVERY_EXCHANGE.log"; then
+              echo "D09_PREPARED_SPEECH_${marker}=FAIL"
+              failed=1
+            fi
+          done
+          for marker in AUTHOR PHYSICAL_IWXA PREVIEW PREVIEW_READBACK OFFLINE PUBLIC_FILE REMIX; do
+            if ! grep -Fxq "D09_CONTINUOUS_SPEECH_${marker}=PASS" "$RUNNER_TEMP/hop-browser-D09_PROJECT_RECOVERY_EXCHANGE.log"; then
+              echo "D09_CONTINUOUS_SPEECH_${marker}=FAIL"
+              failed=1
+            fi
+          done
+          for marker in AUTHOR PHYSICAL_IWXA PREVIEW PREVIEW_READBACK OFFLINE PUBLIC_FILE REMIX; do
+            if ! grep -Fxq "D09_PREPARED_SPEECH_ISOLATION_${marker}=PASS" "$RUNNER_TEMP/hop-browser-D09_PROJECT_RECOVERY_EXCHANGE.log"; then
+              echo "D09_PREPARED_SPEECH_ISOLATION_${marker}=FAIL"
+              failed=1
+            fi
+          done
+          for marker in SELECT DRAFT COMMIT STALE NEIGHBORS CONFIRM; do
+            if ! grep -Fxq "D09_SAVED_AUDIO_STEP_INDIVIDUAL_AUTHOR_REAPPROVAL_${marker}=PASS" "$RUNNER_TEMP/hop-browser-D09_PROJECT_RECOVERY_EXCHANGE.log"; then
+              echo "D09_SAVED_AUDIO_STEP_INDIVIDUAL_AUTHOR_REAPPROVAL_${marker}=FAIL"
+              failed=1
+            fi
+          done
+          for route in PREVIEW PREVIEW_READBACK OFFLINE PUBLIC_FILE REMIX_READBACK EXCHANGE_FULL EXCHANGE_NEW_WORKSPACE; do
+            for mode in PREPARED CONTINUOUS; do
+              for ordinal in FIRST SECOND; do
+                marker="D09_${mode}_SPEECH_${route}_${ordinal}_VISEME"
+                if ! grep -Fxq "${marker}=PASS" "$RUNNER_TEMP/hop-browser-D09_PROJECT_RECOVERY_EXCHANGE.log"; then
+                  echo "${marker}=FAIL"
+                  failed=1
+                fi
+              done
+            done
+            marker="D09_CONTINUOUS_SPEECH_${route}_THIRD_VISEME"
+            if ! grep -Fxq "${marker}=PASS" "$RUNNER_TEMP/hop-browser-D09_PROJECT_RECOVERY_EXCHANGE.log"; then
+              echo "${marker}=FAIL"
+              failed=1
+            fi
+          done
+          for stage in AUTHOR SAVE READBACK; do
+            marker="D09_GUIDED_ARTWORK_${stage}_INVENTORY"
+            if ! grep -Fxq "${marker}=PASS" "$RUNNER_TEMP/hop-browser-D09_PROJECT_RECOVERY_EXCHANGE.log"; then
+              echo "${marker}=FAIL"
+              failed=1
+            fi
+          done
+          for route in REMIX_READBACK EXCHANGE_FULL EXCHANGE_NEW_WORKSPACE; do
+            for family in SAVED_STAGE_AUDIO SCENARIO_AUDIO INDIVIDUAL_SPEECH PREPARED_SPEECH CONTINUOUS_SPEECH PREPARED_SPEECH_ISOLATION; do
+              marker="D09_${family}_${route}"
+              if ! grep -Fxq "${marker}=PASS" "$RUNNER_TEMP/hop-browser-D09_PROJECT_RECOVERY_EXCHANGE.log"; then
+                echo "${marker}=FAIL"
+                failed=1
+              fi
+            done
+          done
+          for marker in D09_SPEECH_ROUTE_PHYSICAL_IWXA D09_SPEECH_ROUTE_REMIX D09_REMIX_AUDIO_EDITOR_READBACK D09_EXCHANGE_FULL_AUDIO_EDITOR_READBACK D09_EXCHANGE_NEW_WORKSPACE_AUDIO_EDITOR_READBACK D09_EXCHANGE_SOURCE_ARCHIVE_UNCHANGED; do
+            if ! grep -Fxq "${marker}=PASS" "$RUNNER_TEMP/hop-browser-D09_PROJECT_RECOVERY_EXCHANGE.log"; then
+              echo "${marker}=FAIL"
+              failed=1
+            fi
+          done
+          test "$failed" = 0
+      - name: Remove all private inputs and outputs
+        if: always()
+        shell: bash
+        run: rm -rf private-site private-subject private-assistant original-platform "$RUNNER_TEMP/hop-input" "$RUNNER_TEMP/hop-tls" "$RUNNER_TEMP"/hop-*.log "$RUNNER_TEMP"/hop-*.json
