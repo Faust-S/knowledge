@@ -1,0 +1,10 @@
+{
+  "workflow": "d03-retained-public-table",
+  "prepared": "6ea1ef464e5cc5dc216f965531422486ce112bb3",
+  "site": "e284ee013d15000a3dbece237bc8dc429671dd1a",
+  "siteTree": "17a6132b23c958c7920db493acfad9bc0e53906a",
+  "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+  "platform": "0.4.4",
+  "build": false,
+  "profile": "original-host-typecheck-no-build-no-delivery"
+}
