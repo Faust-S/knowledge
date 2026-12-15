@@ -1,0 +1,9 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "6b98f74bea9812cf06b280e1696d405ba53c9f48",
+  "domain_sha": "41a1f073c5e0e70fd894748b502c64bea26c4e10",
+  "projection_sha": "41a1f073c5e0e70fd894748b502c64bea26c4e10",
+  "akis_sha": "2da527e6508582c7f3f5b21316a73e111505f865",
+  "profile": "Q107_ADAPTIVE_PACKAGING",
+  "reason": "Qualify Q107 physical precision correction and reproduce pre-fix capacity counterexamples"
+}
