@@ -1,4 +1,4 @@
-name: D10 guide release gate and exact native route regeneration (no publication)
+name: D10 guide integration and exact generated route qualification (no publication)
 on:
   push:
     branches: ['ci/once/d10-guide-t3-044-integration/*']
@@ -25,12 +25,12 @@ jobs:
           path: ci-harness
       - name: Exact immutable request before private access
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-t3-044-integration --profile d10-044-guide-integration-no-publication --revision site=ae24351478e1d347f615b1159b0863ebd6993153 --revision tree=25a1723700bf8bba1283962a5d767c2157800894 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-t3-044-integration --profile d10-044-guide-integration-no-publication --revision site=34f7dbc2b63e8f9abcbf342afefa35a1c26bdffe --revision tree=2259cf4000f4d7de17d38f6887d6883feb7119bf --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035
       - name: Checkout exact D10 guide candidate
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: ae24351478e1d347f615b1159b0863ebd6993153
+          ref: 34f7dbc2b63e8f9abcbf342afefa35a1c26bdffe
           fetch-depth: 32
           token: ${{ secrets.DOMEN }}
           path: site
@@ -49,10 +49,11 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          test "$(git -C site rev-parse HEAD)" = 'ae24351478e1d347f615b1159b0863ebd6993153'
-          test "$(git -C site rev-parse HEAD^{tree})" = '25a1723700bf8bba1283962a5d767c2157800894'
+          test "$(git -C site rev-parse HEAD)" = '34f7dbc2b63e8f9abcbf342afefa35a1c26bdffe'
+          test "$(git -C site rev-parse HEAD^{tree})" = '2259cf4000f4d7de17d38f6887d6883feb7119bf'
           git -C site diff --exit-code 7d152d77519943bc780df33a05141659e80a49f9 HEAD -- runtime src/services src/features public/artbazi-ui.js bun.lock >/dev/null
-          test "$(git -C site diff --name-only 76d3e102f50cb7cba132b1e7bf7606c707f92e79 HEAD)" = "$(printf '%s\n' 'docs/D10_GUIDE_T3_044_INTEGRATION_RU.md' 'scripts/tests/d10-guide-integration.test.mjs')"
+          test "$(git -C site diff --name-only ae24351478e1d347f615b1159b0863ebd6993153 HEAD)" = "$(printf '%s\n' 'docs/D10_GUIDE_T3_044_INTEGRATION_RU.md' 'src/routeTree.gen.ts')"
+          printf '%s  %s\n' '57c7e434506016342449b8a146beb92f03da488ab905291236b733500f2bb068' 'site/src/routeTree.gen.ts' | sha256sum --check --status
           git -C site diff --exit-code 6feb4659922cd5c1697737f4d69be7b3b7485700 HEAD -- scripts/build-d10-static-site.mjs scripts/build-d10-t3-site.mjs scripts/check-links.ts scripts/published-links.mjs scripts/pack-d10-hosting.py package.json >/dev/null
           echo D10_GUIDE_CONTENT_ONLY_DELTA=PASS
           echo D10_GUIDE_ORIGINAL_PRODUCT_AND_PLATFORM_PRESERVED=PASS
@@ -260,47 +261,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          printf '%s  %s\n' '57c7e434506016342449b8a146beb92f03da488ab905291236b733500f2bb068' 'src/routeTree.gen.ts' | sha256sum --check --status
           if git diff --quiet -- src/routeTree.gen.ts; then
             echo D10_GUIDE_GENERATED_ROUTE_TREE=PASS
           else
-            node --input-type=module <<'JS'
-          import {readFileSync} from "node:fs";
-          import {execFileSync} from "node:child_process";
-          import {createHash} from "node:crypto";
-          const path="src/routeTree.gen.ts";
-          const old=execFileSync("git",["show","HEAD:"+path],{encoding:"utf8"});
-          const generated=readFileSync(path,"utf8");
-          const sha=x=>createHash("sha256").update(x).digest("hex");
-          if(sha(old)!=="5073a619647e8a2840fd2646009a58c3f8d99009c5bc504345237cfadcb3b33b")throw Error("D10_ROUTE_RECIPE_INPUT");
-          if(sha(generated)!=="57c7e434506016342449b8a146beb92f03da488ab905291236b733500f2bb068")throw Error("D10_ROUTE_RECIPE_OUTPUT");
-          const source=old.split("\n"), actual=generated.split("\n");
-          // Only a numeric permutation of already-held input lines and slices.
-          // No source strings, new content, code, dist, or credentials are returned.
-          const recipe=actual.map(line=>{
-            const index=source.indexOf(line);
-            if(index>=0)return index;
-            const indent=line.length-line.trimStart().length;
-            const trailing=line.length-line.trimEnd().length;
-            const trimmed=line.trim();
-            if(line!==" ".repeat(indent)+trimmed+" ".repeat(trailing))throw Error("D10_ROUTE_RECIPE_WHITESPACE");
-            for(const comma of [0,1]){
-              if(comma&&!trimmed.endsWith(","))continue;
-              const part=comma?trimmed.slice(0,-1):trimmed;
-              if(!part)continue;
-              for(let n=0;n<source.length;n++){
-                const offset=source[n].indexOf(part);
-                if(offset>=0)return [n,offset,part.length,indent,trailing,comma];
-              }
-            }
-            throw Error("D10_ROUTE_RECIPE_UNREPRESENTABLE");
-          });
-          const reconstruct=recipe.map(r=>typeof r==="number"?source[r]:" ".repeat(r[3])+source[r[0]].slice(r[1],r[1]+r[2])+(r[5]?",":"")+" ".repeat(r[4])).join("\n");
-          if(reconstruct!==generated||sha(reconstruct)!==sha(generated))throw Error("D10_ROUTE_RECIPE_RECONSTRUCTION");
-          console.log("D10_ROUTE_RECIPE_SHA256="+sha(generated));
-          console.log("D10_ROUTE_RECIPE_LINES="+recipe.length);
-          for(let i=0;i<recipe.length;i+=80)console.log("D10_ROUTE_RECIPE_PART="+i+":"+JSON.stringify(recipe.slice(i,i+80)));
-          console.log("D10_ROUTE_RECIPE_RECONSTRUCTION=PASS");
-          JS
             echo D10_GUIDE_GENERATED_ROUTE_TREE=FAIL
             exit 1
           fi
