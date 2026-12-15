@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d01-learn-guide-capture",
+  "profile": "learn-guide-firefox-public-crops-013",
+  "prepared_sha": "5267dde566c484db9a5395e2c406ccf7802aab36",
+  "revisions": {
+    "site": "1d7b2d1b6f61641174d3bdf14de195b5c80f2b87",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
