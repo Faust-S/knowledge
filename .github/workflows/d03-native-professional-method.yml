@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      SUBJECT_PIN: 129591c00b1dce815f86f1b8bb4f2e23ea9cf235
-      SUBJECT_TREE: 9ff92863c6e832a1ad443609662b1ca81f476fce
+      SUBJECT_PIN: 95d72354a9fd962dcaefa1b9ea7ca84bc3feeaf8
+      SUBJECT_TREE: e6020b48cc8ce0c7a9fb020f2d07de4fb2ac258d
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-w5-browser-read --revision subject=129591c00b1dce815f86f1b8bb4f2e23ea9cf235 --reason 'Qualify exact canonical W5 native owner, private browser staging, browser bundle and original Host read with synthetic Kernel responses; no production admission.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-w5-browser-read-corrected-pin --revision subject=95d72354a9fd962dcaefa1b9ea7ca84bc3feeaf8 --reason 'Qualify corrected canonical W5 owner transfer pin, exact private reader, original staging and synthetic Host read; no production admission.'
       - name: Check existing private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 129591c00b1dce815f86f1b8bb4f2e23ea9cf235
+          ref: 95d72354a9fd962dcaefa1b9ea7ca84bc3feeaf8
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -209,6 +209,7 @@ jobs:
           set -euo pipefail
           umask 077
           mkdir -p "$RUNNER_TEMP/native-report" "$RUNNER_TEMP/native-sealed"
+          [[ "$(sha256sum ci-harness/tools/ci/d03-native-research-report-public.pem | cut -d' ' -f1)" == "f34a561296ec6649f8a1ab49455b70707a0f7a731c8cb64c3aba4ba13fe7ef9c" ]] || { echo SEALED_REPORT_KEY=FAIL; exit 1; }
           if ! node ci-harness/tools/ci/d03-native-research-seal.mjs "$RUNNER_TEMP/native-report" ci-harness/tools/ci/d03-native-research-report-public.pem "$RUNNER_TEMP/native-sealed/report.json" > /dev/null 2>&1; then
             echo SEALED_REPORT=FAIL
             exit 1
