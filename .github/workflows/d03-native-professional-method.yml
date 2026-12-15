@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      SUBJECT_PIN: a0b615c4b0c0fb5e182d192c6c5515396c24184d
-      SUBJECT_TREE: 028bbb8165ef53a115acdc114c27222037a7b963
+      SUBJECT_PIN: 3dd866be66a0fe26d92e417f4c5a373c4a47aa92
+      SUBJECT_TREE: 83eb4ce66536e52fa6838ec142ba95e797c17c53
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-method-owner-diag10-048 --revision subject=a0b615c4b0c0fb5e182d192c6c5515396c24184d --reason 'Qualify DIAG10 048 exact evidence-led method, original research fixture and boundary replay, thirty card native Project Work transfer and cumulative Host regressions; model only, no write or execution.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-sou-method-owner-diag10-049 --revision subject=3dd866be66a0fe26d92e417f4c5a373c4a47aa92 --reason 'Qualify DIAG10 049 exact source economics and original 29-check verifier, thirty-four card native Project Work transfer and cumulative Host regressions; model only, no write or execution.'
       - name: Check existing private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: a0b615c4b0c0fb5e182d192c6c5515396c24184d
+          ref: 3dd866be66a0fe26d92e417f4c5a373c4a47aa92
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -212,7 +212,7 @@ jobs:
           set -euo pipefail
           umask 077
           mkdir -p "$RUNNER_TEMP/native-report" "$RUNNER_TEMP/native-sealed"
-          [[ "$(sha256sum ci-harness/tools/ci/d03-native-research-report-public.pem | cut -d' ' -f1)" == "6909047f0a9427fb49f53db5c0134ba83023411a5d6c39eebc97833a420daec1" ]] || { echo SEALED_REPORT_KEY=FAIL; exit 1; }
+          [[ "$(sha256sum ci-harness/tools/ci/d03-native-research-report-public.pem | cut -d' ' -f1)" == "b1643da7e1335e34378e7cf7d3fd18ad35292b1d9b4fc0d864f499dda30c4213" ]] || { echo SEALED_REPORT_KEY=FAIL; exit 1; }
           if ! node ci-harness/tools/ci/d03-native-research-seal.mjs "$RUNNER_TEMP/native-report" ci-harness/tools/ci/d03-native-research-report-public.pem "$RUNNER_TEMP/native-sealed/report.json" > /dev/null 2>&1; then
             echo SEALED_REPORT=FAIL
             exit 1
