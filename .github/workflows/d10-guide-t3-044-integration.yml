@@ -1,4 +1,4 @@
-name: D10 two plan-action guides on original T3 0.4.4 (no publication)
+name: D10 historical start and project guide requalification on T3 0.4.4 (no publication)
 on:
   push:
     branches: ['ci/once/d10-guide-t3-044-integration/*']
@@ -25,12 +25,12 @@ jobs:
           path: ci-harness
       - name: Exact immutable request before private access
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-t3-044-integration --profile d10-044-guide-integration-no-publication --revision site=e4c3adcb8819d81ced6ea61d9fbb57ff422807f7 --revision tree=060c2ad8a51d17bca1ef0808a6842bf70a457ae1 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-t3-044-integration --profile d10-044-guide-integration-no-publication --revision site=e0845db1f43f0426198d88fdb217a3f2575cff71 --revision tree=e0c92de815a3f103d3c8a4374a840c94c7cd4ad9 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035
       - name: Checkout exact D10 guide candidate
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: e4c3adcb8819d81ced6ea61d9fbb57ff422807f7
+          ref: e0845db1f43f0426198d88fdb217a3f2575cff71
           fetch-depth: 32
           token: ${{ secrets.DOMEN }}
           path: site
@@ -49,10 +49,20 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          test "$(git -C site rev-parse HEAD)" = 'e4c3adcb8819d81ced6ea61d9fbb57ff422807f7'
-          test "$(git -C site rev-parse HEAD^{tree})" = '060c2ad8a51d17bca1ef0808a6842bf70a457ae1'
+          test "$(git -C site rev-parse HEAD)" = 'e0845db1f43f0426198d88fdb217a3f2575cff71'
+          test "$(git -C site rev-parse HEAD^{tree})" = 'e0c92de815a3f103d3c8a4374a840c94c7cd4ad9'
           git -C site diff --exit-code 7d152d77519943bc780df33a05141659e80a49f9 HEAD -- runtime src/services src/features public/artbazi-ui.js bun.lock >/dev/null
-          test "$(git -C site diff --name-only f436b4aa3b7d2369e6ef64fcf87ac916fa356aa6 HEAD)" = "$(printf '%s\n' 'scripts/instruction-captures/plan-action.json' 'scripts/instruction-captures/plan-review.json' 'scripts/tests/d10-guide-integration.test.mjs' 'src/data/analytics-instructions.ts')"
+          python3 - <<'PY'
+          import json, pathlib, subprocess
+          base="e4c3adcb8819d81ced6ea61d9fbb57ff422807f7"
+          changes=subprocess.check_output(["git","-C","site","diff","--name-status",base,"HEAD"],text=True).splitlines()
+          spec_root=pathlib.Path("site/scripts/instruction-captures")
+          expected={"M\tdocs/d10-guide-t3-044-current-illustrations.json","M\tsrc/data/instruction-screenshots.ts"}
+          for slug in ("plan-action","plan-review"):
+              spec=json.loads((spec_root/(slug+".json")).read_text(encoding="utf-8"))
+              expected.update("A\tpublic/assets/instructions/"+slug+"/"+s["id"]+".png" for s in spec["shots"])
+          assert len(expected)==17 and set(changes)==expected, "D10_GUIDE_REGISTRATION_DELTA"
+          PY
           git -C site diff --exit-code 6feb4659922cd5c1697737f4d69be7b3b7485700 HEAD -- scripts/build-d10-static-site.mjs scripts/build-d10-t3-site.mjs scripts/check-links.ts scripts/published-links.mjs scripts/pack-d10-hosting.py package.json >/dev/null
           echo D10_GUIDE_CONTENT_ONLY_DELTA=PASS
           echo D10_GUIDE_ORIGINAL_PRODUCT_AND_PLATFORM_PRESERVED=PASS
@@ -109,7 +119,7 @@ jobs:
           if npm run check:guide-release > "$RUNNER_TEMP/d10-t3-guide-release.log" 2>&1; then
             echo "::error::D10_GUIDE_RELEASE_GATE_UNEXPECTED_PASS"; exit 1
           fi
-          if grep -Fq 'Instruction release blocked: 59 missing screenshots' "$RUNNER_TEMP/d10-t3-guide-release.log" &&
+          if grep -Fq 'Instruction release blocked: 44 missing screenshots' "$RUNNER_TEMP/d10-t3-guide-release.log" &&
              grep -Fxq '# fail 1' "$RUNNER_TEMP/d10-t3-guide-release.log"; then
             echo D10_GUIDE_INCOMPLETE_RELEASE_GATE=PASS
           else
@@ -208,6 +218,34 @@ jobs:
             exit 1
           fi
           echo D10_GUIDE_NATIVE_BUILD_AND_LINKS=PASS
+      - name: Verify exact historical guide selection
+        working-directory: site
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, re, subprocess
+          plan=json.loads(pathlib.Path("docs/d10-instruction-plan.json").read_text(encoding="utf-8"))
+          historical=json.loads(pathlib.Path("docs/d10-instruction-qualification-inventory.json").read_text(encoding="utf-8"))
+          current=json.loads(pathlib.Path("docs/d10-guide-t3-044-current-illustrations.json").read_text(encoding="utf-8"))
+          chosen=[x["slug"] for g in plan if g["id"] in ("start","projects") for x in g["items"]]
+          assert chosen==["first-steps","home-widgets","theme","tool-search","situations-routes","materials","create-project","switch-project","project-profile","save-result","result-library","apply-result","export-iwxa","import-iwxa","transfer-device","manage-data"], "D10_HISTORICAL_GROUP_SELECTION"
+          assert current["totals"]["registeredPng"]==604 and current["totals"]["currentRegisteredPng"]==342
+          assert current["totals"]["registeredGuides"]==89 and current["totals"]["currentQualifiedGuides"]==50
+          now={g["slug"] for g in current["guides"]}
+          records={g["slug"]:g for group in historical["groups"] for g in group["guides"]}
+          files=set(subprocess.check_output(["git","ls-files","-z"]).decode().split("\0"))
+          count=0
+          for slug in chosen:
+              record=records[slug]
+              spec=json.loads(pathlib.Path("scripts/instruction-captures",slug+".json").read_text(encoding="utf-8"))
+              keys={"public/assets/instructions/"+slug+"/"+shot["id"]+".png" for shot in spec["shots"]}
+              assert slug not in now and record["status"]=="REGISTERED_HISTORICAL"
+              assert len(keys)==len(spec["shots"])==record["registeredPng"]==record["plannedPng"]
+              assert keys<=files and all(re.fullmatch(r"public/assets/instructions/[a-z0-9-]+/[a-z0-9-]+\.png",key) for key in keys)
+              count+=len(keys)
+          assert len(chosen)==16 and count==100, "D10_HISTORICAL_EXPECTED_COUNTS"
+          print("D10_HISTORICAL_SELECTION=PASS:16:100")
+          PY
       - name: Capture exact rendered elements in isolated synthetic Firefox profiles
         id: guide_capture
         working-directory: site
@@ -243,12 +281,12 @@ jobs:
           mkdir -p "$RUNNER_TEMP/instruction-batch"
           passed=0
           failed=0
-          for slug in plan-action plan-review; do
+          for slug in first-steps home-widgets theme tool-search situations-routes materials create-project switch-project project-profile save-result result-library apply-result export-iwxa import-iwxa transfer-device manage-data; do
             log="$RUNNER_TEMP/instruction-capture-$slug.log"
             extra=()
             if [ "$slug" = offline ]; then extra+=(--offline-test-ca "$RUNNER_TEMP/d10-offline-tls/ca.pem"); fi
             if python3 -c 'import json,sys;sys.exit(0 if json.load(open(sys.argv[1])).get("syntheticWorkspace") is True else 1)' "scripts/instruction-captures/$slug.json"; then extra+=(--synthetic-workspace); fi
-            if python3 scripts/capture-instruction-fragments.py --origin https://127.0.0.1:4342 "${extra[@]}" --spec "scripts/instruction-captures/$slug.json" --output "$RUNNER_TEMP/instruction-batch/$slug" --revision e4c3adcb8819d81ced6ea61d9fbb57ff422807f7 > "$log" 2>&1; then
+            if python3 scripts/capture-instruction-fragments.py --origin https://127.0.0.1:4342 "${extra[@]}" --spec "scripts/instruction-captures/$slug.json" --output "$RUNNER_TEMP/instruction-batch/$slug" --revision e0845db1f43f0426198d88fdb217a3f2575cff71 > "$log" 2>&1; then
               echo "INSTRUCTION_GUIDE=$slug:PASS"
               touch "$RUNNER_TEMP/instruction-batch/$slug/.verified"
               passed=$((passed+1))
@@ -265,7 +303,7 @@ jobs:
           done
           echo "INSTRUCTION_GUIDES_PASSED=$passed"
           echo "INSTRUCTION_GUIDES_FAILED=$failed"
-          test "$passed" -eq 2 && test "$failed" -eq 0
+          test "$passed" -eq 16 && test "$failed" -eq 0
       - name: Collect verified public guide illustrations
         id: public_crops
         if: ${{ !cancelled() && (steps.guide_capture.outcome == 'success' || steps.guide_capture.outcome == 'failure') }}
@@ -278,8 +316,8 @@ jobs:
           source=root/"instruction-batch"
           output=root/"d10-public-guide-crops"
           output.mkdir()
-          revision="e4c3adcb8819d81ced6ea61d9fbb57ff422807f7"
-          approved=["plan-action","plan-review"]
+          revision="e0845db1f43f0426198d88fdb217a3f2575cff71"
+          approved=["first-steps","home-widgets","theme","tool-search","situations-routes","materials","create-project","switch-project","project-profile","save-result","result-library","apply-result","export-iwxa","import-iwxa","transfer-device","manage-data"]
           spec_root=pathlib.Path(os.environ["GITHUB_WORKSPACE"])/"site"/"scripts/instruction-captures"
           completed=[]
           inventory=[]
@@ -327,7 +365,7 @@ jobs:
         if: ${{ !cancelled() && steps.public_crops.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: d10-public-guide-crops-e4c3adcb-t3-044-plan-review
+          name: d10-public-guide-crops-e0845db1-t3-044-historical-start-projects
           path: ${{ runner.temp }}/d10-public-guide-crops
           if-no-files-found: error
           retention-days: 30
@@ -345,6 +383,71 @@ jobs:
             else
               echo D10_GUIDE_ROUTE_TREE_WHITESPACE_ONLY=FAIL
             fi
+            node --input-type=module <<'JS'
+          import ts from "typescript";
+          import {readFileSync} from "node:fs";
+          import {execFileSync} from "node:child_process";
+          const path="src/routeTree.gen.ts";
+          const old=execFileSync("git",["show","HEAD:"+path],{encoding:"utf8"});
+          const next=readFileSync(path,"utf8");
+          const tokenKey=(s)=>{
+            const scan=ts.createScanner(ts.ScriptTarget.Latest,true,ts.LanguageVariant.Standard,s);
+            const out=[];
+            for(let t=scan.scan();t!==ts.SyntaxKind.EndOfFileToken;t=scan.scan()){
+              if(t===ts.SyntaxKind.SemicolonToken)continue;
+              out.push([t,t===ts.SyntaxKind.StringLiteral?scan.getTokenValue():scan.getTokenText()]);
+            }
+            return JSON.stringify(out);
+          };
+          const sorted=x=>JSON.stringify([...x].sort((a,b)=>a[0].localeCompare(b[0])));
+          const collect=(src)=>{
+            const sf=ts.createSourceFile(path,src,ts.ScriptTarget.Latest,true);
+            if(sf.parseDiagnostics.length)throw Error("D10_ROUTE_DIAGNOSTIC_PARSE");
+            const imports=[],bindings=[],children=[],interfaces=[],routeIds=[],routePaths=[],moduleRoutes=[],other=[];
+            for(const n of sf.statements){
+              if(ts.isImportDeclaration(n)){
+                imports.push([n.moduleSpecifier.text,tokenKey(n.getText(sf))]);
+              }else if(ts.isVariableStatement(n)){
+                for(const v of n.declarationList.declarations){
+                  const name=v.name.getText(sf);
+                  if(name==="rootRouteChildren"&&v.initializer&&ts.isObjectLiteralExpression(v.initializer)){
+                    for(const p of v.initializer.properties)children.push([p.name?.getText(sf)||"",tokenKey(p.getText(sf))]);
+                  }else{
+                    bindings.push([name,tokenKey(v.getText(sf))]);
+                  }
+                  function walk(x){
+                    if(ts.isPropertyAssignment(x)&&ts.isIdentifier(x.name)&&ts.isStringLiteral(x.initializer)){
+                      if(x.name.text==="id")routeIds.push(x.initializer.text);
+                      if(x.name.text==="path")routePaths.push(x.initializer.text);
+                    }
+                    ts.forEachChild(x,walk);
+                  }
+                  if(name!=="rootRouteChildren")walk(v);
+                }
+              }else if(ts.isInterfaceDeclaration(n)){
+                for(const m of n.members)interfaces.push([n.name.text+":"+(m.name?.getText(sf)||""),tokenKey(m.getText(sf))]);
+              }else if(ts.isModuleDeclaration(n)){
+                if(n.body&&ts.isModuleBlock(n.body)){
+                  for(const st of n.body.statements){
+                    if(ts.isInterfaceDeclaration(st)){
+                      for(const m of st.members)moduleRoutes.push([n.name.getText(sf)+":"+st.name.text+":"+(m.name?.getText(sf)||""),tokenKey(m.getText(sf))]);
+                    }else other.push([n.name.getText(sf),tokenKey(st.getText(sf))]);
+                  }
+                }else other.push(["module",tokenKey(n.getText(sf))]);
+              }else other.push([String(n.kind),tokenKey(n.getText(sf))]);
+            }
+            return {imports,bindings,children,interfaces,moduleRoutes,other,routeIds,routePaths};
+          };
+          const a=collect(old),b=collect(next);
+          const compare=(name,x,y)=>{
+            const same=sorted(x)===sorted(y);
+            console.log("D10_ROUTE_DIAG_"+name+"="+(same?"MATCH":"DIFFER")+":"+x.length+":"+y.length);
+          };
+          for(const [name,key] of [["IMPORTS","imports"],["BINDINGS","bindings"],["ROOT_CHILDREN","children"],["INTERFACE_MEMBERS","interfaces"],["MODULE_MEMBERS","moduleRoutes"],["OTHER","other"]])compare(name,a[key],b[key]);
+          for(const [name,key] of [["IDS","routeIds"],["PATHS","routePaths"]])compare(name,a[key].map(x=>[x,""]),b[key].map(x=>[x,""]));
+          const lineBag=s=>s.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).sort().join("\n");
+          console.log("D10_ROUTE_DIAG_LINE_MULTISET="+(lineBag(old)===lineBag(next)?"MATCH":"DIFFER"));
+          JS
             echo D10_GUIDE_GENERATED_ROUTE_TREE=FAIL
             exit 1
           fi
