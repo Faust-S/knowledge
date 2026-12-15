@@ -1,4 +1,4 @@
-name: D10 seller guides - verified saved-card regression assertion
+name: D10 remaining two seller guides and verified 24 synthetic illustrations
 on:
   push:
     branches: ['ci/once/d10-guide-t3-044-integration/*']
@@ -25,12 +25,12 @@ jobs:
           path: ci-harness
       - name: Exact immutable request before private access
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-t3-044-integration --profile d10-044-guide-integration-no-publication --revision site=341b3953c722713a647ac7138f3bac3d00ae0b0e --revision tree=80199e1f8d113762cd42ac7118aa27cdfa6b0451 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision issuer=cfcd8d9c9d2d88a9e5c29248043be4d6d848cd78
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-t3-044-integration --profile d10-044-guide-integration-no-publication --revision site=98b8f0faab0dd044d227fb71fecb54249f4a1617 --revision tree=228a44f64bf19f8e43038802d89b4c78c4b39c22 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision issuer=cfcd8d9c9d2d88a9e5c29248043be4d6d848cd78
       - name: Checkout exact D10 guide candidate
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 341b3953c722713a647ac7138f3bac3d00ae0b0e
+          ref: 98b8f0faab0dd044d227fb71fecb54249f4a1617
           fetch-depth: 64
           token: ${{ secrets.DOMEN }}
           path: site
@@ -57,8 +57,8 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          test "$(git -C site rev-parse HEAD)" = '341b3953c722713a647ac7138f3bac3d00ae0b0e'
-          test "$(git -C site rev-parse HEAD^{tree})" = '80199e1f8d113762cd42ac7118aa27cdfa6b0451'
+          test "$(git -C site rev-parse HEAD)" = '98b8f0faab0dd044d227fb71fecb54249f4a1617'
+          test "$(git -C site rev-parse HEAD^{tree})" = '228a44f64bf19f8e43038802d89b4c78c4b39c22'
           test "$(gh api repos/Faust-S/knowledge/actions/runs/49565967253 --jq .conclusion)" = success
           test "$(gh api repos/Faust-S/knowledge/actions/runs/49565967253 --jq .head_sha)" = c073543d5c8a76549df77500ba6f1d103a4bf03d
           git -C site diff --exit-code 0f5fc4e9baa305987fac2d5d06137e30712d32c8 HEAD -- runtime/t3-platform src/services src/features src/components/service public/artbazi-ui.js bun.lock >/dev/null ':(exclude)src/features/artbazy-sales/app/SalesBase.tsx' ':(exclude)src/features/artbazy-sales/app/SalesWorkspace.tsx' ':(exclude)src/features/artbazy-sales/tests/sales-base-navigation.test.mjs'
@@ -66,7 +66,7 @@ jobs:
           test "$(gh api repos/Faust-S/knowledge/actions/runs/49571605688 --jq .head_sha)" = 6e8929fd405e5f9cfe25ba39ac092865613d2601
           test "$(git -C site diff --name-only 4a4293d25a6c9d8ed946fb1101e79e7f2049d7a4 HEAD)" = "$(printf '%s\n' 'docs/D10_GUIDE_T3_044_INTEGRATION_RU.md' 'docs/d10-guide-t3-044-current-illustrations.json' 'public/assets/instructions/decision-continuation/branch.png' 'public/assets/instructions/decision-continuation/counts.png' 'public/assets/instructions/decision-continuation/new.png' 'public/assets/instructions/decision-continuation/reopen.png' 'public/assets/instructions/decision-continuation/return.png' 'public/assets/instructions/decision-continuation/root.png' 'public/assets/instructions/decision-continuation/save.png' 'public/assets/instructions/decision-continuation/start.png' 'public/assets/instructions/plan-action/filter.png' 'public/assets/instructions/plan-review/reopen.png' 'public/assets/instructions/plan-review/save.png' 'scripts/capture-instruction-fragments.py' 'src/data/instruction-screenshots.ts' 'src/features/artbazy-sales/app/SalesBase.tsx' 'src/features/artbazy-sales/app/SalesWorkspace.tsx' 'src/features/artbazy-sales/tests/sales-base-navigation.test.mjs')"
           git -C site diff --exit-code 4a4293d25a6c9d8ed946fb1101e79e7f2049d7a4 HEAD -- runtime scripts src/components src/features src/services bun.lock public/artbazi-ui.js >/dev/null ':(exclude)scripts/capture-instruction-fragments.py' ':(exclude)src/features/artbazy-sales/app/SalesBase.tsx' ':(exclude)src/features/artbazy-sales/app/SalesWorkspace.tsx' ':(exclude)src/features/artbazy-sales/tests/sales-base-navigation.test.mjs'
-          test "$(git -C site rev-parse HEAD:scripts/capture-instruction-fragments.py)" = '702aee779b324cceda4ddd0ed532f0df6fb16af6'
+          test "$(git -C site rev-parse HEAD:scripts/capture-instruction-fragments.py)" = 'd08dc060ac10ebfb225f3553d7870d74fa4745ad'
           test "$(git -C site rev-parse HEAD:src/features/artbazy-sales/app/SalesBase.tsx)" = '2e2235a11c6d7ddeae5e112b8f0c873c42d67890'
           test "$(git -C site rev-parse HEAD:src/features/artbazy-sales/app/SalesWorkspace.tsx)" = 'e2769641e0ad4f706c4c9954fd65e75239f14bc7'
           test "$(git -C site rev-parse HEAD:src/features/artbazy-sales/tests/sales-base-navigation.test.mjs)" = 'd4e6973f85ee33def8885c5dbb583faac3525d8b'
@@ -447,12 +447,12 @@ jobs:
           mkdir -p "$RUNNER_TEMP/instruction-batch"
           passed=0
           failed=0
-          for slug in seller-selection seller-research seller-call seller-evidence seller-proposal seller-next-step; do
+          for slug in seller-call seller-next-step; do
             log="$RUNNER_TEMP/instruction-capture-$slug.log"
             extra=(--seller-training-package "$RUNNER_TEMP/d10-seller-test/seller-training.iwxa")
             if [ "$slug" = offline ]; then extra+=(--offline-test-ca "$RUNNER_TEMP/d10-offline-tls/ca.pem"); fi
             if python3 -c 'import json,sys;sys.exit(0 if json.load(open(sys.argv[1])).get("syntheticWorkspace") is True else 1)' "scripts/instruction-captures/$slug.json"; then extra+=(--synthetic-workspace); else extra+=(--public-test-ca "$RUNNER_TEMP/d10-offline-tls/ca.pem"); fi
-            if python3 scripts/capture-instruction-fragments.py --origin https://127.0.0.1:4342 "${extra[@]}" --spec "scripts/instruction-captures/$slug.json" --output "$RUNNER_TEMP/instruction-batch/$slug" --revision 341b3953c722713a647ac7138f3bac3d00ae0b0e > "$log" 2>&1; then
+            if python3 scripts/capture-instruction-fragments.py --origin https://127.0.0.1:4342 "${extra[@]}" --spec "scripts/instruction-captures/$slug.json" --output "$RUNNER_TEMP/instruction-batch/$slug" --revision 98b8f0faab0dd044d227fb71fecb54249f4a1617 > "$log" 2>&1; then
               echo "INSTRUCTION_GUIDE=$slug:PASS"
               touch "$RUNNER_TEMP/instruction-batch/$slug/.verified"
               passed=$((passed+1))
@@ -462,14 +462,14 @@ jobs:
               grep -oE 'INSTRUCTION_[A-Z_]+' "$log" | sort -u | head -20 || true
             fi
             grep -E '^INSTRUCTION_(CROP|SCENARIO|CAPTURE_COUNT|CAPTURE_STAGE)=[A-Za-z0-9:/-]+$' "$log" || true
-            grep -E '^INSTRUCTION_(SELLER_TRAINING_ACTIVATED|PUBLIC_TLS_PROFILE)=PASS$' "$log" || true
+            grep -E '^INSTRUCTION_(SELLER_TRAINING_ACTIVATED|SELLER_DATETIME_UI|PUBLIC_TLS_PROFILE)=PASS$' "$log" || true
             grep -E '^INSTRUCTION_NATIVE_STAGE_ERROR=[a-z-]+$' "$log" || true
             grep -E '^INSTRUCTION_OFFLINE_DIAGNOSTIC=(installing|failed|apply-window|reloading|complete|conflict|unsupported|not-installed|unknown|unavailable):[01]:[01]:[01]$' "$log" || true
             grep -E '^INSTRUCTION_LIFECYCLE_DIAGNOSTIC=\{"cards": [0-9]+, "exportButton": (true|false), "readonly": (true|false), "softDelete": (true|false)\}$' "$log" || true
           done
           echo "INSTRUCTION_GUIDES_PASSED=$passed"
           echo "INSTRUCTION_GUIDES_FAILED=$failed"
-          test "$passed" -eq 6 && test "$failed" -eq 0
+          test "$passed" -eq 2 && test "$failed" -eq 0
       - name: Collect verified public guide illustrations
         id: public_crops
         if: ${{ !cancelled() && (steps.guide_capture.outcome == 'success' || steps.guide_capture.outcome == 'failure') }}
@@ -482,8 +482,8 @@ jobs:
           source=root/"instruction-batch"
           output=root/"d10-public-guide-crops"
           output.mkdir()
-          revision="341b3953c722713a647ac7138f3bac3d00ae0b0e"
-          approved=["seller-selection","seller-research","seller-call","seller-evidence","seller-proposal","seller-next-step"]
+          revision="98b8f0faab0dd044d227fb71fecb54249f4a1617"
+          approved=["seller-call","seller-next-step"]
           spec_root=pathlib.Path(os.environ["GITHUB_WORKSPACE"])/"site"/"scripts/instruction-captures"
           completed=[]
           inventory=[]
@@ -531,7 +531,7 @@ jobs:
         if: ${{ !cancelled() && steps.public_crops.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: d10-synthetic-seller-guide-crops-341b3953-test-trust
+          name: d10-synthetic-seller-guide-crops-98b8f0fa-test-trust
           path: ${{ runner.temp }}/d10-public-guide-crops
           if-no-files-found: error
           retention-days: 30
@@ -559,3 +559,66 @@ jobs:
           echo D10_PRIVATE_SOURCE_AND_DIST_UPLOADS=0
           echo DEPLOYMENT=NOT_RUN
           echo ARCHIVE_PUBLICATION=NOT_RUN
+  transfer_prior:
+    if: ${{ github.event.created == false && github.event.deleted == false && github.event.forced == false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        slug: [seller-selection, seller-research, seller-evidence, seller-proposal]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify immutable request
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-t3-044-integration --profile d10-044-guide-integration-no-publication --revision site=98b8f0faab0dd044d227fb71fecb54249f4a1617 --revision tree=228a44f64bf19f8e43038802d89b4c78c4b39c22 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision issuer=cfcd8d9c9d2d88a9e5c29248043be4d6d848cd78
+      - name: Transfer only approved public illustration bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GUIDE_SLUG: ${{ matrix.slug }}
+        run: |
+          set -euo pipefail
+          artifact=16909376136
+          digest=a898c56c25124ba7ae46d66d556298c1674760c2c0985cacc6e78da84001412c
+          revision=341b3953c722713a647ac7138f3bac3d00ae0b0e
+          archive="$RUNNER_TEMP/public-guide.zip"
+          trap 'rm -f "$archive"' EXIT
+          curl -fsSL --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/$artifact/zip" -o "$archive"
+          printf '%s  %s\n' "$digest" "$archive" | sha256sum --check --status
+          python3 - "$archive" "$GUIDE_SLUG" "$revision" <<'PY'
+          import base64, hashlib, json, re, struct, sys, zipfile
+          path, slug, revision = sys.argv[1:]
+          with zipfile.ZipFile(path) as z:
+              inv=json.loads(z.read("inventory.json"))
+              assert inv["revision"]==revision and inv["qualification"]=="ISOLATED_SIGNED_TEST_ISSUER_TRUST_ONLY" and slug in inv["verifiedGuides"]
+              entries={e["name"]:e for e in inv["files"]}
+              assert len(entries)==len(inv["files"])
+              assert set(z.namelist())==set(entries)|{"inventory.json"}
+              meta=json.loads(z.read(slug+"/screenshots.json"))
+              assert meta
+              names=set()
+              for key,m in meta.items():
+                  assert re.fullmatch(re.escape(slug)+r"/[a-z0-9-]+",key)
+                  name=key+".png"; names.add(name)
+                  assert m["revision"]==revision and m["src"]=="/assets/instructions/"+name
+                  raw=z.read(name); e=entries[name]
+                  assert raw[:8]==b"\x89PNG\r\n\x1a\n" and struct.unpack(">II",raw[16:24])==(m["width"],m["height"])
+                  assert len(raw)==e["bytes"] and hashlib.sha256(raw).hexdigest()==e["sha256"]
+              assert {n for n in entries if n.startswith(slug+"/") and n.endswith(".png")}==names
+              # Only the 24 visually reviewed, already returned synthetic illustration PNGs.
+              approved={slug:{slug+"/"+s+".png" for s in ids} for slug,ids in {"seller-selection":["access","navigation","selection","company","search","card"],"seller-research":["start","package","import","review","context","contact"],"seller-evidence":["open","problem","proof","result","stage","history"],"seller-proposal":["direction","scope","terms","guard","status","revision"]}.items()}
+              selected=approved[slug]
+              assert selected==names
+              assert set(inv["verifiedGuides"])==set(approved)
+              assert len(z.namelist())==len(set(z.namelist()))==29 and len(entries)==28 and z.testzip() is None
+              for name in sorted(selected):
+                  raw=z.read(name); e=entries[name]
+                  assert len(raw)==e["bytes"] and hashlib.sha256(raw).hexdigest()==e["sha256"]
+                  encoded=base64.b64encode(raw).decode("ascii")
+                  parts=[encoded[i:i+6000] for i in range(0,len(encoded),6000)]
+                  print("D10_PUBLIC_FILE="+json.dumps({"name":name,"sha256":e["sha256"],"gitBlob":hashlib.sha1(("blob "+str(len(raw))+"\0").encode()+raw).hexdigest(),"bytes":len(raw),"parts":len(parts),"metadata":meta[name[:-4]]},separators=(",",":")))
+                  for i,part in enumerate(parts): print(f"D10_PUBLIC_PART={name}:{i}:{part}")
+              print("D10_PUBLIC_TRANSFER="+slug+":PASS:"+str(len(selected)))
+          PY
