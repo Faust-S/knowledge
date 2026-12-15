@@ -1,0 +1,76 @@
+name: D03 remaining active effect references diagnostic
+on:
+  push:
+    branches:
+      - 'ci/once/d03-effect-work-diagnostic/76e2613cc7c74104f2c7e3c3d06276d660116197'
+    paths:
+      - '.github/ci-requests/d03-effect-work-diagnostic.json'
+permissions:
+  contents: read
+jobs:
+  native:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      SITE_PIN: 76e2613cc7c74104f2c7e3c3d06276d660116197
+      SITE_TREE: b38df369b5267a5a241bb4baa2ac2ff6730264db
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-control
+          fetch-depth: 2
+          persist-credentials: false
+          show-progress: false
+      - name: Admit immutable single request
+        working-directory: ci-control
+        shell: bash
+        env:
+          EXPECTED_BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$EXPECTED_BEFORE"
+          test "$(git rev-list --parents -n 1 HEAD | wc -w)" = 2
+          test "$(git diff --name-status HEAD^ HEAD)" = "$(printf 'A\t.github/ci-requests/d03-effect-work-diagnostic.json')"
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          const q=JSON.parse(readFileSync('.github/ci-requests/d03-effect-work-diagnostic.json','utf8')),e=process.env;
+          if(q.workflow!=='d03-effect-work-diagnostic'||q.prepared!==e.EXPECTED_BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.build!==false||q.profile!=='addressed-native-no-host-no-delivery'||e.GITHUB_REF_NAME!=='ci/once/d03-effect-work-diagnostic/76e2613cc7c74104f2c7e3c3d06276d660116197')process.exit(1);
+          console.log('ONE_TIME_REQUEST=PASS');
+          JS
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazy.ru
+          ref: 76e2613cc7c74104f2c7e3c3d06276d660116197
+          token: ${{ secrets.DOMEN }}
+          path: private-site
+          persist-credentials: false
+          show-progress: false
+          fetch-depth: 1
+      - name: Verify exact original checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = "$SITE_TREE"
+          echo SITE_IDENTITY=PASS
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Locate active effect references without source output
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import {readdirSync,readFileSync} from 'node:fs';
+          const dir='runtime/artbazy-module',exclude=['w5-decision-effect-record.mjs','module.ts','effect-work-read.mjs','public-command-boundary.mjs'];
+          for(const p of readdirSync(dir)){
+            if(!/\.(ts|tsx|mjs)$/.test(p)||/\.test\.|\.d\.mts$|(?:audit|fixture|verify)[.-]/.test(p)||exclude.includes(p))continue;
+            for(const [i,l] of readFileSync(dir+'/'+p,'utf8').split('\n').entries())if(/\bDECISION_EFFECT_COMMANDS\.read\b|ru\.iwxa\.artbazy\.command\.decision-effect\.read(?!-historical)\b/.test(l))console.log('ACTIVE_EFFECT_REF='+p+':'+(i+1));
+          }
+          JS
+      - name: Remove private inputs and raw logs
+        if: always()
+        run: rm -rf -- "$GITHUB_WORKSPACE/private-site" "$RUNNER_TEMP/d03-effect-work-diagnostic.log"
