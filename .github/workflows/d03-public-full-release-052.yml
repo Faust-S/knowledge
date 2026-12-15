@@ -2,7 +2,7 @@ name: D03 ArtBazy 0.5.2 complete isolated release qualification
 on:
   push:
     branches:
-      - 'ci/once/d03-public-full-release-052/4cfd4e6ecd7bcee2bee516858193ce114940610a'
+      - 'ci/once/d03-public-full-release-052/01ee5a2c38d5c194d9f470e3ed769eda337ca656'
     paths:
       - '.github/ci-requests/d03-public-full-release-052.json'
 permissions:
@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
-      SITE_PIN: 4cfd4e6ecd7bcee2bee516858193ce114940610a
-      SITE_TREE: 6e4bdb25c90ef629c107aca1eaf1335f46a1f184
+      SITE_PIN: 01ee5a2c38d5c194d9f470e3ed769eda337ca656
+      SITE_TREE: 999c4c5b914037743681be6ed06f0c439bfc0df5
       CORE_PIN: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       T2_PIN: 9c64951cd78411283e8a416641c36d71e169fc1d
@@ -42,13 +42,13 @@ jobs:
           node --input-type=module <<'JS'
           import {readFileSync} from 'node:fs';
           const q=JSON.parse(readFileSync('.github/ci-requests/d03-public-full-release-052.json','utf8')),e=process.env;
-          if(q.build!==true||q.t2!==e.T2_PIN||q.core!==e.CORE_PIN||q.assistant!==e.ASSISTANT_PIN||q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.profile!=='artbazy-052-full-release-local-zip-no-publication'||e.GITHUB_REF_NAME!=='ci/once/d03-public-full-release-052/4cfd4e6ecd7bcee2bee516858193ce114940610a')process.exit(1);
+          if(q.build!==true||q.t2!==e.T2_PIN||q.core!==e.CORE_PIN||q.assistant!==e.ASSISTANT_PIN||q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.profile!=='artbazy-052-full-release-local-zip-no-publication'||e.GITHUB_REF_NAME!=='ci/once/d03-public-full-release-052/01ee5a2c38d5c194d9f470e3ed769eda337ca656')process.exit(1);
           console.log('ONE_TIME_REQUEST=PASS');
           JS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: 4cfd4e6ecd7bcee2bee516858193ce114940610a
+          ref: 01ee5a2c38d5c194d9f470e3ed769eda337ca656
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
