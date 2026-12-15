@@ -1,4 +1,4 @@
-name: D10 guide integration on original T3 0.4.4 (no publication)
+name: D10 seller guide six remaining packs on original T3 0.4.4 (no publication)
 on:
   push:
     branches: ['ci/once/d10-guide-t3-044-integration/*']
@@ -208,6 +208,43 @@ jobs:
             exit 1
           fi
           echo D10_GUIDE_NATIVE_BUILD_AND_LINKS=PASS
+      - name: Select exactly the six remaining seller guide packs
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, pathlib, re, subprocess
+          from collections import Counter
+          known = set("channel-efficiency overview portfolio forecast forecast-backtest company-plan team-allocation plan-fact plan-action plan-review decision-continuation commercial-outlook".split())
+          tracked = subprocess.check_output(["git", "ls-files", "-z"]).decode().split("\0")
+          pattern = re.compile(r"(?:^|/)assets/instructions/([a-z0-9-]+/[a-z0-9-]+)\.png$")
+          images = Counter(m.group(1) for p in tracked if (m := pattern.search(p)))
+          assert all(n == 1 for n in images.values()), "D10_GUIDE_DUPLICATE_TRACKED_PNG"
+          specs = {}
+          for file in sorted(pathlib.Path("scripts/instruction-captures").glob("*.json")):
+              slug = file.stem
+              assert re.fullmatch(r"[a-z0-9-]+", slug), "D10_GUIDE_SLUG"
+              spec = json.loads(file.read_text(encoding="utf-8"))
+              assert isinstance(spec["shots"], list) and spec["shots"], "D10_GUIDE_SHOTS"
+              keys = [slug + "/" + shot["id"] for shot in spec["shots"]]
+              assert all(re.fullmatch(r"[a-z0-9-]+/[a-z0-9-]+", key) for key in keys), "D10_GUIDE_KEY"
+              assert len(keys) == len(set(keys)), "D10_GUIDE_DUPLICATE_SHOT"
+              specs[slug] = keys
+          all_keys = {key for keys in specs.values() for key in keys}
+          assert len(specs) == 96 and len(all_keys) == 648, "D10_GUIDE_EXPECTED_SPEC_INVENTORY"
+          assert set(images) <= all_keys and len(images) == 523, "D10_GUIDE_EXPECTED_REGISTERED"
+          missing = {slug: len(keys) for slug, keys in specs.items() if any(key not in images for key in keys)}
+          assert all(all(key not in images for key in specs[slug]) for slug in missing), "D10_GUIDE_PARTIAL_PACK"
+          assert len(missing) == 18 and sum(missing.values()) == 125, "D10_GUIDE_EXPECTED_MISSING"
+          assert known <= set(missing) and sum(missing[s] for s in known) == 89, "D10_GUIDE_EXPECTED_ANALYTICS"
+          remaining = sorted(set(missing) - known)
+          assert len(remaining) == 6 and sum(missing[s] for s in remaining) == 36, "D10_GUIDE_EXPECTED_SELLER"
+          pathlib.Path(os.environ["RUNNER_TEMP"], "d10-seller-batch.json").write_text(json.dumps(remaining), encoding="utf-8")
+          print("D10_SELLER_GUIDE_SELECTION=PASS:6:36")
+          for slug in remaining:
+              print("D10_SELLER_GUIDE=" + slug + ":" + str(missing[slug]))
+          PY
       - name: Capture exact rendered elements in isolated synthetic Firefox profiles
         id: guide_capture
         working-directory: site
@@ -243,7 +280,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/instruction-batch"
           passed=0
           failed=0
-          for slug in channel-efficiency overview portfolio forecast forecast-backtest company-plan team-allocation plan-fact plan-action plan-review decision-continuation commercial-outlook; do
+          mapfile -t slugs < <(python3 -c 'import json,sys; print("\n".join(json.load(open(sys.argv[1]))))' "$RUNNER_TEMP/d10-seller-batch.json")
+          test "${#slugs[@]}" -eq 6
+          for slug in "${slugs[@]}"; do
             log="$RUNNER_TEMP/instruction-capture-$slug.log"
             extra=()
             if [ "$slug" = offline ]; then extra+=(--offline-test-ca "$RUNNER_TEMP/d10-offline-tls/ca.pem"); fi
@@ -265,7 +304,7 @@ jobs:
           done
           echo "INSTRUCTION_GUIDES_PASSED=$passed"
           echo "INSTRUCTION_GUIDES_FAILED=$failed"
-          test "$passed" -eq 12 && test "$failed" -eq 0
+          test "$passed" -eq 6 && test "$failed" -eq 0
       - name: Collect verified public guide illustrations
         id: public_crops
         if: ${{ !cancelled() && (steps.guide_capture.outcome == 'success' || steps.guide_capture.outcome == 'failure') }}
@@ -279,7 +318,9 @@ jobs:
           output=root/"d10-public-guide-crops"
           output.mkdir()
           revision="6a086fc741c0cb1b0cdc648aae1086d46b0773e7"
-          approved=["channel-efficiency","overview","portfolio","forecast","forecast-backtest","company-plan","team-allocation","plan-fact","plan-action","plan-review","decision-continuation","commercial-outlook"]
+          approved=json.loads((root/"d10-seller-batch.json").read_text(encoding="utf-8"))
+          if len(approved)!=6 or len(set(approved))!=6:
+              raise RuntimeError("INSTRUCTION_SELLER_SELECTION")
           spec_root=pathlib.Path(os.environ["GITHUB_WORKSPACE"])/"site"/"scripts/instruction-captures"
           completed=[]
           inventory=[]
@@ -327,7 +368,7 @@ jobs:
         if: ${{ !cancelled() && steps.public_crops.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: d10-public-guide-crops-6a086fc7-t3-044-analytics
+          name: d10-public-guide-crops-6a086fc7-t3-044-seller
           path: ${{ runner.temp }}/d10-public-guide-crops
           if-no-files-found: error
           retention-days: 30
@@ -355,6 +396,7 @@ jobs:
           rm -rf "$RUNNER_TEMP/d10-prepared-host" "$RUNNER_TEMP/d10-portable" "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/original"
           rm -rf "$RUNNER_TEMP/instruction-batch" "$RUNNER_TEMP/d10-public-guide-crops" "$RUNNER_TEMP/d10-offline-tls"
           rm -f "$RUNNER_TEMP"/d10-t3-*.log "$RUNNER_TEMP"/instruction-*.log "$RUNNER_TEMP/d10-local-cert.pem" "$RUNNER_TEMP/d10-local-key.pem"
+          rm -f "$RUNNER_TEMP/d10-seller-batch.json"
           echo D10_PRIVATE_SOURCE_AND_DIST_UPLOADS=0
           echo DEPLOYMENT=NOT_RUN
           echo ARCHIVE_PUBLICATION=NOT_RUN
