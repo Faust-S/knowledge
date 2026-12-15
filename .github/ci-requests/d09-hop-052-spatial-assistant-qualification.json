@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-052-spatial-assistant-qualification",
+  "prepared_sha": "b6e50ba0bf357405b8dd25ca75cfa37acb64dbd4",
+  "profile": "hop-052-spatial-assistant-product-recovery",
+  "revisions": {
+    "site": "a5abf22ec9d0360d126442f721032a0ff819f76f",
+    "subject": "a7de645fe655befbca06603a87d7f4ef027cb209",
+    "platform": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "299c3424140826f233fad65b9a06c0e6f1bc60bb"
+  }
+}
