@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d01-learn-guide-capture",
+  "profile": "learn-guide-firefox-sealed-delta-033-034",
+  "prepared_sha": "04d0a1e0a3e79b32503502f46dba4471317ede29",
+  "revisions": {
+    "site": "3378e4d003b3319fe2cd5c4d6ac6a19e1065e48a",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
