@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-052-spatial-host-recovery",
+  "prepared_sha": "e380ff23cd84033952f5982904cf0fa2e22477ee",
+  "profile": "hop-052-spatial-host-fixture-recovery",
+  "revisions": {
+    "site": "df391c8d4fc280a7b5e9c68e3c09d28b845d89b3",
+    "subject": "9a11049eaa026d42449a11d145d3da329aca3422",
+    "platform": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "299c3424140826f233fad65b9a06c0e6f1bc60bb"
+  }
+}
