@@ -14,23 +14,23 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        slug: [receipts, refunds, payment-calendar, accepted-sales, campaign, campaign-targets, campaign-expenses, expense-import, attribution, price-experiment, incrementality, seasonal-budget, budget-decisions]
+        slug: [first-steps, home-widgets, tool-search, situations-routes, materials, situation-navigator, quick-marketing-diagnostic, lead-cost-calculator, ad-payback-calculator, ad-load-calculator, offer-check, landing-audit, sales-funnel-diagnostic, conversion-simulator, sales-plan-calculator, sales-team-diagnostic, ninety-day-plan-builder, launch-navigator, first-offer-builder, first-client-segment, first-channel-choice, first-ad-test-planner, first-sales-script, seven-day-launch-plan]
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
           persist-credentials: false
       - name: Verify immutable request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-public-guide-png-transfer --profile public-png-only --revision site=ca7c23028978a7ba600414d9e3dd56e5c8bff646
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-public-guide-png-transfer --profile public-png-only --revision site=254ea41b1173b39a67867464df35dbb05aa45068
       - name: Transfer only approved public illustration bytes
         env:
           GH_TOKEN: ${{ github.token }}
           GUIDE_SLUG: ${{ matrix.slug }}
         run: |
           set -euo pipefail
-          artifact=16865138186
-          digest=e45596dabe8d68ab43fb2fffb3beb7071a2dcd52faa4687ef42cd0f93d3bf2f8
-          revision=ca7c23028978a7ba600414d9e3dd56e5c8bff646
+          artifact=16881426344
+          digest=94495e48a54fbf71c0d06f4a7ca262587106551934d5c4d16babf9657e87f532
+          revision=254ea41b1173b39a67867464df35dbb05aa45068
           archive="$RUNNER_TEMP/public-guide.zip"
           trap 'rm -f "$archive"' EXIT
           curl -fsSL --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/$artifact/zip" -o "$archive"
