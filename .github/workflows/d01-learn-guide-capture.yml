@@ -1,4 +1,4 @@
-name: D01 Learn independent profile archive import and continuation
+name: D01 Learn reversible workspace recovery and backup import
 on:
   push:
     branches:
@@ -17,9 +17,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      D01_CAPTURE_REVISION: 4a9b95419d01b2708ccc86cc3e42222ca87d323d
+      D01_CAPTURE_REVISION: 9a82b643ba1d137aff1a6ad8b06d29585bed36be
       D01_CAPTURE_SUITE: public-guide-integration
-      D01_EXPECTED_SUITES: '{"workspace-import":["060/01-file.webp","060/02-preview.webp","060/03-mode.webp","060/04-plan.webp","060/05-commit.webp","060/06-receipt.webp","060/07-received.webp","060/08-history.webp","060/09-continue.webp"]}'
+      D01_EXPECTED_SUITES: '{"workspace-recovery":["061/01-filter.webp","061/02-archive.webp","061/03-trash.webp","061/04-restore.webp","061/05-reopen.webp","061/06-backup.webp","061/07-import.webp","061/08-history.webp"]}'
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
       PUPPETEER_SKIP_DOWNLOAD: 'true'
     steps:
@@ -30,7 +30,7 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-public-crops-workspace-import --revision site=4a9b95419d01b2708ccc86cc3e42222ca87d323d --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-public-crops-workspace-recovery --revision site=9a82b643ba1d137aff1a6ad8b06d29585bed36be --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Verify private source identity and exact work branch
         env:
           GH_TOKEN: ${{ secrets.DOMEN }}
@@ -46,7 +46,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 4a9b95419d01b2708ccc86cc3e42222ca87d323d
+          ref: 9a82b643ba1d137aff1a6ad8b06d29585bed36be
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -94,7 +94,7 @@ jobs:
           set -euo pipefail
           umask 077
           test "$(git rev-parse HEAD)" = "$D01_CAPTURE_REVISION"
-          test "$(git rev-parse HEAD^{tree})" = "484cc672ce6b221d14a0d9a576fa6df9158c59c1"
+          test "$(git rev-parse HEAD^{tree})" = "c6ece28e663133954f58a0348ca3daddbe2c404d"
           test "$(git -C ../../original/core rev-parse HEAD)" = "100dcb40bfb95fbdd495a6b91c92dbc379e6e035"
           test "$(git -C ../assistant rev-parse HEAD)" = "c9d83058f0b84f150379038819f3db7c680ce537"
           node --test --test-reporter=tap scripts/guide-illustrations.test.mjs scripts/test-preview-origin.mjs >"$RUNNER_TEMP/d01-test.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d01-test.log" | cut -c1-100 | head -30 || true; exit 1; }
@@ -225,17 +225,17 @@ jobs:
           export D01_BATCH_ROOT="$RUNNER_TEMP/d01-batches"
           : >"$RUNNER_TEMP/d01-passed-suites"
           : >"$RUNNER_TEMP/d01-failed-suites"
-          for suite in workspace-import; do
+          for suite in workspace-recovery; do
             rc=0
             log="$RUNNER_TEMP/d01-$suite.log"
             strict=""
             case "$suite" in
-              workspace-import) strict="060"; gates="D01_WORKSPACE_FIRST_READBACK=PASS D01_WORKSPACE_GOAL_READBACK=PASS D01_WORKSPACE_SEPARATE_READBACK=PASS D01_WORKSPACE_HOST_HISTORY=PASS D01_WORKSPACE_GOAL_HISTORY_READBACK=PASS D01_WORKSPACE_HISTORY_READBACK=PASS D01_WORKSPACE_EXPORT_WORK_READBACK=PASS D01_043_NATIVE_EXPORT=PASS D01_WORKSPACE_EXPORT_READBACK=PASS D01_IMPORT_INDEPENDENT_PROFILE=PASS D01_IMPORT_EMPTY_RECIPIENT=PASS D01_043_NATIVE_IMPORT=PASS D01_IMPORT_RECIPIENT_SCOPE=PASS D01_IMPORT_HISTORY_READBACK=PASS D01_IMPORT_CONTINUATION_READBACK=PASS D01_GUIDE_CAPTURED=9 D01_GUIDE_ATTEMPTED=9 D01_STRICT_REQUIRED=9 D01_STRICT_MISSING=0 D01_STRICT_BLOCKED_GROUPS=0 D01_STRICT_CAPTURE=PASS";;
+              workspace-recovery) strict="061"; gates="D01_WORKSPACE_FIRST_READBACK=PASS D01_WORKSPACE_GOAL_READBACK=PASS D01_WORKSPACE_SEPARATE_READBACK=PASS D01_WORKSPACE_HOST_HISTORY=PASS D01_WORKSPACE_GOAL_HISTORY_READBACK=PASS D01_WORKSPACE_HISTORY_READBACK=PASS D01_WORKSPACE_EXPORT_WORK_READBACK=PASS D01_043_NATIVE_EXPORT=PASS D01_WORKSPACE_EXPORT_READBACK=PASS D01_RECOVERY_FILTER_READBACK=PASS D01_RECOVERY_MATERIAL_READBACK=PASS D01_RECOVERY_TRASH_READBACK=PASS D01_RECOVERY_BACKUP_PREVIEW=PASS D01_RECOVERY_PREVIEW_CANCELLED=PASS D01_RECOVERY_RESTORED_READBACK=PASS D01_IMPORT_INDEPENDENT_PROFILE=PASS D01_IMPORT_EMPTY_RECIPIENT=PASS D01_043_NATIVE_IMPORT=PASS D01_IMPORT_RECIPIENT_SCOPE=PASS D01_IMPORT_HISTORY_READBACK=PASS D01_IMPORT_CONTINUATION_READBACK=PASS D01_GUIDE_CAPTURED=8 D01_GUIDE_ATTEMPTED=8 D01_STRICT_REQUIRED=8 D01_STRICT_MISSING=0 D01_STRICT_BLOCKED_GROUPS=0 D01_STRICT_CAPTURE=PASS";;
               *) exit 1;;
             esac
             D01_CAPTURE_SUITE="$suite" D01_CAPTURE_STRICT_GUIDES="$strict" D01_CAPTURE_OUTPUT="$D01_BATCH_ROOT/$suite/crops" "$RUNNER_TEMP/d01-venv/bin/python" scripts/capture-guide-fragments-firefox.py >"$log" 2>&1 || rc=$?
             grep -E '^D01_(CAPTURE_STAGE=[a-z-]+|CAPTURE_GROUP_BLOCKED=[a-z-]+:[A-Za-z0-9_]+|CAPTURE_DIAGNOSTIC=[a-z-]+:[A-Za-z0-9_]+:[0-9]+|GUIDE_CROP=[0-9]{3}/[a-z0-9-]+\.webp:[0-9]+x[0-9]+|GUIDE_MISSING=[0-9]{3}/[a-z0-9-]+\.webp:[A-Z_a-z0-9]+|GUIDE_CAPTURED=[0-9]+|GUIDE_ATTEMPTED=[0-9]+)$' "$log" || true
-            grep -E '^D01_(CAREER_(SITUATION_READBACK|EXPERIENCE_READBACK|ACTIVITY_READBACK|CONTEXT_READBACK|DIRECTORY_LABELS|HYPOTHESIS_READBACK|FILTER_READBACK|TRIAL_DRAFT_RESULT_READBACK|TRIAL_STUDY_READBACK|ENTRY_COMPARISON_READBACK|ENTRY_DEFER_HANDOFF)=PASS|CAREER_STAGE_READY=[A-Za-z0-9_-]+|STUDY_CABINET_(GOAL|ROUTES|SESSIONS|PROGRESS|EVIDENCE)_READBACK=PASS|WORKSPACE_(FIRST|GOAL|SEPARATE|HISTORY|GOAL_HISTORY|EXPORT_WORK|EXPORT)_READBACK=PASS|WORKSPACE_HOST_HISTORY=PASS|043_NATIVE_(EXPORT|IMPORT)=PASS|IMPORT_(INDEPENDENT_PROFILE|EMPTY_RECIPIENT|RECIPIENT_SCOPE|HISTORY_READBACK|CONTINUATION_READBACK)=PASS|STUDY_REVIEW_(NATIVE_RETRY|INITIAL_READBACK)=PASS|STUDY_CAREER_(VACANCY|GOAL_DRAFT|PRIOR_WORK)_READBACK=PASS|STRICT_(REQUIRED|MISSING|BLOCKED_GROUPS)=[0-9]+|STRICT_CAPTURE=PASS)$' "$log" || true
+            grep -E '^D01_(CAREER_(SITUATION_READBACK|EXPERIENCE_READBACK|ACTIVITY_READBACK|CONTEXT_READBACK|DIRECTORY_LABELS|HYPOTHESIS_READBACK|FILTER_READBACK|TRIAL_DRAFT_RESULT_READBACK|TRIAL_STUDY_READBACK|ENTRY_COMPARISON_READBACK|ENTRY_DEFER_HANDOFF)=PASS|CAREER_STAGE_READY=[A-Za-z0-9_-]+|STUDY_CABINET_(GOAL|ROUTES|SESSIONS|PROGRESS|EVIDENCE)_READBACK=PASS|WORKSPACE_(FIRST|GOAL|SEPARATE|HISTORY|GOAL_HISTORY|EXPORT_WORK|EXPORT)_READBACK=PASS|WORKSPACE_HOST_HISTORY=PASS|043_NATIVE_(EXPORT|IMPORT)=PASS|IMPORT_(INDEPENDENT_PROFILE|EMPTY_RECIPIENT|RECIPIENT_SCOPE|HISTORY_READBACK|CONTINUATION_READBACK)=PASS|RECOVERY_(FILTER_READBACK|MATERIAL_READBACK|TRASH_READBACK|BACKUP_PREVIEW|PREVIEW_CANCELLED|RESTORED_READBACK)=PASS|STUDY_REVIEW_(NATIVE_RETRY|INITIAL_READBACK)=PASS|STUDY_CAREER_(VACANCY|GOAL_DRAFT|PRIOR_WORK)_READBACK=PASS|STRICT_(REQUIRED|MISSING|BLOCKED_GROUPS)=[0-9]+|STRICT_CAPTURE=PASS)$' "$log" || true
             ok=1
             if [ "$rc" != 0 ] || ! test -s "$D01_BATCH_ROOT/$suite/crops/manifest.json" || grep -q '^D01_CAPTURE_GROUP_BLOCKED=' "$log"; then ok=0; fi
             for gate in $gates; do if ! grep -Fxq "$gate" "$log"; then ok=0; fi; done
@@ -283,7 +283,7 @@ jobs:
               copyFileSync(join(dir,key),join(out,key));
             }
           }
-          if(rows.length!==9||rows.length!==seen.size)throw Error("D01_COMBINED_INVENTORY");
+          if(rows.length!==8||rows.length!==seen.size)throw Error("D01_COMBINED_INVENTORY");
           writeFileSync(join(out,"manifest.json"),JSON.stringify(rows,null,2)+"\n",{mode:0o600});
           console.log("D01_PRIVATE_QUALIFIED_FRAMES="+rows.length+"/9");
           JS
@@ -317,9 +317,9 @@ jobs:
           const before=JSON.parse(git("show","HEAD:"+evidence)),after=JSON.parse(readFileSync(evidence,"utf8"));
           const incoming=JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/d01-crops/manifest.json","utf8"));
           const k=r=>r.guide+"/"+r.file,known=new Map(before.map(r=>[k(r),r])),expected=new Map(incoming.map(r=>[k(r),r]));
-          assert.equal(before.length,464);assert.equal(known.size,464);
-          assert.equal(expected.size,incoming.length);assert.equal(incoming.length,9);
-          assert.equal(after.length,464+incoming.length);assert.equal(new Set(after.map(k)).size,after.length);
+          assert.equal(before.length,473);assert.equal(known.size,473);
+          assert.equal(expected.size,incoming.length);assert.equal(incoming.length,8);
+          assert.equal(after.length,473+incoming.length);assert.equal(new Set(after.map(k)).size,after.length);
           for(const r of after){if(known.has(k(r)))assert.deepEqual(r,known.get(k(r)));else assert.deepEqual(r,expected.get(k(r)));}
           const allAllowed=new Set(Object.values(JSON.parse(process.env.D01_EXPECTED_SUITES)).flat()),plan=new Map(loadPlan(process.cwd()).map(r=>[k(r),r]));
           const pages=new Map(),paths=[evidence],images=[];
@@ -351,7 +351,7 @@ jobs:
           console.log("D01_PRIVATE_READY="+JSON.stringify({added:incoming.length,integrated:report.integrated,planned:report.planned,completeGuides:report.completeGuides,files:paths.length}));
           JS
           git diff --cached --check >"$RUNNER_TEMP/d01-diff-check.log" 2>&1 || { echo D01_GUIDE_DIFF_CHECK=FAIL; exit 1; }
-          git -c user.name="IWXA guide integration" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Qualify original Firefox independent archive import guide" >"$RUNNER_TEMP/d01-commit.log" 2>&1 || { echo D01_PRIVATE_COMMIT=FAIL; exit 1; }
+          git -c user.name="IWXA guide integration" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Qualify original Firefox reversible workspace recovery guide" >"$RUNNER_TEMP/d01-commit.log" 2>&1 || { echo D01_PRIVATE_COMMIT=FAIL; exit 1; }
           test "$(git rev-parse HEAD^)" = "$D01_CAPTURE_REVISION"
           test -z "$(git diff --name-only)"
           git rev-parse HEAD >"$RUNNER_TEMP/d01-private-commit"
@@ -383,7 +383,7 @@ jobs:
           assert.deepEqual([...passed,...failed].sort(),Object.keys(suites).sort());
           const expected=passed.flatMap(s=>suites[s]).sort();
           assert.deepEqual(rows.map(key).sort(),expected);
-          assert.equal(rows.length,9);
+          assert.equal(rows.length,8);
           assert.equal(g('rev-parse','HEAD^'),revision);
           assert.equal(g('rev-parse','HEAD'),readFileSync(join(tmp,'d01-private-commit'),'utf8').trim());
           const plan=new Map(loadPlan(process.cwd()).map(r=>[key(r),r]));
@@ -400,9 +400,9 @@ jobs:
             // Match the exact approved page of each crop, not a previous suite's prefix.
             const row=plan.get(key(r));
             assert.ok(row,'Unknown capture plan row');
-            const approvedRoutes={"060/01-file.webp":"/workspace/exchange/#/home","060/02-preview.webp":"/workspace/exchange/#/home","060/03-mode.webp":"/workspace/exchange/#/home","060/04-plan.webp":"/workspace/exchange/#/home","060/05-commit.webp":"/workspace/exchange/#/home","060/06-receipt.webp":"/workspace/exchange/#/home","060/07-received.webp":"/workspace/#/domain","060/08-history.webp":"/workspace/?learn_view=evidence#/domain","060/09-continue.webp":"/study/goals/"};
+            const approvedRoutes={"061/01-filter.webp":"/workspace/?learn_view=all#/domain","061/02-archive.webp":"/ii-v-obrazovanii/","061/03-trash.webp":"/workspace/lifecycle/#/trash","061/04-restore.webp":"/workspace/lifecycle/#/trash","061/05-reopen.webp":"/workspace/#/domain","061/06-backup.webp":"/workspace/lifecycle/#/trash","061/07-import.webp":"/workspace/exchange/#/home","061/08-history.webp":"/workspace/?learn_view=evidence#/domain"};
             const expectedRoute=approvedRoutes[key(r)];
-            assert.ok(expectedRoute,'Unapproved workspace import capture route');
+            assert.ok(expectedRoute,'Unapproved workspace recovery capture route');
             const parse=value=>{
               assert.match(value,/^\/(?!\/)[^\s\\]*$/);
               const u=new URL(value,'https://capture.invalid');
@@ -411,7 +411,7 @@ jobs:
             };
             const approvedPage=parse(expectedRoute),actualPage=parse(r.route);
             assert.ok([...actualPage.searchParams.keys()].every(k=>["learn_view","tab"].includes(k)),"Private scope must not enter public import metadata");
-            assert.ok(["","/home","/domain"].map(x=>x?"#"+x:"").includes(actualPage.hash),"Private object route must not enter public import metadata");
+            assert.ok(["","/home","/domain","/trash"].map(x=>x?"#"+x:"").includes(actualPage.hash),"Private object route must not enter public import metadata");
             const pathname=u=>u.pathname.replace(/\/+$/,'');
             assert.equal(pathname(actualPage),pathname(approvedPage),'Capture page differs from approved plan');
             for(const param of new Set(approvedPage.searchParams.keys()))
@@ -431,7 +431,7 @@ jobs:
           assert.ok(lstatSync(manifestPath).isFile());
           const manifest=readFileSync(manifestPath);
           inventory.push({name:'manifest.json',bytes:manifest.length,sha256:sha256(manifest)});
-          const result={schema:'D01_PUBLIC_GUIDE_CROPS/1',repository:'Faust-S/learn.iwxa.ru',branch:'work/2026-12-04-learn-0-4-2',revision,run:process.env.GITHUB_RUN_ID,baseTree:g('rev-parse',revision+'^{tree}'),expectedTree:g('rev-parse','HEAD^{tree}'),integratedBefore:464,integratedAfter:464+rows.length,planned:564,passed,failed,files:inventory,expectedBlobs:[]};
+          const result={schema:'D01_PUBLIC_GUIDE_CROPS/1',repository:'Faust-S/learn.iwxa.ru',branch:'work/2026-12-04-learn-0-4-2',revision,run:process.env.GITHUB_RUN_ID,baseTree:g('rev-parse',revision+'^{tree}'),expectedTree:g('rev-parse','HEAD^{tree}'),integratedBefore:473,integratedAfter:473+rows.length,planned:564,passed,failed,files:inventory,expectedBlobs:[]};
           const allowed=new Set(['docs/user-guides/CAPTURE_EVIDENCE.json',...rows.map(r=>'instrukcii/images/'+key(r)),...rows.map(r=>plan.get(key(r)).article.slice(1)+'index.html')]);
           const paths=g('diff','--name-only','--no-renames',revision,'HEAD').split('\n');
           assert.deepEqual(paths.slice().sort(),[...allowed].sort());
@@ -442,7 +442,7 @@ jobs:
       - name: Return only public guide WebP and metadata
         uses: actions/upload-artifact@v4
         with:
-          name: d01-public-guide-crops-workspace-import
+          name: d01-public-guide-crops-workspace-recovery
           path: ${{ runner.temp }}/d01-crops
           if-no-files-found: error
           retention-days: 7
@@ -462,7 +462,7 @@ jobs:
           // compiled application, private logs, HTML pages or existing evidence.
           const files=[...inv.files,{name:'inventory.json',bytes:meta.length,sha256:createHash('sha256').update(meta).digest('hex')}];
           for(const f of files){
-            assert.match(f.name,/^(?:060\/(?:01-file|02-preview|03-mode|04-plan|05-commit|06-receipt|07-received|08-history|09-continue)\.webp|manifest\.json|inventory\.json)$/);
+            assert.match(f.name,/^(?:061\/(?:01-filter|02-archive|03-trash|04-restore|05-reopen|06-backup|07-import|08-history)\.webp|manifest\.json|inventory\.json)$/);
             const bytes=readFileSync(join(dir,f.name));
             assert.equal(bytes.length,f.bytes);
             assert.equal(createHash('sha256').update(bytes).digest('hex'),f.sha256);
@@ -477,7 +477,7 @@ jobs:
           set -euo pipefail
           echo "D01_PUBLIC_CROPS_RETAINED=$(cat "$RUNNER_TEMP/d01-publish-count")"
           if test -s "$RUNNER_TEMP/d01-failed-suites"; then echo D01_PARTIAL_CROPS=TRUE; exit 1; fi
-          echo D01_ALL_9_PUBLIC_CROPS=PASS
+          echo D01_ALL_8_PUBLIC_CROPS=PASS
       - name: Clean private source and temporary outputs
         if: always()
         shell: bash
