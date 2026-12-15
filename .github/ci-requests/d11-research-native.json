@@ -1,0 +1,9 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "e457273d6e334695497c31fb2266798f88a94d4e",
+  "domain_sha": "4faecee27401218a232638b2d63e12ebc6f90555",
+  "projection_sha": "4faecee27401218a232638b2d63e12ebc6f90555",
+  "akis_sha": "2da527e6508582c7f3f5b21316a73e111505f865",
+  "profile": "Q108_FORECAST_PACKAGING",
+  "reason": "Qualify Q108 fixed deficit, causal next-workday stock and discontinuous demand profiles"
+}
