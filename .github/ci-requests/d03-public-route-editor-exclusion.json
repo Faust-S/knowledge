@@ -1,0 +1,10 @@
+{
+  "workflow": "d03-public-route-editor-exclusion",
+  "prepared": "b2a399235ce4408909b09ee95f1c11095c820b7f",
+  "site": "335f521c0b9d3b0b7ea0afac9dd954e230f2324d",
+  "siteTree": "b6f61854794d053c8ae55a152846fc0f838ee4d6",
+  "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+  "platform": "0.4.4",
+  "build": false,
+  "profile": "original-host-activation-no-delivery"
+}
