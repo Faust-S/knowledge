@@ -1,4 +1,4 @@
-name: D01 Learn guide 044-052 private integration
+name: D01 Learn guide 044-052 private Git API integration
 on:
   push:
     branches:
@@ -30,7 +30,7 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-private-integration-044-052 --revision site=96baab1d35be870f8208cc375813dfe43516deed --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-private-api-044-052 --revision site=96baab1d35be870f8208cc375813dfe43516deed --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Verify private destination and exact work branch
         env:
           GH_TOKEN: ${{ secrets.DOMEN }}
@@ -66,6 +66,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24.18.1'
+      - name: Prove actual private Git API write permission before capture
+        working-directory: private/site
+        env:
+          GH_TOKEN: ${{ secrets.DOMEN }}
+        shell: bash
+        run: node ../../ci-harness/tools/ci/d01-private-guide-publish.mjs preflight
       - name: Verify capture plan and install dependencies
         working-directory: private/site
         shell: bash
@@ -339,39 +345,12 @@ jobs:
           test -z "$(git diff --name-only)"
           git rev-parse HEAD >"$RUNNER_TEMP/d01-private-commit"
           echo "D01_PRIVATE_COMMIT=$(cat "$RUNNER_TEMP/d01-private-commit")"
-      - name: Save only verified guide commit to private work branch and verify remote SHA
+      - name: Store verified Git objects privately and update work branch without force
         working-directory: private/site
         env:
-          D01_SITE_TOKEN: ${{ secrets.DOMEN }}
+          GH_TOKEN: ${{ secrets.DOMEN }}
         shell: bash
-        run: |
-          set -euo pipefail
-          set +x
-          umask 077
-          test "$(git rev-parse HEAD)" = "$(cat "$RUNNER_TEMP/d01-private-commit")"
-          test "$(git rev-parse HEAD^)" = "$D01_CAPTURE_REVISION"
-          GH_TOKEN="$D01_SITE_TOKEN" gh api repos/Faust-S/learn.iwxa.ru --jq 'select(.full_name=="Faust-S/learn.iwxa.ru" and .private==true and .permissions.push==true) | .full_name' >"$RUNNER_TEMP/d01-destination" 2>"$RUNNER_TEMP/d01-destination.log"
-          test "$(cat "$RUNNER_TEMP/d01-destination")" = "Faust-S/learn.iwxa.ru"
-          GH_TOKEN="$D01_SITE_TOKEN" gh api repos/Faust-S/learn.iwxa.ru/git/ref/heads/work/2026-12-04-learn-0-4-2 --jq '.object.sha' >"$RUNNER_TEMP/d01-remote-base" 2>"$RUNNER_TEMP/d01-remote-base.log"
-          test "$(cat "$RUNNER_TEMP/d01-remote-base")" = "$D01_CAPTURE_REVISION" || { echo D01_PRIVATE_BASE_CHANGED=FAIL; exit 1; }
-          ask="$RUNNER_TEMP/d01-git-askpass"
-          cat >"$ask" <<'SH'
-          #!/bin/sh
-          case "$1" in
-            *Username*) printf '%s\n' 'x-access-token';;
-            *Password*) printf '%s\n' "$D01_SITE_TOKEN";;
-            *) exit 1;;
-          esac
-          SH
-          chmod 700 "$ask"
-          trap 'rm -f "$ask"' EXIT
-          export GIT_ASKPASS="$ask" GIT_TERMINAL_PROMPT=0
-          git -c credential.helper= -c http.followRedirects=false -c http.sslVerify=true push --porcelain https://github.com/Faust-S/learn.iwxa.ru.git HEAD:refs/heads/work/2026-12-04-learn-0-4-2 >"$RUNNER_TEMP/d01-push.log" 2>&1 || { echo D01_PRIVATE_PUSH=FAIL; exit 1; }
-          GH_TOKEN="$D01_SITE_TOKEN" gh api repos/Faust-S/learn.iwxa.ru/git/ref/heads/work/2026-12-04-learn-0-4-2 --jq '.object.sha' >"$RUNNER_TEMP/d01-remote-after" 2>"$RUNNER_TEMP/d01-remote-after.log"
-          test "$(cat "$RUNNER_TEMP/d01-remote-after")" = "$(cat "$RUNNER_TEMP/d01-private-commit")" || { echo D01_PRIVATE_READBACK=FAIL; exit 1; }
-          echo D01_PRIVATE_PUSH=PASS
-          echo "D01_PRIVATE_INTEGRATED=$(cat "$RUNNER_TEMP/d01-publish-count")"
-          echo "D01_PRIVATE_BRANCH_HEAD=$(cat "$RUNNER_TEMP/d01-private-commit")"
+        run: node ../../ci-harness/tools/ci/d01-private-guide-publish.mjs publish
       - name: Report unresolved suites without losing successful integration
         shell: bash
         run: |
