@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d01-learn-guide-capture",
+  "profile": "learn-guide-firefox-048-recovery",
+  "prepared_sha": "39e7034762c7b73d0198b8f4d613ac31d2f9efe5",
+  "revisions": {
+    "site": "1bf0574dd2477796b379c0bb4ba7d0c584752a53",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
