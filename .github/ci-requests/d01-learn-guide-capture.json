@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d01-learn-guide-capture",
+  "profile": "learn-guide-firefox-public-crops-workspace-recovery",
+  "prepared_sha": "4dc451572fcc6775cf6bce278b3d7049de5ee1df",
+  "revisions": {
+    "site": "9a82b643ba1d137aff1a6ad8b06d29585bed36be",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
