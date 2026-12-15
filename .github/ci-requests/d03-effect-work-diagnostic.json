@@ -1,0 +1,8 @@
+{
+  "workflow": "d03-effect-work-diagnostic",
+  "prepared": "b82b989b92e9ed33c784e12806d448551fcacc4e",
+  "site": "76e2613cc7c74104f2c7e3c3d06276d660116197",
+  "siteTree": "b38df369b5267a5a241bb4baa2ac2ff6730264db",
+  "build": false,
+  "profile": "addressed-native-no-host-no-delivery"
+}
