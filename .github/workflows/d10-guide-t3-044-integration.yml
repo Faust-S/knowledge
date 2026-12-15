@@ -1,4 +1,4 @@
-name: D10 original linked decisions and cumulative guide qualification (23 images, no publication)
+name: D10 complete 90 public guides and 612 verified illustrations (no publication)
 on:
   push:
     branches: ['ci/once/d10-guide-t3-044-integration/*']
@@ -25,12 +25,12 @@ jobs:
           path: ci-harness
       - name: Exact immutable request before private access
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-t3-044-integration --profile d10-044-guide-integration-no-publication --revision site=4a4293d25a6c9d8ed946fb1101e79e7f2049d7a4 --revision tree=5cfe625368bbda7540f7395444d2d655f30676f4 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-guide-t3-044-integration --profile d10-044-guide-integration-no-publication --revision site=b8e0249679109c71c7e6b0ec1e4f6ac3d943500c --revision tree=7e873de3c7cc7161f44e7407bf78d418772e0f80 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035
       - name: Checkout exact D10 guide candidate
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 4a4293d25a6c9d8ed946fb1101e79e7f2049d7a4
+          ref: b8e0249679109c71c7e6b0ec1e4f6ac3d943500c
           fetch-depth: 32
           token: ${{ secrets.DOMEN }}
           path: site
@@ -49,12 +49,15 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          test "$(git -C site rev-parse HEAD)" = '4a4293d25a6c9d8ed946fb1101e79e7f2049d7a4'
-          test "$(git -C site rev-parse HEAD^{tree})" = '5cfe625368bbda7540f7395444d2d655f30676f4'
+          test "$(git -C site rev-parse HEAD)" = 'b8e0249679109c71c7e6b0ec1e4f6ac3d943500c'
+          test "$(git -C site rev-parse HEAD^{tree})" = '7e873de3c7cc7161f44e7407bf78d418772e0f80'
           test "$(gh api repos/Faust-S/knowledge/actions/runs/49565967253 --jq .conclusion)" = success
           test "$(gh api repos/Faust-S/knowledge/actions/runs/49565967253 --jq .head_sha)" = c073543d5c8a76549df77500ba6f1d103a4bf03d
           git -C site diff --exit-code 0f5fc4e9baa305987fac2d5d06137e30712d32c8 HEAD -- runtime/t3-platform src/services src/features src/components/service public/artbazi-ui.js bun.lock >/dev/null
-          test "$(git -C site diff --name-only 0f5fc4e9baa305987fac2d5d06137e30712d32c8 HEAD)" = "$(printf '%s\n' 'docs/D10_GUIDE_T3_044_INTEGRATION_RU.md' 'docs/d10-guide-t3-044-current-illustrations.json' 'runtime/artbazi-module/commercial-commands.ts' 'runtime/artbazi-module/runtime/plan-action.d.mts' 'runtime/artbazi-module/runtime/plan-action.mjs' 'runtime/artbazi-module/tests/commercial-kernel.test.ts' 'runtime/artbazi-module/tests/plan-action.test.mjs' 'runtime/artbazi-module/ui/PlanActionsPanel.tsx' 'scripts/instruction-captures/plan-action.json' 'scripts/instruction-captures/plan-review.json' 'scripts/tests/d10-commercial-review-signals.test.mjs' 'scripts/tests/d10-guide-integration.test.mjs' 'scripts/tests/d10-workspace-ux-navigation.test.mjs' 'src/data/analytics-instructions.ts' 'src/data/instruction-screenshots.ts')"
+          test "$(gh api repos/Faust-S/knowledge/actions/runs/49571605688 --jq .conclusion)" = success
+          test "$(gh api repos/Faust-S/knowledge/actions/runs/49571605688 --jq .head_sha)" = 6e8929fd405e5f9cfe25ba39ac092865613d2601
+          test "$(git -C site diff --name-only 4a4293d25a6c9d8ed946fb1101e79e7f2049d7a4 HEAD)" = "$(printf '%s\n' 'docs/D10_GUIDE_T3_044_INTEGRATION_RU.md' 'docs/d10-guide-t3-044-current-illustrations.json' 'public/assets/instructions/decision-continuation/branch.png' 'public/assets/instructions/decision-continuation/counts.png' 'public/assets/instructions/decision-continuation/new.png' 'public/assets/instructions/decision-continuation/reopen.png' 'public/assets/instructions/decision-continuation/return.png' 'public/assets/instructions/decision-continuation/root.png' 'public/assets/instructions/decision-continuation/save.png' 'public/assets/instructions/decision-continuation/start.png' 'public/assets/instructions/plan-action/filter.png' 'public/assets/instructions/plan-review/reopen.png' 'public/assets/instructions/plan-review/save.png' 'src/data/instruction-screenshots.ts')"
+          git -C site diff --exit-code 4a4293d25a6c9d8ed946fb1101e79e7f2049d7a4 HEAD -- runtime scripts src/components src/features src/services bun.lock public/artbazi-ui.js >/dev/null
           test "$(git -C site rev-parse HEAD:runtime/artbazi-module/runtime/plan-action.d.mts)" = 'd68296ba3541dd7c00cf70c1a415f7c58ad327d5'
           test "$(git -C site rev-parse HEAD:runtime/artbazi-module/runtime/plan-action.mjs)" = 'ed3a623f29eb0674349817001c367d7efc4ada96'
           test "$(git -C site rev-parse HEAD:runtime/artbazi-module/tests/plan-action.test.mjs)" = 'fa9be67ba480bfebbbf2ba71b9394e7cf49d9a1c'
@@ -127,7 +130,7 @@ jobs:
           if npm run check:guide-release > "$RUNNER_TEMP/d10-t3-guide-release.log" 2>&1; then
             echo "::error::D10_GUIDE_RELEASE_GATE_UNEXPECTED_PASS"; exit 1
           fi
-          if grep -Fq 'Instruction release blocked: 44 missing screenshots; 15 historical screenshots not qualified on T3 0.4.4' "$RUNNER_TEMP/d10-t3-guide-release.log" &&
+          if grep -Fq 'Instruction release blocked: 36 missing screenshots; 0 historical screenshots not qualified on T3 0.4.4' "$RUNNER_TEMP/d10-t3-guide-release.log" &&
              grep -Fxq '# fail 1' "$RUNNER_TEMP/d10-t3-guide-release.log"; then
             echo D10_GUIDE_INCOMPLETE_RELEASE_GATE=PASS
           else
@@ -258,9 +261,20 @@ jobs:
           const receipt=JSON.parse(readFileSync("docs/d10-guide-t3-044-current-illustrations.json","utf8"));
           const current=new Set(receipt.guides.flatMap(g=>g.shots.map(s=>s.key)));
           const {createHash}=await import("node:crypto");
-          assert.equal(receipt.guides.length,87);
-          assert.equal(current.size,589);
-          assert.equal(Object.keys(INSTRUCTION_SHOTS).length,604);
+          assert.equal(receipt.guides.length,90);
+          assert.equal(current.size,612);
+          assert.equal(Object.keys(INSTRUCTION_SHOTS).length,612);
+          const seller=new Set(["seller-selection","seller-research","seller-call","seller-evidence","seller-proposal","seller-next-step"]);
+          const incomplete=INSTRUCTIONS.filter(g=>g.steps.some(s=>s.image&&!INSTRUCTION_SHOTS[g.slug+"/"+s.image]));
+          assert.equal(incomplete.length,6);
+          assert.deepEqual(new Set(incomplete.map(g=>g.slug)),seller);
+          assert.ok(incomplete.every(g=>g.steps.filter(s=>s.image).length===6&&g.steps.every(s=>!s.image||!INSTRUCTION_SHOTS[g.slug+"/"+s.image])));
+          assert.equal(receipt.totals.currentRegisteredPng,612);
+          assert.equal(receipt.totals.currentQualifiedGuides,90);
+          assert.equal(receipt.totals.missingPng,36);
+          console.log("D10_PUBLIC_GUIDE_COMPLETENESS=PASS:90:612");
+          console.log("D10_SELLER_ONLY_REMAINING=PASS:6:36");
+
           const verified=new Set();
           for(const guide of receipt.guides){
             for(const shot of guide.shots){
@@ -277,8 +291,8 @@ jobs:
               assert.equal(createHash("sha1").update("blob "+png.length+"\\0".replace("\\0","\0")).update(png).digest("hex"),shot.gitBlob);
             }
           }
-          assert.equal(verified.size,589);
-          console.log("D10_GUIDE_VERIFIED_PNG_RECEIPT=PASS:589");
+          assert.equal(verified.size,612);
+          console.log("D10_GUIDE_VERIFIED_PNG_RECEIPT=PASS:612");
 
           let guides=0,qualified=0,historical=0,missing=0,historicalGuides=0,missingGuides=0;
           for(const g of INSTRUCTIONS){
@@ -308,162 +322,11 @@ jobs:
             }
             historicalGuides+=Number(h>0);missingGuides+=Number(m>0);guides++;
           }
-          assert.deepEqual([guides,qualified,historical,missing,historicalGuides,missingGuides],[96,589,15,44,2,7]);
-          console.log("D10_RENDERED_GUIDE_EVIDENCE=PASS:96:589:15:44");
-          console.log("D10_RENDERED_GUIDE_HISTORICAL_GROUPS=2");
-          console.log("D10_RENDERED_GUIDE_MISSING_GROUPS=7");
+          assert.deepEqual([guides,qualified,historical,missing,historicalGuides,missingGuides],[96,612,0,36,0,6]);
+          console.log("D10_RENDERED_GUIDE_EVIDENCE=PASS:96:612:0:36");
+          console.log("D10_RENDERED_GUIDE_HISTORICAL_GROUPS=0");
+          console.log("D10_RENDERED_GUIDE_MISSING_GROUPS=6");
           JS
-      - name: Verify exact linked decision guide selection
-        working-directory: site
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          import json, pathlib, re, subprocess
-          current=json.loads(pathlib.Path("docs/d10-guide-t3-044-current-illustrations.json").read_text(encoding="utf-8"))
-          expected={"plan-action":(7,"8e40849031060bfc1e7fdefb0b5fb103de50691e"),"plan-review":(8,"39a073c97c83dac45758e64d18200a3767e69335"),"decision-continuation":(8,"0ea37c9ad1688e794e5771a2a553d0133303a974")}
-          assert current["totals"]["registeredPng"]==604 and current["totals"]["currentRegisteredPng"]==589
-          assert current["totals"]["registeredGuides"]==89 and current["totals"]["currentQualifiedGuides"]==87
-          assert current["totals"]["missingPng"]==44
-          current_keys={s["key"] for g in current["guides"] for s in g["shots"]}
-          files=set(subprocess.check_output(["git","ls-files","-z"]).decode().split("\0"))
-          count=0
-          for slug,(n,blob) in expected.items():
-              path="scripts/instruction-captures/"+slug+".json"
-              assert subprocess.check_output(["git","rev-parse","HEAD:"+path],text=True).strip()==blob
-              spec=json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
-              keys={slug+"/"+s["id"] for s in spec["shots"]}
-              assert spec["syntheticWorkspace"] is True and len(keys)==len(spec["shots"])==n
-              assert not keys&current_keys
-              images={"public/assets/instructions/"+key+".png" for key in keys}
-              assert (not images&files) if slug=="decision-continuation" else (images<=files)
-              assert all(re.fullmatch(r"public/assets/instructions/[a-z0-9-]+/[a-z0-9-]+\.png",key) for key in images)
-              count+=n
-          assert count==23
-          print("D10_LINKED_DECISION_GUIDE_SELECTION=PASS:3:23")
-          PY
-      - name: Capture exact rendered elements in isolated synthetic Firefox profiles
-        id: guide_capture
-        working-directory: site
-        shell: bash
-        run: |
-          set -euo pipefail
-          umask 077
-          command -v firefox >/dev/null || { echo "::error::FIREFOX_MISSING"; exit 1; }
-          command -v geckodriver >/dev/null || { echo "::error::GECKODRIVER_MISSING"; exit 1; }
-          if ! command -v certutil >/dev/null; then
-            sudo apt-get update >/dev/null
-            sudo apt-get install -y libnss3-tools >/dev/null
-          fi
-          python3 scripts/instruction_offline_tls.py --create "$RUNNER_TEMP/d10-offline-tls"
-          setsid npm run preview -- "$RUNNER_TEMP/d10-offline-tls/server.pem" "$RUNNER_TEMP/d10-offline-tls/server-key.pem" > "$RUNNER_TEMP/instruction-site.log" 2>&1 &
-          server=$!
-          stop_server() {
-            kill -TERM -- "-$server" 2>/dev/null || true
-            for i in $(seq 1 30); do
-              if ! kill -0 -- "-$server" 2>/dev/null; then break; fi
-              sleep 0.2
-            done
-            kill -KILL -- "-$server" 2>/dev/null || true
-            wait "$server" 2>/dev/null || true
-          }
-          trap stop_server EXIT
-          ready=0
-          for i in $(seq 1 100); do
-            if curl -kfs --max-time 10 https://127.0.0.1:4342/artbazi-t3-build.json >/dev/null 2>&1; then ready=1; break; fi
-            sleep 2
-          done
-          test "$ready" -eq 1 || { echo "::error::INSTRUCTION_LOCAL_SITE_START=FAIL"; exit 1; }
-          mkdir -p "$RUNNER_TEMP/instruction-batch"
-          passed=0
-          failed=0
-          for slug in plan-action plan-review decision-continuation; do
-            log="$RUNNER_TEMP/instruction-capture-$slug.log"
-            extra=()
-            if [ "$slug" = offline ]; then extra+=(--offline-test-ca "$RUNNER_TEMP/d10-offline-tls/ca.pem"); fi
-            if python3 -c 'import json,sys;sys.exit(0 if json.load(open(sys.argv[1])).get("syntheticWorkspace") is True else 1)' "scripts/instruction-captures/$slug.json"; then extra+=(--synthetic-workspace); else extra+=(--public-test-ca "$RUNNER_TEMP/d10-offline-tls/ca.pem"); fi
-            if python3 scripts/capture-instruction-fragments.py --origin https://127.0.0.1:4342 "${extra[@]}" --spec "scripts/instruction-captures/$slug.json" --output "$RUNNER_TEMP/instruction-batch/$slug" --revision 4a4293d25a6c9d8ed946fb1101e79e7f2049d7a4 > "$log" 2>&1; then
-              echo "INSTRUCTION_GUIDE=$slug:PASS"
-              touch "$RUNNER_TEMP/instruction-batch/$slug/.verified"
-              passed=$((passed+1))
-            else
-              failed=$((failed+1))
-              echo "::warning::INSTRUCTION_GUIDE=$slug:FAIL"
-              grep -oE 'INSTRUCTION_[A-Z_]+' "$log" | sort -u | head -20 || true
-            fi
-            grep -E '^INSTRUCTION_(CROP|SCENARIO|CAPTURE_COUNT|CAPTURE_STAGE)=[A-Za-z0-9:/-]+$' "$log" || true
-            grep -E '^INSTRUCTION_(COMMERCIAL_BOOKMARK_RESTORED|PUBLIC_TLS_PROFILE)=PASS$' "$log" || true
-            grep -E '^INSTRUCTION_NATIVE_STAGE_ERROR=[a-z-]+$' "$log" || true
-            grep -E '^INSTRUCTION_OFFLINE_DIAGNOSTIC=(installing|failed|apply-window|reloading|complete|conflict|unsupported|not-installed|unknown|unavailable):[01]:[01]:[01]$' "$log" || true
-            grep -E '^INSTRUCTION_LIFECYCLE_DIAGNOSTIC=\{"cards": [0-9]+, "exportButton": (true|false), "readonly": (true|false), "softDelete": (true|false)\}$' "$log" || true
-          done
-          echo "INSTRUCTION_GUIDES_PASSED=$passed"
-          echo "INSTRUCTION_GUIDES_FAILED=$failed"
-          test "$passed" -eq 3 && test "$failed" -eq 0
-      - name: Collect verified public guide illustrations
-        id: public_crops
-        if: ${{ !cancelled() && (steps.guide_capture.outcome == 'success' || steps.guide_capture.outcome == 'failure') }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          import hashlib, json, os, pathlib, shutil, struct
-          root=pathlib.Path(os.environ["RUNNER_TEMP"])
-          source=root/"instruction-batch"
-          output=root/"d10-public-guide-crops"
-          output.mkdir()
-          revision="4a4293d25a6c9d8ed946fb1101e79e7f2049d7a4"
-          approved=["plan-action","plan-review","decision-continuation"]
-          spec_root=pathlib.Path(os.environ["GITHUB_WORKSPACE"])/"site"/"scripts/instruction-captures"
-          completed=[]
-          inventory=[]
-          for slug in approved:
-              folder=source/slug
-              if not (folder/".verified").is_file():
-                  continue
-              spec=json.loads((spec_root/(slug+".json")).read_text(encoding="utf-8"))
-              shots={shot["id"]:shot for shot in spec["shots"]}
-              metadata=json.loads((folder/"screenshots.json").read_text(encoding="utf-8"))
-              if set(metadata)!={slug+"/"+sid for sid in shots}:
-                  raise RuntimeError("INSTRUCTION_CAPTURE_INVENTORY")
-              if set(p.name for p in folder.iterdir())!={sid+".png" for sid in shots}|{"screenshots.json",".verified"}:
-                  raise RuntimeError("INSTRUCTION_CAPTURE_EXTRA_FILE")
-              target=output/slug
-              target.mkdir()
-              for sid,shot in shots.items():
-                  name=slug+"/"+sid
-                  entry=metadata[name]
-                  if entry["revision"]!=revision or entry["src"]!="/assets/instructions/"+name+".png":
-                      raise RuntimeError("INSTRUCTION_CAPTURE_REVISION_OR_PATH")
-                  path=folder/(sid+".png")
-                  if path.is_symlink() or not path.is_file():
-                      raise RuntimeError("INSTRUCTION_CAPTURE_NOT_FILE")
-                  raw=path.read_bytes()
-                  if raw[:8]!=b"\x89PNG\r\n\x1a\n" or len(raw)<33 or raw[12:16]!=b"IHDR":
-                      raise RuntimeError("INSTRUCTION_CAPTURE_PNG")
-                  width,height=struct.unpack(">II",raw[16:24])
-                  if not 0<width<=spec["viewport"]["width"] or not 0<height<=800 or (width,height)!=(entry["width"],entry["height"]):
-                      raise RuntimeError("INSTRUCTION_CAPTURE_DIMENSIONS")
-                  shutil.copyfile(path,target/path.name)
-                  inventory.append({"name":name+".png","sha256":hashlib.sha256(raw).hexdigest(),"bytes":len(raw)})
-              raw=(folder/"screenshots.json").read_bytes()
-              (target/"screenshots.json").write_bytes(raw)
-              inventory.append({"name":slug+"/screenshots.json","sha256":hashlib.sha256(raw).hexdigest(),"bytes":len(raw)})
-              completed.append(slug)
-          if not completed:
-              raise RuntimeError("INSTRUCTION_NO_VERIFIED_CROPS")
-          (output/"inventory.json").write_text(json.dumps({"revision":revision,"verifiedGuides":completed,"files":inventory},indent=2)+"\n")
-          print("INSTRUCTION_PUBLIC_GUIDES="+str(len(completed)))
-          print("INSTRUCTION_PUBLIC_PNG="+str(sum(f["name"].endswith(".png") for f in inventory)))
-          print("INSTRUCTION_PUBLIC_CROPS=PASS")
-          PY
-      - name: Return public guide PNGs and metadata only
-        if: ${{ !cancelled() && steps.public_crops.outcome == 'success' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: d10-public-guide-crops-4a4293d2-t3-044-linked-decisions
-          path: ${{ runner.temp }}/d10-public-guide-crops
-          if-no-files-found: error
-          retention-days: 30
       - name: Check generated route tree reproducibility independently
         if: always() && steps.production_dist.outcome == 'success'
         working-directory: site
