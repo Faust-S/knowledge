@@ -14,23 +14,23 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        slug: [create-deal, pipeline-stages, deal-history, deal-loss, tasks, offline]
+        slug: [products, audiences, client-proposal, proposal-economics, accept-proposal]
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
           persist-credentials: false
       - name: Verify immutable request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-public-guide-png-transfer --profile public-png-only --revision site=0f80e65526cca181f22e4c075d938618673e2877
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-public-guide-png-transfer --profile public-png-only --revision site=6517c3f499802c639574e144a9482d09a1448b66
       - name: Transfer only approved public illustration bytes
         env:
           GH_TOKEN: ${{ github.token }}
           GUIDE_SLUG: ${{ matrix.slug }}
         run: |
           set -euo pipefail
-          artifact=16862168069
-          digest=b152e0ed879e38fe95583e572440cd715cf559547bf33de7e8de6b1579b060c8
-          revision=0f80e65526cca181f22e4c075d938618673e2877
+          artifact=16863838188
+          digest=acb3dfb0d230589795a582233a5b12b4dad0de40f778f219e8cbb8dedc0bb64d
+          revision=6517c3f499802c639574e144a9482d09a1448b66
           archive="$RUNNER_TEMP/public-guide.zip"
           trap 'rm -f "$archive"' EXIT
           curl -fsSL --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/$artifact/zip" -o "$archive"
