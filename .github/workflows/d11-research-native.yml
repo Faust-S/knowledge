@@ -1,4 +1,4 @@
-name: D11 Q108 next-workday packaging forecast
+name: D11 Q109 forecast diagnostics and matched execution contexts
 on:
   push:
     branches: ['ci/once/d11-research-native/**']
@@ -37,7 +37,7 @@ jobs:
           chain=git('rev-list','--parents','-n','1','HEAD').split()
           assert len(chain)==2 and chain[0]==sha
           parent=chain[1]
-          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='4faecee27401218a232638b2d63e12ebc6f90555',projection_sha='4faecee27401218a232638b2d63e12ebc6f90555',akis_sha='2da527e6508582c7f3f5b21316a73e111505f865',profile='Q108_FORECAST_PACKAGING',reason='Qualify Q108 fixed deficit, causal next-workday stock and discontinuous demand profiles')
+          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='dcefc3f6f2486f1cb37910917adc669f13372b52',projection_sha='dcefc3f6f2486f1cb37910917adc669f13372b52',akis_sha='2da527e6508582c7f3f5b21316a73e111505f865',profile='Q109_FORECAST_DIAGNOSTICS',reason='Qualify Q109 trace-only forecast diagnosis, frozen Q108 and matched refusal-delay contexts')
           assert os.environ['GITHUB_REF']=='refs/heads/ci/once/d11-research-native/'+parent
           event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
           assert event['before']==parent and event['after']==sha
@@ -52,13 +52,13 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$GH_TOKEN" || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
-          got=$(gh api "repos/Faust-S/advice-logistics/commits/4faecee27401218a232638b2d63e12ebc6f90555" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
-          test "$got" = "4faecee27401218a232638b2d63e12ebc6f90555"
+          got=$(gh api "repos/Faust-S/advice-logistics/commits/dcefc3f6f2486f1cb37910917adc669f13372b52" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
+          test "$got" = "dcefc3f6f2486f1cb37910917adc669f13372b52"
           echo PRIVATE_READ=PASS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics
-          ref: 4faecee27401218a232638b2d63e12ebc6f90555
+          ref: dcefc3f6f2486f1cb37910917adc669f13372b52
           token: ${{ secrets.DOMEN }}
           path: private-projection
           persist-credentials: false
@@ -84,6 +84,9 @@ jobs:
             research/agentic-logistics/Q107_ADAPTIVE_PACKAGING_EVIDENCE.json
             research/agentic-logistics/q108_forecast_packaging.mjs
             research/agentic-logistics/test_q108_forecast_packaging.mjs
+            research/agentic-logistics/Q108_FORECAST_PACKAGING_EVIDENCE.json
+            research/agentic-logistics/q109_diagnose_forecast.mjs
+            research/agentic-logistics/test_q109_diagnose_forecast.mjs
       - uses: actions/setup-node@v4
         with:
           node-version: '24.11.1'
@@ -91,80 +94,101 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private-projection rev-parse HEAD)" = "4faecee27401218a232638b2d63e12ebc6f90555"
-          for pair in model/logistics/case006-data.ts:246f4b5fc80db4f22e3a8e3460b331671d2a8fd2 model/logistics/case006-returnable-packaging.ts:aeeda180bdbcabd4b4d77940f7cb825b1b252581 model/logistics/engine.ts:b6d2025beacb69d0fff503d7c5392809679d6854 model/logistics/execution.ts:8708af8efbe6669991c5e478545fe999ed4ec070 model/logistics/inventory.ts:5ecba3431293a46c479a6b3c81255b211fcadca3 model/logistics/warehouse.ts:33edb68e6c8a7a967cb74c551eb7727b86b2e6d3 tests/case006-returnable-packaging.test.mjs:5fa6caccc2bcb6e623e843f69d79681c660c5ea0 research/agentic-logistics/q105_circular_packaging.mjs:a7d7c92ee7999458e28cf6320dda3d04badf43fe research/agentic-logistics/test_q105_circular_packaging.mjs:a2edf67579cccde8d3465c24a85de4393a6bc8dc research/agentic-logistics/Q104_PHYSICAL_RESERVES_EVIDENCE.json:cb5ccb15aa44f12f2b6f996181f72576fa632c2c research/agentic-logistics/q106_packaging_priority.mjs:082c0ccba180c793f0bb5c0a76c18edbf184ca5e research/agentic-logistics/test_q106_packaging_priority.mjs:31c33f7ed120bb2ff926d724adbe91076a2a2c4a research/agentic-logistics/Q105_CIRCULAR_PACKAGING_EVIDENCE.json:9fe0ec69277c417fdeabacbec2fec5f7b6922f6c research/agentic-logistics/Q106_PACKAGING_PRIORITY_EVIDENCE.json:dfe43c55224e164068c531cf0bc98b2517101965 research/agentic-logistics/q107_adaptive_packaging.mjs:4be21b20ddd983d1883d13755a529b37a937b3fa research/agentic-logistics/test_q107_adaptive_packaging.mjs:ca124068f3f0bc6cec98d93a84e8b2764c08b1cc research/agentic-logistics/Q107_ADAPTIVE_PACKAGING_EVIDENCE.json:4721e83f72ff96dd83c77901d27310401505705f research/agentic-logistics/q108_forecast_packaging.mjs:8e2d34f4d367d8ed0ddc9f9830b6500af922da75 research/agentic-logistics/test_q108_forecast_packaging.mjs:0d4714cd73927df4f1814a2b1d663f3420131865; do
+          test "$(git -C private-projection rev-parse HEAD)" = "dcefc3f6f2486f1cb37910917adc669f13372b52"
+          for pair in model/logistics/case006-data.ts:246f4b5fc80db4f22e3a8e3460b331671d2a8fd2 model/logistics/case006-returnable-packaging.ts:0610771c4f612881c00e4b8737e1a18e6b7afdc5 model/logistics/engine.ts:b6d2025beacb69d0fff503d7c5392809679d6854 model/logistics/execution.ts:8708af8efbe6669991c5e478545fe999ed4ec070 model/logistics/inventory.ts:5ecba3431293a46c479a6b3c81255b211fcadca3 model/logistics/warehouse.ts:33edb68e6c8a7a967cb74c551eb7727b86b2e6d3 tests/case006-returnable-packaging.test.mjs:5fa6caccc2bcb6e623e843f69d79681c660c5ea0 research/agentic-logistics/q105_circular_packaging.mjs:a7d7c92ee7999458e28cf6320dda3d04badf43fe research/agentic-logistics/test_q105_circular_packaging.mjs:a2edf67579cccde8d3465c24a85de4393a6bc8dc research/agentic-logistics/Q104_PHYSICAL_RESERVES_EVIDENCE.json:cb5ccb15aa44f12f2b6f996181f72576fa632c2c research/agentic-logistics/q106_packaging_priority.mjs:082c0ccba180c793f0bb5c0a76c18edbf184ca5e research/agentic-logistics/test_q106_packaging_priority.mjs:31c33f7ed120bb2ff926d724adbe91076a2a2c4a research/agentic-logistics/Q105_CIRCULAR_PACKAGING_EVIDENCE.json:9fe0ec69277c417fdeabacbec2fec5f7b6922f6c research/agentic-logistics/Q106_PACKAGING_PRIORITY_EVIDENCE.json:dfe43c55224e164068c531cf0bc98b2517101965 research/agentic-logistics/q107_adaptive_packaging.mjs:4be21b20ddd983d1883d13755a529b37a937b3fa research/agentic-logistics/test_q107_adaptive_packaging.mjs:ca124068f3f0bc6cec98d93a84e8b2764c08b1cc research/agentic-logistics/Q107_ADAPTIVE_PACKAGING_EVIDENCE.json:4721e83f72ff96dd83c77901d27310401505705f research/agentic-logistics/q108_forecast_packaging.mjs:8e2d34f4d367d8ed0ddc9f9830b6500af922da75 research/agentic-logistics/test_q108_forecast_packaging.mjs:0d4714cd73927df4f1814a2b1d663f3420131865 research/agentic-logistics/Q108_FORECAST_PACKAGING_EVIDENCE.json:99cd1ed779a34ce3a687db6bb8ac078049407e8c research/agentic-logistics/q109_diagnose_forecast.mjs:123f542509d0a057d01fe748c860b14bf65583f0 research/agentic-logistics/test_q109_diagnose_forecast.mjs:21a524027f4fb0ba5531d2d9ddc4719403c89c6c; do
             f="${pair%%:*}"; expected="${pair#*:}"
             test "$(git -C private-projection hash-object "$f")" = "$expected"
           done
           echo SOURCE=PASS
-      - name: Verify all 34 module tests
+      - name: Verify all 40 module tests
         working-directory: private-projection
         shell: bash
         run: |
           set -euo pipefail
           umask 077
-          if ! node --disable-warning=ExperimentalWarning --test --test-reporter=tap tests/case006-returnable-packaging.test.mjs research/agentic-logistics/test_q105_circular_packaging.mjs research/agentic-logistics/test_q106_packaging_priority.mjs research/agentic-logistics/test_q107_adaptive_packaging.mjs research/agentic-logistics/test_q108_forecast_packaging.mjs > "$RUNNER_TEMP/q108-tests.log" 2>&1; then
-            grep -E '^(not ok|# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$|  error:|  code:)' "$RUNNER_TEMP/q108-tests.log" | head -40 || true
-            echo Q108_TESTS=FAIL
+          if ! node --disable-warning=ExperimentalWarning --test --test-reporter=tap tests/case006-returnable-packaging.test.mjs research/agentic-logistics/test_q105_circular_packaging.mjs research/agentic-logistics/test_q106_packaging_priority.mjs research/agentic-logistics/test_q107_adaptive_packaging.mjs research/agentic-logistics/test_q108_forecast_packaging.mjs research/agentic-logistics/test_q109_diagnose_forecast.mjs > "$RUNNER_TEMP/q109-tests.log" 2>&1; then
+            grep -E '^(not ok|# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$|  error:|  code:|  expected:|  actual:|    at )' "$RUNNER_TEMP/q109-tests.log" | head -50 || true
+            echo Q109_TESTS=FAIL
             exit 1
           fi
-          grep -Fx '# tests 34' "$RUNNER_TEMP/q108-tests.log"
-          grep -Fx '# pass 34' "$RUNNER_TEMP/q108-tests.log"
-          grep -Fx '# fail 0' "$RUNNER_TEMP/q108-tests.log"
-          echo Q108_TESTS=PASS
-      - name: Evaluate Q108 forecasts and independent physical ledger
+          grep -Fx '# tests 40' "$RUNNER_TEMP/q109-tests.log"
+          grep -Fx '# pass 40' "$RUNNER_TEMP/q109-tests.log"
+          grep -Fx '# fail 0' "$RUNNER_TEMP/q109-tests.log"
+          echo Q109_TESTS=PASS
+      - name: Diagnose forecast gap and independently verify aggregates
         working-directory: private-projection
         shell: bash
         run: |
           set -euo pipefail
           umask 077
-          evidence="research/agentic-logistics/Q107_ADAPTIVE_PACKAGING_EVIDENCE.json"
-          if ! node --disable-warning=ExperimentalWarning research/agentic-logistics/q108_forecast_packaging.mjs "$evidence" > "$RUNNER_TEMP/q108.json" 2> "$RUNNER_TEMP/q108-error.log"; then
-            grep -E 'AssertionError|Error: D11_|code: .ERR_ASSERTION|q108_forecast_packaging.mjs:[0-9]+' "$RUNNER_TEMP/q108-error.log" | head -12 || true
-            echo Q108_EVALUATION=FAIL
+          evidence="research/agentic-logistics/Q108_FORECAST_PACKAGING_EVIDENCE.json"
+          if ! node --disable-warning=ExperimentalWarning research/agentic-logistics/q109_diagnose_forecast.mjs "$evidence" > "$RUNNER_TEMP/q109.json" 2> "$RUNNER_TEMP/q109-error.log"; then
+            grep -E 'AssertionError|Error: D11_|code: .ERR_ASSERTION|q109_diagnose_forecast.mjs:[0-9]+|actual:|expected:' "$RUNNER_TEMP/q109-error.log" | head -15 || true
+            echo Q109_EVALUATION=FAIL
             exit 1
           fi
-          python3 - "$RUNNER_TEMP/q108.json" "$evidence" <<'PY'
+          python3 - "$RUNNER_TEMP/q109.json" "$evidence" <<'PY'
           import json,sys,hashlib
           from pathlib import Path
           raw=Path(sys.argv[1]).read_bytes();d=json.loads(raw)
           prior=json.loads(Path(sys.argv[2]).read_bytes())['contextQualification']['aggregate']
-          assert d['scope']=='Q108_CAUSAL_NEXT_WORKDAY_STOCK'
-          assert d['limit']=='PERSISTENCE_FORECAST_SYNTHETIC_NO_EMPIRICAL_VALIDATION_NO_GLOBAL_OPTIMUM'
+          assert d['scope']=='Q109_TRACE_FORECAST_AND_EXECUTION_GAP'
+          assert d['limit']=='ORDER_DEPENDENT_DIAGNOSTIC_BRIDGE_NOT_UNIQUE_CAUSAL_ATTRIBUTION_OR_RETURN_ROUTE_FEASIBILITY'
           c=d['counts']
-          assert (c['simulations'],c['frozen'],c['assetDayAudits'],c['decisions'],c['alternatives'],c['forecastAlternatives'],c['forecastDays'])==(800,552,19200,2400,28800,14400,1100)
-          assert 0<=c['throttled']<=2400
-          assert len(d['stressProfiles'])==8
-          assert set(d['rows']['retrospective'])==set(prior['rows']['retrospective'])
-          assert set(d['rows']['holdout'])==set(prior['rows']['holdout'])
-          assert len(d['rows']['stress'])==8
-          fixed=['baseline','demand-wash','return-priority','combined']
-          old=fixed+['route-aware','route-aware-throttle']
-          new=['route-aware-fixed','forecast-stock']
-          def key(x): return (x[0],x[1],-x[2],-x[3])
-          for group,rows in d['rows'].items():
+          assert (c['simulations'],c['frozen'],c['assetDayAudits'])==(224,200,5376)
+          pol=['combined','forecast-stock']
+          def check(p,z):
+              s=z['stats']
+              assert s['days']==12 and s['planned']-s['delivered']==sum(s[k] for k in ['manualOnly','windowOnly','both'])
+              assert s['delivered']==z['score'][0] and 0<=s['shortageWithMatureNoDeliveryDays']<=s['shortageDays']<=11
+              assert s['matureNoDeliveryUnitDays']<=s['matureUnitDays']
+              assert s['forecastDays']==(11 if p=='forecast-stock' else 0)
+              assert s['forecastReplays']==5*s['forecastDays']
+              assert s['stockIdentityChecks']==s['inspectionIdentityChecks']==2*s['forecastDays']
+              assert s['forecastDays']==s['over']+s['under']+s['exact']
+              assert s['signedError']==s['actualNext']-s['forecastOrders']==sum(s[k] for k in ['stockStateEffect','receiptEffect','backlogEffect','newDemandEffect','decisionEffect','executionEffect'])
+              assert s['absoluteError']>=abs(s['signedError'])
+              assert s['inspectionDelta']==s['inspectionPickupEffect']+s['inspectionTimingEffect']+s['inspectionRefusalEffect']
+              assert s['cleanStockDelta']==s['cleanReceiptEffect']+s['cleanIssueEffect']+s['cleanRepairEffect']+s['washDelta']
+              assert s['actualPickupUnits']-s['plannedPickupUnits']==s['pickupDeltaAtAcceptedStops']-s['missedPickupAtRefusedStops']
+          assert set(d['rows'])==set(prior['rows'])
+          for g,rows in d['rows'].items():
+              assert set(rows)==set(prior['rows'][g])
               for name,r in rows.items():
-                  assert set(r)==set(old+new)
-                  for p,v in r.items():
-                      assert len(v)==7 and 0<=v[1]<=v[0]<=288
-                      assert all(type(n) in (float,int) and n>=0 for n in v)
-                      if group!='stress' and p in old:assert v==prior['rows'][group][name][p]
-              for p in new:
-                  for b in ['baseline','combined','route-aware-throttle','route-aware-fixed','oracle']:
-                      if p==b:continue
-                      x=dict(better=0,equal=0,worse=0,volumeGain=0,volumeLoss=0,maxGain=0,maxLoss=0,netOrders=0,netTimely=0)
-                      for r in rows.values():
-                          a=max((r[k] for k in fixed),key=key) if b=='oracle' else r[b];v=r[p]
-                          x['better' if key(v)>key(a) else 'worse' if key(v)<key(a) else 'equal']+=1
-                          delta=v[0]-a[0]
-                          x['volumeGain']+=delta>0;x['volumeLoss']+=delta<0
-                          x['maxGain']=max(x['maxGain'],delta);x['maxLoss']=max(x['maxLoss'],-delta);x['netOrders']+=delta;x['netTimely']+=v[1]-a[1]
-                      assert x==d['comparisons'][group][p+':'+b]
-          print('Q108_SHA256='+hashlib.sha256(raw).hexdigest())
-          print('Q108_RESULT='+json.dumps(d,sort_keys=True,separators=(',',':')))
-          print('Q108_EVALUATION=PASS')
+                  assert set(r)==set(pol)
+                  for p in pol:
+                      assert r[p]['score']==prior['rows'][g][name][p]
+                      check(p,r[p])
+              for p in pol:
+                  s=d['summary'][g][p]
+                  assert s=={k:sum(r[p]['stats'][k] for r in rows.values()) for k in s}
+          assert set(d['counterfactuals'])=={'S2','S4','S6','S8'}
+          for name,v in d['counterfactuals'].items():
+              for k in ['observed','no-manual','no-execution-delay','neither']:
+                  r=v[k]
+                  assert r['gap']==r['forecast-stock']['score'][0]-r['combined']['score'][0]
+                  for p in pol:
+                      check(p,r[p])
+                      if k=='observed':assert r[p]==d['rows']['stress'][name][p]
+                      if k in ['no-manual','neither']:assert r[p]['stats']['manualOnly']==r[p]['stats']['both']==0
+              assert v['interaction']==v['observed']['gap']-v['no-manual']['gap']-v['no-execution-delay']['gap']+v['neither']['gap']
+          for p in pol:
+              s=d['s4'][p];assert len(s['days'])==12
+              assert s['score']==d['rows']['stress']['S4'][p]['score']
+              assert s['stats']==d['rows']['stress']['S4'][p]['stats']
+              assert sum(x['delivered'] for x in s['days'])==s['score'][0]
+          for x in d['s4']['forecast-stock']['days'][:11]:
+              f=x['forecast'];assert len(f['steps'])==7 and f['error']==f['steps'][-1]-f['steps'][0]
+          print('Q109_SHA256='+hashlib.sha256(raw).hexdigest())
+          # Only synthetic observations and aggregate measurements, not source.
+          for k in ['scope','counts','summary','counterfactuals','s4','limit']:
+              print('Q109_PART_'+k+'='+json.dumps(d[k],sort_keys=True,separators=(',',':')))
+          for g,rows in d['rows'].items():
+              for name,r in rows.items():
+                  print('Q109_ROW='+json.dumps([g,name,r],sort_keys=True,separators=(',',':')))
+          print('Q109_EVALUATION=PASS')
           PY
       - name: Remove private outputs
         if: always()
         shell: bash
-        run: rm -rf private-projection "$RUNNER_TEMP/q108-tests.log" "$RUNNER_TEMP/q108.json" "$RUNNER_TEMP/q108-error.log"
+        run: rm -rf private-projection "$RUNNER_TEMP/q109-tests.log" "$RUNNER_TEMP/q109.json" "$RUNNER_TEMP/q109-error.log"
