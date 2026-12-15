@@ -66,6 +66,27 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24.18.1'
+      - name: Preflight all embedded JavaScript modules before product build
+        working-directory: ci-harness
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, subprocess
+          source=Path(".github/workflows/d01-learn-guide-capture.yml").read_text(encoding="utf-8")
+          opener=r"^ {10,16}(?:if ! [^\n]*? )?node --input-type=module[^\n]*<<'JS'[^\n]*\n"
+          starts=list(re.finditer(opener,source,re.M))
+          modules=re.findall(opener+r"(.*?)^ {10}JS[ \t]*$",source,re.M|re.S)
+          if not starts or len(modules)!=len(starts):
+              raise SystemExit("D01_CI_JS_HEREDOC_INVENTORY=FAIL")
+          for index,module in enumerate(modules,1):
+              check=subprocess.run(["node","--input-type=module","--check"],input=module,text=True,capture_output=True)
+              if check.returncode:
+                  print("D01_CI_JS_SYNTAX=FAIL:"+str(index),flush=True)
+                  raise SystemExit(check.returncode)
+          print("D01_CI_JS_SYNTAX=PASS:"+str(len(modules)),flush=True)
+          PY
       - name: Verify capture plan and install dependencies
         working-directory: private/site
         shell: bash
@@ -386,12 +407,12 @@ jobs:
               assert.equal(u.origin,'https://capture.invalid');
               return u;
             };
-            const target=parse(expectedRoute),actual=parse(r.route);
+            const approvedPage=parse(expectedRoute),actualPage=parse(r.route);
             const pathname=u=>u.pathname.replace(/\/+$/,'');
-            assert.equal(pathname(actual),pathname(target),'Capture page differs from approved plan');
-            for(const key of new Set(target.searchParams.keys()))
-              assert.deepEqual(actual.searchParams.getAll(key),target.searchParams.getAll(key),'Capture view differs from approved plan');
-            if(target.hash)assert.equal(actual.hash,target.hash,'Capture fragment differs from approved plan');
+            assert.equal(pathname(actualPage),pathname(approvedPage),'Capture page differs from approved plan');
+            for(const param of new Set(approvedPage.searchParams.keys()))
+              assert.deepEqual(actualPage.searchParams.getAll(param),approvedPage.searchParams.getAll(param),'Capture view differs from approved plan');
+            if(approvedPage.hash)assert.equal(actualPage.hash,approvedPage.hash,'Capture fragment differs from approved plan');
             assert.equal(r.sourceRevision,revision);
             assert.equal(r.captureMethod,'firefox-ci');
             const name=key(r),p=join(dir,name),target='instrukcii/images/'+name;
