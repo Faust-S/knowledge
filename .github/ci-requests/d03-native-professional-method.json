@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "575c6cfbdb0e87564e56015b44f9b64ff4fd8e72",
+  "profile": "internal-sou-native-card-project-work-handoff",
+  "revisions": {
+    "subject": "f6782370d4a604c09e99f74c1f313e46abf617e8"
+  },
+  "reason": "Qualify manual transfer of fifteen original owner cards through original T3 method preview and reuse, cumulative Host regressions; structural model only, no write or execution."
+}
