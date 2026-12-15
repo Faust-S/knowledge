@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "d05d0c9bcde9272af34f61f047356322e1c45c44",
+  "profile": "internal-sou-method-owner-diag02-043",
+  "revisions": {
+    "subject": "ea75be98ceefc0716bdea777ab1172c41c0b2f67"
+  },
+  "reason": "Qualify exact DIAG02 043 causal extension of 042, pinned historical snapshot and original private Host regressions; model only, no production admission."
+}
