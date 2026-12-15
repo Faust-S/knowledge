@@ -1,4 +1,4 @@
-name: D01 Learn guide 044-052 private integration
+name: D01 Learn guide 044-052 sealed qualified delta
 on:
   push:
     branches:
@@ -30,15 +30,15 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-private-integration-044-052 --revision site=96baab1d35be870f8208cc375813dfe43516deed --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
-      - name: Verify private destination and exact work branch
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-sealed-delta-044-052 --revision site=96baab1d35be870f8208cc375813dfe43516deed --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+      - name: Verify private source identity and exact work branch
         env:
           GH_TOKEN: ${{ secrets.DOMEN }}
         shell: bash
         run: |
           set -euo pipefail
           umask 077
-          gh api repos/Faust-S/learn.iwxa.ru --jq 'select(.full_name=="Faust-S/learn.iwxa.ru" and .private==true and .permissions.push==true) | .full_name' >"$RUNNER_TEMP/d01-destination" 2>"$RUNNER_TEMP/d01-destination.log" || { echo D01_PRIVATE_ACCESS=FAIL; exit 1; }
+          gh api repos/Faust-S/learn.iwxa.ru --jq 'select(.full_name=="Faust-S/learn.iwxa.ru" and .private==true and .permissions.pull==true) | .full_name' >"$RUNNER_TEMP/d01-destination" 2>"$RUNNER_TEMP/d01-destination.log" || { echo D01_PRIVATE_ACCESS=FAIL; exit 1; }
           test "$(cat "$RUNNER_TEMP/d01-destination")" = "Faust-S/learn.iwxa.ru" || { echo D01_PRIVATE_ACCESS=FAIL; exit 1; }
           gh api repos/Faust-S/learn.iwxa.ru/git/ref/heads/work/2026-12-04-learn-0-4-2 --jq '.object.sha' >"$RUNNER_TEMP/d01-remote-base" 2>"$RUNNER_TEMP/d01-remote-base.log"
           test "$(cat "$RUNNER_TEMP/d01-remote-base")" = "$D01_CAPTURE_REVISION" || { echo D01_PRIVATE_BASE=FAIL; exit 1; }
@@ -66,6 +66,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24.18.1'
+      - name: Qualify established sealed ZIP transport and exact recipient before capture
+        working-directory: ci-harness
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git hash-object tools/ci/sealed-release-zip.mjs)" = 7cb21b714ce42caea90de71f9db76c26778070e0
+          test "$(git hash-object tools/ci/sealed-release-zip.test.mjs)" = 9a72459fa9dae4c172602eaff3cf68eec836d1ba
+          test "$(openssl pkey -pubin -in tools/ci/d01-guide-recipient-11e218bf.pub.pem -outform DER | sha256sum | cut -d ' ' -f 1)" = 11e218bf959c756455e4e8bc5b42dfa118d164ba3203b3552714fb1bf048e959
+          node --test --test-reporter=tap tools/ci/sealed-release-zip.test.mjs >"$RUNNER_TEMP/d01-sealed-test.log" 2>&1 || { echo D01_SEALED_TRANSPORT_TEST=FAIL; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-sealed-test.log"
+          echo D01_SEALED_TRANSPORT_TEST=PASS
       - name: Verify capture plan and install dependencies
         working-directory: private/site
         shell: bash
@@ -339,45 +351,53 @@ jobs:
           test -z "$(git diff --name-only)"
           git rev-parse HEAD >"$RUNNER_TEMP/d01-private-commit"
           echo "D01_PRIVATE_COMMIT=$(cat "$RUNNER_TEMP/d01-private-commit")"
-      - name: Save only verified guide commit to private work branch and verify remote SHA
+      - name: Package only the verified guide delta and seal for the confirmed private recipient
         working-directory: private/site
-        env:
-          D01_SITE_TOKEN: ${{ secrets.DOMEN }}
         shell: bash
         run: |
           set -euo pipefail
-          set +x
           umask 077
-          test "$(git rev-parse HEAD)" = "$(cat "$RUNNER_TEMP/d01-private-commit")"
-          test "$(git rev-parse HEAD^)" = "$D01_CAPTURE_REVISION"
-          GH_TOKEN="$D01_SITE_TOKEN" gh api repos/Faust-S/learn.iwxa.ru --jq 'select(.full_name=="Faust-S/learn.iwxa.ru" and .private==true and .permissions.push==true) | .full_name' >"$RUNNER_TEMP/d01-destination" 2>"$RUNNER_TEMP/d01-destination.log"
-          test "$(cat "$RUNNER_TEMP/d01-destination")" = "Faust-S/learn.iwxa.ru"
-          GH_TOKEN="$D01_SITE_TOKEN" gh api repos/Faust-S/learn.iwxa.ru/git/ref/heads/work/2026-12-04-learn-0-4-2 --jq '.object.sha' >"$RUNNER_TEMP/d01-remote-base" 2>"$RUNNER_TEMP/d01-remote-base.log"
-          test "$(cat "$RUNNER_TEMP/d01-remote-base")" = "$D01_CAPTURE_REVISION" || { echo D01_PRIVATE_BASE_CHANGED=FAIL; exit 1; }
-          ask="$RUNNER_TEMP/d01-git-askpass"
-          cat >"$ask" <<'SH'
-          #!/bin/sh
-          case "$1" in
-            *Username*) printf '%s\n' 'x-access-token';;
-            *Password*) printf '%s\n' "$D01_SITE_TOKEN";;
-            *) exit 1;;
-          esac
-          SH
-          chmod 700 "$ask"
-          trap 'rm -f "$ask"' EXIT
-          export GIT_ASKPASS="$ask" GIT_TERMINAL_PROMPT=0
-          git -c credential.helper= -c http.followRedirects=false -c http.sslVerify=true push --porcelain https://github.com/Faust-S/learn.iwxa.ru.git HEAD:refs/heads/work/2026-12-04-learn-0-4-2 >"$RUNNER_TEMP/d01-push.log" 2>&1 || { echo D01_PRIVATE_PUSH=FAIL; exit 1; }
-          GH_TOKEN="$D01_SITE_TOKEN" gh api repos/Faust-S/learn.iwxa.ru/git/ref/heads/work/2026-12-04-learn-0-4-2 --jq '.object.sha' >"$RUNNER_TEMP/d01-remote-after" 2>"$RUNNER_TEMP/d01-remote-after.log"
-          test "$(cat "$RUNNER_TEMP/d01-remote-after")" = "$(cat "$RUNNER_TEMP/d01-private-commit")" || { echo D01_PRIVATE_READBACK=FAIL; exit 1; }
-          echo D01_PRIVATE_PUSH=PASS
-          echo "D01_PRIVATE_INTEGRATED=$(cat "$RUNNER_TEMP/d01-publish-count")"
-          echo "D01_PRIVATE_BRANCH_HEAD=$(cat "$RUNNER_TEMP/d01-private-commit")"
-      - name: Report unresolved suites without losing successful integration
+          node ../../ci-harness/tools/ci/d01-guide-delta.mjs
+          cd "$RUNNER_TEMP"
+          zip -q -j d01-guide-delta.zip d01-guide-delta.json
+          test "$(unzip -Z1 d01-guide-delta.zip)" = d01-guide-delta.json
+          sha256sum d01-guide-delta.zip >d01-guide-delta.zip.sha256
+          cd "$GITHUB_WORKSPACE/ci-harness"
+          public="$(openssl pkey -pubin -in tools/ci/d01-guide-recipient-11e218bf.pub.pem -outform DER | base64 -w0)"
+          node tools/ci/sealed-release-zip.mjs seal "$RUNNER_TEMP/d01-guide-delta.zip" "$RUNNER_TEMP/d01-sealed" "$D01_CAPTURE_REVISION" "$GITHUB_RUN_ID" "$public" >"$RUNNER_TEMP/d01-seal.log" 2>&1 || { echo D01_GUIDE_SEAL=FAIL; exit 1; }
+          node --input-type=module <<'JS'
+          import {readFileSync,readdirSync,statSync} from 'node:fs';
+          import assert from 'node:assert/strict';
+          const dir=process.env.RUNNER_TEMP+'/d01-sealed';
+          assert.deepEqual(readdirSync(dir).sort(),['header.json','payload.bin']);
+          const h=JSON.parse(readFileSync(dir+'/header.json','utf8')),m=h.metadata;
+          assert.equal(m.schema,'IWXA_SEALED_RELEASE_ZIP/1');
+          assert.equal(m.site,process.env.D01_CAPTURE_REVISION);
+          assert.equal(m.run,process.env.GITHUB_RUN_ID);
+          assert.equal(m.recipient,'11e218bf959c756455e4e8bc5b42dfa118d164ba3203b3552714fb1bf048e959');
+          assert.equal(m.zipBytes,statSync(dir+'/payload.bin').size);
+          assert.match(m.zipSha256,/^[0-9a-f]{64}$/);
+          console.log('D01_GUIDE_SEAL=PASS');
+          console.log('D01_GUIDE_SEALED_BYTES='+m.zipBytes);
+          JS
+          rm -f "$RUNNER_TEMP/d01-guide-delta.json" "$RUNNER_TEMP/d01-guide-delta.zip" "$RUNNER_TEMP/d01-guide-delta.zip.sha256"
+      - name: Retain only the authenticated encrypted guide delta
+        uses: actions/upload-artifact@v4
+        with:
+          name: d01-guide-delta-044-052-sealed
+          path: |
+            ${{ runner.temp }}/d01-sealed/header.json
+            ${{ runner.temp }}/d01-sealed/payload.bin
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+      - name: Report actual captured and retained scope
         shell: bash
         run: |
           set -euo pipefail
-          if test -s "$RUNNER_TEMP/d01-failed-suites"; then echo D01_PARTIAL_INTEGRATION=TRUE; exit 1; fi
-          echo D01_ALL_13_INTEGRATED=PASS
+          echo "D01_GUIDE_DELTA_RETAINED=$(cat "$RUNNER_TEMP/d01-publish-count")"
+          if test -s "$RUNNER_TEMP/d01-failed-suites"; then echo D01_PARTIAL_DELTA=TRUE; exit 1; fi
+          echo D01_ALL_13_SEALED=PASS
       - name: Clean private source and temporary outputs
         if: always()
         shell: bash
