@@ -1,4 +1,4 @@
-name: D01 Learn result search and history guide 005
+name: D01 Learn Study path and prerequisites four fragments
 on:
   push:
     branches:
@@ -17,9 +17,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      D01_CAPTURE_REVISION: a185e8cb9c75871bae0fcbe6679cb9bde6331ad7
+      D01_CAPTURE_REVISION: 2c9ed7dc33a60464e5bbfb31d097e7256698953a
       D01_CAPTURE_SUITE: public-guide-integration
-      D01_EXPECTED_SUITES: '{"result-search":["005/03-result-area.webp","005/04-search.webp","005/05-filter.webp","005/06-pagination.webp","005/07-result-card.webp","005/08-result-view.webp","005/10-empty-filter.webp"]}'
+      D01_EXPECTED_SUITES: '{"study-path-finish":["003/06-conditions.webp","004/08-linked-work.webp","004/09-goal-reason.webp","004/10-revise-route.webp"]}'
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
       PUPPETEER_SKIP_DOWNLOAD: 'true'
     steps:
@@ -30,7 +30,7 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-public-crops-005-search --revision site=a185e8cb9c75871bae0fcbe6679cb9bde6331ad7 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-public-crops-path-four --revision site=2c9ed7dc33a60464e5bbfb31d097e7256698953a --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Verify private source identity and exact work branch
         env:
           GH_TOKEN: ${{ secrets.DOMEN }}
@@ -46,7 +46,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: a185e8cb9c75871bae0fcbe6679cb9bde6331ad7
+          ref: 2c9ed7dc33a60464e5bbfb31d097e7256698953a
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -94,7 +94,7 @@ jobs:
           set -euo pipefail
           umask 077
           test "$(git rev-parse HEAD)" = "$D01_CAPTURE_REVISION"
-          test "$(git rev-parse HEAD^{tree})" = "bfeb8e879d658c280eb62ea1a444f83784b15656"
+          test "$(git rev-parse HEAD^{tree})" = "efa6fc2e8bd9dacbbd969f92e88f31d11e284da7"
           test "$(git -C ../../original/core rev-parse HEAD)" = "100dcb40bfb95fbdd495a6b91c92dbc379e6e035"
           test "$(git -C ../assistant rev-parse HEAD)" = "c9d83058f0b84f150379038819f3db7c680ce537"
           node --test --test-reporter=tap scripts/guide-illustrations.test.mjs scripts/test-preview-origin.mjs >"$RUNNER_TEMP/d01-test.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d01-test.log" | cut -c1-100 | head -30 || true; exit 1; }
@@ -225,17 +225,17 @@ jobs:
           export D01_BATCH_ROOT="$RUNNER_TEMP/d01-batches"
           : >"$RUNNER_TEMP/d01-passed-suites"
           : >"$RUNNER_TEMP/d01-failed-suites"
-          for suite in result-search; do
+          for suite in study-path-finish; do
             rc=0
             log="$RUNNER_TEMP/d01-$suite.log"
             strict=""
             case "$suite" in
-              result-search) strict="005"; gates="D01_STUDY_CABINET_GOAL_READBACK=PASS D01_STUDY_CABINET_ROUTES_READBACK=PASS D01_STUDY_CABINET_SESSIONS_READBACK=PASS D01_RESULT_SEARCH_DRAFT_STARTED=PASS D01_RESULT_SEARCH_DRAFT_RESTORED=PASS D01_RESULT_SEARCH_DISTINCT_GAME_READBACK=PASS D01_RESULT_SEARCH_PAGING=PASS D01_RESULT_SEARCH_EXACT_VIEW=PASS D01_RESULT_SEARCH_EMPTY_RESET=PASS D01_GUIDE_CAPTURED=7 D01_GUIDE_ATTEMPTED=7 D01_STRICT_REQUIRED=10 D01_STRICT_MISSING=0 D01_STRICT_BLOCKED_GROUPS=0 D01_STRICT_CAPTURE=PASS";;
+              study-path-finish) strict="004"; gates="D01_STUDY_CABINET_GOAL_READBACK=PASS D01_STUDY_CABINET_ROUTES_READBACK=PASS D01_STUDY_CABINET_SESSIONS_READBACK=PASS D01_STUDY_CABINET_PROGRESS_READBACK=PASS D01_STUDY_PATH_BLOCKED_READBACK=PASS D01_STUDY_REVIEW_NATIVE_RETRY=PASS D01_STUDY_REVIEW_INITIAL_READBACK=PASS D01_STUDY_PATH_PRACTICE_READBACK=PASS D01_STUDY_CAREER_VACANCY_READBACK=PASS D01_STUDY_CAREER_GOAL_DRAFT_READBACK=PASS D01_STUDY_CAREER_PRIOR_WORK_READBACK=PASS D01_STUDY_PATH_CAREER_READBACK=PASS D01_GUIDE_CAPTURED=4 D01_GUIDE_ATTEMPTED=4 D01_STRICT_REQUIRED=10 D01_STRICT_MISSING=0 D01_STRICT_BLOCKED_GROUPS=0 D01_STRICT_CAPTURE=PASS";;
               *) exit 1;;
             esac
             D01_CAPTURE_SUITE="$suite" D01_CAPTURE_STRICT_GUIDES="$strict" D01_CAPTURE_OUTPUT="$D01_BATCH_ROOT/$suite/crops" "$RUNNER_TEMP/d01-venv/bin/python" scripts/capture-guide-fragments-firefox.py >"$log" 2>&1 || rc=$?
             grep -E '^D01_(CAPTURE_STAGE=[a-z-]+|CAPTURE_GROUP_BLOCKED=[a-z-]+:[A-Za-z0-9_]+|CAPTURE_DIAGNOSTIC=[a-z-]+:[A-Za-z0-9_]+:[0-9]+|GUIDE_CROP=[0-9]{3}/[a-z0-9-]+\.webp:[0-9]+x[0-9]+|GUIDE_MISSING=[0-9]{3}/[a-z0-9-]+\.webp:[A-Z_a-z0-9]+|GUIDE_CAPTURED=[0-9]+|GUIDE_ATTEMPTED=[0-9]+)$' "$log" || true
-            grep -E '^D01_(CAREER_(SITUATION_READBACK|EXPERIENCE_READBACK|ACTIVITY_READBACK|CONTEXT_READBACK|DIRECTORY_LABELS|HYPOTHESIS_READBACK|FILTER_READBACK|TRIAL_DRAFT_RESULT_READBACK|TRIAL_STUDY_READBACK|ENTRY_COMPARISON_READBACK|ENTRY_DEFER_HANDOFF)=PASS|CAREER_STAGE_READY=[A-Za-z0-9_-]+|STUDY_CABINET_(GOAL|ROUTES|SESSIONS|PROGRESS|EVIDENCE)_READBACK=PASS|RESULT_SEARCH_(DRAFT_STARTED|DRAFT_RESTORED|DISTINCT_GAME_READBACK|PAGING|EXACT_VIEW|EMPTY_RESET)=PASS|STRICT_(REQUIRED|MISSING|BLOCKED_GROUPS)=[0-9]+|STRICT_CAPTURE=PASS)$' "$log" || true
+            grep -E '^D01_(CAREER_(SITUATION_READBACK|EXPERIENCE_READBACK|ACTIVITY_READBACK|CONTEXT_READBACK|DIRECTORY_LABELS|HYPOTHESIS_READBACK|FILTER_READBACK|TRIAL_DRAFT_RESULT_READBACK|TRIAL_STUDY_READBACK|ENTRY_COMPARISON_READBACK|ENTRY_DEFER_HANDOFF)=PASS|CAREER_STAGE_READY=[A-Za-z0-9_-]+|STUDY_CABINET_(GOAL|ROUTES|SESSIONS|PROGRESS|EVIDENCE)_READBACK=PASS|STUDY_PATH_(BLOCKED|PRACTICE|CAREER)_READBACK=PASS|STUDY_REVIEW_(NATIVE_RETRY|INITIAL_READBACK)=PASS|STUDY_CAREER_(VACANCY|GOAL_DRAFT|PRIOR_WORK)_READBACK=PASS|STRICT_(REQUIRED|MISSING|BLOCKED_GROUPS)=[0-9]+|STRICT_CAPTURE=PASS)$' "$log" || true
             ok=1
             if [ "$rc" != 0 ] || ! test -s "$D01_BATCH_ROOT/$suite/crops/manifest.json" || grep -q '^D01_CAPTURE_GROUP_BLOCKED=' "$log"; then ok=0; fi
             for gate in $gates; do if ! grep -Fxq "$gate" "$log"; then ok=0; fi; done
@@ -283,9 +283,9 @@ jobs:
               copyFileSync(join(dir,key),join(out,key));
             }
           }
-          if(rows.length!==7||rows.length!==seen.size)throw Error("D01_COMBINED_INVENTORY");
+          if(rows.length!==4||rows.length!==seen.size)throw Error("D01_COMBINED_INVENTORY");
           writeFileSync(join(out,"manifest.json"),JSON.stringify(rows,null,2)+"\n",{mode:0o600});
-          console.log("D01_PRIVATE_QUALIFIED_FRAMES="+rows.length+"/7");
+          console.log("D01_PRIVATE_QUALIFIED_FRAMES="+rows.length+"/4");
           JS
       - name: Verify actual WebP bytes and guide integration
         id: verify
@@ -317,9 +317,9 @@ jobs:
           const before=JSON.parse(git("show","HEAD:"+evidence)),after=JSON.parse(readFileSync(evidence,"utf8"));
           const incoming=JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/d01-crops/manifest.json","utf8"));
           const k=r=>r.guide+"/"+r.file,known=new Map(before.map(r=>[k(r),r])),expected=new Map(incoming.map(r=>[k(r),r]));
-          assert.equal(before.length,438);assert.equal(known.size,438);
-          assert.equal(expected.size,incoming.length);assert.equal(incoming.length,7);
-          assert.equal(after.length,438+incoming.length);assert.equal(new Set(after.map(k)).size,after.length);
+          assert.equal(before.length,445);assert.equal(known.size,445);
+          assert.equal(expected.size,incoming.length);assert.equal(incoming.length,4);
+          assert.equal(after.length,445+incoming.length);assert.equal(new Set(after.map(k)).size,after.length);
           for(const r of after){if(known.has(k(r)))assert.deepEqual(r,known.get(k(r)));else assert.deepEqual(r,expected.get(k(r)));}
           const allAllowed=new Set(Object.values(JSON.parse(process.env.D01_EXPECTED_SUITES)).flat()),plan=new Map(loadPlan(process.cwd()).map(r=>[k(r),r]));
           const pages=new Map(),paths=[evidence],images=[];
@@ -351,7 +351,7 @@ jobs:
           console.log("D01_PRIVATE_READY="+JSON.stringify({added:incoming.length,integrated:report.integrated,planned:report.planned,completeGuides:report.completeGuides,files:paths.length}));
           JS
           git diff --cached --check >"$RUNNER_TEMP/d01-diff-check.log" 2>&1 || { echo D01_GUIDE_DIFF_CHECK=FAIL; exit 1; }
-          git -c user.name="IWXA guide integration" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Qualify original Firefox result search guide 005" >"$RUNNER_TEMP/d01-commit.log" 2>&1 || { echo D01_PRIVATE_COMMIT=FAIL; exit 1; }
+          git -c user.name="IWXA guide integration" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Qualify original Firefox Study path four fragments" >"$RUNNER_TEMP/d01-commit.log" 2>&1 || { echo D01_PRIVATE_COMMIT=FAIL; exit 1; }
           test "$(git rev-parse HEAD^)" = "$D01_CAPTURE_REVISION"
           test -z "$(git diff --name-only)"
           git rev-parse HEAD >"$RUNNER_TEMP/d01-private-commit"
@@ -383,7 +383,7 @@ jobs:
           assert.deepEqual([...passed,...failed].sort(),Object.keys(suites).sort());
           const expected=passed.flatMap(s=>suites[s]).sort();
           assert.deepEqual(rows.map(key).sort(),expected);
-          assert.equal(rows.length,7);
+          assert.equal(rows.length,4);
           assert.equal(g('rev-parse','HEAD^'),revision);
           assert.equal(g('rev-parse','HEAD'),readFileSync(join(tmp,'d01-private-commit'),'utf8').trim());
           const plan=new Map(loadPlan(process.cwd()).map(r=>[key(r),r]));
@@ -400,9 +400,9 @@ jobs:
             // Match the exact approved page of each crop, not a previous suite's prefix.
             const row=plan.get(key(r));
             assert.ok(row,'Unknown capture plan row');
-            const approvedRoutes={"005/03-result-area.webp":"/workspace/?learn_view=mind#/domain","005/04-search.webp":"/workspace/?learn_view=all#/domain","005/05-filter.webp":"/workspace/?learn_view=all#/domain","005/06-pagination.webp":"/workspace/?learn_view=all#/domain","005/07-result-card.webp":"/workspace/?learn_view=all#/domain","005/08-result-view.webp":"/workspace/","005/10-empty-filter.webp":"/workspace/?learn_view=all#/domain"};
+            const approvedRoutes={"003/06-conditions.webp":"/workspace/#/domain","004/08-linked-work.webp":"/workspace/?learn_view=path#/domain","004/09-goal-reason.webp":"/workspace/?learn_view=path#/domain","004/10-revise-route.webp":"/workspace/?learn_view=path#/domain"};
             const expectedRoute=approvedRoutes[key(r)];
-            assert.ok(expectedRoute,'Unapproved result-search capture route');
+            assert.ok(expectedRoute,'Unapproved Study path capture route');
             const parse=value=>{
               assert.match(value,/^\/(?!\/)[^\s\\]*$/);
               const u=new URL(value,'https://capture.invalid');
@@ -415,11 +415,6 @@ jobs:
             for(const param of new Set(approvedPage.searchParams.keys()))
               assert.deepEqual(actualPage.searchParams.getAll(param),approvedPage.searchParams.getAll(param),'Capture view differs from approved plan');
             if(approvedPage.hash)assert.equal(actualPage.hash,approvedPage.hash,'Capture fragment differs from approved plan');
-            if(key(r)==='005/08-result-view.webp'){
-              assert.match(actualPage.hash,/^#\/workspace\/[^/]+\/object\/[^/]+$/,'Original saved object view required');
-              const ws=actualPage.searchParams.get('learn_workspace');
-              if(ws)assert.equal(decodeURIComponent(actualPage.hash.split('/')[2]),ws,'Result workspace mismatch');
-            }
             assert.equal(r.sourceRevision,revision);
             assert.equal(r.captureMethod,'firefox-ci');
             const name=key(r),p=join(dir,name),target='instrukcii/images/'+name;
@@ -434,7 +429,7 @@ jobs:
           assert.ok(lstatSync(manifestPath).isFile());
           const manifest=readFileSync(manifestPath);
           inventory.push({name:'manifest.json',bytes:manifest.length,sha256:sha256(manifest)});
-          const result={schema:'D01_PUBLIC_GUIDE_CROPS/1',repository:'Faust-S/learn.iwxa.ru',branch:'work/2026-12-04-learn-0-4-2',revision,run:process.env.GITHUB_RUN_ID,baseTree:g('rev-parse',revision+'^{tree}'),expectedTree:g('rev-parse','HEAD^{tree}'),integratedBefore:438,integratedAfter:438+rows.length,planned:564,passed,failed,files:inventory,expectedBlobs:[]};
+          const result={schema:'D01_PUBLIC_GUIDE_CROPS/1',repository:'Faust-S/learn.iwxa.ru',branch:'work/2026-12-04-learn-0-4-2',revision,run:process.env.GITHUB_RUN_ID,baseTree:g('rev-parse',revision+'^{tree}'),expectedTree:g('rev-parse','HEAD^{tree}'),integratedBefore:445,integratedAfter:445+rows.length,planned:564,passed,failed,files:inventory,expectedBlobs:[]};
           const allowed=new Set(['docs/user-guides/CAPTURE_EVIDENCE.json',...rows.map(r=>'instrukcii/images/'+key(r)),...rows.map(r=>plan.get(key(r)).article.slice(1)+'index.html')]);
           const paths=g('diff','--name-only','--no-renames',revision,'HEAD').split('\n');
           assert.deepEqual(paths.slice().sort(),[...allowed].sort());
@@ -445,7 +440,7 @@ jobs:
       - name: Return only public guide WebP and metadata
         uses: actions/upload-artifact@v4
         with:
-          name: d01-public-guide-crops-005-search
+          name: d01-public-guide-crops-path-four
           path: ${{ runner.temp }}/d01-crops
           if-no-files-found: error
           retention-days: 7
@@ -465,7 +460,7 @@ jobs:
           // compiled application, private logs, HTML pages or existing evidence.
           const files=[...inv.files,{name:'inventory.json',bytes:meta.length,sha256:createHash('sha256').update(meta).digest('hex')}];
           for(const f of files){
-            assert.match(f.name,/^(?:005\/(?:03-result-area|04-search|05-filter|06-pagination|07-result-card|08-result-view|10-empty-filter)\.webp|manifest\.json|inventory\.json)$/);
+            assert.match(f.name,/^(?:(?:003\/06-conditions|004\/(?:08-linked-work|09-goal-reason|10-revise-route))\.webp|manifest\.json|inventory\.json)$/);
             const bytes=readFileSync(join(dir,f.name));
             assert.equal(bytes.length,f.bytes);
             assert.equal(createHash('sha256').update(bytes).digest('hex'),f.sha256);
@@ -480,7 +475,7 @@ jobs:
           set -euo pipefail
           echo "D01_PUBLIC_CROPS_RETAINED=$(cat "$RUNNER_TEMP/d01-publish-count")"
           if test -s "$RUNNER_TEMP/d01-failed-suites"; then echo D01_PARTIAL_CROPS=TRUE; exit 1; fi
-          echo D01_ALL_7_PUBLIC_CROPS=PASS
+          echo D01_ALL_4_PUBLIC_CROPS=PASS
       - name: Clean private source and temporary outputs
         if: always()
         shell: bash
