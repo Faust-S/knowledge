@@ -1,0 +1,89 @@
+name: D12 encrypted hosting
+on:
+  push:
+    branches: ['ci/once/d12-hosting-fe29644a/*']
+    paths: ['.github/ci-requests/d12-hosting-fe29644a.json']
+permissions:
+  contents: read
+jobs:
+  site:
+    if: ${{ github.event.created == false && github.event.deleted == false && github.event.forced == false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          path: harness
+      - name: Bind authorized request and recipient
+        working-directory: harness
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d12-hosting-fe29644a --profile d12-hosting-encrypted-delivery --revision site=fe29644a11cc69176a74530a796573694700953e --revision tree=d2d8fb5ec4a5f60648f0e2485fd40e1cec5ad3bf
+          test "$(openssl pkey -pubin -in tools/ci/d12-hosting-fe29644a-recipient.pem -outform DER | sha256sum | cut -d ' ' -f 1)" = '94e480e1f58d4f95a4c89f9e2f2b48b3c678f0a6cd1dbb985484419e8bac12f6'
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-ru-1
+          ref: fe29644a11cc69176a74530a796573694700953e
+          token: ${{ secrets.DOMEN }}
+          path: site
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.2'
+      - name: Build and seal pinned site
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = 'fe29644a11cc69176a74530a796573694700953e'
+          test "$(git rev-parse HEAD^{tree})" = 'd2d8fb5ec4a5f60648f0e2485fd40e1cec5ad3bf'
+          bun install --frozen-lockfile >"$RUNNER_TEMP/d12-install.log" 2>&1 || { echo D12_INSTALL=FAIL; exit 1; }
+          export IWXA_HOSTING_RELEASE_DIR="$RUNNER_TEMP/d12-clear"
+          npm run hosting:release >"$RUNNER_TEMP/d12-build.log" 2>&1 || { echo D12_HOSTING_BUILD=FAIL; exit 1; }
+          zip="$IWXA_HOSTING_RELEASE_DIR/IWXA-site-hosting-fe29644a11cc.zip"
+          python3 - "$zip" <<'PYTEST'
+          import re, sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              names = z.namelist()
+              assert len(names) == len(set(names)) and z.testzip() is None
+              assert {'.htaccess','index.html','sitemap.xml','science/index.html','science/research/index.html','science/learn-model/index.html'}.issubset(names)
+              assert all(not n.startswith(('/', 'dist/', 'dist-static/')) and '..' not in n.split('/') and '\\' not in n for n in names)
+              home = z.read('index.html').decode()
+              assert 'atlas-footer--ru' in home and 'Авторский глоссарий' in home
+              assert 'lab-author__actions' not in home
+              science = z.read('science/index.html').decode()
+              assert 0 < science.index('id="science-laboratory"') < science.index('id="akis-model-family"')
+              assert all(c in science for c in ('S05.5','0.9.10.23','0.94.41','0.140','Q116'))
+              assert 'id="constructive-workshop"' in z.read('science/learn-model/index.html').decode()
+          print('D12_ZIP_AND_ROUTES=PASS')
+          PYTEST
+          node "$GITHUB_WORKSPACE/harness/tools/ci/d12-hosting-fe29644a-transport.mjs" encrypt "$zip" "$GITHUB_WORKSPACE/harness/tools/ci/d12-hosting-fe29644a-recipient.pem" "$RUNNER_TEMP/d12-sealed" >"$RUNNER_TEMP/d12-seal.log" 2>&1 || { echo D12_ENCRYPTION=FAIL; exit 1; }
+      - name: Remove plaintext before upload
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/site" "$RUNNER_TEMP/d12-clear" "$RUNNER_TEMP"/d12-*.log
+          test ! -e "$GITHUB_WORKSPACE/site"
+          test ! -e "$RUNNER_TEMP/d12-clear"
+          test -s "$RUNNER_TEMP/d12-sealed/transfer.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: d12-hosting-fe29644a-encrypted
+          path: |
+            ${{ runner.temp }}/d12-sealed/transfer.json
+            ${{ runner.temp }}/d12-sealed/part-*.bin
+          if-no-files-found: error
+          retention-days: 1
+      - name: Clean temporary files
+        if: always()
+        shell: bash
+        run: rm -rf "$GITHUB_WORKSPACE/site" "$RUNNER_TEMP/d12-clear" "$RUNNER_TEMP/d12-sealed" "$RUNNER_TEMP"/d12-*.log
