@@ -2,7 +2,7 @@ name: D03 ArtBazy 0.5.2 full isolated assembly without archive
 on:
   push:
     branches:
-      - 'ci/once/d03-full-assembly-052/35caca6c9d6230f8284eb4a9a883a26b3e3d069e'
+      - 'ci/once/d03-full-assembly-052/d12dd88c99cffbe0076d1b2614652e1a6883778c'
     paths:
       - '.github/ci-requests/d03-full-assembly-052.json'
 permissions:
@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
-      SITE_PIN: 35caca6c9d6230f8284eb4a9a883a26b3e3d069e
-      SITE_TREE: fcb10594205cdc94adb8e760ec0644c4f33daea9
+      SITE_PIN: d12dd88c99cffbe0076d1b2614652e1a6883778c
+      SITE_TREE: b6e9bd55aaa878447bc4daf650e86bba9d9879a1
       CORE_PIN: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       T2_PIN: 9c64951cd78411283e8a416641c36d71e169fc1d
@@ -42,13 +42,13 @@ jobs:
           node --input-type=module <<'JS'
           import {readFileSync} from 'node:fs';
           const q=JSON.parse(readFileSync('.github/ci-requests/d03-full-assembly-052.json','utf8')),e=process.env;
-          if(q.build!==true||q.t2!==e.T2_PIN||q.core!==e.CORE_PIN||q.assistant!==e.ASSISTANT_PIN||q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.profile!=='artbazy-052-full-assembly-no-archive'||e.GITHUB_REF_NAME!=='ci/once/d03-full-assembly-052/35caca6c9d6230f8284eb4a9a883a26b3e3d069e')process.exit(1);
+          if(q.build!==true||q.t2!==e.T2_PIN||q.core!==e.CORE_PIN||q.assistant!==e.ASSISTANT_PIN||q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.profile!=='artbazy-052-full-assembly-no-archive'||e.GITHUB_REF_NAME!=='ci/once/d03-full-assembly-052/d12dd88c99cffbe0076d1b2614652e1a6883778c')process.exit(1);
           console.log('ONE_TIME_REQUEST=PASS');
           JS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: 35caca6c9d6230f8284eb4a9a883a26b3e3d069e
+          ref: d12dd88c99cffbe0076d1b2614652e1a6883778c
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
