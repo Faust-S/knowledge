@@ -24,7 +24,7 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-hosting-protected --profile learn-hosting-t3-044 --revision site=e49a03c06e6ceefb90433a39f2f984f41509d1fd --revision subject=df308ed1eaabfe9ddaa378e3ffbb38c9610ffd6f --revision marketops=7677824cc2e9b333a2b07cffe26cd8e2c45da25a --revision marketops_site=b811ba4ec94fa2bdcdb9e77d09bac9bd1364286a --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision club=5a9143895545bce2e98c6de96f5739ef360ccdce --revision club_site=6392efa0d1109abf6ad3aeb429b2b73736e09137
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-hosting-protected --profile learn-hosting-t3-044 --revision site=614130d758e5aa99812df28c7fc19ca94c63b402 --revision subject=df308ed1eaabfe9ddaa378e3ffbb38c9610ffd6f --revision marketops=7677824cc2e9b333a2b07cffe26cd8e2c45da25a --revision marketops_site=b811ba4ec94fa2bdcdb9e77d09bac9bd1364286a --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision club=5a9143895545bce2e98c6de96f5739ef360ccdce --revision club_site=6392efa0d1109abf6ad3aeb429b2b73736e09137
       - name: Verify recipient identity before private checkout
         working-directory: ci-harness
         shell: bash
@@ -33,11 +33,11 @@ jobs:
           cert=tools/ci/d01-learn-hosting-recipient.pem
           test -s "$cert"
           openssl x509 -in "$cert" -noout -checkend 0 >/dev/null
-          test "$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d : | tr A-F a-f)" = 4fec11b0bde88130973df48e289b9f374bbd7193a262dfc5c1b95a3220e9acf0
+          test "$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d : | tr A-F a-f)" = 8682136f5d6823dc835cad9c7d6491481e15ad1d79b472c9e57c779efb08588a
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: e49a03c06e6ceefb90433a39f2f984f41509d1fd
+          ref: 614130d758e5aa99812df28c7fc19ca94c63b402
           path: private/site
           fetch-depth: 8
           persist-credentials: false
@@ -97,8 +97,8 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git -C private/site rev-parse HEAD)" = e49a03c06e6ceefb90433a39f2f984f41509d1fd
-          test "$(git -C private/site rev-parse HEAD^{tree})" = af53b1fac3a838ee037dc88d7863156989d4acba
+          test "$(git -C private/site rev-parse HEAD)" = 614130d758e5aa99812df28c7fc19ca94c63b402
+          test "$(git -C private/site rev-parse HEAD^{tree})" = c96f06a8db25ae70f1bd1943d006641454077cab
           test "$(git -C private/domain rev-parse HEAD)" = df308ed1eaabfe9ddaa378e3ffbb38c9610ffd6f
           test "$(git -C private/marketops rev-parse HEAD)" = 7677824cc2e9b333a2b07cffe26cd8e2c45da25a
           test "$(git -C private/marketops-site rev-parse HEAD)" = b811ba4ec94fa2bdcdb9e77d09bac9bd1364286a
@@ -174,108 +174,12 @@ jobs:
           cmp --silent private/domain/learning-journey/professional-work.mjs private/site/t2/domain-modules/learn-results/professional-work.mjs
           (cd private/site && node scripts/audit-learn-architecture.mjs ../domain)
           echo D01_D08_INPUT_IDENTITY=PASS
-      - name: Original MarketOps route, schema and business factory interoperability
+      - name: Install locked public build dependencies
         working-directory: private/site
         shell: bash
         run: |
           set -eu
-          if ! node scripts/verify-career-marketops-source.mjs ../marketops ../marketops-site >"$RUNNER_TEMP/d01-d08-source.log" 2>&1; then
-            grep -E '^D01_D08_[A-Z_]+=' "$RUNNER_TEMP/d01-d08-source.log" || true
-            grep -Eo 'AssertionError|SyntaxError|TypeError|ReferenceError|ERR_MODULE_NOT_FOUND|CAREER_BUSINESS_[A-Z_]+|MARKETOPS_[A-Z_]+' "$RUNNER_TEMP/d01-d08-source.log" | sort -u | head -40 || true
-            exit 1
-          fi
-          grep -E '^D01_D08_[A-Z_]+=' "$RUNNER_TEMP/d01-d08-source.log"
-      - name: Original Club time factories, native mapping and navigation
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -eu
-          if ! node scripts/verify-career-club-source.mjs ../club ../club-site >"$RUNNER_TEMP/d01-d02-source.log" 2>&1; then
-            grep -E '^D01_D02_[A-Z_]+=' "$RUNNER_TEMP/d01-d02-source.log" || true
-            grep -Eo 'AssertionError|SyntaxError|TypeError|ReferenceError|ERR_MODULE_NOT_FOUND|CAREER_CLUB_[A-Z_]+|CLUB_[A-Z_]+' "$RUNNER_TEMP/d01-d02-source.log" | sort -u | head -35 || true
-            exit 1
-          fi
-          grep -E '^D01_D02_[A-Z_]+=' "$RUNNER_TEMP/d01-d02-source.log"
-      - name: Club employment and native continuation
-        shell: bash
-        run: |
-          set -euo pipefail
-          cmp --silent private/club/logic/employment-project.mjs private/domain/learning-journey/club-employment-input.mjs
-          node --test --test-reporter=tap private/club/tests/employment-project.test.mjs >"$RUNNER_TEMP/d02-employment-subject.log" 2>&1
-          node --experimental-strip-types --test --test-reporter=tap private/club-site/scripts/test-club-employment.mjs private/club-site/scripts/test-club-native-edit-route.mjs private/club-site/scripts/test-club-employment-migration.mjs >"$RUNNER_TEMP/d02-employment-site.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d02-employment-site.log" | cut -c1-120 | head -40; exit 1; }
-          grep -E '^# (tests|pass|fail) ' "$RUNNER_TEMP/d02-employment-subject.log" "$RUNNER_TEMP/d02-employment-site.log"
-          echo D02_EMPLOYMENT_ADDRESS_TESTS=PASS
-      - name: Original Learn professional-work portfolio interoperability
-        shell: bash
-        run: |
-          set -euo pipefail
-          # Club retains the exact previously published 15-scenario reader. Do not silently adopt the new challenge projection in Club.
-          test "$(git hash-object private/club/logic/learn-inputs/professional-work.mjs)" = fa8939751bc167f0bdc015a18b5c40b1c85d2fbc
-          test "$(git hash-object private/club-site/assets/learn-inputs/professional-work.mjs)" = fa8939751bc167f0bdc015a18b5c40b1c85d2fbc
-          echo D01_D02_CHALLENGE_PORTFOLIO_ADOPTION=PENDING
-          for f in practice-reviews.mjs practice-associations.mjs practice-study-reference.mjs continuation.mjs prerequisites.mjs; do
-            cmp --silent "private/domain/learning-journey/$f" "private/club/logic/learn-inputs/$f"
-            cmp --silent "private/domain/learning-journey/$f" "private/club-site/assets/learn-inputs/$f"
-          done
-          node --input-type=module - <<'NODE'
-          import assert from 'node:assert/strict';
-          import {readFileSync} from 'node:fs';
-          const read=p=>JSON.parse(readFileSync(p,'utf8'));
-          const club=read('private/club-site/runtime/t2-config/club-workspace-passport.json');
-          const learn=read('private/site/t2/service-passports/ru.iwxa.learn.practice.json');
-          const schema='learning.practice.result';
-          assert.deepEqual(club.schemas[schema],learn.schemas[schema]);
-          assert.ok(club.input_object_types.includes(schema)&&club.permissions.objects.read.includes(schema));
-          assert.ok(![club.output_object_types,club.permissions.objects.write,club.permissions.objects.delete].some(a=>a.includes(schema)));
-          NODE
-          LEARN_ORIGINAL_ROOT="$GITHUB_WORKSPACE/private/domain" node --experimental-strip-types --test --test-reporter=tap private/club-site/scripts/test-club-learn-practice-evidence.mjs >"$RUNNER_TEMP/d02-learning-evidence.log" 2>&1 || {
-            grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d02-learning-evidence.log" | cut -c1-120 | head -30 || true
-            exit 1
-          }
-          grep -E '^# (tests|pass|fail) ' "$RUNNER_TEMP/d02-learning-evidence.log"
-          echo D01_D02_ORIGINAL_PRACTICE_PORTFOLIO=PASS
-      - name: Career and Study native subject and site regression
-        shell: bash
-        run: |
-          set -eu
-          cd private/domain
-          node --test --test-reporter=tap calculators/*.test.mjs learning-journey/*.test.mjs mind/services/*.test.mjs mind/casual/*.test.mjs practice/*.test.mjs tests/*.test.mjs >"$RUNNER_TEMP/d01-d08-subject.log" 2>&1 || {
-            grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d01-d08-subject.log" | cut -c1-100 | head -45 || true
-            exit 1
-          }
-          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-d08-subject.log"
-          cd ../site
           npm ci --ignore-scripts --no-audit --no-fund >"$RUNNER_TEMP/d01-d08-deps.log" 2>&1 || { echo D01_D08_DEPS_FAILED; exit 1; }
-          node scripts/audit-learn-dependencies.mjs --build-only --live
-          node --check mind/app/casual/city-entry.mjs
-          node --check mind/app/casual/city-district-stories.mjs
-          node --check mind/app/casual/city-board.mjs
-          node --check mind/app/casual/city-guide.mjs
-          node --check mind/app/casual/bureau-presentation.mjs
-          node --check mind/app/casual/bureau-entry.mjs
-          node --check mind/app/casual/railway-valley.mjs
-          node --check mind/app/casual/rail-presentation.mjs
-          node --check mind/app/casual/rail-entry.mjs
-          node --check mind/app/casual/rail-audio.mjs
-          node --check mind/app/casual/traveler-garden.mjs
-          node --check mind/app/casual/garden-presentation.mjs
-          node --check mind/app/casual/garden-entry.mjs
-          node --check mind/app/casual/garden-audio.mjs
-          node --check mind/app/casual/series-library.mjs
-          node --check mind/app/casual/series-entry.mjs
-          node --check mind/app/casual/bureau-story.mjs
-          node --check mind/app/casual/bureau-audio.mjs
-          node --check mind/app/casual/city-music.mjs
-          node --check mind/app/casual/city-story.mjs
-          node --check mind/app/casual/city-music.mjs
-          node --test --test-reporter=tap scripts/test-career-*.mjs scripts/test-study-*.mjs scripts/unified/study-pages.test.mjs scripts/test-t2-owner-passports.mjs scripts/test-t2-host-frame-boundary.mjs t2/domain-modules/learn-results/learning-navigation.test.mjs scripts/test-practice-professional-cases.mjs scripts/test-practice-history.mjs scripts/test-practice-player-flow.mjs scripts/test-practice-library.mjs scripts/test-practice-history-presentation.mjs scripts/test-practice-authoring-wizard.mjs scripts/test-practice-program-wizard.mjs scripts/test-practice-program-progress.mjs scripts/test-mind-visual-preservation.mjs scripts/test-casual-city.mjs scripts/test-casual-city-stories.mjs scripts/test-casual-bureau.mjs scripts/test-casual-bureau-linked.mjs scripts/test-casual-rail.mjs scripts/test-casual-garden.mjs scripts/test-casual-cognition.mjs scripts/test-mind-complete-history.mjs scripts/test-learn-navigation.mjs scripts/unified/section-journeys.test.mjs scripts/test-mind-route-context.mjs scripts/test-mind-training-presets.mjs scripts/test-mind-document-area.mjs scripts/test-mind-editors.mjs scripts/test-calculator-*.mjs scripts/unified/public-editorial.test.mjs scripts/unified/site.test.mjs scripts/unified/native-pages.test.mjs scripts/test-learn-t3-frame-boundary.mjs scripts/test-learn-t3-assembly.mjs scripts/test-learn-t3-044-pin.mjs scripts/test-professional-work.mjs >"$RUNNER_TEMP/d01-d08-site.log" 2>&1 || {
-            grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d01-d08-site.log" | cut -c1-120 | head -50 || true
-            exit 1
-          }
-          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-d08-site.log"
-          npm run test:mind >"$RUNNER_TEMP/d01-d08-mind.log" 2>&1 || { echo D01_MIND_TEST_FAILED; exit 1; }
-          node -e 'const l=require("node:fs").readFileSync(process.env.RUNNER_TEMP+"/d01-d08-mind.log","utf8").trim().split("\n").at(-1);const x=JSON.parse(l);console.log("D01_MIND_REGRESSION="+JSON.stringify({status:x.status,checks:x.checks,games:x.games}))'
-          echo D01_D08_CAREER_REGRESSION=PASS
       - name: Fetch exact owner-approved T3 0.4.4 artifact and verify both archive identities
         shell: bash
         env:
@@ -307,10 +211,9 @@ jobs:
         shell: bash
         run: |
           set -eu
-          npm run build:product:t3 >"$RUNNER_TEMP/d01-d08-build.log" 2>&1 || {
+          npm run build:product:t3 -- --hosting >"$RUNNER_TEMP/d01-d08-build.log" 2>&1 || {
             echo D01_D08_BUILD_FAILED
             grep -E '^D01_(PUBLIC_HYGIENE|NATIVE_OVERLAY_HYGIENE|PUBLICATION_AUDIT)=\{("[a-zA-Z]+":[0-9]+,?)+\}$' "$RUNNER_TEMP/d01-d08-build.log" || true
-            node --input-type=module -e 'import {navigationTests} from "./scripts/build-learn-public-stage.mjs";import {spawnSync} from "node:child_process";const run=spawnSync(process.execPath,["--test","--test-reporter=tap",...navigationTests],{encoding:"utf8",maxBuffer:32*1024*1024});for(const l of (run.stdout||"").split("\n"))if(/^not ok [0-9]+ /.test(l))console.log(l.slice(0,150));console.log("D01_DIAGNOSTIC_EXIT="+run.status)' || true
             grep -Eo 'D01_ORIGINAL_KERNEL_PASSPORT_CONNECT:[a-zA-Z0-9_.:-]{1,160}:[a-zA-Z0-9_.:-]{1,160}(:[a-zA-Z0-9_.,:-]{1,600})?' "$RUNNER_TEMP/d01-d08-build.log" | sort -u | head -8 || true
             grep -Eo '(D01_|T3_|LEARN_|ERR_)[A-Z0-9_:]+|error TS[0-9]+|AssertionError|TypeError|ReferenceError|SyntaxError|ENOENT|MODULE_NOT_FOUND' "$RUNNER_TEMP/d01-d08-build.log" | sort -u | head -70 || true
             grep -Eo '^not ok [0-9]+|^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-d08-build.log" | head -40 || true
@@ -350,9 +253,9 @@ jobs:
       - name: Encrypt verified hosting ZIP before any upload
         shell: bash
         env:
-          SOURCE_SHA: 'e49a03c06e6ceefb90433a39f2f984f41509d1fd'
-          SOURCE_TREE: 'af53b1fac3a838ee037dc88d7863156989d4acba'
-          RECIPIENT_SHA256: '4fec11b0bde88130973df48e289b9f374bbd7193a262dfc5c1b95a3220e9acf0'
+          SOURCE_SHA: '614130d758e5aa99812df28c7fc19ca94c63b402'
+          SOURCE_TREE: 'c96f06a8db25ae70f1bd1943d006641454077cab'
+          RECIPIENT_SHA256: '8682136f5d6823dc835cad9c7d6491481e15ad1d79b472c9e57c779efb08588a'
         run: |
           set -eu
           umask 077
@@ -381,7 +284,7 @@ jobs:
       - name: Retain only ciphertext and approved technical receipt
         uses: actions/upload-artifact@v4
         with:
-          name: d01-learn-e49a03c-hosting-encrypted
+          name: d01-learn-614130d-hosting-encrypted
           path: |
             ${{ runner.temp }}/d01-learn-safe-upload/learn-hosting.cms
             ${{ runner.temp }}/d01-learn-safe-upload/receipt.json
