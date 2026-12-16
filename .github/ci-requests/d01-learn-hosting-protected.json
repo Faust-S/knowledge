@@ -1,0 +1,16 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d01-learn-hosting-protected",
+  "profile": "learn-hosting-t3-044",
+  "prepared_sha": "ac6c7398654137ea4c15ab1e60909d95f0f9d74e",
+  "revisions": {
+    "site": "63794f4a01601f60c72917f41cd7cc3525be2617",
+    "subject": "df308ed1eaabfe9ddaa378e3ffbb38c9610ffd6f",
+    "marketops": "db9de0503f587a82881a6845a6a8600383c1a23e",
+    "marketops_site": "e182445d53741cc322b35901245e20c9ad05f00a",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "club": "5a9143895545bce2e98c6de96f5739ef360ccdce",
+    "club_site": "6392efa0d1109abf6ad3aeb429b2b73736e09137"
+  }
+}
