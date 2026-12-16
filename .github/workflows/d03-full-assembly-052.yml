@@ -2,7 +2,7 @@ name: D03 ArtBazy 0.5.2 full isolated assembly without archive
 on:
   push:
     branches:
-      - 'ci/once/d03-full-assembly-052/d12dd88c99cffbe0076d1b2614652e1a6883778c'
+      - 'ci/once/d03-full-assembly-052/e2efd8a97e0f458a56e9ea7ceaad65600e5bde0c'
     paths:
       - '.github/ci-requests/d03-full-assembly-052.json'
 permissions:
@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
-      SITE_PIN: d12dd88c99cffbe0076d1b2614652e1a6883778c
-      SITE_TREE: b6e9bd55aaa878447bc4daf650e86bba9d9879a1
+      SITE_PIN: e2efd8a97e0f458a56e9ea7ceaad65600e5bde0c
+      SITE_TREE: 46f463244320eff56dc04b2a84104ce45ff97f63
       CORE_PIN: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       T2_PIN: 9c64951cd78411283e8a416641c36d71e169fc1d
@@ -42,13 +42,13 @@ jobs:
           node --input-type=module <<'JS'
           import {readFileSync} from 'node:fs';
           const q=JSON.parse(readFileSync('.github/ci-requests/d03-full-assembly-052.json','utf8')),e=process.env;
-          if(q.build!==true||q.t2!==e.T2_PIN||q.core!==e.CORE_PIN||q.assistant!==e.ASSISTANT_PIN||q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.profile!=='artbazy-052-full-assembly-no-archive'||e.GITHUB_REF_NAME!=='ci/once/d03-full-assembly-052/d12dd88c99cffbe0076d1b2614652e1a6883778c')process.exit(1);
+          if(q.build!==true||q.t2!==e.T2_PIN||q.core!==e.CORE_PIN||q.assistant!==e.ASSISTANT_PIN||q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.profile!=='artbazy-052-full-assembly-no-archive'||e.GITHUB_REF_NAME!=='ci/once/d03-full-assembly-052/e2efd8a97e0f458a56e9ea7ceaad65600e5bde0c')process.exit(1);
           console.log('ONE_TIME_REQUEST=PASS');
           JS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: d12dd88c99cffbe0076d1b2614652e1a6883778c
+          ref: e2efd8a97e0f458a56e9ea7ceaad65600e5bde0c
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -226,7 +226,16 @@ jobs:
           export PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome || command -v google-chrome-stable)"
           test -x "$PUPPETEER_EXECUTABLE_PATH"
           status=0
-          npm run prepare:t3:host -- "$GITHUB_WORKSPACE/original-t3/packages/t3-core" "$stage/host" "$stage/platform-inputs.zip" "$GITHUB_WORKSPACE/original-assistant" >"$stage/host.log" 2>&1 || { echo PREPARED_HOST=FAIL; exit 1; }
+          host_status=0
+          npm run prepare:t3:host -- "$GITHUB_WORKSPACE/original-t3/packages/t3-core" "$stage/host" "$stage/platform-inputs.zip" "$GITHUB_WORKSPACE/original-assistant" >"$stage/host.log" 2>&1 || host_status=$?
+          if test "$host_status" -ne 0; then
+            printf 'PREPARED_HOST=FAIL\nPREPARED_HOST_EXIT_CODE=%s\n' "$host_status"
+            awk '/^ARTBAZY_PUBLIC_HOST_(TYPES|ACTIVATION)_PASS$/ || /^ARTBAZY_HOST_DOM_FAILED_TEST=[1-9][0-9]*$/ {print}' "$stage/host.log"
+            grep -oE '\bTS[0-9]{4}\b' "$stage/host.log" | sort -u | sed 's/^/PREPARED_HOST_TYPESCRIPT_CODE=/' || true
+            grep -E '^npm (error|ERR!) code (EAI_AGAIN|ECONNRESET|ECONNREFUSED|EBADENGINE|EINTEGRITY|ELOCKVERIFY|ENOENT|ENOSPC|ETIMEDOUT|EUSAGE|E404)$' "$stage/host.log" | awk '{print "PREPARED_HOST_NPM_CODE=" $NF}' | sort -u || true
+            exit "$host_status"
+          fi
+          echo PREPARED_HOST=PASS
           npm run prepare:t3:kernel-support -- "$GITHUB_WORKSPACE/original-t2" "$stage/kernel" "$stage/platform-inputs.zip" >"$stage/kernel.log" 2>&1 || { echo PREPARED_KERNEL=FAIL; exit 1; }
           npm run build:release -- "$stage/host" "$stage/kernel" "$stage/platform-inputs.zip" 2>&1 | tee "$stage/full-release.log" | awk '/^PRERENDER_PROGRESS completed=[0-9]+ total=[0-9]+ ok=[0-9]+ fail=[0-9]+ workers=[0-9]+$/ || /^PUBLIC_SHELL_STYLES_PREFLIGHT=PASS$/ || /^ARTBAZY_KERNEL_PREFLIGHT=PASS$/ || /^ARTBAZY_KERNEL_(PREFLIGHT|FINAL)_STAGE=[A-Z0-9_]+$/ || /^ARTBAZY_RELEASE_GATE=[a-z0-9_]+:(RUNNING|PASS|FAIL)$/ || /^ARTBAZY_BUILD_PHASE=[A-Z_]+:(RUNNING|PASS|FAIL)$/ || /^ARTBAZY_BUILD_PHASE_EXIT=[A-Z_]+:([0-9]+|UNKNOWN):(SIG[A-Z0-9]+|NONE)$/ || /^ARTBAZY_PRERENDER_PHASE=[A-Z_]+$/ || /^ARTBAZY_GATE_DIAGNOSTIC=\{/ || /^ARTBAZY_PRERENDER_ERROR=\{/ || /^ARTBAZY_HOST_COMPILED_GRAPH=\{/ || /^ARTBAZY_PUBLIC_HOST_(TYPES|ACTIVATION)_PASS$/ {print;fflush()}' || status=$?
           if test "$status" -ne 0; then
