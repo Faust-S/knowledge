@@ -2,7 +2,7 @@ name: D03 original W4 report viewer and stored analytics witness
 on:
   push:
     branches:
-      - 'ci/once/d03-original-w4-report-reader/c617da68405dfc121ce37907c63b8b30c13012f8'
+      - 'ci/once/d03-original-w4-report-reader/c617da68405dfc121ce37907c63b8b30c13012f8-retry1'
     paths:
       - '.github/ci-requests/d03-original-w4-report-reader.json'
 permissions:
@@ -39,7 +39,7 @@ jobs:
           node --input-type=module <<'JS'
           import {readFileSync} from 'node:fs';
           const q=JSON.parse(readFileSync('.github/ci-requests/d03-original-w4-report-reader.json','utf8')),e=process.env;
-          if(q.workflow!=='d03-original-w4-report-reader'||q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.canonical!==e.CANONICAL_PIN||q.canonicalTree!==e.CANONICAL_TREE||q.fixtureBlob!==e.REPORT_BLOB||q.profile!=='original-model-only-report-presentation'||e.GITHUB_REF_NAME!=='ci/once/d03-original-w4-report-reader/c617da68405dfc121ce37907c63b8b30c13012f8')process.exit(1);
+          if(q.workflow!=='d03-original-w4-report-reader'||q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.canonical!==e.CANONICAL_PIN||q.canonicalTree!==e.CANONICAL_TREE||q.fixtureBlob!==e.REPORT_BLOB||q.profile!=='original-model-only-report-presentation'||e.GITHUB_REF_NAME!=='ci/once/d03-original-w4-report-reader/c617da68405dfc121ce37907c63b8b30c13012f8-retry1')process.exit(1);
           console.log('ONE_TIME_REQUEST=PASS');
           JS
       - uses: actions/checkout@v4
@@ -120,7 +120,10 @@ jobs:
           const p={contract_version:'1.0.0',workspace_id:'TEST-AREA',record_id:'payment-fact-'+uuid(1),status:'PAYMENT_PLAN_FACT_DRAFT',limitations_confirmed:true,source_admitted:false,method_verified:false,client_result_accepted:false,action_authorized:false,actual_task_created:false,actual_bank_verified:false,whole_company_plan_fact:false,legal_subject:'TEST-SUBJECT',comparison:{label:'Fixture',through_on:'2026-12-15',target_research_id:rid(2),target_revision:1,source_research_id:rid(3),source_revision:1,actual_research_id:rid(4),actual_revision:1,rows:[],totals:[{direction:'PAYABLE',planned_through_minor:0,actual_net_minor:-100,difference_through_minor:999}]},reviews:[]};
           assert.equal(projectStoredPaymentComparisons(p).length,1);
           const pay=renderToStaticMarkup(React.createElement(HistoricalArchiveViewer,{kind:'payments',data:p}));
-          assert.ok(pay.includes('Выплаты по выбранным обязательствам')&&pay.includes('Сохранённое чистое движение')&&pay.includes('999')===false&&!pay.includes('role="alert"'));
+          const start=pay.indexOf('<details class="artbazy-stored-comparisons">');
+          assert.ok(start>=0);
+          const chart=pay.slice(start,pay.indexOf('</details>',start));
+          assert.ok(chart.includes('Выплаты по выбранным обязательствам')&&chart.includes('Сохранённое чистое движение')&&!chart.includes('999')&&pay.includes('999')&&!pay.includes('role="alert"'));
           console.log('STORED_ARCHIVE_ANALYTICS='+JSON.stringify({status:'PASS',periodGroups:groups.length,paymentGroups:1,renderedDocuments:2,source:'controlled native fixtures',realBrowser:'NOT_RUN'}));
           JS
           if test "$status" -ne 0; then echo STORED_ARCHIVE_ANALYTICS=FAIL; exit "$status"; fi
