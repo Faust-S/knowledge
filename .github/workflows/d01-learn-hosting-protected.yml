@@ -24,7 +24,7 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-hosting-protected --profile learn-hosting-t3-044 --revision site=63794f4a01601f60c72917f41cd7cc3525be2617 --revision subject=df308ed1eaabfe9ddaa378e3ffbb38c9610ffd6f --revision marketops=7677824cc2e9b333a2b07cffe26cd8e2c45da25a --revision marketops_site=b811ba4ec94fa2bdcdb9e77d09bac9bd1364286a --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision club=5a9143895545bce2e98c6de96f5739ef360ccdce --revision club_site=6392efa0d1109abf6ad3aeb429b2b73736e09137
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-hosting-protected --profile learn-hosting-t3-044 --revision site=e49a03c06e6ceefb90433a39f2f984f41509d1fd --revision subject=df308ed1eaabfe9ddaa378e3ffbb38c9610ffd6f --revision marketops=7677824cc2e9b333a2b07cffe26cd8e2c45da25a --revision marketops_site=b811ba4ec94fa2bdcdb9e77d09bac9bd1364286a --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision club=5a9143895545bce2e98c6de96f5739ef360ccdce --revision club_site=6392efa0d1109abf6ad3aeb429b2b73736e09137
       - name: Verify recipient identity before private checkout
         working-directory: ci-harness
         shell: bash
@@ -33,11 +33,11 @@ jobs:
           cert=tools/ci/d01-learn-hosting-recipient.pem
           test -s "$cert"
           openssl x509 -in "$cert" -noout -checkend 0 >/dev/null
-          test "$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d : | tr A-F a-f)" = 0143b909f6e2467764603356cd4bee3105f895f3c0dc05db61378057b479ef28
+          test "$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d : | tr A-F a-f)" = 4fec11b0bde88130973df48e289b9f374bbd7193a262dfc5c1b95a3220e9acf0
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 63794f4a01601f60c72917f41cd7cc3525be2617
+          ref: e49a03c06e6ceefb90433a39f2f984f41509d1fd
           path: private/site
           fetch-depth: 8
           persist-credentials: false
@@ -97,8 +97,8 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git -C private/site rev-parse HEAD)" = 63794f4a01601f60c72917f41cd7cc3525be2617
-          test "$(git -C private/site rev-parse HEAD^{tree})" = 3e6aae876cb26c6b2d1d18bab98dd4e326f65b84
+          test "$(git -C private/site rev-parse HEAD)" = e49a03c06e6ceefb90433a39f2f984f41509d1fd
+          test "$(git -C private/site rev-parse HEAD^{tree})" = af53b1fac3a838ee037dc88d7863156989d4acba
           test "$(git -C private/domain rev-parse HEAD)" = df308ed1eaabfe9ddaa378e3ffbb38c9610ffd6f
           test "$(git -C private/marketops rev-parse HEAD)" = 7677824cc2e9b333a2b07cffe26cd8e2c45da25a
           test "$(git -C private/marketops-site rev-parse HEAD)" = b811ba4ec94fa2bdcdb9e77d09bac9bd1364286a
@@ -350,9 +350,9 @@ jobs:
       - name: Encrypt verified hosting ZIP before any upload
         shell: bash
         env:
-          SOURCE_SHA: '63794f4a01601f60c72917f41cd7cc3525be2617'
-          SOURCE_TREE: '3e6aae876cb26c6b2d1d18bab98dd4e326f65b84'
-          RECIPIENT_SHA256: '0143b909f6e2467764603356cd4bee3105f895f3c0dc05db61378057b479ef28'
+          SOURCE_SHA: 'e49a03c06e6ceefb90433a39f2f984f41509d1fd'
+          SOURCE_TREE: 'af53b1fac3a838ee037dc88d7863156989d4acba'
+          RECIPIENT_SHA256: '4fec11b0bde88130973df48e289b9f374bbd7193a262dfc5c1b95a3220e9acf0'
         run: |
           set -eu
           umask 077
@@ -381,7 +381,7 @@ jobs:
       - name: Retain only ciphertext and approved technical receipt
         uses: actions/upload-artifact@v4
         with:
-          name: d01-learn-63794f4a-hosting-encrypted
+          name: d01-learn-e49a03c-hosting-encrypted
           path: |
             ${{ runner.temp }}/d01-learn-safe-upload/learn-hosting.cms
             ${{ runner.temp }}/d01-learn-safe-upload/receipt.json
