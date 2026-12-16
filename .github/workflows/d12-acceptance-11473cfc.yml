@@ -1,0 +1,212 @@
+name: D12 acceptance
+on:
+  push:
+    branches: ['ci/once/d12-acceptance-11473cfc/*']
+    paths: ['.github/ci-requests/d12-acceptance-11473cfc.json']
+permissions:
+  contents: read
+jobs:
+  site:
+    if: ${{ github.event.created == false && github.event.deleted == false && github.event.forced == false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          path: harness
+      - name: Bind authorized request and recipient
+        working-directory: harness
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d12-acceptance-11473cfc --profile d12-hosting-encrypted-delivery --revision site=11473cfc0dd555ae0c0c992d766b75aee97db105 --revision tree=9aecc077e11ed995f3bcee0b9b27758f8fe3a31f
+          test "$(openssl pkey -pubin -in tools/ci/d12-acceptance-11473cfc-recipient.pem -outform DER | sha256sum | cut -d ' ' -f 1)" = '1e1d10f375b1d04da51dc9ec759432e0d88ba869d71c009f9269359cdfdd9970'
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-ru-1
+          ref: 11473cfc0dd555ae0c0c992d766b75aee97db105
+          token: ${{ secrets.DOMEN }}
+          path: site
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.2'
+      - name: Build and seal pinned site
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = '11473cfc0dd555ae0c0c992d766b75aee97db105'
+          test "$(git rev-parse HEAD^{tree})" = '9aecc077e11ed995f3bcee0b9b27758f8fe3a31f'
+          bun install --frozen-lockfile >"$RUNNER_TEMP/d12-install.log" 2>&1 || { echo D12_INSTALL=FAIL; exit 1; }
+          node --experimental-strip-types --test scripts/check-russian-deep-links.test.mjs scripts/check-vk-post-widget.test.mjs scripts/check-orbital-motion.test.mjs scripts/check-candidate-chapter-projection.test.mjs scripts/check-candidate-integration.test.mjs scripts/check-links.test.mjs >"$RUNNER_TEMP/d12-tests.log" 2>&1 || { echo D12_TARGETED_TESTS=FAIL; exit 1; }
+          echo D12_TARGETED_TESTS=PASS
+          export IWXA_HOSTING_RELEASE_DIR="$RUNNER_TEMP/d12-clear"
+          npm run hosting:release >"$RUNNER_TEMP/d12-build.log" 2>&1 || { echo D12_HOSTING_BUILD=FAIL; exit 1; }
+          if npm run check:atlas:ssr >"$RUNNER_TEMP/d12-atlas.log" 2>&1; then
+            echo D12_ATLAS_SSR=PASS
+            grep -E '^ATLAS_SSR_(PASS|FAILED)=[0-9]+/IWXA-site-hosting-11473cfc0dd5.zip"
+          python3 - "$zip" <<'PYTEST'
+          import hashlib, json, re, sys, zipfile
+          from html.parser import HTMLParser
+          class View(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.ids, self.links, self.imgs = set(), set(), set()
+              def handle_starttag(self, tag, attrs):
+                  a = dict(attrs)
+                  if a.get('id'): self.ids.add(a['id'])
+                  if tag == 'a' and a.get('href'): self.links.add(a['href'])
+                  if tag == 'img' and a.get('src'): self.imgs.add(a['src'])
+          try:
+              with zipfile.ZipFile(sys.argv[1]) as z:
+                  names = z.namelist()
+                  assert len(names) == len(set(names)) and z.testzip() is None
+                  assert {'.htaccess', 'index.html', 'sitemap.xml'}.issubset(names)
+                  assert all(not n.startswith(('/', 'dist/', 'dist-static/')) and '..' not in n.split('/') and chr(92) not in n for n in names)
+                  def view(name):
+                      p = View()
+                      p.feed(z.read(name).decode())
+                      return p
+                  home, tools = view('index.html'), view('tools/index.html')
+                  for target in ('bazmed-services', 'bazmed-care-catalog'):
+                      assert '/tools/#' + target in home.links
+                      assert '/tools/#' + target + '/' not in home.links
+                      assert target in tools.ids
+                  mode = view('life-plus/life-engine-modes/index.html')
+                  assert set('build optimize perform recover adapt care deep-care return'.split()).issubset(mode.ids)
+                  assert 'https://project-osrm.org/docs/v26.6.1/http.html' in view('technologies/dispatch-routing/index.html').links
+                  for slug, post in [('faust', '403'), ('minotaur', '399')]:
+                      page = 'culture/rock-operas/' + slug + '/index.html'
+                      assert 'https://vk.com/wall835728071_' + post in view(page).links and 'vk-player' in view(page).ids
+                  assets = {f for f in names if re.fullmatch(r'candidate-figures/[0-9a-f]{64}\.(?:png|svg)', f)}
+                  assert len(assets) == 75
+                  for asset in sorted(assets):
+                      assert hashlib.sha256(z.read(asset)).hexdigest() == asset.split('/')[1].split('.')[0]
+                  used = set()
+                  for chapter in ['chapter-1', 'chapter-2', 'chapter-3', 'appendix-2']:
+                      page = 'science/candidate/' + chapter + '/index.html'
+                      references = {src.lstrip('/') for src in view(page).imgs if src.startswith('/candidate-figures/')}
+                      assert references and references.issubset(assets)
+                      used |= references
+                  assert used == assets
+              with open('dist/links-report.json', encoding='utf-8') as f:
+                  report = json.load(f)
+              assert report['broken'] == [] and report['fragmentScope'] == 'ru'
+              print('D12_ZIP_AND_ROUTES=PASS')
+              print('D12_INTERNAL_LINKS=' + str(int(report['totalLinks'])))
+              print('D12_RU_FRAGMENTS=' + str(int(report['fragmentsChecked'])))
+              print('D12_FIGURES=' + str(len(assets)))
+          except Exception:
+              print('D12_ZIP_AND_ROUTES=FAIL')
+              sys.exit(1)
+          PYTEST
+          node "$GITHUB_WORKSPACE/harness/tools/ci/d12-acceptance-11473cfc-transport.mjs" encrypt "$zip" "$GITHUB_WORKSPACE/harness/tools/ci/d12-acceptance-11473cfc-recipient.pem" "$RUNNER_TEMP/d12-sealed" >"$RUNNER_TEMP/d12-seal.log" 2>&1 || { echo D12_ENCRYPTION=FAIL; exit 1; }
+      - name: Remove plaintext before upload
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/site" "$RUNNER_TEMP/d12-clear" "$RUNNER_TEMP"/d12-*.log
+          test ! -e "$GITHUB_WORKSPACE/site"
+          test ! -e "$RUNNER_TEMP/d12-clear"
+          test -s "$RUNNER_TEMP/d12-sealed/transfer.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: d12-acceptance-11473cfc-encrypted
+          path: |
+            ${{ runner.temp }}/d12-sealed/transfer.json
+            ${{ runner.temp }}/d12-sealed/part-*.bin
+          if-no-files-found: error
+          retention-days: 1
+      - name: Clean temporary files
+        if: always()
+        shell: bash
+        run: rm -rf "$GITHUB_WORKSPACE/site" "$RUNNER_TEMP/d12-clear" "$RUNNER_TEMP/d12-sealed" "$RUNNER_TEMP"/d12-*.log
+ "$RUNNER_TEMP/d12-atlas.log" || true
+          else
+            echo D12_ATLAS_SSR=FAIL
+          fi
+          zip="$IWXA_HOSTING_RELEASE_DIR/IWXA-site-hosting-11473cfc0dd5.zip"
+          python3 - "$zip" <<'PYTEST'
+          import hashlib, json, re, sys, zipfile
+          from html.parser import HTMLParser
+          class View(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.ids, self.links, self.imgs = set(), set(), set()
+              def handle_starttag(self, tag, attrs):
+                  a = dict(attrs)
+                  if a.get('id'): self.ids.add(a['id'])
+                  if tag == 'a' and a.get('href'): self.links.add(a['href'])
+                  if tag == 'img' and a.get('src'): self.imgs.add(a['src'])
+          try:
+              with zipfile.ZipFile(sys.argv[1]) as z:
+                  names = z.namelist()
+                  assert len(names) == len(set(names)) and z.testzip() is None
+                  assert {'.htaccess', 'index.html', 'sitemap.xml'}.issubset(names)
+                  assert all(not n.startswith(('/', 'dist/', 'dist-static/')) and '..' not in n.split('/') and chr(92) not in n for n in names)
+                  def view(name):
+                      p = View()
+                      p.feed(z.read(name).decode())
+                      return p
+                  home, tools = view('index.html'), view('tools/index.html')
+                  for target in ('bazmed-services', 'bazmed-care-catalog'):
+                      assert '/tools/#' + target in home.links
+                      assert '/tools/#' + target + '/' not in home.links
+                      assert target in tools.ids
+                  mode = view('life-plus/life-engine-modes/index.html')
+                  assert set('build optimize perform recover adapt care deep-care return'.split()).issubset(mode.ids)
+                  assert 'https://project-osrm.org/docs/v26.6.1/http.html' in view('technologies/dispatch-routing/index.html').links
+                  for slug, post in [('faust', '403'), ('minotaur', '399')]:
+                      page = 'culture/rock-operas/' + slug + '/index.html'
+                      assert 'https://vk.com/wall835728071_' + post in view(page).links and 'vk-player' in view(page).ids
+                  assets = {f for f in names if re.fullmatch(r'candidate-figures/[0-9a-f]{64}\.(?:png|svg)', f)}
+                  assert len(assets) == 75
+                  for asset in sorted(assets):
+                      assert hashlib.sha256(z.read(asset)).hexdigest() == asset.split('/')[1].split('.')[0]
+                  used = set()
+                  for chapter in ['chapter-1', 'chapter-2', 'chapter-3', 'appendix-2']:
+                      page = 'science/candidate/' + chapter + '/index.html'
+                      references = {src.lstrip('/') for src in view(page).imgs if src.startswith('/candidate-figures/')}
+                      assert references and references.issubset(assets)
+                      used |= references
+                  assert used == assets
+              with open('dist/links-report.json', encoding='utf-8') as f:
+                  report = json.load(f)
+              assert report['broken'] == [] and report['fragmentScope'] == 'ru'
+              print('D12_ZIP_AND_ROUTES=PASS')
+              print('D12_INTERNAL_LINKS=' + str(int(report['totalLinks'])))
+              print('D12_RU_FRAGMENTS=' + str(int(report['fragmentsChecked'])))
+              print('D12_FIGURES=' + str(len(assets)))
+          except Exception:
+              print('D12_ZIP_AND_ROUTES=FAIL')
+              sys.exit(1)
+          PYTEST
+          node "$GITHUB_WORKSPACE/harness/tools/ci/d12-acceptance-11473cfc-transport.mjs" encrypt "$zip" "$GITHUB_WORKSPACE/harness/tools/ci/d12-acceptance-11473cfc-recipient.pem" "$RUNNER_TEMP/d12-sealed" >"$RUNNER_TEMP/d12-seal.log" 2>&1 || { echo D12_ENCRYPTION=FAIL; exit 1; }
+      - name: Remove plaintext before upload
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/site" "$RUNNER_TEMP/d12-clear" "$RUNNER_TEMP"/d12-*.log
+          test ! -e "$GITHUB_WORKSPACE/site"
+          test ! -e "$RUNNER_TEMP/d12-clear"
+          test -s "$RUNNER_TEMP/d12-sealed/transfer.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: d12-acceptance-11473cfc-encrypted
+          path: |
+            ${{ runner.temp }}/d12-sealed/transfer.json
+            ${{ runner.temp }}/d12-sealed/part-*.bin
+          if-no-files-found: error
+          retention-days: 1
+      - name: Clean temporary files
+        if: always()
+        shell: bash
+        run: rm -rf "$GITHUB_WORKSPACE/site" "$RUNNER_TEMP/d12-clear" "$RUNNER_TEMP/d12-sealed" "$RUNNER_TEMP"/d12-*.log
