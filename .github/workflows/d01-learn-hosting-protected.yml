@@ -33,7 +33,7 @@ jobs:
           cert=tools/ci/d01-learn-hosting-recipient.pem
           test -s "$cert"
           openssl x509 -in "$cert" -noout -checkend 0 >/dev/null
-          test "$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d : | tr A-F a-f)" = 8682136f5d6823dc835cad9c7d6491481e15ad1d79b472c9e57c779efb08588a
+          test "$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d : | tr A-F a-f)" = 0b6bd406efea3311d20a2cf32f23e7399a7599ce1dd7e273dad44062cead35bf
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
@@ -255,7 +255,7 @@ jobs:
         env:
           SOURCE_SHA: '614130d758e5aa99812df28c7fc19ca94c63b402'
           SOURCE_TREE: 'c96f06a8db25ae70f1bd1943d006641454077cab'
-          RECIPIENT_SHA256: '8682136f5d6823dc835cad9c7d6491481e15ad1d79b472c9e57c779efb08588a'
+          RECIPIENT_SHA256: '0b6bd406efea3311d20a2cf32f23e7399a7599ce1dd7e273dad44062cead35bf'
         run: |
           set -eu
           umask 077
