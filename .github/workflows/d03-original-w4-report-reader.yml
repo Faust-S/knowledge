@@ -2,7 +2,7 @@ name: D03 original W4 report viewer and stored analytics witness
 on:
   push:
     branches:
-      - 'ci/once/d03-original-w4-report-reader/296e59ba98e7ec8df6ba80273cbb608e73105972-retry1'
+      - 'ci/once/d03-original-w4-report-reader/c617da68405dfc121ce37907c63b8b30c13012f8'
     paths:
       - '.github/ci-requests/d03-original-w4-report-reader.json'
 permissions:
@@ -13,8 +13,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      SITE_PIN: 296e59ba98e7ec8df6ba80273cbb608e73105972
-      SITE_TREE: 33acd974ce2c9869eb50930da1e9bfa489c721cf
+      SITE_PIN: c617da68405dfc121ce37907c63b8b30c13012f8
+      SITE_TREE: 7e5e659c663204a00cd49377d71ee24125b473c2
       CANONICAL_PIN: c4de8242e30ae1361532987591949a8a1e30e3e4
       CANONICAL_TREE: e9c39bef830ddcc4f7e4d67be16d82844721e633
       REPORT_BLOB: 7a503e91333a56162ed71287ad9c22078b529cf3
@@ -39,13 +39,13 @@ jobs:
           node --input-type=module <<'JS'
           import {readFileSync} from 'node:fs';
           const q=JSON.parse(readFileSync('.github/ci-requests/d03-original-w4-report-reader.json','utf8')),e=process.env;
-          if(q.workflow!=='d03-original-w4-report-reader'||q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.canonical!==e.CANONICAL_PIN||q.canonicalTree!==e.CANONICAL_TREE||q.fixtureBlob!==e.REPORT_BLOB||q.profile!=='original-model-only-report-presentation'||e.GITHUB_REF_NAME!=='ci/once/d03-original-w4-report-reader/296e59ba98e7ec8df6ba80273cbb608e73105972-retry1')process.exit(1);
+          if(q.workflow!=='d03-original-w4-report-reader'||q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.canonical!==e.CANONICAL_PIN||q.canonicalTree!==e.CANONICAL_TREE||q.fixtureBlob!==e.REPORT_BLOB||q.profile!=='original-model-only-report-presentation'||e.GITHUB_REF_NAME!=='ci/once/d03-original-w4-report-reader/c617da68405dfc121ce37907c63b8b30c13012f8')process.exit(1);
           console.log('ONE_TIME_REQUEST=PASS');
           JS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: 296e59ba98e7ec8df6ba80273cbb608e73105972
+          ref: c617da68405dfc121ce37907c63b8b30c13012f8
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -89,7 +89,7 @@ jobs:
           if test "$status" -ne 0; then echo ORIGINAL_REPORT_NATIVE=FAIL; exit "$status"; fi
           echo ORIGINAL_REPORT_NATIVE=PASS
           status=0
-          node --test runtime/artbazy-module/cabinet-document-archive.test.mjs runtime/artbazy-module/public-cabinet-archive-index.test.mjs runtime/artbazy-module/public-cabinet-archive-wiring.test.mjs runtime/artbazy-module/historical-research-read.test.mjs runtime/artbazy-module/public-archive-document.test.mjs >"$stage/archive-native.log" 2>&1 || status=$?
+          node --test runtime/artbazy-module/cabinet-document-archive.test.mjs runtime/artbazy-module/public-cabinet-archive-index.test.mjs runtime/artbazy-module/public-cabinet-archive-wiring.test.mjs runtime/artbazy-module/historical-research-read.test.mjs runtime/artbazy-module/public-archive-document.test.mjs runtime/artbazy-module/historical-effect-view.test.mjs >"$stage/archive-native.log" 2>&1 || status=$?
           grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$stage/archive-native.log"
           if test "$status" -ne 0; then
             node --input-type=module - "$stage/archive-native.log" <<'JS'
@@ -102,6 +102,29 @@ jobs:
             exit "$status"
           fi
           echo ARCHIVE_NATIVE=PASS
+          status=0
+          node --import tsx --input-type=module >"$stage/analytics-render.log" 2>&1 <<'JS' || status=$?
+          import assert from 'node:assert/strict';
+          import React from 'react';
+          import {renderToStaticMarkup} from 'react-dom/server';
+          import {HistoricalArchiveViewer} from './runtime/artbazy-module/HistoricalArchiveViewer.tsx';
+          import {projectStoredEffectComparisons,projectStoredPaymentComparisons} from './runtime/artbazy-module/historical-archive-analytics.mjs';
+          import {dynamicPeriodEffectFixture,prepareDynamicEffectFixture} from './runtime/artbazy-module/w5-dynamic-period-effect-audit.mjs';
+          const f=dynamicPeriodEffectFixture('BOTH'),d=prepareDynamicEffectFixture(f);
+          const groups=projectStoredEffectComparisons(d);
+          assert.ok(groups.length>=3);
+          const html=renderToStaticMarkup(React.createElement(HistoricalArchiveViewer,{kind:'effects',data:d}));
+          assert.ok(html.includes('Графики сохранённых показателей')&&html.includes('Сопоставимое значение')&&!html.includes('role="alert"'));
+          for(const g of groups)assert.ok(html.includes(g.title));
+          const uuid=n=>'11111111-2222-4333-8444-'+String(n).padStart(12,'0'),rid=n=>'research-'+uuid(n);
+          const p={contract_version:'1.0.0',workspace_id:'TEST-AREA',record_id:'payment-fact-'+uuid(1),status:'PAYMENT_PLAN_FACT_DRAFT',limitations_confirmed:true,source_admitted:false,method_verified:false,client_result_accepted:false,action_authorized:false,actual_task_created:false,actual_bank_verified:false,whole_company_plan_fact:false,legal_subject:'TEST-SUBJECT',comparison:{label:'Fixture',through_on:'2026-12-15',target_research_id:rid(2),target_revision:1,source_research_id:rid(3),source_revision:1,actual_research_id:rid(4),actual_revision:1,rows:[],totals:[{direction:'PAYABLE',planned_through_minor:0,actual_net_minor:-100,difference_through_minor:999}]},reviews:[]};
+          assert.equal(projectStoredPaymentComparisons(p).length,1);
+          const pay=renderToStaticMarkup(React.createElement(HistoricalArchiveViewer,{kind:'payments',data:p}));
+          assert.ok(pay.includes('Выплаты по выбранным обязательствам')&&pay.includes('Сохранённое чистое движение')&&pay.includes('999')===false&&!pay.includes('role="alert"'));
+          console.log('STORED_ARCHIVE_ANALYTICS='+JSON.stringify({status:'PASS',periodGroups:groups.length,paymentGroups:1,renderedDocuments:2,source:'controlled native fixtures',realBrowser:'NOT_RUN'}));
+          JS
+          if test "$status" -ne 0; then echo STORED_ARCHIVE_ANALYTICS=FAIL; exit "$status"; fi
+          grep '^STORED_ARCHIVE_ANALYTICS=' "$stage/analytics-render.log"
           status=0
           node --import tsx scripts/audit-artbazy-original-report-reader.mjs "$fixture" >"$stage/render.log" 2>&1 || status=$?
           if test "$status" -ne 0; then
