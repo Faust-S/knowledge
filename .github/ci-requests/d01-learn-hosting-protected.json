@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d01-learn-hosting-protected",
+  "profile": "learn-hosting-t3-044",
+  "prepared_sha": "bc7994ff4e02066febbad1e4a5208e9932c078c9",
+  "revisions": {
+    "site": "614130d758e5aa99812df28c7fc19ca94c63b402"
+  }
+}
