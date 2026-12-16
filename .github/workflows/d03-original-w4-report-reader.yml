@@ -2,7 +2,7 @@ name: D03 original W4 report viewer and stored analytics witness
 on:
   push:
     branches:
-      - 'ci/once/d03-original-w4-report-reader/e53f2e2ea1edd04fb182587a1aac68e4559a4804'
+      - 'ci/once/d03-original-w4-report-reader/296e59ba98e7ec8df6ba80273cbb608e73105972-retry1'
     paths:
       - '.github/ci-requests/d03-original-w4-report-reader.json'
 permissions:
@@ -13,8 +13,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      SITE_PIN: e53f2e2ea1edd04fb182587a1aac68e4559a4804
-      SITE_TREE: 5a4eff71940979f1d2b6f6d1b07aaaca6ef29be7
+      SITE_PIN: 296e59ba98e7ec8df6ba80273cbb608e73105972
+      SITE_TREE: 33acd974ce2c9869eb50930da1e9bfa489c721cf
       CANONICAL_PIN: c4de8242e30ae1361532987591949a8a1e30e3e4
       CANONICAL_TREE: e9c39bef830ddcc4f7e4d67be16d82844721e633
       REPORT_BLOB: 7a503e91333a56162ed71287ad9c22078b529cf3
@@ -39,13 +39,13 @@ jobs:
           node --input-type=module <<'JS'
           import {readFileSync} from 'node:fs';
           const q=JSON.parse(readFileSync('.github/ci-requests/d03-original-w4-report-reader.json','utf8')),e=process.env;
-          if(q.workflow!=='d03-original-w4-report-reader'||q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.canonical!==e.CANONICAL_PIN||q.canonicalTree!==e.CANONICAL_TREE||q.fixtureBlob!==e.REPORT_BLOB||q.profile!=='original-model-only-report-presentation'||e.GITHUB_REF_NAME!=='ci/once/d03-original-w4-report-reader/e53f2e2ea1edd04fb182587a1aac68e4559a4804')process.exit(1);
+          if(q.workflow!=='d03-original-w4-report-reader'||q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.canonical!==e.CANONICAL_PIN||q.canonicalTree!==e.CANONICAL_TREE||q.fixtureBlob!==e.REPORT_BLOB||q.profile!=='original-model-only-report-presentation'||e.GITHUB_REF_NAME!=='ci/once/d03-original-w4-report-reader/296e59ba98e7ec8df6ba80273cbb608e73105972-retry1')process.exit(1);
           console.log('ONE_TIME_REQUEST=PASS');
           JS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: e53f2e2ea1edd04fb182587a1aac68e4559a4804
+          ref: 296e59ba98e7ec8df6ba80273cbb608e73105972
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -88,6 +88,20 @@ jobs:
           grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$stage/native.log"
           if test "$status" -ne 0; then echo ORIGINAL_REPORT_NATIVE=FAIL; exit "$status"; fi
           echo ORIGINAL_REPORT_NATIVE=PASS
+          status=0
+          node --test runtime/artbazy-module/cabinet-document-archive.test.mjs runtime/artbazy-module/public-cabinet-archive-index.test.mjs runtime/artbazy-module/public-cabinet-archive-wiring.test.mjs runtime/artbazy-module/historical-research-read.test.mjs runtime/artbazy-module/public-archive-document.test.mjs >"$stage/archive-native.log" 2>&1 || status=$?
+          grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$stage/archive-native.log"
+          if test "$status" -ne 0; then
+            node --input-type=module - "$stage/archive-native.log" <<'JS'
+          import {readFileSync} from 'node:fs';
+          const s=readFileSync(process.argv[2],'utf8');
+          for(const m of s.matchAll(/^not ok (\d+) /gm))console.log('ARCHIVE_FAILED_TEST_INDEX='+m[1]);
+          for(const m of s.matchAll(/(?:[a-z0-9-]+)\.test\.mjs:\d+:\d+/g))console.log('ARCHIVE_FAILED_TEST_LOCATION='+m[0]);
+          JS
+            echo ARCHIVE_NATIVE=FAIL
+            exit "$status"
+          fi
+          echo ARCHIVE_NATIVE=PASS
           status=0
           node --import tsx scripts/audit-artbazy-original-report-reader.mjs "$fixture" >"$stage/render.log" 2>&1 || status=$?
           if test "$status" -ne 0; then
