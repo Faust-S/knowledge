@@ -2,7 +2,7 @@ name: D03 ArtBazy 0.5.2 complete isolated release qualification
 on:
   push:
     branches:
-      - 'ci/once/d03-public-full-release-052/b9c1eeafd68e3b7dd726f1ea08ae31f4e9b13b60'
+      - 'ci/once/d03-public-full-release-052/16040689db37c45c94a778ad2eed14a294254d16'
     paths:
       - '.github/ci-requests/d03-public-full-release-052.json'
 permissions:
@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
-      SITE_PIN: b9c1eeafd68e3b7dd726f1ea08ae31f4e9b13b60
-      SITE_TREE: 92b77e842b4e6a34732b116f3e66e8f025902dce
+      SITE_PIN: 16040689db37c45c94a778ad2eed14a294254d16
+      SITE_TREE: fa67d75437b9b03372b885365add800aad257276
       CORE_PIN: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       T2_PIN: 9c64951cd78411283e8a416641c36d71e169fc1d
@@ -42,13 +42,13 @@ jobs:
           node --input-type=module <<'JS'
           import {readFileSync} from 'node:fs';
           const q=JSON.parse(readFileSync('.github/ci-requests/d03-public-full-release-052.json','utf8')),e=process.env;
-          if(q.build!==true||q.t2!==e.T2_PIN||q.core!==e.CORE_PIN||q.assistant!==e.ASSISTANT_PIN||q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.profile!=='artbazy-052-full-release-local-zip-no-publication'||e.GITHUB_REF_NAME!=='ci/once/d03-public-full-release-052/b9c1eeafd68e3b7dd726f1ea08ae31f4e9b13b60')process.exit(1);
+          if(q.build!==true||q.t2!==e.T2_PIN||q.core!==e.CORE_PIN||q.assistant!==e.ASSISTANT_PIN||q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.profile!=='artbazy-052-full-release-local-zip-no-publication'||e.GITHUB_REF_NAME!=='ci/once/d03-public-full-release-052/16040689db37c45c94a778ad2eed14a294254d16')process.exit(1);
           console.log('ONE_TIME_REQUEST=PASS');
           JS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: b9c1eeafd68e3b7dd726f1ea08ae31f4e9b13b60
+          ref: 16040689db37c45c94a778ad2eed14a294254d16
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -210,9 +210,10 @@ jobs:
           }
           phase OPEN_CALCULATORS node scripts/verify-artbazy-open-catalog.mjs
           grep '^ARTBAZY_OPEN_CALCULATORS=' "$stage/preflight-OPEN_CALCULATORS.log"
-          phase PROJECTION node scripts/verify-artbazy-calculation-projection.mjs
           phase TAX_RULES node --import tsx scripts/check-tax-rules-2026.ts
           phase TAX_TOOLS node --import tsx scripts/check-tax-tools-2026.ts
+          grep '^ARTBAZY_TAX_TOOLS_COUNTS=' "$stage/preflight-TAX_TOOLS.log"
+          phase PROJECTION node scripts/verify-artbazy-calculation-projection.mjs
           echo RELEASE_SOURCE_PREFLIGHT=PASS
       - name: Execute complete original release pipeline and package local ZIP
         working-directory: private-site
