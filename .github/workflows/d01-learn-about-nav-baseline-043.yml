@@ -1,0 +1,76 @@
+name: D01 Learn 0.4.3 full navigation baseline comparison
+on:
+  push:
+    branches: ['ci/once/d01-learn-about-nav-baseline-043/**']
+    paths: ['.github/ci-requests/d01-learn-about-nav-baseline-043.json']
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          path: public
+          persist-credentials: false
+      - name: Verify explicit immutable request
+        working-directory: public
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-about-nav-baseline-043 --profile learn-043-about-navigation-baseline-compare --revision baseline=a0d4935b3fe0fb5f8a3f239c50e6574203462c3a --revision site=7aae8bfb70cb1d91e4b62bdd6148e0a0b8343ed8
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/learn.iwxa.ru
+          ref: 'a0d4935b3fe0fb5f8a3f239c50e6574203462c3a'
+          path: private/base
+          fetch-depth: 1
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/learn.iwxa.ru
+          ref: '7aae8bfb70cb1d91e4b62bdd6148e0a0b8343ed8'
+          path: private/site
+          fetch-depth: 1
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Compare full navigation on original and edited sources under equal conditions
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git -C private/base rev-parse HEAD)" = 'a0d4935b3fe0fb5f8a3f239c50e6574203462c3a'
+          test "$(git -C private/site rev-parse HEAD)" = '7aae8bfb70cb1d91e4b62bdd6148e0a0b8343ed8'
+          (cd private/base && npm ci --ignore-scripts --no-audit --no-fund) >"$RUNNER_TEMP/d01-nav-base-install.log" 2>&1 &
+          a=$!
+          (cd private/site && npm ci --ignore-scripts --no-audit --no-fund) >"$RUNNER_TEMP/d01-nav-site-install.log" 2>&1 &
+          b=$!
+          wait "$a" && wait "$b"
+          (cd private/base && NODE_OPTIONS=--test-reporter=tap npm run test:navigation) >"$RUNNER_TEMP/d01-nav-base.tap" 2>&1 || true
+          (cd private/site && NODE_OPTIONS=--test-reporter=tap npm run test:navigation) >"$RUNNER_TEMP/d01-nav-site.tap" 2>&1 || true
+          node --input-type=module - <<'JS'
+          import assert from "node:assert/strict";
+          import {readFileSync} from "node:fs";
+          import {join} from "node:path";
+          function result(mode){
+           const s=readFileSync(join(process.env.RUNNER_TEMP,"d01-nav-"+mode+".tap"),"utf8");
+           const totals=[...s.matchAll(/^# (tests|pass|fail|skipped) ([0-9]+)$/gm)];
+           const f=[...s.matchAll(/^not ok [0-9]+ - ([^\n]+)$/gm)].map(x=>x[1]);
+           const stats=Object.fromEntries(totals.map(x=>[x[1],Number(x[2])]));
+           assert.ok(stats.tests>1500);assert.equal(f.length,stats.fail);
+           return {stats, failures:f};
+          }
+          const base=result("base"),candidate=result("site");
+          const introduced=candidate.failures.filter(n=>!base.failures.includes(n));
+          const preExisting=candidate.failures.filter(n=>base.failures.includes(n));
+          console.log("D01_ABOUT_NAV_COMPARISON="+JSON.stringify({baseline:base.stats,candidate:candidate.stats,introduced,preExisting}));
+          if(introduced.length)process.exitCode=1;
+          JS
+      - if: always()
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/private"
+          rm -f "$RUNNER_TEMP"/d01-nav-*
