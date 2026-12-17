@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d01-learn-cabinet-validator-ab-043",
+  "profile": "learn-043-cabinet-validator-dynamic-ab-no-artifacts",
+  "prepared_sha": "23ea8155648a86419307edd09c0b51f3f1fcc710",
+  "revisions": {
+    "site": "fc7218702655f5e37f840a2d67d108abf07546e4",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
