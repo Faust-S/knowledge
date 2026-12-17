@@ -1,0 +1,12 @@
+{
+  "build": true,
+  "guideSnapshot": true,
+  "certificateSha256": "9b17caf706e70bef11f8e2240794d4447ccfa809b47a27f8212500bf50961422",
+  "t2": "9c64951cd78411283e8a416641c36d71e169fc1d",
+  "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "prepared": "714c22fe0ae3da4c9c2f54df9c9bb68d0cee7121",
+  "site": "702fdc506618c7e8105874ff31e1ce66615b7b44",
+  "siteTree": "470f338b4cec2f03a2b633035ab43cde686a741c",
+  "profile": "artbazy-052-guide-firefox-encrypted"
+}
