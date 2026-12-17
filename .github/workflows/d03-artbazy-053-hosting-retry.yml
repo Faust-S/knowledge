@@ -1,0 +1,290 @@
+name: D03 ArtBazy OS 0.5.3 protected hosting delivery
+on:
+  push:
+    branches:
+      - 'ci/once/d03-artbazy-053-hosting-retry/**'
+    paths:
+      - '.github/ci-requests/d03-artbazy-053-hosting-retry.json'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: d03-artbazy-053-hosting-retry-delivery
+  cancel-in-progress: false
+jobs:
+  journey:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 155
+    env:
+      SITE_PIN: 31a36d31d818fee1272dfce84e78c943845bd65a
+      SITE_TREE: 31a83251ee702a47d1176bcc8712d6066fc170ea
+      CORE_PIN: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+      ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
+      T2_PIN: 9c64951cd78411283e8a416641c36d71e169fc1d
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      ARTBAZY_PRERENDER_WORKERS: '2'
+      NODE_OPTIONS: '--experimental-strip-types'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-control
+          fetch-depth: 2
+          persist-credentials: false
+          show-progress: false
+      - name: Verify request and one-time recipient before private checkout
+        working-directory: ci-control
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-artbazy-053-hosting-retry --profile artbazy-053-hosting-cms-retry --revision site=31a36d31d818fee1272dfce84e78c943845bd65a --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision t2=9c64951cd78411283e8a416641c36d71e169fc1d
+          cert=tools/ci/d03-artbazy-053-hosting-retry-recipient.pem
+          openssl x509 -in "$cert" -noout -checkend 0 >/dev/null
+          test "$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d : | tr A-F a-f)" = fa35e02907cc572f4852950488d4c80130e74221afc4bb10defe1697d5653244
+          echo RECIPIENT_IDENTITY=PASS
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazy.ru
+          ref: 31a36d31d818fee1272dfce84e78c943845bd65a
+          token: ${{ secrets.DOMEN }}
+          path: private-site
+          persist-credentials: false
+          show-progress: false
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+          path: original-t3
+          sparse-checkout: packages/t3-core
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: c9d83058f0b84f150379038819f3db7c680ce537
+          token: ${{ secrets.DOMEN }}
+          path: original-assistant
+          sparse-checkout: browser-local-inference/domain-assistant
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T2
+          ref: 9c64951cd78411283e8a416641c36d71e169fc1d
+          token: ${{ secrets.DOMEN }}
+          path: original-t2
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.10'
+      - name: Verify exact source revisions and original portable platform
+        shell: bash
+        env:
+          PLATFORM_ARTIFACT_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d03-host-types"
+          mkdir -p "$stage"
+          test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
+          test "$(git -C private-site rev-parse HEAD^{tree})" = "$SITE_TREE"
+          test "$(git -C original-t3 rev-parse HEAD)" = "$CORE_PIN"
+          test "$(git -C original-assistant rev-parse HEAD)" = "$ASSISTANT_PIN"
+          test "$(git -C original-t2 rev-parse HEAD)" = "$T2_PIN"
+          test "$(git -C private-site rev-parse 98be9dd4c5d5f97ef01dab5ed95c00bbbfb18ce0^{tree})" = "6b4b1a2b0aa4ca61abbe6f41907ac68e5d194404"
+          echo SITE_BASELINE_TREE=PASS
+          echo EXACT_SOURCE_PINS=PASS
+          curl -fsSL --retry 2 -H "Authorization: Bearer $PLATFORM_ARTIFACT_TOKEN" -H 'Accept: application/vnd.github+json' -o "$stage/release-artifact.zip" https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/16537559858/zip
+          printf '%s  %s\n' 3d452d512611c5f2c50cfac2903cba8dd6f5a8986c4c22753fa1ce36803c5a3a "$stage/release-artifact.zip" | sha256sum --check --status
+          unzip -p "$stage/release-artifact.zip" platform-inputs.zip > "$stage/platform-inputs.zip"
+          printf '%s  %s\n' 9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb "$stage/platform-inputs.zip" | sha256sum --check --status
+          cd private-site
+          if node scripts/t3-platform-inputs.mjs verify "$stage/platform-inputs.zip" >"$stage/platform.log" 2>&1; then echo ORIGINAL_PLATFORM=PASS; else echo ORIGINAL_PLATFORM=FAIL; exit 1; fi
+      - name: Prepare and start real Firefox before the expensive public build
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d03-host-types"
+          if ! command -v firefox >/dev/null || ! command -v geckodriver >/dev/null; then echo FIREFOX_BINARY=FAIL; exit 1; fi
+          echo FIREFOX_BINARY=PASS
+          python3 -m venv "$stage/venv"
+          if ! "$stage/venv/bin/pip" install --disable-pip-version-check selenium==4.33.0 >"$stage/selenium-install.log" 2>&1; then echo FIREFOX_DEPENDENCIES=FAIL; exit 1; fi
+          echo FIREFOX_DEPENDENCIES=PASS
+          if "$stage/venv/bin/python" - >"$stage/firefox-startup.log" 2>&1 <<'PY'
+          import os, shutil
+          from selenium import webdriver
+          from selenium.webdriver.firefox.options import Options
+          from selenium.webdriver.firefox.service import Service
+          opt=Options()
+          opt.add_argument("-headless")
+          opt.binary_location=shutil.which("firefox")
+          with webdriver.Firefox(options=opt,service=Service(shutil.which("geckodriver"),log_output=os.devnull)) as browser:
+              browser.set_page_load_timeout(20)
+              browser.get("data:text/html,<title>ArtBazy runner probe</title>")
+              assert browser.title == "ArtBazy runner probe"
+          PY
+          then echo FIREFOX_STARTUP=PASS; else echo FIREFOX_STARTUP=FAIL; exit 1; fi
+          # Restrict only this disposable runner to the real local product origin.
+          printf '127.0.0.1 artbazy.ru\n' | sudo tee -a /etc/hosts >/dev/null
+          sudo sysctl -w net.ipv4.ip_unprivileged_port_start=443 >/dev/null
+          "$stage/venv/bin/python" - <<'PY'
+          import socket
+          assert set(socket.gethostbyname_ex("artbazy.ru")[2])=={"127.0.0.1"}
+          with socket.socket() as server:
+              server.bind(("127.0.0.1",443))
+          PY
+          echo FIREFOX_LOOPBACK_PREREQUISITES=PASS
+      - name: Full native regression before expensive static export
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d03-host-types"
+          if bun install --frozen-lockfile --ignore-scripts >"$stage/site-deps.log" 2>&1; then echo SITE_DEPENDENCIES=PASS; else echo SITE_DEPENDENCIES=FAIL; exit 1; fi
+          export PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome || command -v google-chrome-stable)"
+          test -x "$PUPPETEER_EXECUTABLE_PATH"
+          status=0
+          node scripts/check-t3-site-preservation.mjs >"$stage/source-preservation.log" 2>&1 || status=$?
+          if test "$status" -ne 0; then
+            echo SOURCE_PRESERVATION_PREFLIGHT=FAIL
+            grep -oE 'ORIGINAL_FILE_MISSING|ORIGINAL_FILE_MODE_CHANGED|UNDOCUMENTED_ORIGINAL_CHANGE|UNUSED_CHANGE_RECORD|STALE_CHANGE_RECORD|SITE_BASELINE_PIN' "$stage/source-preservation.log" | sort -u || true
+            exit "$status"
+          fi
+          grep -Fq '"status": "PASS_SITE_SOURCE_PRESERVATION"' "$stage/source-preservation.log"
+          echo SOURCE_PRESERVATION_PREFLIGHT=PASS
+          timeout 120s node --import tsx scripts/probe-artbazy-prerender-startup.mjs 2>&1 | tee "$stage/prerender-startup.log" | awk '/^PRERENDER_STARTUP=[A-Z_]+:(RUNNING|PASS|FAIL)$/ || /^PRERENDER_STARTUP_QUALIFIED=PASS$/ || /^ARTBAZY_PRERENDER_ERROR=\{/ {print;fflush()}'
+          grep -Fxq 'PRERENDER_STARTUP_QUALIFIED=PASS' "$stage/prerender-startup.log"
+          export ARTBAZY_PLATFORM_ARCHIVE="$stage/platform-inputs.zip"
+          export ARTBAZY_T3_ARCHIVE="$stage/platform-inputs.zip"
+          mapfile -d '' tracked < <(git ls-files -z -- runtime/artbazy-module scripts)
+          tests=()
+          for f in "${tracked[@]}"; do if [[ "$f" == *.test.mjs ]]; then tests+=("$f"); fi; done
+          test "${#tests[@]}" -gt 0
+          echo FULL_NATIVE_TEST_FILES=${#tests[@]}
+          status=0
+          node --test --test-reporter=tap --test-concurrency=2 "${tests[@]}" >"$stage/full-native.log" 2>&1 || status=$?
+          grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$stage/full-native.log"
+          if test "$status" -ne 0; then
+            node --input-type=module - "$stage/full-native.log" <<'JS'
+          import {readFileSync} from 'node:fs';
+          const s=readFileSync(process.argv[2],'utf8');
+          for(const m of [...s.matchAll(/^not ok (\d+) /gm)].slice(0,60))console.log('FAILED_TEST_INDEX='+m[1]);
+          for(const m of [...s.matchAll(/(?:[a-z0-9-]+)\.test\.mjs:\d+:\d+/g)].slice(0,100))console.log('FAILED_TEST_LOCATION='+m[0]);
+          for(const c of [...new Set(s.match(/\b(?:ARTBAZY_[A-Z0-9_]{3,100}|PAYMENT_LINK_[A-Z0-9_]{3,100}|CALC_[A-Z0-9_]{3,100}|ERR_[A-Z0-9_]{3,80}|SyntaxError|AssertionError|TypeError|ReferenceError)\b/g)||[])].slice(0,60))console.log('ERROR_CODE='+c);
+          JS
+            echo FULL_NATIVE_REGRESSION=FAIL
+            exit "$status"
+          fi
+          node --input-type=module - "$stage/full-native.log" <<'JS'
+          import {readFileSync} from 'node:fs';
+          import {requireNativeSummary} from './scripts/release-quality-contract.mjs';
+          requireNativeSummary(readFileSync(process.argv[2],'utf8'));
+          JS
+          echo FULL_NATIVE_REGRESSION=PASS
+      - name: Preflight full calculation projections and public catalog before static export
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d03-host-types"
+          phase() {
+            local name="$1"; shift
+            echo "RELEASE_SOURCE_PREFLIGHT=$name:RUNNING"
+            local status=0
+            "$@" >"$stage/preflight-$name.log" 2>&1 || status=$?
+            if test "$status" -ne 0; then
+              node --input-type=module - "$stage/preflight-$name.log" <<'JS'
+          import {readFileSync} from 'node:fs';
+          const s=readFileSync(process.argv[2],'utf8');
+          for(const c of [...new Set(s.match(/\b(?:ARTBAZY_[A-Z0-9_]{3,100}|TS[0-9]{4}|ERR_[A-Z0-9_]{3,80}|SyntaxError|AssertionError|TypeError|ReferenceError)\b/g)||[])].slice(0,100))console.log('ERROR_CODE='+c);
+          JS
+              echo "RELEASE_SOURCE_PREFLIGHT=$name:FAIL"
+              return "$status"
+            fi
+            echo "RELEASE_SOURCE_PREFLIGHT=$name:PASS"
+          }
+          phase OPEN_CALCULATORS node scripts/verify-artbazy-open-catalog.mjs
+          grep '^ARTBAZY_OPEN_CALCULATORS=' "$stage/preflight-OPEN_CALCULATORS.log"
+          phase PROJECTION node scripts/verify-artbazy-calculation-projection.mjs
+          phase TAX_RULES node --import tsx scripts/check-tax-rules-2026.ts
+          phase TAX_TOOLS node --import tsx scripts/check-tax-tools-2026.ts
+          echo RELEASE_SOURCE_PREFLIGHT=PASS
+      - name: Build qualified Dist and seal hosting archive
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d03-host-types"
+          archive="$stage/platform-inputs.zip"
+          private="$stage/hosting"
+          out="$RUNNER_TEMP/d03-hosting-encrypted"
+          mkdir -p "$private" "$out"
+          trap 'rm -rf -- "$private"' EXIT
+          export ARTBAZY_PLATFORM_ARCHIVE="$archive"
+          export ARTBAZY_T3_ARCHIVE="$archive"
+          export ARTBAZY_PYTHON="$stage/venv/bin/python"
+          export PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome || command -v google-chrome-stable)"
+          test -x "$PUPPETEER_EXECUTABLE_PATH"
+          phase() {
+            local name="$1" status=0; shift
+            echo "HOSTING_PHASE=$name:RUNNING"
+            "$@" >"$stage/hosting-$name.log" 2>&1 || status=$?
+            if test "$status" -ne 0; then
+              python3 "$GITHUB_WORKSPACE/ci-control/tools/ci/d03-artbazy-release-log-filter.py" "$stage/hosting-$name.log"
+              grep -oE '\b(ARTBAZY_[A-Z0-9_]{4,100}|TS[0-9]{4}|ERR_[A-Z0-9_]{3,80}|AssertionError|SyntaxError|ReferenceError|TypeError)\b' "$stage/hosting-$name.log" | sort -u | head -35 || true
+              echo "HOSTING_PHASE=$name:FAIL"
+              return "$status"
+            fi
+            echo "HOSTING_PHASE=$name:PASS"
+          }
+          phase host timeout --signal=TERM --kill-after=30s 18m npm run prepare:t3:host -- "$GITHUB_WORKSPACE/original-t3/packages/t3-core" "$stage/host" "$archive" "$GITHUB_WORKSPACE/original-assistant"
+          phase kernel timeout --signal=TERM --kill-after=30s 10m npm run prepare:t3:kernel-support -- "$GITHUB_WORKSPACE/original-t2" "$stage/kernel" "$archive"
+          phase release timeout --signal=TERM --kill-after=30s 110m npm run build:release -- "$stage/host" "$stage/kernel" "$archive"
+          python3 "$GITHUB_WORKSPACE/ci-control/tools/ci/d03-artbazy-release-log-filter.py" "$stage/hosting-release.log"
+          grep -Fxq 'ARTBAZY_RELEASE_GATE=firefox_journey:PASS' "$stage/hosting-release.log"
+          grep -Fxq 'ARTBAZY_RELEASE_GATE=original_kernel:PASS' "$stage/hosting-release.log"
+          mapfile -t quality < <(find audit-runtime/release-quality -type f -name quality-receipt.json)
+          test "${#quality[@]}" -eq 1
+          plain="$private/artbazy-os-0.5.3-31a36d3-hosting.zip"
+          phase package npm run package:release -- "$plain" "$PWD/${quality[0]}"
+          unzip -tq "$plain" >"$stage/hosting-zip-test.log" 2>&1
+          python3 - "$plain" <<'PY'
+          import sys,zipfile
+          from pathlib import PurePosixPath
+          with zipfile.ZipFile(sys.argv[1]) as f:
+              names=f.namelist()
+              assert len(names)==len(set(names))
+              assert {"index.html","sitemap.xml","slovar/index.html","slovar/ostatochnaya-pribyl-na-kapital/index.html","workspace/index.html","llms-full.txt"}.issubset(names)
+              assert all(not n.startswith(("/", "dist/", ".git/")) and ".." not in PurePosixPath(n).parts and "\\" not in n for n in names)
+              assert sum(n.startswith("slovar/") and n.endswith("/index.html") and n.count("/")==2 for n in names)==923
+              print("HOSTING_ROOT_CHECK=PASS")
+          PY
+          plainhash="$(sha256sum "$plain" | cut -d' ' -f1)"
+          cert="$GITHUB_WORKSPACE/ci-control/tools/ci/d03-artbazy-053-hosting-retry-recipient.pem"
+          cms="$out/artbazy-os-0.5.3-31a36d3-hosting.zip.cms"
+          openssl cms -encrypt -binary -aes-256-gcm -in "$plain" -outform DER -out "$cms" -recip "$cert" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256 -keyopt rsa_mgf1_md:sha256
+          test -s "$cms"
+          printf 'HOSTING_SITE_SHA=%s\nHOSTING_PLAIN_SHA256=%s\nHOSTING_ENCRYPTED_SHA256=%s\n' "$SITE_PIN" "$plainhash" "$(sha256sum "$cms" | cut -d' ' -f1)"
+      - name: Retain the encrypted archive only
+        uses: actions/upload-artifact@v4
+        with:
+          name: artbazy-os-0.5.3-31a36d3-hosting-encrypted
+          path: ${{ runner.temp }}/d03-hosting-encrypted/artbazy-os-0.5.3-31a36d3-hosting.zip.cms
+          compression-level: 0
+          retention-days: 3
+          if-no-files-found: error
+      - name: Clean disposable inputs and logs
+        if: always()
+        shell: bash
+        run: rm -rf -- "$GITHUB_WORKSPACE/private-site" "$GITHUB_WORKSPACE/original-t3" "$GITHUB_WORKSPACE/original-t2" "$GITHUB_WORKSPACE/original-assistant" "$RUNNER_TEMP/d03-host-types" "$RUNNER_TEMP/d03-hosting-encrypted"
