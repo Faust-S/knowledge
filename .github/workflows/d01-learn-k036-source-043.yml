@@ -25,7 +25,7 @@ jobs:
           path: public
       - name: Verify immutable CI request
         working-directory: public
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-k036-source-043 --profile learn-043-k036-source-cabinet-parity-no-artifacts --revision originalT2=9c64951cd78411283e8a416641c36d71e169fc1d --revision site=eb936154d8657a95d292391ee1563faddc6770a6 --revision market=b811ba4ec94fa2bdcdb9e77d09bac9bd1364286a --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-k036-source-043 --profile learn-043-k036-source-cabinet-parity-no-artifacts --revision originalT2=9c64951cd78411283e8a416641c36d71e169fc1d --revision site=36764fbe6f32ba3129a5c2a94692d158e68e2edb --revision market=b811ba4ec94fa2bdcdb9e77d09bac9bd1364286a --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/T2
@@ -37,7 +37,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 'eb936154d8657a95d292391ee1563faddc6770a6'
+          ref: '36764fbe6f32ba3129a5c2a94692d158e68e2edb'
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 1
@@ -71,8 +71,8 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          test "$(git -C private/site rev-parse HEAD)" = 'eb936154d8657a95d292391ee1563faddc6770a6'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '1ebcd2c1e6c2576d1cee8410a947ddad6d87e1bd'
+          test "$(git -C private/site rev-parse HEAD)" = '36764fbe6f32ba3129a5c2a94692d158e68e2edb'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '7d6cb04cf64f9570f11dd700fb03ca131f9a88c9'
           test "$(git -C private/market rev-parse HEAD)" = 'b811ba4ec94fa2bdcdb9e77d09bac9bd1364286a'
           root="$RUNNER_TEMP/k036-issue3"
           stage="$RUNNER_TEMP/d01-k036-cabinet-comparison"
@@ -233,6 +233,7 @@ jobs:
           tests="$PWD/scripts/experiments/marketops-validator"
           runtime="$RUNNER_TEMP/d01-k036-cabinet-comparison/candidate.mjs"
           runtime_sha="$(sha256sum "$runtime" | cut -d' ' -f1)"
+          test "$runtime_sha" = 'b263e3caa3520730663b4c44d5a26ed7f09dabcce40cc215462c4e85f51164ed' || { echo D01_K036_RUNTIME_REBUILD_DRIFT; exit 1; }
           node "$tests/stage-cabinet-offline-lab.mjs" --isolated-offline-lab-copy "$GITHUB_WORKSPACE/private/offline-lab/dist" "$runtime" "$runtime_sha"
           snapshot="$(node -p 'require(process.argv[1]).version' "$GITHUB_WORKSPACE/private/offline-lab/dist/t3-offline-manifest.json")"
           openssl req -x509 -newkey rsa:2048 -nodes -days 1 -keyout "$RUNNER_TEMP/d01-lab-ca.key" -out "$RUNNER_TEMP/d01-lab-ca.crt" -subj /CN=D01-Loopback-CI-CA -addext basicConstraints=critical,CA:TRUE >"$RUNNER_TEMP/d01-offline-tls.log" 2>&1
@@ -249,7 +250,7 @@ jobs:
             if ! kill -0 "$server" 2>/dev/null; then break; fi
             sleep 1
           done
-          test "$ready" = 1 || { echo D01_OFFLINE_LOOPBACK=FAIL; exit 1; }
+          test "$ready" = 1 || { echo D01_OFFLINE_LOOPBACK=FAIL; grep -Eo 'D01_APACHE_[A-Z_]+|: Syntax error|AH[0-9]{5}' "$RUNNER_TEMP/d01-offline-apache.log" "$RUNNER_TEMP/d01-apache-config.log" 2>/dev/null | sed 's/.*://' | sort -u | head -10 || true; exit 1; }
           node "$tests/witness-cabinet-offline-candidate.mjs" --isolated-offline-cabinet "$core" "$snapshot" "$runtime_sha" "$RUNNER_TEMP/d01-lab-ca.crt"
       - name: Discard all private inputs and generated files
         if: always()

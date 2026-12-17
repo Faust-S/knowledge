@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 variant="$1"
-case "$variant" in baseline|site) ;; *) exit 2;; esac
+case "$variant" in baseline|site|offline-lab) ;; *) exit 2;; esac
 root="$GITHUB_WORKSPACE/private/$variant/dist"
 tmp="$RUNNER_TEMP"
 conf="$tmp/d01-repeat-$variant.conf"
