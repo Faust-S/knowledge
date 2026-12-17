@@ -1,0 +1,135 @@
+name: D03 ArtBazy 0.5.3 one-time Host-only trace
+on:
+  push:
+    branches:
+      - 'ci/once/d03-host-trace-053/78f96eb6457cbf296313856654f64a2efef90e1d'
+    paths:
+      - '.github/ci-requests/d03-host-trace-053.json'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  journey:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
+    env:
+      SITE_PIN: 78f96eb6457cbf296313856654f64a2efef90e1d
+      SITE_TREE: c9606eeb76142dadb6dc6c39bdaf4b899fad9ac6
+      CORE_PIN: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+      ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
+      T2_PIN: 9c64951cd78411283e8a416641c36d71e169fc1d
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      ARTBAZY_PRERENDER_WORKERS: '2'
+      NODE_OPTIONS: '--experimental-strip-types'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-control
+          fetch-depth: 2
+          persist-credentials: false
+          show-progress: false
+      - name: Verify exact one-time request
+        working-directory: ci-control
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$BEFORE"
+          test "$(git diff --name-status HEAD^ HEAD)" = "$(printf 'A\t.github/ci-requests/d03-host-trace-053.json')"
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          const q=JSON.parse(readFileSync('.github/ci-requests/d03-host-trace-053.json','utf8')),e=process.env;
+          if(q.build!==false||q.hostTrace!==true||q.guideSnapshot!==false||'certificateSha256' in q||q.t2!==e.T2_PIN||q.core!==e.CORE_PIN||q.assistant!==e.ASSISTANT_PIN||q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.profile!=='artbazy-053-host-trace-only'||e.GITHUB_REF_NAME!=='ci/once/d03-host-trace-053/78f96eb6457cbf296313856654f64a2efef90e1d')process.exit(1);
+          console.log('ONE_TIME_REQUEST=PASS');
+          JS
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazy.ru
+          ref: 78f96eb6457cbf296313856654f64a2efef90e1d
+          token: ${{ secrets.DOMEN }}
+          path: private-site
+          persist-credentials: false
+          show-progress: false
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+          path: original-t3
+          sparse-checkout: packages/t3-core
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: c9d83058f0b84f150379038819f3db7c680ce537
+          token: ${{ secrets.DOMEN }}
+          path: original-assistant
+          sparse-checkout: browser-local-inference/domain-assistant
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T2
+          ref: 9c64951cd78411283e8a416641c36d71e169fc1d
+          token: ${{ secrets.DOMEN }}
+          path: original-t2
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.10'
+      - name: Verify exact source revisions and original portable platform
+        shell: bash
+        env:
+          PLATFORM_ARTIFACT_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d03-host-types"
+          mkdir -p "$stage"
+          test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
+          test "$(git -C private-site rev-parse HEAD^{tree})" = "$SITE_TREE"
+          test "$(git -C original-t3 rev-parse HEAD)" = "$CORE_PIN"
+          test "$(git -C original-assistant rev-parse HEAD)" = "$ASSISTANT_PIN"
+          test "$(git -C original-t2 rev-parse HEAD)" = "$T2_PIN"
+          test "$(git -C private-site rev-parse 98be9dd4c5d5f97ef01dab5ed95c00bbbfb18ce0^{tree})" = "6b4b1a2b0aa4ca61abbe6f41907ac68e5d194404"
+          echo SITE_BASELINE_TREE=PASS
+          echo EXACT_SOURCE_PINS=PASS
+          curl -fsSL --retry 2 -H "Authorization: Bearer $PLATFORM_ARTIFACT_TOKEN" -H 'Accept: application/vnd.github+json' -o "$stage/release-artifact.zip" https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/16537559858/zip
+          printf '%s  %s\n' 3d452d512611c5f2c50cfac2903cba8dd6f5a8986c4c22753fa1ce36803c5a3a "$stage/release-artifact.zip" | sha256sum --check --status
+          unzip -p "$stage/release-artifact.zip" platform-inputs.zip > "$stage/platform-inputs.zip"
+          printf '%s  %s\n' 9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb "$stage/platform-inputs.zip" | sha256sum --check --status
+          cd private-site
+          if node scripts/t3-platform-inputs.mjs verify "$stage/platform-inputs.zip" >"$stage/platform.log" 2>&1; then echo ORIGINAL_PLATFORM=PASS; else echo ORIGINAL_PLATFORM=FAIL; exit 1; fi
+
+      - name: Prepare only T3 Host and keep bounded diagnostics
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d03-host-types"
+          bun install --frozen-lockfile --ignore-scripts >"$stage/site-deps.log" 2>&1 || { echo SITE_DEPENDENCIES=FAIL; exit 1; }
+          export ARTBAZY_PLATFORM_ARCHIVE="$stage/platform-inputs.zip"
+          export ARTBAZY_T3_ARCHIVE="$stage/platform-inputs.zip"
+          status=0
+          timeout --signal=TERM --kill-after=30s 15m npm run prepare:t3:host -- "$GITHUB_WORKSPACE/original-t3/packages/t3-core" "$stage/host" "$stage/platform-inputs.zip" "$GITHUB_WORKSPACE/original-assistant" >"$stage/host.log" 2>&1 || status=$?
+          awk '/^ARTBAZY_HOST_PHASE=[A-Z_]+:(RUNNING|PASS|FAIL)$/ || /^ARTBAZY_HOST_FAILURE=[A-Z_]+:([0-9]{1,3}|UNKNOWN):(UNCLASSIFIED|(ARTBAZY_T3_HOST|T2_EXTERNAL_MODULE|ARTBAZY_T3_PLATFORM)_[A-Z0-9_]{1,76})$/ || /^ARTBAZY_PUBLIC_HOST_(TYPES|ACTIVATION)_PASS$/ {print}' "$stage/host.log"
+          grep -oE '\bTS[0-9]{4}\b' "$stage/host.log" | sort -u || true
+          grep -E '^npm (error|ERR!) code (EAI_AGAIN|ECONNRESET|ECONNREFUSED|EBADENGINE|EINTEGRITY|ELOCKVERIFY|ENOENT|ENOSPC|ETIMEDOUT|EUSAGE|E404)$' "$stage/host.log" | awk '{print "PREPARED_HOST_NPM_CODE=" $NF}' | sort -u || true
+          echo "HOST_TRACE_EXIT=$status"
+          test "$status" -eq 0
+          test -s "$stage/host/artbazy-t3-host-input.json"
+          echo HOST_TRACE_RESULT=PASS
+      - name: Clean disposable inputs
+        if: always()
+        shell: bash
+        run: rm -rf -- "$GITHUB_WORKSPACE/private-site" "$GITHUB_WORKSPACE/original-t3" "$GITHUB_WORKSPACE/original-assistant" "$GITHUB_WORKSPACE/original-t2" "$RUNNER_TEMP/d03-host-types"
