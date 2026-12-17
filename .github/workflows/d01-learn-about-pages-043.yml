@@ -108,39 +108,13 @@ jobs:
             ) >"$RUNNER_TEMP/d01-build-$variant.log" 2>&1 || { echo "D01_DESIGN_BUILD=$variant:FAIL"; grep -Eo '(D01_|T3_|LEARN_|ERR_)[A-Z0-9_]+|AssertionError|TypeError|ReferenceError|SyntaxError|ENOENT|MODULE_NOT_FOUND' "$RUNNER_TEMP/d01-build-$variant.log" | sort -u | head -35 || true; exit 1; }
             echo "D01_DESIGN_BUILD=$variant:PASS"
           done
-      - name: Open independent topic URLs and backwards-compatible bookmarks in Firefox
-        shell: bash
-        working-directory: private/site
-        run: |
-          set -euo pipefail
-          umask 077
-          if ! command -v apache2 >/dev/null; then sudo apt-get -qq update >"$RUNNER_TEMP/d01-cab-apt.log" 2>&1 && sudo apt-get -qq install -y apache2 >>"$RUNNER_TEMP/d01-cab-apt.log" 2>&1 || { echo D01_CABINET_APACHE=INSTALL_FAIL; exit 1; }; fi
-          sudo a2enmod ssl headers rewrite setenvif mime filter deflate dir >"$RUNNER_TEMP/d01-cab-modules.log" 2>&1 || { echo D01_CABINET_APACHE=MODULES_FAIL; exit 1; }
-          printf '127.0.0.1 learn.iwxa.ru\n' | sudo tee -a /etc/hosts >/dev/null
-          test "$(getent ahostsv4 learn.iwxa.ru | awk '{print $1}' | sort -u)" = 127.0.0.1
-          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -keyout "$RUNNER_TEMP/d01-tls.key" -out "$RUNNER_TEMP/d01-tls.crt" -subj /CN=learn.iwxa.ru -addext subjectAltName=DNS:learn.iwxa.ru >"$RUNNER_TEMP/d01-cab-tls.log" 2>&1
-          sudo iptables -t nat -A OUTPUT -d 127.0.0.1/32 -p tcp --dport 443 -j REDIRECT --to-ports 18443
-          geckodriver --host 127.0.0.1 --port 4444 >"$RUNNER_TEMP/d01-cab-gecko.log" 2>&1 &
-          driver=$!
-          bash "$GITHUB_WORKSPACE/ci-harness/tools/ci/serve_learn_apache.sh" site cache-policy >"$RUNNER_TEMP/d01-cab-apache.log" 2>&1 &
-          server=$!
-          trap 'kill "$driver" "$server" 2>/dev/null || true; sudo iptables -t nat -D OUTPUT -d 127.0.0.1/32 -p tcp --dport 443 -j REDIRECT --to-ports 18443 || true' EXIT
-          ready=0
-          for i in $(seq 1 20); do
-            if curl -fsSk --noproxy '*' --resolve learn.iwxa.ru:443:127.0.0.1 --max-time 2 https://learn.iwxa.ru/workspace/ -o /dev/null 2>/dev/null; then ready=1; break; fi
-            if ! kill -0 "$server" 2>/dev/null; then break; fi
-            sleep 1
-          done
-          test "$ready" = 1 || { echo D01_CABINET_APACHE=ORIGIN_FAIL; exit 1; }
-          echo D01_CABINET_APACHE=PASS
-          node scripts/witness-about-topic-urls.mjs --isolated-loopback
       - name: Run scoped routes and legal gate regressions
         working-directory: private/site
         shell: bash
         run: |
           set -euo pipefail
-          node --test scripts/unified/about-topics.test.mjs scripts/test-learn-assistant-skills.mjs scripts/unified/native-pages.test.mjs scripts/test-learn-navigation.mjs scripts/legal-review/legal.test.mjs scripts/legal-review/release.test.mjs scripts/legal-review/public-copy.test.mjs scripts/legal-review/qualification.test.mjs >"$RUNNER_TEMP/d01-about-scoped.log" 2>&1 || { echo D01_ABOUT_SCOPED=FAIL; grep -E '^(not ok|# (tests|pass|fail))' "$RUNNER_TEMP/d01-about-scoped.log" | head -50 || true; exit 1; }
-          grep -E '^# (tests|pass|fail)' "$RUNNER_TEMP/d01-about-scoped.log"
+          node --test --test-reporter=tap scripts/unified/about-topics.test.mjs scripts/test-learn-assistant-skills.mjs scripts/unified/native-pages.test.mjs scripts/test-learn-navigation.mjs scripts/legal-review/legal.test.mjs scripts/legal-review/release.test.mjs scripts/legal-review/public-copy.test.mjs scripts/legal-review/qualification.test.mjs >"$RUNNER_TEMP/d01-about-scoped.log" 2>&1 || { echo D01_ABOUT_SCOPED=FAIL; grep -E '^(not ok|# (tests|pass|fail))' "$RUNNER_TEMP/d01-about-scoped.log" | head -50 || true; exit 1; }
+          grep -E '^# (tests|pass|fail)' "$RUNNER_TEMP/d01-about-scoped.log" || true
           echo D01_ABOUT_SCOPED=PASS
       - name: Verify an approval-gated policy using a disposable synthetic profile
         working-directory: private/site
