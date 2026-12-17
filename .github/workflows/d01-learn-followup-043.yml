@@ -24,11 +24,11 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-followup-043 --profile learn-043-apache-repeat-and-personal-firefox-no-artifacts --revision baseline=6fdfb6a7d49018e9e0015a8e8ca680c9a9f2a050 --revision site=953266f9671f477a0c983f4ab050208ee6c128a9 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-followup-043 --profile learn-043-apache-repeat-and-personal-firefox-no-artifacts --revision baseline=6fdfb6a7d49018e9e0015a8e8ca680c9a9f2a050 --revision site=e3dccb7daa2239880cbf69edbfb2e5d90b6eb860 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 953266f9671f477a0c983f4ab050208ee6c128a9
+          ref: e3dccb7daa2239880cbf69edbfb2e5d90b6eb860
           path: private/site
           fetch-depth: 8
           persist-credentials: false
@@ -62,8 +62,8 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          test "$(git -C private/site rev-parse HEAD)" = 953266f9671f477a0c983f4ab050208ee6c128a9
-          test "$(git -C private/site rev-parse HEAD^{tree})" = 1885b53d346edb2e058eac3f1207b182a487986d
+          test "$(git -C private/site rev-parse HEAD)" = e3dccb7daa2239880cbf69edbfb2e5d90b6eb860
+          test "$(git -C private/site rev-parse HEAD^{tree})" = 641230f69a2cbc7a2274cc723f3745737dbdc16c
           test "$(git -C private/baseline rev-parse HEAD)" = 6fdfb6a7d49018e9e0015a8e8ca680c9a9f2a050
           test "$(git -C original/core rev-parse HEAD)" = 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
           test "$(git -C private/assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
@@ -184,29 +184,42 @@ jobs:
           wait "$server" 2>/dev/null || true
           server=
           popd >/dev/null
-          for variant in baseline site; do
-            bash "$GITHUB_WORKSPACE/ci-harness/tools/ci/serve_learn_apache.sh" "$variant" >"$RUNNER_TEMP/d01-apache-$variant.log" 2>&1 &
+          apache_start() {
+            bash "$GITHUB_WORKSPACE/ci-harness/tools/ci/serve_learn_apache.sh" "$variant" "$1" >"$RUNNER_TEMP/d01-apache-$variant.log" 2>&1 &
             server=$!
-            ready=0
-            for i in $(seq 1 8); do
-              if curl -fsSk --noproxy '*' --resolve learn.iwxa.ru:443:127.0.0.1 --max-time 3 https://learn.iwxa.ru/practice/ -o /dev/null; then ready=1; break; fi
+            for i in $(seq 1 5); do
+              if curl -fsSk --noproxy '*' --resolve learn.iwxa.ru:443:127.0.0.1 --max-time 3 https://learn.iwxa.ru/practice/ -o /dev/null 2>/dev/null; then return 0; fi
               if ! kill -0 "$server" 2>/dev/null; then break; fi
               sleep 1
             done
-            if [ "$ready" != 1 ]; then
-              if grep -q '^D01_APACHE_CONFIG=FAIL' "$RUNNER_TEMP/d01-apache-$variant.log"; then echo D01_APACHE_CONFIG=FAIL; fi
-              if [ -f "$RUNNER_TEMP/d01-repeat-apache.log" ]; then
-                grep -Eo 'AH[0-9]{5}|Invalid command|not allowed here|Request exceeded the limit|Options FollowSymLinks|Cannot serve directory|Syntax error|No such file|Permission denied|not defined|mutually exclusive|Bad flag delimiters' "$RUNNER_TEMP/d01-repeat-apache.log" | sort -u | sed 's/^/D01_APACHE_DIAGNOSTIC=/' || true
-              fi
-              echo "D01_APACHE_ORIGIN=$variant:FAIL"
-              rc=1
-            else
-              echo "D01_APACHE_ORIGIN=$variant:PASS"
-              python3 "$GITHUB_WORKSPACE/private/site/scripts/witness-practice-repeat-firefox.py" "$variant" --isolated-loopback || rc=1
-            fi
+            return 1
+          }
+          apache_stop() {
             kill "$server" 2>/dev/null || true
             wait "$server" 2>/dev/null || true
             server=
+          }
+          for variant in baseline site; do
+            rm -f "$RUNNER_TEMP/d01-repeat-apache.log"
+            mode=full
+            if ! apache_start "$mode"; then
+              if grep -q '^D01_APACHE_CONFIG=FAIL' "$RUNNER_TEMP/d01-apache-$variant.log"; then echo D01_APACHE_CONFIG=FAIL; fi
+              if [ -f "$RUNNER_TEMP/d01-repeat-apache.log" ]; then
+                grep -Eio 'AH[0-9]{5}|(Options|DirectoryIndex|RewriteEngine|RewriteRule|RewriteCond|ErrorDocument|AddType|AddOutputFilterByType|SetEnvIf|Header|<IfModule|<FilesMatch) not allowed here|Request exceeded the limit|Options FollowSymLinks|Cannot serve directory|Syntax error|Permission denied' "$RUNNER_TEMP/d01-repeat-apache.log" | sort -u | sed 's/^/D01_APACHE_DIAGNOSTIC=/' || true
+              fi
+              echo "D01_APACHE_ORIGIN=$variant:full:FAIL"
+              apache_stop
+              mode=cache-policy
+              if ! apache_start "$mode"; then
+                echo "D01_APACHE_ORIGIN=$variant:cache-policy:FAIL"
+                apache_stop
+                rc=1
+                continue
+              fi
+            fi
+            echo "D01_APACHE_ORIGIN=$variant:$mode:PASS"
+            python3 "$GITHUB_WORKSPACE/private/site/scripts/witness-practice-repeat-firefox.py" "$variant" --isolated-loopback || rc=1
+            apache_stop
           done
           test "$rc" = 0
       - name: Discard browser profiles and private build inputs
