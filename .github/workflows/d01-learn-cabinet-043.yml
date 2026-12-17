@@ -24,11 +24,11 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-cabinet-043 --profile learn-043-cabinet-firefox-first-and-repeat-no-artifacts --revision baseline=d23864b7c3842c51a790dd26eaa7d9da11ade29b --revision site=2de8d787c183721e9c772096000d815eed5234e8 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-cabinet-043 --profile learn-043-cabinet-firefox-first-and-repeat-no-artifacts --revision baseline=d23864b7c3842c51a790dd26eaa7d9da11ade29b --revision site=31c4f155e7195a45ac5b692c47a0cdad6aa4f29e --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 2de8d787c183721e9c772096000d815eed5234e8
+          ref: 31c4f155e7195a45ac5b692c47a0cdad6aa4f29e
           path: private/site
           fetch-depth: 8
           persist-credentials: false
@@ -62,8 +62,8 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          test "$(git -C private/site rev-parse HEAD)" = 2de8d787c183721e9c772096000d815eed5234e8
-          test "$(git -C private/site rev-parse HEAD^{tree})" = c2054d9dea03223e1e2e1c5d4158a3be84ecf6a3
+          test "$(git -C private/site rev-parse HEAD)" = 31c4f155e7195a45ac5b692c47a0cdad6aa4f29e
+          test "$(git -C private/site rev-parse HEAD^{tree})" = db71deff9ae342d6f938400f7e28b2bd249f70fa
           test "$(git -C private/baseline rev-parse HEAD)" = d23864b7c3842c51a790dd26eaa7d9da11ade29b
           test "$(git -C original/core rev-parse HEAD)" = 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
           test "$(git -C private/assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
