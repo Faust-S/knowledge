@@ -1,0 +1,160 @@
+name: D01 Learn 0.4.3 Study and Practice journeys
+on:
+  push:
+    branches:
+      - 'ci/once/d01-learn-study-practice-043/**'
+    paths:
+      - '.github/ci-requests/d01-learn-study-practice-043.json'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: d01-learn-study-practice-043
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-harness
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact one-shot request
+        working-directory: ci-harness
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-study-practice-043 --profile learn-043-study-practice-no-artifacts --revision site=25843cda27e80202511ac56626a3c514382d017b --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/learn.iwxa.ru
+          ref: 25843cda27e80202511ac56626a3c514382d017b
+          path: private/site
+          fetch-depth: 8
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: c9d83058f0b84f150379038819f3db7c680ce537
+          path: private/assistant
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+          path: original/core
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Verify exact site revisions and prepare Node dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git -C private/site rev-parse HEAD)" = 25843cda27e80202511ac56626a3c514382d017b
+          test "$(git -C private/site rev-parse HEAD^{tree})" = 7ce5b13692aec69fc96a7009714c6639b7eed3a7
+          test "$(git -C original/core rev-parse HEAD)" = 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+          test "$(git -C private/assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
+          command -v firefox >/dev/null
+          command -v geckodriver >/dev/null
+          for variant in site; do
+            (cd "private/$variant" && npm ci --ignore-scripts --no-audit --no-fund) >"$RUNNER_TEMP/d01-npm-$variant.log" 2>&1 || { echo D01_NPM=FAIL; exit 1; }
+          done
+          echo D01_DESIGN_INPUTS=PASS
+      - name: Fetch exact owner-approved T3 0.4.4 artifact and verify both archive identities
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          outer="$RUNNER_TEMP/t3-044-owner-inputs.zip"
+          curl --fail --silent --show-error --location --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" -o "$outer" https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/16537559858/zip
+          printf '%s  %s\n' '3d452d512611c5f2c50cfac2903cba8dd6f5a8986c4c22753fa1ce36803c5a3a' "$outer" | sha256sum -c
+          unzip -p "$outer" platform-inputs.zip > "$RUNNER_TEMP/platform-inputs.zip"
+          printf '%s  %s\n' '9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb' "$RUNNER_TEMP/platform-inputs.zip" | sha256sum -c
+          unzip -p "$outer" candidate-receipt.json > "$RUNNER_TEMP/d01-044-receipt.json"
+          node -e 'const a=require(process.argv[1]);if(a.version!=="0.4.4"||a.sourceCommit!=="100dcb40bfb95fbdd495a6b91c92dbc379e6e035"||a.qualificationRun!==48812869587||a.archiveSha256!=="9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb"||a.manifestSha256!=="59960c6aed47a6aebbb55c9958c7282b70a7e13213a86c1ee715ea9ae37097c6"||a.privateDomainIncluded!==false||a.modelWeightsIncluded!==false||a.originalKernelReleaseAccepted!==true)process.exit(1)' "$RUNNER_TEMP/d01-044-receipt.json"
+          echo D01_T3_044_ORIGINAL_RECEIPT=PASS
+          rm -f "$RUNNER_TEMP/d01-044-receipt.json" "$outer"
+          echo D01_T3_044_OFFICIAL_INPUT=PASS
+      - name: Compile original T3 Host and retain released inputs
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -eu
+          archive="$RUNNER_TEMP/platform-inputs.zip"
+          npm run t3:platform:verify -- "$archive" >"$RUNNER_TEMP/d01-d08-verify.log" 2>&1 || { echo D01_D08_PLATFORM_VERIFY_FAILED; grep -Eo "D01_T3_PLATFORM_[A-Z0-9_]+" "$RUNNER_TEMP/d01-d08-verify.log" | sort -u | head -15 || true; exit 1; }
+          npm run t3:host:prepare -- "$GITHUB_WORKSPACE/original/core/packages/t3-core" "$RUNNER_TEMP/d01-t3-host" "$archive" "$GITHUB_WORKSPACE/private/assistant" >"$RUNNER_TEMP/d01-d08-host.log" 2>&1 || { echo D01_D08_HOST_BUILD_FAILED; grep -Eo '(D01_|T3_|LEARN_|ERR_)[A-Z0-9_]+|error TS[0-9]+|AssertionError|TypeError|ReferenceError|SyntaxError|ENOENT|MODULE_NOT_FOUND' "$RUNNER_TEMP/d01-d08-host.log" | sort -u | head -50 || true; exit 1; }
+          npm run t3:inputs:retain -- "$RUNNER_TEMP/d01-t3-host" "$archive" >"$RUNNER_TEMP/d01-d08-retain.log" 2>&1 || { echo D01_D08_RETAIN_FAILED; exit 1; }
+          echo D01_D08_ORIGINAL_HOST=PASS
+
+      - name: Build exact checked site with original verified Host
+        id: hosting-build
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          archive="$RUNNER_TEMP/platform-inputs.zip"
+          # Both variants have the same original Host and platform pins. Validate each retained input.
+          (cd private/site && npm run t3:inputs:retain -- "$RUNNER_TEMP/d01-t3-host" "$archive") >"$RUNNER_TEMP/d01-retain-site.log" 2>&1 || { echo D01_DESIGN_RETAIN_SITE=FAIL; exit 1; }
+          for variant in site; do
+            (
+              cd "private/$variant" &&
+              npm run build:product:t3 -- --hosting &&
+              npm run verify:hosting-dist &&
+              node -e 'const m=require("./dist/D01_SITE_BUILD_MANIFEST.json");if(m.platform.version!=="0.4.4")process.exit(1)'
+            ) >"$RUNNER_TEMP/d01-build-$variant.log" 2>&1 || { echo "D01_DESIGN_BUILD=$variant:FAIL"; grep -Eo '(D01_|T3_|LEARN_|ERR_)[A-Z0-9_]+(:[a-z0-9/._-]+)?|AssertionError|TypeError|ReferenceError|SyntaxError|ENOENT|MODULE_NOT_FOUND' "$RUNNER_TEMP/d01-build-$variant.log" | sort -u | head -40 || true; grep -E '^(Error|TypeError|ReferenceError|SyntaxError):' "$RUNNER_TEMP/d01-build-$variant.log" | sed -E 's@/home/runner/[^ ]+@[runner-path]@g' | grep -E '(S[A-Z_0-9]{5,}|Cannot find|ENOENT|Error: Command failed)' | cut -c1-180 | head -8 || true; exit 1; }
+            grep -F D01_LEARN_PUBLIC_WORDING= "$RUNNER_TEMP/d01-build-$variant.log"
+            echo "D01_DESIGN_BUILD=$variant:PASS"
+          done
+      - name: Start Study and complete a Practice exercise on desktop and mobile
+        shell: bash
+        working-directory: private/site
+        run: |
+          set -euo pipefail
+          umask 077
+          if ! command -v apache2 >/dev/null; then sudo apt-get -qq update >"$RUNNER_TEMP/d01-cab-apt.log" 2>&1 && sudo apt-get -qq install -y apache2 >>"$RUNNER_TEMP/d01-cab-apt.log" 2>&1 || { echo D01_CABINET_APACHE=INSTALL_FAIL; exit 1; }; fi
+          sudo a2enmod ssl headers rewrite setenvif mime filter deflate dir >"$RUNNER_TEMP/d01-cab-modules.log" 2>&1 || { echo D01_CABINET_APACHE=MODULES_FAIL; exit 1; }
+          printf '127.0.0.1 learn.iwxa.ru\n' | sudo tee -a /etc/hosts >/dev/null
+          test "$(getent ahostsv4 learn.iwxa.ru | awk '{print $1}' | sort -u)" = 127.0.0.1
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -keyout "$RUNNER_TEMP/d01-tls.key" -out "$RUNNER_TEMP/d01-tls.crt" -subj /CN=learn.iwxa.ru -addext subjectAltName=DNS:learn.iwxa.ru >"$RUNNER_TEMP/d01-cab-tls.log" 2>&1
+          sudo iptables -t nat -A OUTPUT -d 127.0.0.1/32 -p tcp --dport 443 -j REDIRECT --to-ports 18443
+          geckodriver --host 127.0.0.1 --port 4444 >"$RUNNER_TEMP/d01-cab-gecko.log" 2>&1 &
+          driver=$!
+          bash "$GITHUB_WORKSPACE/ci-harness/tools/ci/serve_learn_apache.sh" site cache-policy >"$RUNNER_TEMP/d01-cab-apache.log" 2>&1 &
+          server=$!
+          trap 'kill "$driver" "$server" 2>/dev/null || true; sudo iptables -t nat -D OUTPUT -d 127.0.0.1/32 -p tcp --dport 443 -j REDIRECT --to-ports 18443 || true' EXIT
+          ready=0
+          for i in $(seq 1 20); do
+            if curl -fsSk --noproxy '*' --resolve learn.iwxa.ru:443:127.0.0.1 --max-time 2 https://learn.iwxa.ru/workspace/ -o /dev/null 2>/dev/null; then ready=1; break; fi
+            if ! kill -0 "$server" 2>/dev/null; then break; fi
+            sleep 1
+          done
+          test "$ready" = 1 || { echo D01_CABINET_APACHE=ORIGIN_FAIL; exit 1; }
+          echo D01_CABINET_APACHE=PASS
+          node scripts/witness-study-practice-journey.mjs --isolated-loopback
+      - name: Check Study routes, Practice actions and protected Mind behavior
+        if: ${{ !cancelled() && steps.hosting-build.conclusion == 'success' }}
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/d01-public-wording-unit.log"
+          (
+            node --test --test-reporter=tap scripts/unified/section-journeys.test.mjs scripts/test-learn-navigation.mjs scripts/unified/retained-pages.test.mjs scripts/unified/study-pages.test.mjs scripts/test-study-journey-continuity.mjs scripts/test-practice-client-root.mjs scripts/test-practice-cache.mjs scripts/unified/public-wording.test.mjs scripts/test-learn-reading-mode.mjs scripts/test-learn-assistant-skills.mjs scripts/test-mind-visual-preservation.mjs &&
+            npm run test:mind
+          ) >"$log" 2>&1 || { echo D01_STUDY_PRACTICE_SCOPED=FAIL; grep -E '^(not ok|# (tests|pass|fail))|^[A-Z_0-9]+=|^Error: [A-Z_0-9]+' "$log" | head -55 || true; exit 1; }
+          grep -E '^# (tests|pass|fail)|^[A-Z_0-9]+=' "$log" | tail -30 || true
+          echo D01_STUDY_PRACTICE_SCOPED=PASS
+      - name: Discard private files and browser profiles
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/private" "$GITHUB_WORKSPACE/original"
+          rm -rf "$RUNNER_TEMP/d01-cabinet-validator-ab"
+          rm -f "$RUNNER_TEMP/d01-public-wording-unit.log"
+          rm -f "$RUNNER_TEMP/d01-cabinet-ab-restoration.log" "$RUNNER_TEMP/d01-cabinet-profile.json"
+
