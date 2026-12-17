@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d01-learn-cabinet-first-043",
+  "profile": "learn-043-cabinet-ux-first-use-firefox-no-artifacts",
+  "prepared_sha": "d27009ebc7099b49d9aff694fe739f1834fa824d",
+  "revisions": {
+    "site": "07614b978269c6828019b100ee740d347aae4eab",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
