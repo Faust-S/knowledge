@@ -1,10 +1,10 @@
-name: D03 ArtBazy 0.5.2 encrypted guide preview only
+name: D03 ArtBazy encrypted catalogue and focused Firefox qualification
 on:
   push:
     branches:
-      - 'ci/once/d03-guide-preview-copy/1fa25907083eefd7f2c7b6cecafd9875b622ce19'
+      - 'ci/once/d03-guide-qualification/702fdc506618c7e8105874ff31e1ce66615b7b44'
     paths:
-      - '.github/ci-requests/d03-guide-evidence-052.json'
+      - '.github/ci-requests/d03-guide-qualification-052.json'
 permissions:
   contents: read
   actions: read
@@ -14,14 +14,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
-      SITE_PIN: 1fa25907083eefd7f2c7b6cecafd9875b622ce19
-      SITE_TREE: e2de7213ca623f8523f0cd7df2b2e225bb998eac
+      SITE_PIN: 702fdc506618c7e8105874ff31e1ce66615b7b44
+      SITE_TREE: 470f338b4cec2f03a2b633035ab43cde686a741c
       CORE_PIN: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       T2_PIN: 9c64951cd78411283e8a416641c36d71e169fc1d
       PUPPETEER_SKIP_DOWNLOAD: 'true'
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
       ARTBAZY_PRERENDER_WORKERS: '2'
+      NODE_OPTIONS: '--experimental-strip-types'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -38,17 +39,17 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(git rev-parse HEAD^)" = "$BEFORE"
-          test "$(git diff --name-status HEAD^ HEAD)" = "$(printf 'A\t.github/ci-requests/d03-guide-evidence-052.json')"
+          test "$(git diff --name-status HEAD^ HEAD)" = "$(printf 'A\t.github/ci-requests/d03-guide-qualification-052.json')"
           node --input-type=module <<'JS'
           import {readFileSync} from 'node:fs';
-          const q=JSON.parse(readFileSync('.github/ci-requests/d03-guide-evidence-052.json','utf8')),e=process.env;
-          if(q.build!==true||q.guideSnapshot!==true||q.certificateSha256!=='baffe6ef8db3d28664557ef432a2c2d8769df1ebe0e211622f99fa0bc71a711c'||q.t2!==e.T2_PIN||q.core!==e.CORE_PIN||q.assistant!==e.ASSISTANT_PIN||q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.profile!=='artbazy-052-guide-preview-only-encrypted'||e.GITHUB_REF_NAME!=='ci/once/d03-guide-preview-copy/1fa25907083eefd7f2c7b6cecafd9875b622ce19')process.exit(1);
+          const q=JSON.parse(readFileSync('.github/ci-requests/d03-guide-qualification-052.json','utf8')),e=process.env;
+          if(q.build!==true||q.guideSnapshot!==true||q.certificateSha256!=='9b17caf706e70bef11f8e2240794d4447ccfa809b47a27f8212500bf50961422'||q.t2!==e.T2_PIN||q.core!==e.CORE_PIN||q.assistant!==e.ASSISTANT_PIN||q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.profile!=='artbazy-052-guide-firefox-encrypted'||e.GITHUB_REF_NAME!=='ci/once/d03-guide-qualification/702fdc506618c7e8105874ff31e1ce66615b7b44')process.exit(1);
           console.log('ONE_TIME_REQUEST=PASS');
           JS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: 1fa25907083eefd7f2c7b6cecafd9875b622ce19
+          ref: 702fdc506618c7e8105874ff31e1ce66615b7b44
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -108,6 +109,42 @@ jobs:
           printf '%s  %s\n' 9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb "$stage/platform-inputs.zip" | sha256sum --check --status
           cd private-site
           if node scripts/t3-platform-inputs.mjs verify "$stage/platform-inputs.zip" >"$stage/platform.log" 2>&1; then echo ORIGINAL_PLATFORM=PASS; else echo ORIGINAL_PLATFORM=FAIL; exit 1; fi
+      - name: Prepare and start real Firefox before the expensive public build
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d03-host-types"
+          if ! command -v firefox >/dev/null || ! command -v geckodriver >/dev/null; then echo FIREFOX_BINARY=FAIL; exit 1; fi
+          echo FIREFOX_BINARY=PASS
+          python3 -m venv "$stage/venv"
+          if ! "$stage/venv/bin/pip" install --disable-pip-version-check selenium==4.33.0 >"$stage/selenium-install.log" 2>&1; then echo FIREFOX_DEPENDENCIES=FAIL; exit 1; fi
+          echo FIREFOX_DEPENDENCIES=PASS
+          if "$stage/venv/bin/python" - >"$stage/firefox-startup.log" 2>&1 <<'PY'
+          import os, shutil
+          from selenium import webdriver
+          from selenium.webdriver.firefox.options import Options
+          from selenium.webdriver.firefox.service import Service
+          opt=Options()
+          opt.add_argument("-headless")
+          opt.binary_location=shutil.which("firefox")
+          with webdriver.Firefox(options=opt,service=Service(shutil.which("geckodriver"),log_output=os.devnull)) as browser:
+              browser.set_page_load_timeout(20)
+              browser.get("data:text/html,<title>ArtBazy runner probe</title>")
+              assert browser.title == "ArtBazy runner probe"
+          PY
+          then echo FIREFOX_STARTUP=PASS; else echo FIREFOX_STARTUP=FAIL; exit 1; fi
+          # Restrict only this disposable runner to the real local product origin.
+          printf '127.0.0.1 artbazy.ru\n' | sudo tee -a /etc/hosts >/dev/null
+          sudo sysctl -w net.ipv4.ip_unprivileged_port_start=443 >/dev/null
+          "$stage/venv/bin/python" - <<'PY'
+          import socket
+          assert set(socket.gethostbyname_ex("artbazy.ru")[2])=={"127.0.0.1"}
+          with socket.socket() as server:
+              server.bind(("127.0.0.1",443))
+          PY
+          echo FIREFOX_LOOPBACK_PREREQUISITES=PASS
       - name: Full native regression before expensive static export
         working-directory: private-site
         shell: bash
@@ -124,6 +161,9 @@ jobs:
           export ARTBAZY_T3_ARCHIVE="$stage/platform-inputs.zip"
           cp -- "$GITHUB_WORKSPACE/ci-control/.github/ci-support/d03-guide-delivery.pem" "$stage/guide-delivery.pem"
           install -m 0700 "$GITHUB_WORKSPACE/ci-control/.github/ci-support/d03-guide-capture.sh" "$stage/guide-capture.sh"
+          install -m 0600 "$GITHUB_WORKSPACE/ci-control/.github/ci-support/d03-firefox-catalog.py" "$stage/firefox-catalog.py"
+          "$stage/venv/bin/python" -m py_compile "$stage/firefox-catalog.py"
+          bash -n "$stage/guide-capture.sh"
           mapfile -d '' tracked < <(git ls-files -z -- runtime/artbazy-module scripts)
           tests=()
           for f in "${tracked[@]}"; do if [[ "$f" == *.test.mjs ]]; then tests+=("$f"); fi; done
@@ -178,7 +218,7 @@ jobs:
           phase TAX_RULES node --import tsx scripts/check-tax-rules-2026.ts
           phase TAX_TOOLS node --import tsx scripts/check-tax-tools-2026.ts
           echo RELEASE_SOURCE_PREFLIGHT=PASS
-      - name: Assemble and capture encrypted guide preview without Firefox
+      - name: Assemble, retain encrypted snapshot and run one Firefox catalogue journey
         working-directory: private-site
         shell: bash
         run: |
@@ -204,19 +244,20 @@ jobs:
           fi
           echo PREPARED_HOST=PASS
           npm run prepare:t3:kernel-support -- "$GITHUB_WORKSPACE/original-t2" "$stage/kernel" "$stage/platform-inputs.zip" >"$stage/kernel.log" 2>&1 || { echo PREPARED_KERNEL=FAIL; exit 1; }
-          npm run build:release -- "$stage/host" "$stage/kernel" "$stage/platform-inputs.zip" 2>&1 | tee "$stage/full-release.log" | awk '/^PRERENDER_PROGRESS completed=[0-9]+ total=[0-9]+ ok=[0-9]+ fail=[0-9]+ workers=[0-9]+$/ || /^PUBLIC_SHELL_STYLES_PREFLIGHT=PASS$/ || /^ARTBAZY_KERNEL_PREFLIGHT=PASS$/ || /^ARTBAZY_KERNEL_(PREFLIGHT|FINAL)_STAGE=[A-Z0-9_]+$/ || /^ARTBAZY_RELEASE_GATE=[a-z0-9_]+:(RUNNING|PASS|FAIL)$/ || /^ARTBAZY_BUILD_PHASE=[A-Z_]+:(RUNNING|PASS|FAIL)$/ || /^ARTBAZY_BUILD_PHASE_EXIT=[A-Z_]+:([0-9]+|UNKNOWN):(SIG[A-Z0-9]+|NONE)$/ || /^ARTBAZY_PRERENDER_PHASE=[A-Z_]+$/ || /^ARTBAZY_GATE_DIAGNOSTIC=\{/ || /^ARTBAZY_PRERENDER_ERROR=\{/ || /^ARTBAZY_HOST_COMPILED_GRAPH=\{/ || /^ARTBAZY_PUBLIC_HOST_(TYPES|ACTIVATION)_PASS$/ {print;fflush()}' || status=$?
+          npm run build:release -- "$stage/host" "$stage/kernel" "$stage/platform-inputs.zip" 2>&1 | tee "$stage/full-release.log" | awk '/^PRERENDER_PROGRESS completed=[0-9]+ total=[0-9]+ ok=[0-9]+ fail=[0-9]+ workers=[0-9]+$/ || /^PUBLIC_SHELL_STYLES_PREFLIGHT=PASS$/ || /^ARTBAZY_KERNEL_PREFLIGHT=PASS$/ || /^ARTBAZY_KERNEL_(PREFLIGHT|FINAL)_STAGE=[A-Z0-9_]+$/ || /^GUIDE_STATIC_CATALOGUE=PASS$/ || /^GUIDE_STATIC_COUNTS=52:148$/ || /^GUIDE_FIREFOX_SCENARIO=PASS$/ || /^GUIDE_QUALIFICATION_FAILED=[a-z_]+$/ || /^GUIDE_SNAPSHOT_ENCRYPTED=YES$/ || /^ARTBAZY_RELEASE_GATE=[a-z0-9_]+:(RUNNING|PASS|FAIL)$/ || /^ARTBAZY_BUILD_PHASE=[A-Z_]+:(RUNNING|PASS|FAIL)$/ || /^ARTBAZY_BUILD_PHASE_EXIT=[A-Z_]+:([0-9]+|UNKNOWN):(SIG[A-Z0-9]+|NONE)$/ || /^ARTBAZY_PRERENDER_PHASE=[A-Z_]+$/ || /^ARTBAZY_GATE_DIAGNOSTIC=\{/ || /^ARTBAZY_PRERENDER_ERROR=\{/ || /^ARTBAZY_HOST_COMPILED_GRAPH=\{/ || /^ARTBAZY_PUBLIC_HOST_(TYPES|ACTIVATION)_PASS$/ {print;fflush()}' || status=$?
           if test "$status" -eq 0; then echo PREVIEW_TRANSACTION_DID_NOT_STOP=FAIL; exit 1; fi
           grep -Fxq 'ARTBAZY_RELEASE_GATE=original_kernel:PASS' "$stage/full-release.log"
           grep -Fxq 'ARTBAZY_RELEASE_GATE=firefox_journey:FAIL' "$stage/full-release.log"
           test -s "$RUNNER_TEMP/d03-guide-encrypted/artbazy-guide-preview.cms"
           test -s "$RUNNER_TEMP/d03-guide-encrypted/receipt.json"
-          test "$(cat "$stage/guide-preview-stop")" = 'ENCRYPTED_COPY_CAPTURED_NO_FIREFOX'
+          test "$(cat "$stage/guide-preview-stop")" = 'ENCRYPTED_COPY_AND_FIREFOX_COMPLETE'
           echo GUIDE_SNAPSHOT_ENCRYPTED=YES
-          echo FIREFOX_NOT_RUN=YES
+          echo FOCUSED_FIREFOX_CONFIRMED=YES
           echo HOSTING_ARCHIVE_NOT_CREATED=YES
       - name: Retain only encrypted guide validation snapshot
         shell: bash
         id: encrypted-output
+        if: always()
         run: |
           set -euo pipefail
           p="$RUNNER_TEMP/d03-guide-encrypted"
@@ -225,10 +266,10 @@ jobs:
             echo 'ready=true' >> "$GITHUB_OUTPUT"
           fi
       - name: Upload encrypted browser test snapshot only
-        if: steps.encrypted-output.outputs.ready == 'true'
+        if: ${{ always() && steps.encrypted-output.outputs.ready == 'true' }}
         uses: actions/upload-artifact@v4
         with:
-          name: d03-artbazy-1fa2590-guide-preview-only-encrypted
+          name: d03-artbazy-702fdc5-guide-firefox-encrypted
           path: |
             ${{ runner.temp }}/d03-guide-encrypted/artbazy-guide-preview.cms
             ${{ runner.temp }}/d03-guide-encrypted/receipt.json

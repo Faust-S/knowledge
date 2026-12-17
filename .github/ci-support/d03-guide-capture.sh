@@ -16,7 +16,7 @@ test -s "$candidate/t3-offline-manifest.json"
 test -s "$candidate/_iwxa/current.json"
 test -z "$(find "$candidate" ! -type f ! -type d -print -quit)"
 verify="$(openssl x509 -in "$stage/guide-delivery.pem" -noout -fingerprint -sha256 |cut -d= -f2|tr -d :|tr A-F a-f)"
-test "$verify" = 'baffe6ef8db3d28664557ef432a2c2d8769df1ebe0e211622f99fa0bc71a711c'
+test "$verify" = '9b17caf706e70bef11f8e2240794d4447ccfa809b47a27f8212500bf50961422'
 openssl x509 -in "$stage/guide-delivery.pem" -noout -checkend 0 >/dev/null
 mkdir -m 0700 "$external"
 plain="$(mktemp "$stage/guides.XXXXXXXX.tar.gz")"
@@ -40,5 +40,7 @@ const receipt={schema:'IWXA_D03_GUIDE_TEST_SNAPSHOT/1',status:'PREVIEW_ONLY_NOT_
 writeFileSync(join(dir,'receipt.json'),JSON.stringify(receipt)+'\n',{flag:'wx'});
 NODE
 rm -f -- "$plain"
-printf '%s\n' 'ENCRYPTED_COPY_CAPTURED_NO_FIREFOX' > "$stage/guide-preview-stop"
+echo GUIDE_SNAPSHOT_ENCRYPTED=YES
+"$stage/venv/bin/python" "$stage/firefox-catalog.py" "$candidate" "$root"
+printf '%s\n' 'ENCRYPTED_COPY_AND_FIREFOX_COMPLETE' > "$stage/guide-preview-stop"
 exit 86
