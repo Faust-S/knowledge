@@ -16,7 +16,7 @@ test -s "$candidate/t3-offline-manifest.json"
 test -s "$candidate/_iwxa/current.json"
 test -z "$(find "$candidate" ! -type f ! -type d -print -quit)"
 verify="$(openssl x509 -in "$stage/guide-delivery.pem" -noout -fingerprint -sha256 |cut -d= -f2|tr -d :|tr A-F a-f)"
-test "$verify" = 'bac8c73392ecd470cff2d5d8b9d9e6823e114fd8b6acc21349131b57e746f9cd'
+test "$verify" = 'baffe6ef8db3d28664557ef432a2c2d8769df1ebe0e211622f99fa0bc71a711c'
 openssl x509 -in "$stage/guide-delivery.pem" -noout -checkend 0 >/dev/null
 mkdir -m 0700 "$external"
 plain="$(mktemp "$stage/guides.XXXXXXXX.tar.gz")"
@@ -36,11 +36,9 @@ async function identity(p){
  return {bytes:statSync(p).size,sha256:hash.digest('hex')};
 }
 const env=process.env;
-const receipt={schema:'IWXA_D03_GUIDE_TEST_SNAPSHOT/1',status:'STAGED_BEFORE_FIREFOX_NOT_RELEASED',site:env.SITE_PIN,siteTree:env.SITE_TREE,core:env.CORE_PIN,assistant:env.ASSISTANT_PIN,t2:env.T2_PIN,control:env.GITHUB_SHA,runId:env.GITHUB_RUN_ID,runAttempt:env.GITHUB_RUN_ATTEMPT,certificateSha256,archive:await identity(archive),encrypted:await identity(join(dir,'artbazy-guide-preview.cms'))};
+const receipt={schema:'IWXA_D03_GUIDE_TEST_SNAPSHOT/1',status:'PREVIEW_ONLY_NOT_RELEASED',site:env.SITE_PIN,siteTree:env.SITE_TREE,core:env.CORE_PIN,assistant:env.ASSISTANT_PIN,t2:env.T2_PIN,control:env.GITHUB_SHA,runId:env.GITHUB_RUN_ID,runAttempt:env.GITHUB_RUN_ATTEMPT,certificateSha256,archive:await identity(archive),encrypted:await identity(join(dir,'artbazy-guide-preview.cms'))};
 writeFileSync(join(dir,'receipt.json'),JSON.stringify(receipt)+'\n',{flag:'wx'});
 NODE
 rm -f -- "$plain"
-set +e
-"$stage/venv/bin/python" "$@" 2>&1 | tee "$stage/guide-firefox-private.log"
-code="${PIPESTATUS[0]}"
-exit "$code"
+printf '%s\n' 'ENCRYPTED_COPY_CAPTURED_NO_FIREFOX' > "$stage/guide-preview-stop"
+exit 86

@@ -1,8 +1,8 @@
-name: D03 ArtBazy 0.5.2 isolated guide acceptance
+name: D03 ArtBazy 0.5.2 encrypted guide preview only
 on:
   push:
     branches:
-      - 'ci/once/d03-guide-evidence-052/1fa25907083eefd7f2c7b6cecafd9875b622ce19'
+      - 'ci/once/d03-guide-preview-copy/1fa25907083eefd7f2c7b6cecafd9875b622ce19'
     paths:
       - '.github/ci-requests/d03-guide-evidence-052.json'
 permissions:
@@ -42,7 +42,7 @@ jobs:
           node --input-type=module <<'JS'
           import {readFileSync} from 'node:fs';
           const q=JSON.parse(readFileSync('.github/ci-requests/d03-guide-evidence-052.json','utf8')),e=process.env;
-          if(q.build!==true||q.guideSnapshot!==true||q.certificateSha256!=='bac8c73392ecd470cff2d5d8b9d9e6823e114fd8b6acc21349131b57e746f9cd'||q.t2!==e.T2_PIN||q.core!==e.CORE_PIN||q.assistant!==e.ASSISTANT_PIN||q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.profile!=='artbazy-052-guide-evidence-encrypted'||e.GITHUB_REF_NAME!=='ci/once/d03-guide-evidence-052/1fa25907083eefd7f2c7b6cecafd9875b622ce19')process.exit(1);
+          if(q.build!==true||q.guideSnapshot!==true||q.certificateSha256!=='baffe6ef8db3d28664557ef432a2c2d8769df1ebe0e211622f99fa0bc71a711c'||q.t2!==e.T2_PIN||q.core!==e.CORE_PIN||q.assistant!==e.ASSISTANT_PIN||q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.profile!=='artbazy-052-guide-preview-only-encrypted'||e.GITHUB_REF_NAME!=='ci/once/d03-guide-preview-copy/1fa25907083eefd7f2c7b6cecafd9875b622ce19')process.exit(1);
           console.log('ONE_TIME_REQUEST=PASS');
           JS
       - uses: actions/checkout@v4
@@ -108,42 +108,6 @@ jobs:
           printf '%s  %s\n' 9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb "$stage/platform-inputs.zip" | sha256sum --check --status
           cd private-site
           if node scripts/t3-platform-inputs.mjs verify "$stage/platform-inputs.zip" >"$stage/platform.log" 2>&1; then echo ORIGINAL_PLATFORM=PASS; else echo ORIGINAL_PLATFORM=FAIL; exit 1; fi
-      - name: Prepare and start real Firefox before the expensive public build
-        working-directory: private-site
-        shell: bash
-        run: |
-          set -euo pipefail
-          umask 077
-          stage="$RUNNER_TEMP/d03-host-types"
-          if ! command -v firefox >/dev/null || ! command -v geckodriver >/dev/null; then echo FIREFOX_BINARY=FAIL; exit 1; fi
-          echo FIREFOX_BINARY=PASS
-          python3 -m venv "$stage/venv"
-          if ! "$stage/venv/bin/pip" install --disable-pip-version-check selenium==4.33.0 >"$stage/selenium-install.log" 2>&1; then echo FIREFOX_DEPENDENCIES=FAIL; exit 1; fi
-          echo FIREFOX_DEPENDENCIES=PASS
-          if "$stage/venv/bin/python" - >"$stage/firefox-startup.log" 2>&1 <<'PY'
-          import os, shutil
-          from selenium import webdriver
-          from selenium.webdriver.firefox.options import Options
-          from selenium.webdriver.firefox.service import Service
-          opt=Options()
-          opt.add_argument("-headless")
-          opt.binary_location=shutil.which("firefox")
-          with webdriver.Firefox(options=opt,service=Service(shutil.which("geckodriver"),log_output=os.devnull)) as browser:
-              browser.set_page_load_timeout(20)
-              browser.get("data:text/html,<title>ArtBazy runner probe</title>")
-              assert browser.title == "ArtBazy runner probe"
-          PY
-          then echo FIREFOX_STARTUP=PASS; else echo FIREFOX_STARTUP=FAIL; exit 1; fi
-          # Restrict only this disposable runner to the real local product origin.
-          printf '127.0.0.1 artbazy.ru\n' | sudo tee -a /etc/hosts >/dev/null
-          sudo sysctl -w net.ipv4.ip_unprivileged_port_start=443 >/dev/null
-          "$stage/venv/bin/python" - <<'PY'
-          import socket
-          assert set(socket.gethostbyname_ex("artbazy.ru")[2])=={"127.0.0.1"}
-          with socket.socket() as server:
-              server.bind(("127.0.0.1",443))
-          PY
-          echo FIREFOX_LOOPBACK_PREREQUISITES=PASS
       - name: Full native regression before expensive static export
         working-directory: private-site
         shell: bash
@@ -160,7 +124,6 @@ jobs:
           export ARTBAZY_T3_ARCHIVE="$stage/platform-inputs.zip"
           cp -- "$GITHUB_WORKSPACE/ci-control/.github/ci-support/d03-guide-delivery.pem" "$stage/guide-delivery.pem"
           install -m 0700 "$GITHUB_WORKSPACE/ci-control/.github/ci-support/d03-guide-capture.sh" "$stage/guide-capture.sh"
-          export ARTBAZY_PYTHON="$stage/guide-capture.sh"
           mapfile -d '' tracked < <(git ls-files -z -- runtime/artbazy-module scripts)
           tests=()
           for f in "${tracked[@]}"; do if [[ "$f" == *.test.mjs ]]; then tests+=("$f"); fi; done
@@ -215,7 +178,7 @@ jobs:
           phase TAX_RULES node --import tsx scripts/check-tax-rules-2026.ts
           phase TAX_TOOLS node --import tsx scripts/check-tax-tools-2026.ts
           echo RELEASE_SOURCE_PREFLIGHT=PASS
-      - name: Assemble and qualify all calculator pages without hosting archive
+      - name: Assemble and capture encrypted guide preview without Firefox
         working-directory: private-site
         shell: bash
         run: |
@@ -224,7 +187,9 @@ jobs:
           stage="$RUNNER_TEMP/d03-host-types"
           export ARTBAZY_PLATFORM_ARCHIVE="$stage/platform-inputs.zip"
           export ARTBAZY_T3_ARCHIVE="$stage/platform-inputs.zip"
-          export ARTBAZY_PYTHON="$stage/venv/bin/python"
+          export ARTBAZY_PYTHON="$stage/guide-capture.sh"
+          test -x "$ARTBAZY_PYTHON"
+          cmp -s "$ARTBAZY_PYTHON" "$GITHUB_WORKSPACE/ci-control/.github/ci-support/d03-guide-capture.sh"
           export PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome || command -v google-chrome-stable)"
           test -x "$PUPPETEER_EXECUTABLE_PATH"
           status=0
@@ -240,71 +205,16 @@ jobs:
           echo PREPARED_HOST=PASS
           npm run prepare:t3:kernel-support -- "$GITHUB_WORKSPACE/original-t2" "$stage/kernel" "$stage/platform-inputs.zip" >"$stage/kernel.log" 2>&1 || { echo PREPARED_KERNEL=FAIL; exit 1; }
           npm run build:release -- "$stage/host" "$stage/kernel" "$stage/platform-inputs.zip" 2>&1 | tee "$stage/full-release.log" | awk '/^PRERENDER_PROGRESS completed=[0-9]+ total=[0-9]+ ok=[0-9]+ fail=[0-9]+ workers=[0-9]+$/ || /^PUBLIC_SHELL_STYLES_PREFLIGHT=PASS$/ || /^ARTBAZY_KERNEL_PREFLIGHT=PASS$/ || /^ARTBAZY_KERNEL_(PREFLIGHT|FINAL)_STAGE=[A-Z0-9_]+$/ || /^ARTBAZY_RELEASE_GATE=[a-z0-9_]+:(RUNNING|PASS|FAIL)$/ || /^ARTBAZY_BUILD_PHASE=[A-Z_]+:(RUNNING|PASS|FAIL)$/ || /^ARTBAZY_BUILD_PHASE_EXIT=[A-Z_]+:([0-9]+|UNKNOWN):(SIG[A-Z0-9]+|NONE)$/ || /^ARTBAZY_PRERENDER_PHASE=[A-Z_]+$/ || /^ARTBAZY_GATE_DIAGNOSTIC=\{/ || /^ARTBAZY_PRERENDER_ERROR=\{/ || /^ARTBAZY_HOST_COMPILED_GRAPH=\{/ || /^ARTBAZY_PUBLIC_HOST_(TYPES|ACTIVATION)_PASS$/ {print;fflush()}' || status=$?
-          if test "$status" -ne 0; then
-            node --input-type=module - "$stage/full-release.log" <<'JS'
-          import {readFileSync} from 'node:fs';
-          const s=readFileSync(process.argv[2],'utf8');
-          for(const c of [...new Set(s.match(/\b(?:ARTBAZY_[A-Z0-9_]{3,100}|T3_[A-Z0-9_]{3,100}|T2_[A-Z0-9_]{3,100}|TS[0-9]{4}|ERR_[A-Z0-9_]{3,80}|PASSPORT_INVALID|UNKNOWN_SERVICE|ORIGIN_MISMATCH|MISSING_LEVEL|ConnectError|SyntaxError|AssertionError|TypeError|ReferenceError)\b/g)||[])].slice(0,100))console.log('ERROR_CODE='+c);
-          const categories=[['SITE_PRESERVATION',/HOLD_SITE_PRESERVATION|SITE_BASELINE_PIN/],['CATALOG_ROUTE_MISMATCH',/missingRoutes|orphanRoutes|missing route|orphan route/i],['GENERATOR_DUPLICATE_SLUG',/Duplicate published glossary slug/],['MODULE_RESOLUTION',/Cannot find (?:module|package)|Could not resolve|Failed to resolve import/i],['VITE_ROLLUP',/RollupError|Build failed|error during build/i],['NPM',/npm ERR!|npm error/i],['OOM',/heap out of memory|SIGKILL|Killed/i],['BROWSER_LAUNCH',/Failed to launch|Could not find Chrome|browser is not installed/i],['BROWSER_TIMEOUT',/TimeoutError|Waiting failed/i],['PRERENDER_ROUTE',/\[prerender:fail\]/i],['FILE_PERMISSION',/\bEACCES\b|\bEPERM\b/],['FILE_MISSING',/\bENOENT\b/]];
-          for(const [name,re] of categories)if(re.test(s))console.log('BUILD_DIAGNOSTIC_CATEGORY='+name);
-          const codes=new Map();
-          for(const m of s.matchAll(/^\[prerender:diagnostic\] \/[^\s]* codes=([A-Z0-9_,]+) html=\d+ text=\d+ links=\d+$/gm))for(const code of m[1].split(','))codes.set(code,(codes.get(code)||0)+1);
-          for(const [code,count] of codes)console.log('PRERENDER_FAILURE_COUNT='+code+':'+count);
-          for(const m of s.matchAll(/^npm (?:ERR!|error) code ([A-Z0-9_-]+)$/gm))console.log('NPM_ERROR_CODE='+m[1]);
-          JS
-            echo FULL_RELEASE_EXIT_CODE="$status"
-          if test "$status" = 13; then echo UNSETTLED_TOP_LEVEL_AWAIT_SUSPECTED=YES; fi
-          echo FULL_RELEASE=FAIL
-            exit "$status"
-          fi
-          echo FULL_RELEASE=PASS
-          node --input-type=module <<'JS'
-          import {readFileSync,readdirSync} from 'node:fs';
-          import {join} from 'node:path';
-          import {REQUIRED_GATES} from './scripts/release-quality-contract.mjs';
-          const dir='audit-runtime/release-quality';
-          const reports=readdirSync(dir,{withFileTypes:true}).filter(x=>x.isDirectory()).map(x=>join(dir,x.name,'quality-receipt.json'));
-          if(reports.length!==1)process.exit(1);
-          const q=JSON.parse(readFileSync(reports[0],'utf8'));
-          const d=q.gates.find(g=>g.id==='compiled_graph_delivery')?.detail;
-          if(q.status!=='PASS_REQUIRED_GATES'||q.productAccepted!==false||q.gates.length!==REQUIRED_GATES.length||q.gates.some(g=>g.status!=='PASS')||d?.assembly?.status!=='PASS'||d.assembly.forbiddenFileHits!==0||d.assembly.questionMarkerHits!==0||d.openCalculators?.delivery!=='PASS_447_OF_447')process.exit(1);
-          console.log('PHYSICAL_CALCULATOR_PAGES=PASS_447_OF_447');
-          console.log('FULL_ASSEMBLY_REQUIRED_GATES='+q.gates.length);
-          JS
-          echo HOSTING_ARCHIVE=NOT_CREATED
-          echo ARCHIVE_PUBLICATION=NOT_RUN
-          echo DEPLOYMENT=NOT_RUN
-      - name: Report only fixed Firefox phase identifiers
-        if: always()
-        working-directory: private-site
-        shell: bash
-        run: |
-          set -euo pipefail
-          stage="$RUNNER_TEMP/d03-host-types"
-          if test -s "$RUNNER_TEMP/d03-guide-encrypted/receipt.json"; then
-            echo GUIDE_SNAPSHOT_ENCRYPTED=YES
-          fi
-          if test ! -f "$stage/guide-firefox-private.log"; then
-            exit 0
-          fi
-          node --input-type=module - scripts/accept-artbazy-cabinet-firefox.py "$stage/guide-firefox-private.log" <<'JS'
-          import {readFileSync} from 'node:fs';
-          const [source,output]=process.argv.slice(2).map(p=>readFileSync(p,'utf8'));
-          const names=new Set([...source.matchAll(/\bphase\("([A-Z0-9_]+)"/g)].map(m=>m[1]));
-          for(const name of ['BROWSER_JOURNEY','FOCUSED_BROWSER_JOURNEY','REMAINING_JOURNEYS'])names.add(name);
-          const failures=[];
-          let last='NOT_OBSERVED';
-          for(const line of output.split('\n')){
-            const m=/^([A-Z0-9_]+)=(PASS|FAIL)(?: ([A-Z0-9_]{1,64}))?$/.exec(line.trim());
-            if(!m||!names.has(m[1]))continue;
-            if(m[2]==='PASS')last=m[1];
-            else failures.push({phase:m[1],stageCode:m[3]&&source.includes('"'+m[3]+'"')?m[3]:'NOT_ALLOWLISTED'});
-          }
-          console.log('GUIDE_FIREFOX_LAST_PASS='+last);
-          for(const f of failures)console.log('GUIDE_FIREFOX_FAILURE='+JSON.stringify(f));
-          JS
+          if test "$status" -eq 0; then echo PREVIEW_TRANSACTION_DID_NOT_STOP=FAIL; exit 1; fi
+          grep -Fxq 'ARTBAZY_RELEASE_GATE=original_kernel:PASS' "$stage/full-release.log"
+          grep -Fxq 'ARTBAZY_RELEASE_GATE=firefox_journey:FAIL' "$stage/full-release.log"
+          test -s "$RUNNER_TEMP/d03-guide-encrypted/artbazy-guide-preview.cms"
+          test -s "$RUNNER_TEMP/d03-guide-encrypted/receipt.json"
+          test "$(cat "$stage/guide-preview-stop")" = 'ENCRYPTED_COPY_CAPTURED_NO_FIREFOX'
+          echo GUIDE_SNAPSHOT_ENCRYPTED=YES
+          echo FIREFOX_NOT_RUN=YES
+          echo HOSTING_ARCHIVE_NOT_CREATED=YES
       - name: Retain only encrypted guide validation snapshot
-        if: always()
         shell: bash
         id: encrypted-output
         run: |
@@ -315,10 +225,10 @@ jobs:
             echo 'ready=true' >> "$GITHUB_OUTPUT"
           fi
       - name: Upload encrypted browser test snapshot only
-        if: always() && steps.encrypted-output.outputs.ready == 'true'
+        if: steps.encrypted-output.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: d03-artbazy-1fa2590-guide-qa-encrypted
+          name: d03-artbazy-1fa2590-guide-preview-only-encrypted
           path: |
             ${{ runner.temp }}/d03-guide-encrypted/artbazy-guide-preview.cms
             ${{ runner.temp }}/d03-guide-encrypted/receipt.json
