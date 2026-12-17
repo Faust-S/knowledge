@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d01-learn-role-aware-career-043",
+  "profile": "learn-043-role-aware-career-no-artifacts",
+  "prepared_sha": "a2b3f7cbb498be3d21d3cbda370675ccdf2c2201",
+  "revisions": {
+    "site": "b446fe46c9a90fd0e5d81b9bac7b5963673a5200",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
