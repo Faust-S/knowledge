@@ -114,51 +114,7 @@ jobs:
         run: |
           set -euo pipefail
           node --test --test-reporter=tap scripts/test-study-cabinet-layout.mjs scripts/unified/section-journeys.test.mjs scripts/unified/retained-pages.test.mjs scripts/test-study-cabinet-overview.mjs scripts/test-study-cabinet-development.mjs scripts/test-study-cabinet-evidence.mjs scripts/test-study-route-progress-index.mjs >"$RUNNER_TEMP/d01-cabinet-ux-unit.log" 2>&1 || { echo D01_CABINET_UX_UNIT=FAIL; grep -Eo '(D01_|T3_|LEARN_|ERR_)[A-Z0-9_]+|AssertionError|TypeError|ReferenceError|SyntaxError|ENOENT|MODULE_NOT_FOUND' "$RUNNER_TEMP/d01-cabinet-ux-unit.log" | sort -u | head -30 || true; exit 1; }
-          grep -E '^# (tests|pass|fail) [0-9]+
-        shell: bash
-        run: |
-          set -euo pipefail
-          umask 077
-          printf '127.0.0.1 learn.iwxa.ru\n' | sudo tee -a /etc/hosts >/dev/null
-          test "$(getent ahostsv4 learn.iwxa.ru | awk '{print $1}' | sort -u)" = 127.0.0.1
-          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -keyout "$RUNNER_TEMP/d01-tls.key" -out "$RUNNER_TEMP/d01-tls.crt" -subj /CN=learn.iwxa.ru -addext subjectAltName=DNS:learn.iwxa.ru >"$RUNNER_TEMP/d01-tls.log" 2>&1
-          sudo iptables -t nat -A OUTPUT -d 127.0.0.1/32 -p tcp --dport 443 -j REDIRECT --to-ports 18443
-          geckodriver --host 127.0.0.1 --port 4444 >"$RUNNER_TEMP/d01-gecko.log" 2>&1 &
-          driver=$!
-          server=
-          trap 'if [ -n "$server" ]; then kill "$server" 2>/dev/null || true; fi; kill "$driver" 2>/dev/null || true; sudo iptables -t nat -D OUTPUT -d 127.0.0.1/32 -p tcp --dport 443 -j REDIRECT --to-ports 18443 || true' EXIT
-          rc=0
-          for variant in site; do
-            pushd "$GITHUB_WORKSPACE/private/$variant" >/dev/null
-            node --input-type=module >"$RUNNER_TEMP/d01-server-$variant.log" 2>&1 <<'JS' &
-          import {inspectProduct,serveProduct} from './scripts/serve.mjs';
-          import {resolve} from 'node:path';
-          import {readFileSync} from 'node:fs';
-          const product=inspectProduct(resolve('dist'));
-          if(product.origin.origin!=='https://learn.iwxa.ru'||product.platform!=='t3')throw Error('D01_ORIGIN');
-          await serveProduct({...product,transport:{https:true,host:'127.0.0.1',port:18443,key:readFileSync(process.env.RUNNER_TEMP+'/d01-tls.key'),cert:readFileSync(process.env.RUNNER_TEMP+'/d01-tls.crt')}});
-          JS
-            server=$!
-            ready=0
-            for i in $(seq 1 40); do
-              if curl -fsSk --noproxy '*' --resolve learn.iwxa.ru:443:127.0.0.1 --max-time 3 -D "$RUNNER_TEMP/d01-origin-headers" https://learn.iwxa.ru/ -o /dev/null && grep -qi '^X-IWXA-Product: full-t3' "$RUNNER_TEMP/d01-origin-headers"; then ready=1; break; fi
-              sleep 1
-            done
-            test "$ready" = 1 || { echo "D01_DESIGN_ORIGIN=$variant:FAIL"; exit 1; }
-            node scripts/witness-cabinet-first-visit-firefox.mjs --isolated-loopback || rc=1
-            kill "$server" 2>/dev/null || true
-            wait "$server" 2>/dev/null || true
-            server=
-            popd >/dev/null
-          done
-          test "$rc" = 0
-      - name: Discard browser profiles and private build inputs
-        if: always()
-        shell: bash
-        run: |
-          rm -rf "$GITHUB_WORKSPACE/private" "$GITHUB_WORKSPACE/original" "$RUNNER_TEMP/d01-results-baseline.json" "$RUNNER_TEMP/d01-results-site.json"
-
- "$RUNNER_TEMP/d01-cabinet-ux-unit.log"
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-cabinet-ux-unit.log"
       - name: Verify no-area Cabinet navigation and actual saved records in Firefox
         shell: bash
         run: |
