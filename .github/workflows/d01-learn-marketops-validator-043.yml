@@ -1,4 +1,4 @@
-name: D01 Learn 0.4.3 isolated prepared validator browser cost
+name: D01 Learn 0.4.3 isolated dynamic and prepared validator browser costs
 on:
   push:
     branches:
@@ -23,11 +23,11 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-marketops-validator-043 --profile learn-043-marketops-validator-isolated-firefox --revision site=f8e95cffad0c37f015fce0d1ae789826f765d1a5
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-marketops-validator-043 --profile learn-043-marketops-validator-isolated-firefox --revision site=e6e03b1ac637e67225df72448a6c9d769101af66
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: f8e95cffad0c37f015fce0d1ae789826f765d1a5
+          ref: e6e03b1ac637e67225df72448a6c9d769101af66
           path: private/site
           fetch-depth: 2
           persist-credentials: false
@@ -41,8 +41,8 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          test "$(git rev-parse HEAD)" = f8e95cffad0c37f015fce0d1ae789826f765d1a5
-          test "$(git rev-parse 'HEAD^{tree}')" = c4d4b9658f9fb874d1b011b74cc71d2c6c5ed66a
+          test "$(git rev-parse HEAD)" = e6e03b1ac637e67225df72448a6c9d769101af66
+          test "$(git rev-parse 'HEAD^{tree}')" = 118e142acfb2de6a669833d73e4e06ee4242f7e2
           node --check browser-lab.mjs
           node --check prototype-engine.mjs
           npm ci --ignore-scripts --no-audit --no-fund --cache "$RUNNER_TEMP/d01-marketops-npm" >"$RUNNER_TEMP/d01-marketops-install.log" 2>&1 || { echo D01_MARKETOPS_INSTALL=FAIL; grep -Eo 'EINTEGRITY|ENOTFOUND|ECONNRESET|EUSAGE|ETARGET|ENOENT' "$RUNNER_TEMP/d01-marketops-install.log" | sort -u || true; exit 1; }
