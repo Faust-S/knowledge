@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d01-learn-calculator-journey-043",
+  "profile": "learn-043-calculator-journey-no-artifacts",
+  "prepared_sha": "ee9de64c103255c25eb1e8751ba8747056ed45d8",
+  "revisions": {
+    "site": "3816d45a7eea0c29c87a245638fadee2e5cf56ea",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
