@@ -24,11 +24,11 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-public-wording-043 --profile learn-043-public-copy-verified-no-artifacts --revision site=44dd5143746bfc81710025d1ff24ea5384cf015a --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-public-wording-043 --profile learn-043-public-copy-verified-no-artifacts --revision site=89d8c7a46053e98158209ed80db52d1e88123d0e --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 44dd5143746bfc81710025d1ff24ea5384cf015a
+          ref: 89d8c7a46053e98158209ed80db52d1e88123d0e
           path: private/site
           fetch-depth: 8
           persist-credentials: false
@@ -54,8 +54,8 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          test "$(git -C private/site rev-parse HEAD)" = 44dd5143746bfc81710025d1ff24ea5384cf015a
-          test "$(git -C private/site rev-parse HEAD^{tree})" = da5d930a7f7211195c640d0cd5f118508b331020
+          test "$(git -C private/site rev-parse HEAD)" = 89d8c7a46053e98158209ed80db52d1e88123d0e
+          test "$(git -C private/site rev-parse HEAD^{tree})" = f08dd6b0b3ae87706810681eab40d402d0ddd3eb
           test "$(git -C original/core rev-parse HEAD)" = 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
           test "$(git -C private/assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
           command -v firefox >/dev/null
@@ -140,7 +140,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node --test --test-reporter=tap scripts/unified/public-wording.test.mjs scripts/unified/public-editorial.test.mjs scripts/unified/about-topics.test.mjs scripts/test-learn-navigation.mjs scripts/legal-review/legal.test.mjs >"$RUNNER_TEMP/d01-public-wording-unit.log" 2>&1 || { echo D01_PUBLIC_WORDING_SCOPED=FAIL; grep -E '^(not ok|# (tests|pass|fail))' "$RUNNER_TEMP/d01-public-wording-unit.log" | head -35 || true; exit 1; }
+          node --test --test-reporter=tap scripts/unified/public-wording.test.mjs scripts/test-practice-client-root.mjs scripts/test-practice-cache.mjs scripts/unified/public-editorial.test.mjs scripts/unified/about-topics.test.mjs scripts/test-learn-navigation.mjs scripts/legal-review/legal.test.mjs >"$RUNNER_TEMP/d01-public-wording-unit.log" 2>&1 || { echo D01_PUBLIC_WORDING_SCOPED=FAIL; grep -E '^(not ok|# (tests|pass|fail))' "$RUNNER_TEMP/d01-public-wording-unit.log" | head -35 || true; exit 1; }
           grep -E '^# (tests|pass|fail)' "$RUNNER_TEMP/d01-public-wording-unit.log" || true
           echo D01_PUBLIC_WORDING_SCOPED=PASS
       - name: Discard private files and browser profiles
