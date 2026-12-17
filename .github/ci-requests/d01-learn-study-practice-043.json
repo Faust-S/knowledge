@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d01-learn-study-practice-043",
+  "profile": "learn-043-study-practice-no-artifacts",
+  "prepared_sha": "583f91e32f16784e288bbc84604d845c1fcb70a0",
+  "revisions": {
+    "site": "d5732e364b23773913748d485a586526b1f657ef",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
