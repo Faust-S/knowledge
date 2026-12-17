@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d01-learn-mind-journey-043",
+  "profile": "learn-043-mind-catalog-reading-mode-no-artifacts",
+  "prepared_sha": "0ea34bf104b926f161159d0ae2805d331ba72c72",
+  "revisions": {
+    "site": "e21f927d12ae2316ad0f8324063506a871497a58",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
