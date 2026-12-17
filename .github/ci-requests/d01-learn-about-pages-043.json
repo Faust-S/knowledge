@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d01-learn-about-pages-043",
+  "profile": "learn-043-about-pages-and-legal-preview-no-artifacts",
+  "prepared_sha": "3b1533650fa4c3e4544239ada1f72bee04135e44",
+  "revisions": {
+    "site": "534dc08ecae2e28776b0164f577e382340b579f8",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
