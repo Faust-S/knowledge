@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d01-learn-overflow-043",
+  "profile": "learn-043-firefox-career-nojs-overflow-localize",
+  "prepared_sha": "e43254f580cb5220eaed06b18263977646173713",
+  "revisions": {
+    "site": "7035baacb129e8ef8b0e32bf523dcc4a8143f335",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
