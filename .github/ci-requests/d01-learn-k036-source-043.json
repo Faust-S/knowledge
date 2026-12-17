@@ -1,0 +1,13 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d01-learn-k036-source-043",
+  "profile": "learn-043-k036-source-cabinet-parity-no-artifacts",
+  "prepared_sha": "1603aeeaee3225b83bda42c1ae81d3521cb64719",
+  "revisions": {
+    "originalT2": "9c64951cd78411283e8a416641c36d71e169fc1d",
+    "site": "36764fbe6f32ba3129a5c2a94692d158e68e2edb",
+    "market": "b811ba4ec94fa2bdcdb9e77d09bac9bd1364286a",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
