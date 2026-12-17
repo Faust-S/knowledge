@@ -1,0 +1,154 @@
+name: D01 Learn 0.4.3 private personal browser witness
+on:
+  push:
+    branches:
+      - 'ci/once/d01-learn-personal-043/**'
+    paths:
+      - '.github/ci-requests/d01-learn-personal-043.json'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: d01-learn-personal-043
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-harness
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact one-shot request
+        working-directory: ci-harness
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-personal-043 --profile learn-043-firefox-personal-no-artifacts --revision site=cda673b33ae0df4dc0fbd90cb2cae2231f723f3c --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/learn.iwxa.ru
+          ref: cda673b33ae0df4dc0fbd90cb2cae2231f723f3c
+          path: private/site
+          fetch-depth: 8
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: c9d83058f0b84f150379038819f3db7c680ce537
+          path: private/assistant
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+          path: original/core
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Verify exact site revisions and prepare Node dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git -C private/site rev-parse HEAD)" = cda673b33ae0df4dc0fbd90cb2cae2231f723f3c
+          test "$(git -C private/site rev-parse HEAD^{tree})" = ecc11e1a3dc503f217ba3cbd950c3aed34388389
+          test "$(git -C original/core rev-parse HEAD)" = 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+          test "$(git -C private/assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
+          command -v firefox >/dev/null
+          command -v geckodriver >/dev/null
+          for variant in site; do
+            (cd "private/$variant" && npm ci --ignore-scripts --no-audit --no-fund) >"$RUNNER_TEMP/d01-npm-$variant.log" 2>&1 || { echo D01_NPM=FAIL; exit 1; }
+          done
+          echo D01_DESIGN_INPUTS=PASS
+      - name: Fetch exact owner-approved T3 0.4.4 artifact and verify both archive identities
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          outer="$RUNNER_TEMP/t3-044-owner-inputs.zip"
+          curl --fail --silent --show-error --location --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" -o "$outer" https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/16537559858/zip
+          printf '%s  %s\n' '3d452d512611c5f2c50cfac2903cba8dd6f5a8986c4c22753fa1ce36803c5a3a' "$outer" | sha256sum -c
+          unzip -p "$outer" platform-inputs.zip > "$RUNNER_TEMP/platform-inputs.zip"
+          printf '%s  %s\n' '9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb' "$RUNNER_TEMP/platform-inputs.zip" | sha256sum -c
+          unzip -p "$outer" candidate-receipt.json > "$RUNNER_TEMP/d01-044-receipt.json"
+          node -e 'const a=require(process.argv[1]);if(a.version!=="0.4.4"||a.sourceCommit!=="100dcb40bfb95fbdd495a6b91c92dbc379e6e035"||a.qualificationRun!==48812869587||a.archiveSha256!=="9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb"||a.manifestSha256!=="59960c6aed47a6aebbb55c9958c7282b70a7e13213a86c1ee715ea9ae37097c6"||a.privateDomainIncluded!==false||a.modelWeightsIncluded!==false||a.originalKernelReleaseAccepted!==true)process.exit(1)' "$RUNNER_TEMP/d01-044-receipt.json"
+          echo D01_T3_044_ORIGINAL_RECEIPT=PASS
+          rm -f "$RUNNER_TEMP/d01-044-receipt.json" "$outer"
+          echo D01_T3_044_OFFICIAL_INPUT=PASS
+      - name: Compile original T3 Host and retain released inputs
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -eu
+          archive="$RUNNER_TEMP/platform-inputs.zip"
+          npm run t3:platform:verify -- "$archive" >"$RUNNER_TEMP/d01-d08-verify.log" 2>&1 || { echo D01_D08_PLATFORM_VERIFY_FAILED; grep -Eo "D01_T3_PLATFORM_[A-Z0-9_]+" "$RUNNER_TEMP/d01-d08-verify.log" | sort -u | head -15 || true; exit 1; }
+          npm run t3:host:prepare -- "$GITHUB_WORKSPACE/original/core/packages/t3-core" "$RUNNER_TEMP/d01-t3-host" "$archive" "$GITHUB_WORKSPACE/private/assistant" >"$RUNNER_TEMP/d01-d08-host.log" 2>&1 || { echo D01_D08_HOST_BUILD_FAILED; grep -Eo '(D01_|T3_|LEARN_|ERR_)[A-Z0-9_]+|error TS[0-9]+|AssertionError|TypeError|ReferenceError|SyntaxError|ENOENT|MODULE_NOT_FOUND' "$RUNNER_TEMP/d01-d08-host.log" | sort -u | head -50 || true; exit 1; }
+          npm run t3:inputs:retain -- "$RUNNER_TEMP/d01-t3-host" "$archive" >"$RUNNER_TEMP/d01-d08-retain.log" 2>&1 || { echo D01_D08_RETAIN_FAILED; exit 1; }
+          echo D01_D08_ORIGINAL_HOST=PASS
+
+      - name: Build exact checked site with original verified Host
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          archive="$RUNNER_TEMP/platform-inputs.zip"
+          # Both variants have the same original Host and platform pins. Validate each retained input.
+          (cd private/site && npm run t3:inputs:retain -- "$RUNNER_TEMP/d01-t3-host" "$archive") >"$RUNNER_TEMP/d01-retain-site.log" 2>&1 || { echo D01_DESIGN_RETAIN_SITE=FAIL; exit 1; }
+          for variant in site; do
+            (
+              cd "private/$variant"
+              npm run build:product:t3 -- --hosting
+              npm run verify:hosting-dist
+              node -e 'const m=require("./dist/D01_SITE_BUILD_MANIFEST.json");if(m.platform.version!=="0.4.4")process.exit(1)'
+            ) >"$RUNNER_TEMP/d01-build-$variant.log" 2>&1 || { echo "D01_DESIGN_BUILD=$variant:FAIL"; grep -Eo '(D01_|T3_|LEARN_|ERR_)[A-Z0-9_]+|AssertionError|TypeError|ReferenceError|SyntaxError|ENOENT|MODULE_NOT_FOUND' "$RUNNER_TEMP/d01-build-$variant.log" | sort -u | head -35 || true; exit 1; }
+            echo "D01_DESIGN_BUILD=$variant:PASS"
+          done
+      - name: Run private personal workflow in isolated Firefox
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '127.0.0.1 learn.iwxa.ru\n' | sudo tee -a /etc/hosts >/dev/null
+          test "$(getent ahostsv4 learn.iwxa.ru | awk '{print $1}' | sort -u)" = 127.0.0.1
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -keyout "$RUNNER_TEMP/d01-tls.key" -out "$RUNNER_TEMP/d01-tls.crt" -subj /CN=learn.iwxa.ru -addext subjectAltName=DNS:learn.iwxa.ru >"$RUNNER_TEMP/d01-tls.log" 2>&1
+          sudo iptables -t nat -A OUTPUT -d 127.0.0.1/32 -p tcp --dport 443 -j REDIRECT --to-ports 18443
+          geckodriver --host 127.0.0.1 --port 4444 >"$RUNNER_TEMP/d01-gecko.log" 2>&1 &
+          driver=$!
+          server=
+          trap 'if [ -n "$server" ]; then kill "$server" 2>/dev/null || true; fi; kill "$driver" 2>/dev/null || true; sudo iptables -t nat -D OUTPUT -d 127.0.0.1/32 -p tcp --dport 443 -j REDIRECT --to-ports 18443 || true' EXIT
+          rc=0
+          for variant in site; do
+            pushd "$GITHUB_WORKSPACE/private/$variant" >/dev/null
+            node --input-type=module >"$RUNNER_TEMP/d01-server-$variant.log" 2>&1 <<'JS' &
+          import {inspectProduct,serveProduct} from './scripts/serve.mjs';
+          import {resolve} from 'node:path';
+          import {readFileSync} from 'node:fs';
+          const product=inspectProduct(resolve('dist'));
+          if(product.origin.origin!=='https://learn.iwxa.ru'||product.platform!=='t3')throw Error('D01_ORIGIN');
+          await serveProduct({...product,transport:{https:true,host:'127.0.0.1',port:18443,key:readFileSync(process.env.RUNNER_TEMP+'/d01-tls.key'),cert:readFileSync(process.env.RUNNER_TEMP+'/d01-tls.crt')}});
+          JS
+            server=$!
+            ready=0
+            for i in $(seq 1 40); do
+              if curl -fsSk --noproxy '*' --resolve learn.iwxa.ru:443:127.0.0.1 --max-time 3 -D "$RUNNER_TEMP/d01-origin-headers" https://learn.iwxa.ru/ -o /dev/null && grep -qi '^X-IWXA-Product: full-t3' "$RUNNER_TEMP/d01-origin-headers"; then ready=1; break; fi
+              sleep 1
+            done
+            test "$ready" = 1 || { echo "D01_DESIGN_ORIGIN=$variant:FAIL"; exit 1; }
+            python3 scripts/witness-career-personal-firefox.py --isolated-loopback --manifest-sha256 "$(sha256sum dist/D01_SITE_BUILD_MANIFEST.json | cut -d' ' -f1)" || rc=1
+            kill "$server" 2>/dev/null || true
+            wait "$server" 2>/dev/null || true
+            server=
+            popd >/dev/null
+          done
+          test "$rc" = 0
+      - name: Discard browser profiles and private build inputs
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/private" "$GITHUB_WORKSPACE/original" "$RUNNER_TEMP/d01-results-baseline.json" "$RUNNER_TEMP/d01-results-site.json"
+
