@@ -1,0 +1,74 @@
+name: D01 Learn 0.4.3 isolated prepared validator browser cost
+on:
+  push:
+    branches:
+      - 'ci/once/d01-learn-marketops-validator-043/**'
+    paths:
+      - '.github/ci-requests/d01-learn-marketops-validator-043.json'
+permissions:
+  contents: read
+concurrency:
+  group: d01-learn-marketops-validator-043
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-harness
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact one-shot request
+        working-directory: ci-harness
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-marketops-validator-043 --profile learn-043-marketops-validator-isolated-firefox --revision site=f8e95cffad0c37f015fce0d1ae789826f765d1a5
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/learn.iwxa.ru
+          ref: f8e95cffad0c37f015fce0d1ae789826f765d1a5
+          path: private/site
+          fetch-depth: 2
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Install exact isolated experiment dependencies
+        working-directory: private/site/scripts/experiments/marketops-validator
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = f8e95cffad0c37f015fce0d1ae789826f765d1a5
+          test "$(git rev-parse 'HEAD^{tree}')" = c4d4b9658f9fb874d1b011b74cc71d2c6c5ed66a
+          node --check browser-lab.mjs
+          node --check prototype-engine.mjs
+          npm ci --ignore-scripts --no-audit --no-fund --cache "$RUNNER_TEMP/d01-marketops-npm" >"$RUNNER_TEMP/d01-marketops-install.log" 2>&1 || { echo D01_MARKETOPS_INSTALL=FAIL; grep -Eo 'EINTEGRITY|ENOTFOUND|ECONNRESET|EUSAGE|ETARGET|ENOENT' "$RUNNER_TEMP/d01-marketops-install.log" | sort -u || true; exit 1; }
+          echo D01_MARKETOPS_INSTALL=PASS
+      - name: Compare original runtime compilation with an isolated integrity-checked browser chunk
+        working-directory: private/site/scripts/experiments/marketops-validator
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          command -v firefox >/dev/null
+          command -v geckodriver >/dev/null
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -keyout "$RUNNER_TEMP/d01-marketops.key" -out "$RUNNER_TEMP/d01-marketops.crt" -subj /CN=127.0.0.1 -addext subjectAltName=IP:127.0.0.1 >"$RUNNER_TEMP/d01-marketops-tls.log" 2>&1
+          geckodriver --host 127.0.0.1 --port 4444 >"$RUNNER_TEMP/d01-marketops-gecko.log" 2>&1 &
+          driver=$!
+          trap 'kill "$driver" 2>/dev/null || true' EXIT
+          ready=0
+          for i in $(seq 1 20); do
+            if curl -fsS --noproxy '*' --max-time 1 http://127.0.0.1:4444/status -o /dev/null 2>/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          test "$ready" = 1 || { echo D01_MARKETOPS_WEBDRIVER=FAIL; exit 1; }
+          node browser-lab.mjs --isolated-loopback --learn-root "$GITHUB_WORKSPACE/private/site" --key "$RUNNER_TEMP/d01-marketops.key" --cert "$RUNNER_TEMP/d01-marketops.crt"
+      - name: Discard private inputs and generated diagnostic files
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/private" "$RUNNER_TEMP/d01-marketops-npm"
+          rm -f "$RUNNER_TEMP"/d01-marketops-*.log "$RUNNER_TEMP/d01-marketops.key" "$RUNNER_TEMP/d01-marketops.crt"
