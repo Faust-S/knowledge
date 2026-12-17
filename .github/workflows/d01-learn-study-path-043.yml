@@ -1,0 +1,169 @@
+name: D01 Learn 0.4.3 scoped Firefox Study path
+on:
+  push:
+    branches:
+      - 'ci/once/d01-learn-study-path-043/**'
+    paths:
+      - '.github/ci-requests/d01-learn-study-path-043.json'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: d01-learn-study-path-043
+  cancel-in-progress: false
+jobs:
+  study-path:
+    if: github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      D01_CAPTURE_REVISION: 'a4c1337388d02a3b2074a63d43a248bdaad7f3b8'
+      D01_CAPTURE_SUITE: study-path-finish
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-harness
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact one-shot request
+        working-directory: ci-harness
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-study-path-043 --profile learn-043-firefox-study-path-no-artifacts --revision site=a4c1337388d02a3b2074a63d43a248bdaad7f3b8 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/learn.iwxa.ru
+          ref: a4c1337388d02a3b2074a63d43a248bdaad7f3b8
+          path: private/site
+          fetch-depth: 8
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: c9d83058f0b84f150379038819f3db7c680ce537
+          path: private/assistant
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+          path: original/core
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Verify exact revisions and prepare Firefox
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C private/site rev-parse HEAD)" = "$D01_CAPTURE_REVISION"
+          test "$(git -C private/site rev-parse HEAD^{tree})" = efed325b7e28de2aad8ba591a4c38d584d259175
+          test "$(git -C original/core rev-parse HEAD)" = 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+          test "$(git -C private/assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
+          command -v firefox >/dev/null
+          command -v geckodriver >/dev/null
+          python3 -m venv "$RUNNER_TEMP/d01-venv"
+          "$RUNNER_TEMP/d01-venv/bin/pip" install --disable-pip-version-check Pillow==11.3.0 >"$RUNNER_TEMP/d01-browser-deps.log" 2>&1
+          echo D01_043_INPUTS=PASS
+      - name: Prepare locked site build inputs
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund >"$RUNNER_TEMP/d01-npm.log" 2>&1 || { echo D01_NPM=FAIL; exit 1; }
+          node scripts/guide-illustrations.mjs plan >"$RUNNER_TEMP/d01-plan.json" 2>"$RUNNER_TEMP/d01-plan.log"
+      - name: Fetch exact owner-approved T3 0.4.4 artifact and verify both archive identities
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          outer="$RUNNER_TEMP/t3-044-owner-inputs.zip"
+          curl --fail --silent --show-error --location --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" -o "$outer" https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/16537559858/zip
+          printf '%s  %s\n' '3d452d512611c5f2c50cfac2903cba8dd6f5a8986c4c22753fa1ce36803c5a3a' "$outer" | sha256sum -c
+          unzip -p "$outer" platform-inputs.zip > "$RUNNER_TEMP/platform-inputs.zip"
+          printf '%s  %s\n' '9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb' "$RUNNER_TEMP/platform-inputs.zip" | sha256sum -c
+          unzip -p "$outer" candidate-receipt.json > "$RUNNER_TEMP/d01-044-receipt.json"
+          node -e 'const a=require(process.argv[1]);if(a.version!=="0.4.4"||a.sourceCommit!=="100dcb40bfb95fbdd495a6b91c92dbc379e6e035"||a.qualificationRun!==48812869587||a.archiveSha256!=="9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb"||a.manifestSha256!=="59960c6aed47a6aebbb55c9958c7282b70a7e13213a86c1ee715ea9ae37097c6"||a.privateDomainIncluded!==false||a.modelWeightsIncluded!==false||a.originalKernelReleaseAccepted!==true)process.exit(1)' "$RUNNER_TEMP/d01-044-receipt.json"
+          echo D01_T3_044_ORIGINAL_RECEIPT=PASS
+          rm -f "$RUNNER_TEMP/d01-044-receipt.json" "$outer"
+          echo D01_T3_044_OFFICIAL_INPUT=PASS
+      - name: Compile original T3 Host and retain released inputs
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -eu
+          archive="$RUNNER_TEMP/platform-inputs.zip"
+          npm run t3:platform:verify -- "$archive" >"$RUNNER_TEMP/d01-d08-verify.log" 2>&1 || { echo D01_D08_PLATFORM_VERIFY_FAILED; grep -Eo "D01_T3_PLATFORM_[A-Z0-9_]+" "$RUNNER_TEMP/d01-d08-verify.log" | sort -u | head -15 || true; exit 1; }
+          npm run t3:host:prepare -- "$GITHUB_WORKSPACE/original/core/packages/t3-core" "$RUNNER_TEMP/d01-t3-host" "$archive" "$GITHUB_WORKSPACE/private/assistant" >"$RUNNER_TEMP/d01-d08-host.log" 2>&1 || { echo D01_D08_HOST_BUILD_FAILED; grep -Eo '(D01_|T3_|LEARN_|ERR_)[A-Z0-9_]+|error TS[0-9]+|AssertionError|TypeError|ReferenceError|SyntaxError|ENOENT|MODULE_NOT_FOUND' "$RUNNER_TEMP/d01-d08-host.log" | sort -u | head -50 || true; exit 1; }
+          npm run t3:inputs:retain -- "$RUNNER_TEMP/d01-t3-host" "$archive" >"$RUNNER_TEMP/d01-d08-retain.log" 2>&1 || { echo D01_D08_RETAIN_FAILED; exit 1; }
+          echo D01_D08_ORIGINAL_HOST=PASS
+      - name: Build the pinned site without packaging
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run build:product:t3 -- --hosting >"$RUNNER_TEMP/d01-build.log" 2>&1 || { echo D01_043_DIST=FAIL; grep -Eo '(D01_|T3_|LEARN_|ERR_)[A-Z0-9_]+|AssertionError|TypeError|ReferenceError|SyntaxError|ENOENT|MODULE_NOT_FOUND' "$RUNNER_TEMP/d01-build.log" | sort -u | head -35 || true; exit 1; }
+          npm run verify:hosting-dist >"$RUNNER_TEMP/d01-dist-verify.log" 2>&1 || { echo D01_043_DIST_VERIFY=FAIL; exit 1; }
+          node -e 'const m=require("./dist/D01_SITE_BUILD_MANIFEST.json");if(m.platform.version!=="0.4.4")process.exit(1)'
+          echo D01_043_DIST=PASS
+      - name: Run the original Study path on isolated HTTPS in Firefox
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          # The production hostname resolves exclusively to the loopback server.
+          printf '127.0.0.1 learn.iwxa.ru\n' | sudo tee -a /etc/hosts >/dev/null
+          test "$(getent ahostsv4 learn.iwxa.ru | awk '{print $1}' | sort -u)" = 127.0.0.1
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -keyout "$RUNNER_TEMP/d01-tls.key" -out "$RUNNER_TEMP/d01-tls.crt" -subj /CN=learn.iwxa.ru -addext subjectAltName=DNS:learn.iwxa.ru >"$RUNNER_TEMP/d01-tls.log" 2>&1
+          sudo iptables -t nat -A OUTPUT -d 127.0.0.1/32 -p tcp --dport 443 -j REDIRECT --to-ports 18443
+          node --input-type=module >"$RUNNER_TEMP/d01-server.log" 2>&1 <<'JS' &
+          import {inspectProduct,serveProduct} from './scripts/serve.mjs';
+          import {resolve} from 'node:path';
+          import {readFileSync} from 'node:fs';
+          const p=inspectProduct(resolve('dist'));
+          if(p.origin.origin!=='https://learn.iwxa.ru'||p.platform!=='t3')throw Error('D01_ORIGIN');
+          await serveProduct({...p,transport:{https:true,host:'127.0.0.1',port:18443,key:readFileSync(process.env.RUNNER_TEMP+'/d01-tls.key'),cert:readFileSync(process.env.RUNNER_TEMP+'/d01-tls.crt')}});
+          JS
+          server=$!
+          geckodriver --host 127.0.0.1 --port 4444 >"$RUNNER_TEMP/d01-gecko.log" 2>&1 &
+          driver=$!
+          trap 'kill "$server" "$driver" 2>/dev/null || true; sudo iptables -t nat -D OUTPUT -d 127.0.0.1/32 -p tcp --dport 443 -j REDIRECT --to-ports 18443 || true' EXIT
+          ready=0
+          for i in $(seq 1 40); do
+            if curl -fsSk --noproxy '*' --resolve learn.iwxa.ru:443:127.0.0.1 --max-time 3 -D "$RUNNER_TEMP/d01-origin-headers" https://learn.iwxa.ru/ -o /dev/null && grep -qi '^X-IWXA-Product: full-t3' "$RUNNER_TEMP/d01-origin-headers"; then ready=1; break; fi
+            sleep 1
+          done
+          test "$ready" = 1 || { echo D01_ISOLATED_ORIGIN=FAIL; exit 1; }
+          echo D01_ISOLATED_ORIGIN=PASS
+          export D01_CAPTURE_PLAN="$RUNNER_TEMP/d01-plan.json" D01_CAPTURE_OUTPUT="$RUNNER_TEMP/d01-crops"
+          rc=0
+          log="$RUNNER_TEMP/d01-study-path.log"
+          "$RUNNER_TEMP/d01-venv/bin/python" scripts/capture-guide-fragments-firefox.py >"$log" 2>&1 || rc=$?
+          python3 - "$log" "$rc" <<'PY'
+          import re, sys
+          from pathlib import Path
+          lines = Path(sys.argv[1]).read_text(encoding="utf-8").splitlines()
+          rc = int(sys.argv[2])
+          witnesses = (
+              "STUDY_CABINET_GOAL_READBACK", "STUDY_CABINET_ROUTES_READBACK",
+              "STUDY_CABINET_SESSIONS_READBACK", "STUDY_CABINET_PROGRESS_READBACK",
+              "STUDY_PATH_BLOCKED_READBACK", "STUDY_PATH_PRACTICE_READBACK")
+          blocked = any(l.startswith("D01_CAPTURE_GROUP_BLOCKED=") for l in lines)
+          for l in lines:
+              if re.fullmatch(r"D01_CAPTURE_(STAGE=[a-z-]+|GROUP_BLOCKED=[a-z-]+:[A-Za-z0-9_]+|DIAGNOSTIC=[a-z-]+:[A-Za-z0-9_]+:[0-9]+)", l):
+                  print(l)
+          seen = sum(f"D01_{w}=PASS" in lines for w in witnesses)
+          for w in witnesses:
+              print(f"D01_{w}=" + ("PASS" if f"D01_{w}=PASS" in lines else "NOT_CONFIRMED"))
+          empty = rc == 1 and len(lines) >= 2 and lines[-2] == "D01_GUIDE_CAPTURED=0" and re.fullmatch(r"D01_GUIDE_ATTEMPTED=[0-9]+", lines[-1])
+          ok = (rc == 0 or empty) and not blocked and seen == len(witnesses) and "D01_CAPTURE_BROWSER=Firefox" in lines
+          print(f"D01_043_BROWSER_STUDY_PATH={'PASS' if ok else 'FAIL'}:{seen}/{len(witnesses)}")
+          sys.exit(0 if ok else 1)
+          PY
+      - name: Discard local test data and private checkouts
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/private" "$GITHUB_WORKSPACE/original" "$RUNNER_TEMP/d01-crops" "$RUNNER_TEMP/d01-downloads" "$RUNNER_TEMP/d01-venv"
