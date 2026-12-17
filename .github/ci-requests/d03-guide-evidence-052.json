@@ -1,0 +1,12 @@
+{
+  "build": true,
+  "guideSnapshot": true,
+  "certificateSha256": "baffe6ef8db3d28664557ef432a2c2d8769df1ebe0e211622f99fa0bc71a711c",
+  "t2": "9c64951cd78411283e8a416641c36d71e169fc1d",
+  "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "prepared": "596281cd11b36f839e5408a02105e62cb21e64b6",
+  "site": "1fa25907083eefd7f2c7b6cecafd9875b622ce19",
+  "siteTree": "e2de7213ca623f8523f0cd7df2b2e225bb998eac",
+  "profile": "artbazy-052-guide-preview-only-encrypted"
+}
