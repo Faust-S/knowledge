@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d01-learn-cabinet-kernel-043",
+  "profile": "learn-043-cabinet-network-ipc-cpu-no-artifacts",
+  "prepared_sha": "102c575ee7cbf3a5b9b4a62dc28ff1b6138b3c32",
+  "revisions": {
+    "site": "2a2e52fc39ef34ac6d39e564ae1dea80c471e609",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
