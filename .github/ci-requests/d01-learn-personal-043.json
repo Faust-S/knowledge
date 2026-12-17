@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d01-learn-personal-043",
+  "profile": "learn-043-firefox-personal-no-artifacts",
+  "prepared_sha": "d14e096e3ca869047776503ed12c26e8c987a923",
+  "revisions": {
+    "site": "2fb7c585d108972e2d5ae1a1727df4a9534dc888",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
