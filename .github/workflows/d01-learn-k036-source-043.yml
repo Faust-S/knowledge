@@ -5,6 +5,7 @@ on:
     paths: ['.github/ci-requests/d01-learn-k036-source-043.json']
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: d01-learn-k036-source-043
   cancel-in-progress: false
@@ -24,7 +25,7 @@ jobs:
           path: public
       - name: Verify immutable CI request
         working-directory: public
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-k036-source-043 --profile learn-043-k036-source-cabinet-parity-no-artifacts --revision originalT2=9c64951cd78411283e8a416641c36d71e169fc1d --revision site=b92e2e66a46b949fa78e2ca3ed14e22e80c5bf00 --revision market=b811ba4ec94fa2bdcdb9e77d09bac9bd1364286a
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-k036-source-043 --profile learn-043-k036-source-cabinet-parity-no-artifacts --revision originalT2=9c64951cd78411283e8a416641c36d71e169fc1d --revision site=eb936154d8657a95d292391ee1563faddc6770a6 --revision market=b811ba4ec94fa2bdcdb9e77d09bac9bd1364286a --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/T2
@@ -36,7 +37,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 'b92e2e66a46b949fa78e2ca3ed14e22e80c5bf00'
+          ref: 'eb936154d8657a95d292391ee1563faddc6770a6'
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 1
@@ -70,8 +71,8 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          test "$(git -C private/site rev-parse HEAD)" = 'b92e2e66a46b949fa78e2ca3ed14e22e80c5bf00'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '36219b250be9a8ccdc4111901df36162c44f73c2'
+          test "$(git -C private/site rev-parse HEAD)" = 'eb936154d8657a95d292391ee1563faddc6770a6'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '1ebcd2c1e6c2576d1cee8410a947ddad6d87e1bd'
           test "$(git -C private/market rev-parse HEAD)" = 'b811ba4ec94fa2bdcdb9e77d09bac9bd1364286a'
           root="$RUNNER_TEMP/k036-issue3"
           stage="$RUNNER_TEMP/d01-k036-cabinet-comparison"
@@ -142,8 +143,116 @@ jobs:
           assert.deepEqual(changed,["src/schemas/DomainSchemaRegistry.ts"]);
           console.log("D01_K036_SOURCE_REGRESSION_PARITY="+JSON.stringify({tests:candidate.numTotalTests,suites:candidate.numTotalTestSuites,changedInputs:changed.length,runtimeSha256:sha(join(st,"candidate.mjs"))}));
           JS
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+          path: original/core
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: c9d83058f0b84f150379038819f3db7c680ce537
+          token: ${{ secrets.DOMEN }}
+          path: private/assistant
+          persist-credentials: false
+      - name: Prepare locked original Learn Host inputs
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C "$GITHUB_WORKSPACE/original/core" rev-parse HEAD)" = 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+          test "$(git -C "$GITHUB_WORKSPACE/private/assistant" rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
+          npm ci --ignore-scripts --no-audit --no-fund >"$RUNNER_TEMP/d01-offline-site-npm.log" 2>&1 || { echo D01_OFFLINE_SITE_INSTALL=FAIL; exit 1; }
+      - name: Fetch exact owner-approved T3 0.4.4 artifact and verify both archive identities
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          outer="$RUNNER_TEMP/t3-044-owner-inputs.zip"
+          curl --fail --silent --show-error --location --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" -o "$outer" https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/16537559858/zip
+          printf '%s  %s\n' '3d452d512611c5f2c50cfac2903cba8dd6f5a8986c4c22753fa1ce36803c5a3a' "$outer" | sha256sum -c
+          unzip -p "$outer" platform-inputs.zip > "$RUNNER_TEMP/platform-inputs.zip"
+          printf '%s  %s\n' '9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb' "$RUNNER_TEMP/platform-inputs.zip" | sha256sum -c
+          unzip -p "$outer" candidate-receipt.json > "$RUNNER_TEMP/d01-044-receipt.json"
+          node -e 'const a=require(process.argv[1]);if(a.version!=="0.4.4"||a.sourceCommit!=="100dcb40bfb95fbdd495a6b91c92dbc379e6e035"||a.qualificationRun!==48812869587||a.archiveSha256!=="9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb"||a.manifestSha256!=="59960c6aed47a6aebbb55c9958c7282b70a7e13213a86c1ee715ea9ae37097c6"||a.privateDomainIncluded!==false||a.modelWeightsIncluded!==false||a.originalKernelReleaseAccepted!==true)process.exit(1)' "$RUNNER_TEMP/d01-044-receipt.json"
+          echo D01_T3_044_ORIGINAL_RECEIPT=PASS
+          rm -f "$RUNNER_TEMP/d01-044-receipt.json" "$outer"
+          echo D01_T3_044_OFFICIAL_INPUT=PASS
+      - name: Compile original T3 Host and retain released inputs
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -eu
+          archive="$RUNNER_TEMP/platform-inputs.zip"
+          npm run t3:platform:verify -- "$archive" >"$RUNNER_TEMP/d01-d08-verify.log" 2>&1 || { echo D01_D08_PLATFORM_VERIFY_FAILED; grep -Eo "D01_T3_PLATFORM_[A-Z0-9_]+" "$RUNNER_TEMP/d01-d08-verify.log" | sort -u | head -15 || true; exit 1; }
+          npm run t3:host:prepare -- "$GITHUB_WORKSPACE/original/core/packages/t3-core" "$RUNNER_TEMP/d01-t3-host" "$archive" "$GITHUB_WORKSPACE/private/assistant" >"$RUNNER_TEMP/d01-d08-host.log" 2>&1 || { echo D01_D08_HOST_BUILD_FAILED; grep -Eo '(D01_|T3_|LEARN_|ERR_)[A-Z0-9_]+|error TS[0-9]+|AssertionError|TypeError|ReferenceError|SyntaxError|ENOENT|MODULE_NOT_FOUND' "$RUNNER_TEMP/d01-d08-host.log" | sort -u | head -50 || true; exit 1; }
+          npm run t3:inputs:retain -- "$RUNNER_TEMP/d01-t3-host" "$archive" >"$RUNNER_TEMP/d01-d08-retain.log" 2>&1 || { echo D01_D08_RETAIN_FAILED; exit 1; }
+          echo D01_D08_ORIGINAL_HOST=PASS
+
+      - name: Build exact checked site with original verified Host
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          archive="$RUNNER_TEMP/platform-inputs.zip"
+          # Both variants have the same original Host and platform pins. Validate each retained input.
+          (cd private/site && npm run t3:inputs:retain -- "$RUNNER_TEMP/d01-t3-host" "$archive") >"$RUNNER_TEMP/d01-retain-site.log" 2>&1 || { echo D01_DESIGN_RETAIN_SITE=FAIL; exit 1; }
+          for variant in site; do
+            (
+              cd "private/$variant"
+              npm run build:product:t3 -- --hosting
+              npm run verify:hosting-dist
+              node -e 'const m=require("./dist/D01_SITE_BUILD_MANIFEST.json");if(m.platform.version!=="0.4.4")process.exit(1)'
+            ) >"$RUNNER_TEMP/d01-build-$variant.log" 2>&1 || { echo "D01_DESIGN_BUILD=$variant:FAIL"; grep -Eo '(D01_|T3_|LEARN_|ERR_)[A-Z0-9_]+|AssertionError|TypeError|ReferenceError|SyntaxError|ENOENT|MODULE_NOT_FOUND' "$RUNNER_TEMP/d01-build-$variant.log" | sort -u | head -35 || true; exit 1; }
+            echo "D01_DESIGN_BUILD=$variant:PASS"
+          done
+      - name: Install on a disposable offline snapshot and reopen the saved goal after browser restart
+        shell: bash
+        working-directory: private/site
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/d01-offline-browsers
+        run: |
+          set -euo pipefail
+          umask 077
+          core="$GITHUB_WORKSPACE/original/core/packages/t3-core"
+          if ! test -f "$core/node_modules/playwright/package.json"; then
+            (cd "$core" && npm ci --ignore-scripts --no-audit --no-fund) >"$RUNNER_TEMP/d01-offline-browser-npm.log" 2>&1 || { echo D01_OFFLINE_BROWSER_DEPS=FAIL; exit 1; }
+          fi
+          node "$core/node_modules/playwright/cli.js" install firefox >"$RUNNER_TEMP/d01-offline-browser.log" 2>&1 || { echo D01_OFFLINE_FIREFOX_INSTALL=FAIL; exit 1; }
+          if ! command -v certutil >/dev/null || ! command -v apache2 >/dev/null; then
+            sudo apt-get -qq update >"$RUNNER_TEMP/d01-offline-apt.log" 2>&1
+            sudo apt-get -qq install -y apache2 libnss3-tools >>"$RUNNER_TEMP/d01-offline-apt.log" 2>&1
+          fi
+          sudo a2enmod ssl headers rewrite setenvif mime filter deflate dir >"$RUNNER_TEMP/d01-offline-apache-modules.log" 2>&1
+          printf '127.0.0.1 learn.iwxa.ru\n' | sudo tee -a /etc/hosts >/dev/null
+          test "$(getent ahostsv4 learn.iwxa.ru | awk '{print $1}' | sort -u)" = 127.0.0.1
+          mkdir -m 700 "$GITHUB_WORKSPACE/private/offline-lab"
+          cp -a "$PWD/dist" "$GITHUB_WORKSPACE/private/offline-lab/dist"
+          tests="$PWD/scripts/experiments/marketops-validator"
+          runtime="$RUNNER_TEMP/d01-k036-cabinet-comparison/candidate.mjs"
+          runtime_sha="$(sha256sum "$runtime" | cut -d' ' -f1)"
+          node "$tests/stage-cabinet-offline-lab.mjs" --isolated-offline-lab-copy "$GITHUB_WORKSPACE/private/offline-lab/dist" "$runtime" "$runtime_sha"
+          snapshot="$(node -p 'require(process.argv[1]).version' "$GITHUB_WORKSPACE/private/offline-lab/dist/t3-offline-manifest.json")"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -keyout "$RUNNER_TEMP/d01-lab-ca.key" -out "$RUNNER_TEMP/d01-lab-ca.crt" -subj /CN=D01-Loopback-CI-CA -addext basicConstraints=critical,CA:TRUE >"$RUNNER_TEMP/d01-offline-tls.log" 2>&1
+          openssl req -newkey rsa:2048 -nodes -keyout "$RUNNER_TEMP/d01-tls.key" -out "$RUNNER_TEMP/d01-lab-server.csr" -subj /CN=learn.iwxa.ru >>"$RUNNER_TEMP/d01-offline-tls.log" 2>&1
+          printf 'subjectAltName=DNS:learn.iwxa.ru\nbasicConstraints=critical,CA:FALSE\nextendedKeyUsage=serverAuth\n' >"$RUNNER_TEMP/d01-lab-server.ext"
+          openssl x509 -req -in "$RUNNER_TEMP/d01-lab-server.csr" -CA "$RUNNER_TEMP/d01-lab-ca.crt" -CAkey "$RUNNER_TEMP/d01-lab-ca.key" -CAcreateserial -out "$RUNNER_TEMP/d01-tls.crt" -days 1 -extfile "$RUNNER_TEMP/d01-lab-server.ext" >>"$RUNNER_TEMP/d01-offline-tls.log" 2>&1
+          sudo iptables -t nat -A OUTPUT -d 127.0.0.1/32 -p tcp --dport 443 -j REDIRECT --to-ports 18443
+          bash "$GITHUB_WORKSPACE/public/tools/ci/serve_learn_apache.sh" offline-lab cache-policy >"$RUNNER_TEMP/d01-offline-apache.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; sudo iptables -t nat -D OUTPUT -d 127.0.0.1/32 -p tcp --dport 443 -j REDIRECT --to-ports 18443 || true' EXIT
+          ready=0
+          for i in $(seq 1 25); do
+            if curl -fsS --cacert "$RUNNER_TEMP/d01-lab-ca.crt" --noproxy '*' --resolve learn.iwxa.ru:443:127.0.0.1 --max-time 2 https://learn.iwxa.ru/workspace/ -o /dev/null 2>/dev/null; then ready=1; break; fi
+            if ! kill -0 "$server" 2>/dev/null; then break; fi
+            sleep 1
+          done
+          test "$ready" = 1 || { echo D01_OFFLINE_LOOPBACK=FAIL; exit 1; }
+          node "$tests/witness-cabinet-offline-candidate.mjs" --isolated-offline-cabinet "$core" "$snapshot" "$runtime_sha" "$RUNNER_TEMP/d01-lab-ca.crt"
       - name: Discard all private inputs and generated files
         if: always()
         run: |
-          rm -rf "$GITHUB_WORKSPACE/private" "$GITHUB_WORKSPACE/original-t2"
-          rm -rf "$RUNNER_TEMP"/k035 "$RUNNER_TEMP"/k036* "$RUNNER_TEMP"/d01-k036-cabinet-comparison
+          rm -rf "$GITHUB_WORKSPACE/private" "$GITHUB_WORKSPACE/original-t2" "$GITHUB_WORKSPACE/original"
+          rm -rf "$RUNNER_TEMP"/k035 "$RUNNER_TEMP"/k036* "$RUNNER_TEMP"/d01-k036-cabinet-comparison "$RUNNER_TEMP"/d01-offline-* "$RUNNER_TEMP"/d01-lab-* "$RUNNER_TEMP"/d01-tls.*
