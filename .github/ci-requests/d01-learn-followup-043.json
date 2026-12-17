@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d01-learn-followup-043",
+  "profile": "learn-043-apache-repeat-and-personal-firefox-no-artifacts",
+  "prepared_sha": "0b12751c7439f7c285510029a75a0efbd00878ec",
+  "revisions": {
+    "baseline": "6fdfb6a7d49018e9e0015a8e8ca680c9a9f2a050",
+    "site": "eaf05c833a956135d2a80dcb1e390e269a3af413",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
