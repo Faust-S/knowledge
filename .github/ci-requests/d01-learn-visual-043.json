@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d01-learn-visual-043",
+  "profile": "learn-043-firefox-visual-exact-elements-no-artifacts",
+  "prepared_sha": "01e79e243b4ebeffcb06891207c215bf55858f00",
+  "revisions": {
+    "baseline": "b5aa607c7681a37004bcfba82f1b912549f316c3",
+    "site": "7035baacb129e8ef8b0e32bf523dcc4a8143f335",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
