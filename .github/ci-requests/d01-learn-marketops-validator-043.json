@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d01-learn-marketops-validator-043",
+  "profile": "learn-043-marketops-validator-isolated-firefox",
+  "prepared_sha": "a8a427fb51a33a69695f6394f0add21ca9085f82",
+  "revisions": {
+    "site": "f8e95cffad0c37f015fce0d1ae789826f765d1a5"
+  }
+}
