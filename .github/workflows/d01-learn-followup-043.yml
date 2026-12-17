@@ -24,11 +24,11 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-followup-043 --profile learn-043-apache-repeat-and-personal-firefox-no-artifacts --revision baseline=6fdfb6a7d49018e9e0015a8e8ca680c9a9f2a050 --revision site=e3dccb7daa2239880cbf69edbfb2e5d90b6eb860 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-followup-043 --profile learn-043-apache-repeat-and-personal-firefox-no-artifacts --revision baseline=6fdfb6a7d49018e9e0015a8e8ca680c9a9f2a050 --revision site=eaf05c833a956135d2a80dcb1e390e269a3af413 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: e3dccb7daa2239880cbf69edbfb2e5d90b6eb860
+          ref: eaf05c833a956135d2a80dcb1e390e269a3af413
           path: private/site
           fetch-depth: 8
           persist-credentials: false
@@ -62,8 +62,8 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          test "$(git -C private/site rev-parse HEAD)" = e3dccb7daa2239880cbf69edbfb2e5d90b6eb860
-          test "$(git -C private/site rev-parse HEAD^{tree})" = 641230f69a2cbc7a2274cc723f3745737dbdc16c
+          test "$(git -C private/site rev-parse HEAD)" = eaf05c833a956135d2a80dcb1e390e269a3af413
+          test "$(git -C private/site rev-parse HEAD^{tree})" = 103616d011e6c9642a9fd9453e8fe9f5dc08b48c
           test "$(git -C private/baseline rev-parse HEAD)" = 6fdfb6a7d49018e9e0015a8e8ca680c9a9f2a050
           test "$(git -C original/core rev-parse HEAD)" = 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
           test "$(git -C private/assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
@@ -205,6 +205,8 @@ jobs:
             if ! apache_start "$mode"; then
               if grep -q '^D01_APACHE_CONFIG=FAIL' "$RUNNER_TEMP/d01-apache-$variant.log"; then echo D01_APACHE_CONFIG=FAIL; fi
               if [ -f "$RUNNER_TEMP/d01-repeat-apache.log" ]; then
+                if grep -F "$GITHUB_WORKSPACE/private/$variant/dist/.htaccess:" "$RUNNER_TEMP/d01-repeat-apache.log" | grep -q 'not allowed here'; then echo D01_APACHE_FAILURE_SCOPE=root; fi
+                if grep -F "$GITHUB_WORKSPACE/private/$variant/dist/practice/.htaccess:" "$RUNNER_TEMP/d01-repeat-apache.log" | grep -q 'not allowed here'; then echo D01_APACHE_FAILURE_SCOPE=practice; fi
                 grep -Eio 'AH[0-9]{5}|(Options|DirectoryIndex|RewriteEngine|RewriteRule|RewriteCond|ErrorDocument|AddType|AddOutputFilterByType|SetEnvIf|Header|<IfModule|<FilesMatch) not allowed here|Request exceeded the limit|Options FollowSymLinks|Cannot serve directory|Syntax error|Permission denied' "$RUNNER_TEMP/d01-repeat-apache.log" | sort -u | sed 's/^/D01_APACHE_DIAGNOSTIC=/' || true
               fi
               echo "D01_APACHE_ORIGIN=$variant:full:FAIL"
