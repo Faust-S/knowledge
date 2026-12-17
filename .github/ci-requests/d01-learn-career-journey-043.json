@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d01-learn-career-journey-043",
+  "profile": "learn-043-career-journey-no-artifacts",
+  "prepared_sha": "d947a4f2bd895ebf61caf73df1fba9dc89acdc5b",
+  "revisions": {
+    "site": "13e6382aefeee9e7793d6cef9191fe6f95f045a4",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
