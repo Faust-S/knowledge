@@ -13,6 +13,7 @@ ServerName learn.iwxa.ru
 Listen 127.0.0.1:18443
 PidFile "$tmp/d01-repeat-apache.pid"
 ErrorLog "$tmp/d01-repeat-apache.log"
+LogLevel warn
 DefaultRuntimeDir "$tmp"
 IncludeOptional /etc/apache2/mods-enabled/*.load
 TypesConfig /etc/mime.types
@@ -25,7 +26,7 @@ Group $(id -gn)
     SSLCertificateKeyFile "$tmp/d01-tls.key"
     DocumentRoot "$root"
     <Directory "$root">
-        Options +FollowSymLinks
+        Options FollowSymLinks
         AllowOverride All
         Require all granted
     </Directory>

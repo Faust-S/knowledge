@@ -159,20 +159,50 @@ jobs:
           server=
           trap 'if [ -n "$server" ]; then kill "$server" 2>/dev/null || true; fi; kill "$driver" 2>/dev/null || true; sudo iptables -t nat -D OUTPUT -d 127.0.0.1/32 -p tcp --dport 443 -j REDIRECT --to-ports 18443 || true' EXIT
           rc=0
+          pushd "$GITHUB_WORKSPACE/private/site" >/dev/null
+          node --input-type=module >"$RUNNER_TEMP/d01-career-server.log" 2>&1 <<'JS' &
+          import {inspectProduct,serveProduct} from './scripts/serve.mjs';
+          import {resolve} from 'node:path';
+          import {readFileSync} from 'node:fs';
+          const product=inspectProduct(resolve('dist'));
+          if(product.origin.origin!=='https://learn.iwxa.ru'||product.platform!=='t3')throw Error('D01_ORIGIN');
+          await serveProduct({...product,transport:{https:true,host:'127.0.0.1',port:18443,key:readFileSync(process.env.RUNNER_TEMP+'/d01-tls.key'),cert:readFileSync(process.env.RUNNER_TEMP+'/d01-tls.crt')}});
+          JS
+          server=$!
+          ready=0
+          for i in $(seq 1 15); do
+            if curl -fsSk --noproxy '*' --resolve learn.iwxa.ru:443:127.0.0.1 --max-time 2 https://learn.iwxa.ru/ -o /dev/null 2>/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          if [ "$ready" = 1 ]; then
+            python3 scripts/witness-career-personal-firefox.py --isolated-loopback --manifest-sha256 "$(sha256sum dist/D01_SITE_BUILD_MANIFEST.json | cut -d' ' -f1)" || rc=1
+          else
+            echo D01_CAREER_SERVER=FAIL
+            rc=1
+          fi
+          kill "$server" 2>/dev/null || true
+          wait "$server" 2>/dev/null || true
+          server=
+          popd >/dev/null
           for variant in baseline site; do
             bash "$GITHUB_WORKSPACE/ci-harness/tools/ci/serve_learn_apache.sh" "$variant" >"$RUNNER_TEMP/d01-apache-$variant.log" 2>&1 &
             server=$!
             ready=0
-            for i in $(seq 1 30); do
+            for i in $(seq 1 8); do
               if curl -fsSk --noproxy '*' --resolve learn.iwxa.ru:443:127.0.0.1 --max-time 3 https://learn.iwxa.ru/practice/ -o /dev/null; then ready=1; break; fi
               if ! kill -0 "$server" 2>/dev/null; then break; fi
               sleep 1
             done
-            test "$ready" = 1 || { if grep -q '^D01_APACHE_CONFIG=FAIL' "$RUNNER_TEMP/d01-apache-$variant.log"; then echo D01_APACHE_CONFIG=FAIL; fi; echo "D01_APACHE_ORIGIN=$variant:FAIL"; exit 1; }
-            echo "D01_APACHE_ORIGIN=$variant:PASS"
-            python3 "$GITHUB_WORKSPACE/private/site/scripts/witness-practice-repeat-firefox.py" "$variant" --isolated-loopback || rc=1
-            if [ "$variant" = site ]; then
-              (cd "$GITHUB_WORKSPACE/private/site" && python3 scripts/witness-career-personal-firefox.py --isolated-loopback --manifest-sha256 "$(sha256sum dist/D01_SITE_BUILD_MANIFEST.json | cut -d' ' -f1)") || rc=1
+            if [ "$ready" != 1 ]; then
+              if grep -q '^D01_APACHE_CONFIG=FAIL' "$RUNNER_TEMP/d01-apache-$variant.log"; then echo D01_APACHE_CONFIG=FAIL; fi
+              if [ -f "$RUNNER_TEMP/d01-repeat-apache.log" ]; then
+                grep -Eo 'AH[0-9]{5}|Invalid command|not allowed here|Request exceeded the limit|Options FollowSymLinks|Cannot serve directory|Syntax error|No such file|Permission denied|not defined|mutually exclusive|Bad flag delimiters' "$RUNNER_TEMP/d01-repeat-apache.log" | sort -u | sed 's/^/D01_APACHE_DIAGNOSTIC=/' || true
+              fi
+              echo "D01_APACHE_ORIGIN=$variant:FAIL"
+              rc=1
+            else
+              echo "D01_APACHE_ORIGIN=$variant:PASS"
+              python3 "$GITHUB_WORKSPACE/private/site/scripts/witness-practice-repeat-firefox.py" "$variant" --isolated-loopback || rc=1
             fi
             kill "$server" 2>/dev/null || true
             wait "$server" 2>/dev/null || true
