@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d01-learn-unified-career-043",
+  "profile": "learn-043-unified-career-no-artifacts",
+  "prepared_sha": "b6714a630702f5378078cf5b2f479f1d8682efc9",
+  "revisions": {
+    "site": "8b1a13404c6081b56b2c6267e745fb8476fd22f1",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
