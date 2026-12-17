@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d01-learn-public-wording-043",
+  "profile": "learn-043-public-copy-verified-no-artifacts",
+  "prepared_sha": "ce5edc6f48374c95eb81b0c36fbbc0180f528ca7",
+  "revisions": {
+    "site": "89d8c7a46053e98158209ed80db52d1e88123d0e",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
