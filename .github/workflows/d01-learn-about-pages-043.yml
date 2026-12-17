@@ -24,11 +24,11 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-about-pages-043 --profile learn-043-about-pages-and-legal-preview-no-artifacts --revision site=534dc08ecae2e28776b0164f577e382340b579f8 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-about-pages-043 --profile learn-043-about-pages-and-legal-preview-no-artifacts --revision site=7aae8bfb70cb1d91e4b62bdd6148e0a0b8343ed8 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 534dc08ecae2e28776b0164f577e382340b579f8
+          ref: 7aae8bfb70cb1d91e4b62bdd6148e0a0b8343ed8
           path: private/site
           fetch-depth: 8
           persist-credentials: false
@@ -54,8 +54,8 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          test "$(git -C private/site rev-parse HEAD)" = 534dc08ecae2e28776b0164f577e382340b579f8
-          test "$(git -C private/site rev-parse HEAD^{tree})" = ba2d02ae07835b24d835c5f133e7cfffd7f9a761
+          test "$(git -C private/site rev-parse HEAD)" = 7aae8bfb70cb1d91e4b62bdd6148e0a0b8343ed8
+          test "$(git -C private/site rev-parse HEAD^{tree})" = a732e7949b989e68d07e778c92d8d403a0934ea7
           test "$(git -C original/core rev-parse HEAD)" = 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
           test "$(git -C private/assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
           command -v firefox >/dev/null
@@ -139,7 +139,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node --test scripts/unified/about-topics.test.mjs scripts/unified/native-pages.test.mjs scripts/test-learn-navigation.mjs scripts/legal-review/legal.test.mjs scripts/legal-review/release.test.mjs scripts/legal-review/public-copy.test.mjs scripts/legal-review/qualification.test.mjs >"$RUNNER_TEMP/d01-about-scoped.log" 2>&1 || { echo D01_ABOUT_SCOPED=FAIL; grep -E '^(not ok|# (tests|pass|fail))' "$RUNNER_TEMP/d01-about-scoped.log" | head -50 || true; exit 1; }
+          node --test scripts/unified/about-topics.test.mjs scripts/test-learn-assistant-skills.mjs scripts/unified/native-pages.test.mjs scripts/test-learn-navigation.mjs scripts/legal-review/legal.test.mjs scripts/legal-review/release.test.mjs scripts/legal-review/public-copy.test.mjs scripts/legal-review/qualification.test.mjs >"$RUNNER_TEMP/d01-about-scoped.log" 2>&1 || { echo D01_ABOUT_SCOPED=FAIL; grep -E '^(not ok|# (tests|pass|fail))' "$RUNNER_TEMP/d01-about-scoped.log" | head -50 || true; exit 1; }
           grep -E '^# (tests|pass|fail)' "$RUNNER_TEMP/d01-about-scoped.log"
           echo D01_ABOUT_SCOPED=PASS
       - name: Verify an approval-gated policy using a disposable synthetic profile
