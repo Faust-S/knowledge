@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d01-learn-whole-and-parts-043",
+  "profile": "learn-043-whole-and-parts-no-artifacts",
+  "prepared_sha": "4d963dc697bb08ac4d2eec239fc3c4ab9cd62bc1",
+  "revisions": {
+    "site": "62b154d00ba39bad1c43b3183e50d8fbc3f7ada4",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
