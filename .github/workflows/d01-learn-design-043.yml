@@ -24,11 +24,11 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-design-043 --profile learn-043-firefox-design-perf-no-artifacts --revision baseline=b5aa607c7681a37004bcfba82f1b912549f316c3 --revision site=e19fc0407506d0390b2919c6939f13d4bc0689e6 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-design-043 --profile learn-043-firefox-design-perf-no-artifacts --revision baseline=b5aa607c7681a37004bcfba82f1b912549f316c3 --revision site=7035baacb129e8ef8b0e32bf523dcc4a8143f335 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: e19fc0407506d0390b2919c6939f13d4bc0689e6
+          ref: 7035baacb129e8ef8b0e32bf523dcc4a8143f335
           path: private/site
           fetch-depth: 8
           persist-credentials: false
@@ -62,8 +62,8 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          test "$(git -C private/site rev-parse HEAD)" = e19fc0407506d0390b2919c6939f13d4bc0689e6
-          test "$(git -C private/site rev-parse HEAD^{tree})" = 14f452e1dbc1e714554b006d0b226aaa0dbc3e4e
+          test "$(git -C private/site rev-parse HEAD)" = 7035baacb129e8ef8b0e32bf523dcc4a8143f335
+          test "$(git -C private/site rev-parse HEAD^{tree})" = f01fcbe9331fa545f3104d8e74fc425cca4745cc
           test "$(git -C private/baseline rev-parse HEAD)" = b5aa607c7681a37004bcfba82f1b912549f316c3
           test "$(git -C original/core rev-parse HEAD)" = 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
           test "$(git -C private/assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
