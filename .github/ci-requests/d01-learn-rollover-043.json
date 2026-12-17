@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d01-learn-rollover-043",
+  "profile": "learn-043-firefox-practice-version-switch-no-artifacts",
+  "prepared_sha": "28ced2e12fc77b826b4ca08227790eb4552cbe7a",
+  "revisions": {
+    "baseline": "6fdfb6a7d49018e9e0015a8e8ca680c9a9f2a050",
+    "site": "bab26efc9d79c2b09fe0fd421be072a89929d204",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
