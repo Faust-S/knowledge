@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d01-learn-cabinet-trace-043",
+  "profile": "learn-043-cabinet-guest-and-saved-startup-trace",
+  "prepared_sha": "24f21505b08d18c4386424e5723d57bd9304f0fc",
+  "revisions": {
+    "site": "0cf0da9d3450b817992ad468a30a458ce11d4c91",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
