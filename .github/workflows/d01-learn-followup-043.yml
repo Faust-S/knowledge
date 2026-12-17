@@ -122,7 +122,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node --test scripts/test-practice-cache.mjs scripts/test-practice-catalog-view.mjs scripts/test-career-deferred-resources.mjs scripts/test-career-workbench.mjs scripts/test-career-learning-navigation.mjs scripts/test-learn-t3-hosting.mjs >"$RUNNER_TEMP/d01-followup-unit.log" 2>&1 || { echo D01_FOLLOWUP_UNIT=FAIL; grep -Eo '(D01_|T3_|LEARN_|ERR_)[A-Z0-9_]+|AssertionError|TypeError|ReferenceError|SyntaxError|ENOENT|MODULE_NOT_FOUND' "$RUNNER_TEMP/d01-followup-unit.log" | sort -u | head -30 || true; exit 1; }
+          node --test --test-reporter=tap scripts/test-practice-cache.mjs scripts/test-practice-catalog-view.mjs scripts/test-career-deferred-resources.mjs scripts/test-career-workbench.mjs scripts/test-career-learning-navigation.mjs scripts/test-learn-t3-hosting.mjs >"$RUNNER_TEMP/d01-followup-unit.log" 2>&1 || { echo D01_FOLLOWUP_UNIT=FAIL; grep -Eo '(D01_|T3_|LEARN_|ERR_)[A-Z0-9_]+|AssertionError|TypeError|ReferenceError|SyntaxError|ENOENT|MODULE_NOT_FOUND' "$RUNNER_TEMP/d01-followup-unit.log" | sort -u | head -30 || true; exit 1; }
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-followup-unit.log"
           python3 - <<'PYCODE'
           from pathlib import Path
@@ -132,6 +132,13 @@ jobs:
           def content(variant):
               return {x.name:hashlib.sha256(x.read_bytes()).digest() for x in (root/variant/"dist/practice/assets-r6-clean").glob("*.js") if pattern.fullmatch(x.name)}
           base,site=content("baseline"),content("site")
+          def immutable_r5(variant):
+              tree=root/variant/"dist"
+              return {p.relative_to(tree).as_posix():hashlib.sha256(p.read_bytes()).digest() for p in tree.glob("**/assets-r5/*.js") if pattern.fullmatch(p.name)}
+          r5b,r5s=immutable_r5("baseline"),immutable_r5("site")
+          if not r5b or not r5s or any(r5b[x]!=r5s[x] for x in r5b.keys() & r5s.keys()):
+              print("D01_EXISTING_IMMUTABLE_URL_BYTES=FAIL");raise SystemExit(1)
+          print("D01_EXISTING_IMMUTABLE_URL_BYTES=PASS")
           if not base or not site or any(base[x]!=site[x] for x in base.keys() & site.keys()):
               print("D01_REPEAT_URL_BYTES=FAIL");raise SystemExit(1)
           print("D01_REPEAT_URL_BYTES=PASS")
