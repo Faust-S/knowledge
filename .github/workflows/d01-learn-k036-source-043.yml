@@ -1,0 +1,149 @@
+name: D01 Learn 0.4.3 isolated Kernel source verification
+on:
+  push:
+    branches: ['ci/once/d01-learn-k036-source-043/**']
+    paths: ['.github/ci-requests/d01-learn-k036-source-043.json']
+permissions:
+  contents: read
+concurrency:
+  group: d01-learn-k036-source-043
+  cancel-in-progress: false
+jobs:
+  compare:
+    if: github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      npm_config_registry: https://registry.npmjs.org
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+          path: public
+      - name: Verify immutable CI request
+        working-directory: public
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-k036-source-043 --profile learn-043-k036-source-cabinet-parity-no-artifacts --revision originalT2=9c64951cd78411283e8a416641c36d71e169fc1d --revision site=b92e2e66a46b949fa78e2ca3ed14e22e80c5bf00 --revision market=b811ba4ec94fa2bdcdb9e77d09bac9bd1364286a
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T2
+          ref: '9c64951cd78411283e8a416641c36d71e169fc1d'
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          fetch-depth: 1
+          path: original-t2
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/learn.iwxa.ru
+          ref: 'b92e2e66a46b949fa78e2ca3ed14e22e80c5bf00'
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          fetch-depth: 1
+          path: private/site
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/market-ops.ru
+          ref: 'b811ba4ec94fa2bdcdb9e77d09bac9bd1364286a'
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          fetch-depth: 1
+          path: private/market
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Reconstruct the exact original accepted Kernel without changing T2
+        working-directory: original-t2/t2/current/final-successor/canonical-source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '9c64951cd78411283e8a416641c36d71e169fc1d'
+          {
+            npm run materialize:k035:atomic-successor -- ../canonical-source-inputs/k035-rc20/SOURCE_AUTHORITY.json ../../../.. "$RUNNER_TEMP/k035"
+            node scripts/materialize-k036-atomic-graph-qualified.mjs "$RUNNER_TEMP/k035" "$RUNNER_TEMP/k036"
+            node scripts/create-k036-import-time-candidate.mjs "$RUNNER_TEMP/k036" "$RUNNER_TEMP/k036-time"
+            node scripts/create-k036-same-store-history-candidate.mjs "$RUNNER_TEMP/k036-time" "$RUNNER_TEMP/k036-issue3"
+          } > "$RUNNER_TEMP/k036-materialize.log" 2>&1 || { echo K036_EXACT_SOURCE_MATERIALIZATION=FAIL; exit 1; }
+          echo K036_EXACT_SOURCE_MATERIALIZATION=PASS
+      - name: Compile both temporary source variants and compare existing Kernel tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git -C private/site rev-parse HEAD)" = 'b92e2e66a46b949fa78e2ca3ed14e22e80c5bf00'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '36219b250be9a8ccdc4111901df36162c44f73c2'
+          test "$(git -C private/market rev-parse HEAD)" = 'b811ba4ec94fa2bdcdb9e77d09bac9bd1364286a'
+          root="$RUNNER_TEMP/k036-issue3"
+          stage="$RUNNER_TEMP/d01-k036-cabinet-comparison"
+          helper="$GITHUB_WORKSPACE/public/tools/ci/t3-041-original-k036-build.mjs"
+          tests="$GITHUB_WORKSPACE/private/site/scripts/experiments/marketops-validator"
+          mkdir -m 700 "$stage"
+          node "$helper" prepare "$root" "$GITHUB_WORKSPACE/public/packages/t3-core/qualified-runtime-source/k036-security-20261204"
+          cd "$root"
+          npm ci --ignore-scripts --include=dev --no-audit --no-fund >"$stage/install.log" 2>&1 || { echo D01_K036_INSTALL=FAIL; exit 1; }
+          build(){
+            local variant="$1"
+            npm run typecheck >"$stage/$variant-typecheck.log" 2>&1 || { echo "D01_K036_TYPECHECK=$variant:FAIL"; grep -Eo 'error TS[0-9]+|EXACT_[A-Z_]+' "$stage/$variant-typecheck.log" | sort -u | head -12 || true; exit 1; }
+            npm run build >"$stage/$variant-build.log" 2>&1 || { echo "D01_K036_BUILD=$variant:FAIL"; grep -Eo 'error TS[0-9]+|Error: [A-Z][A-Z0-9_]+' "$stage/$variant-build.log" | sort -u | head -12 || true; exit 1; }
+            echo "D01_K036_BUILD=$variant:PASS"
+            cp dist/_iwxa/runtime/0.3.6/runtime.js "$stage/$variant.mjs"
+          }
+          verify_release_controls(){
+            printf '%s  %s\n' \
+              'f38f9e716dab71b37b41d74864a55f69d064eacb85ed8a43adbd234376f30126' dist/_iwxa/loader.js \
+              '457fee8f254eb061b9184c5bfcaeb31a3348c8f8b9fc9eee4755eb6bab16eba9' dist/_iwxa/validator.js \
+              '862e003a1b932e7ba20fa06a950404b4c565258e80c77365902b8e718847ee13' dist/_iwxa/current.json | sha256sum -c --quiet
+          }
+          regressions(){
+            local variant="$1" rc=0
+            node node_modules/vitest/vitest.mjs run --config vitest.config.ts --fileParallelism=false --reporter=json --outputFile="$stage/$variant.json" \
+              tests/same-store-event-history.test.ts tests/import-commit-atomicity.test.ts tests/atomic-object-graph.test.ts \
+              tests/config-validator.test.ts tests/domain-config.test.ts tests/canonical-validator-parity.test.ts tests/schema-self-validation.test.ts \
+              tests/passport-validator.test.ts tests/domain-schema-registry.test.ts tests/capability-grant04-validation.test.ts \
+              tests/capability-negative-boundaries.test.ts tests/capability-import-authorization.test.ts tests/capability-authorization.test.ts \
+              tests/negative/permissions.test.ts tests/negative/import-scope.test.ts tests/hard-gate-scoped-api.test.ts \
+              tests/import-negative.test.ts tests/import-safety.test.ts tests/import-selection-integrity.test.ts tests/t2/import.embedded-schemas.test.ts \
+              tests/round-trip.test.ts tests/export.test.ts tests/workspace-lifecycle-export.test.ts tests/local-store.test.ts \
+              >"$stage/$variant-tests.log" 2>&1 || rc="$?"
+            echo "D01_K036_TEST_VARIANT=$variant"
+            test -s "$stage/$variant.json" || { echo D01_K036_REPORT_MISSING; exit 1; }
+            node "$helper" tests "$stage/$variant.json"
+            test "$rc" -eq 0
+          }
+          build original
+          verify_release_controls
+          printf '%s  %s\n' '6faf7e4f8d2b0d986d3113e11a039ffa934d086735524bc59400e2ae387aac75' "$stage/original.mjs" | sha256sum -c --quiet || { echo D01_K036_ORIGINAL_RUNTIME_REPRODUCTION=FAIL; exit 1; }
+          echo D01_K036_ORIGINAL_RUNTIME_REPRODUCTION=PASS
+          node "$helper" verify "$root"
+          regressions original
+          node "$tests/apply-learn-career-validator-source-candidate.mjs" --isolated-source-copy "$root" >"$stage/patch.log" 2>&1 || { echo D01_K036_SOURCE_PATCH=FAIL; grep -Eo 'EXACT_[A-Z_]+|ORIGINAL_SOURCE_FILE_DIGEST|GUARD_FINGERPRINT_UNIQUE|ONLY_TEMPORARY_MATERIALIZED_INPUT' "$stage/patch.log" | sort -u | head -12 || true; exit 1; }
+          cat "$stage/patch.log"
+          build candidate
+          verify_release_controls
+          if cmp -s "$stage/original.mjs" "$stage/candidate.mjs"; then echo D01_K036_SOURCE_CANDIDATE_UNCHANGED; exit 1; fi
+          node "$tests/check-source-built-cabinet-parity.mjs" "$stage" "$GITHUB_WORKSPACE/private/site" "$GITHUB_WORKSPACE/private/market" >"$stage/parity.log" 2>&1 || { echo D01_K036_SOURCE_PARITY=FAIL; grep -Eo 'EXACT_[A-Z_]+|PRODUCER_[A-Z_]+|NORMALIZED_[A-Z_]+|TypeError|ReferenceError|SyntaxError|AssertionError' "$stage/parity.log" | sort -u | head -12 || true; exit 1; }
+          cat "$stage/parity.log"
+          regressions candidate
+          node --input-type=module - "$stage" <<'JS'
+          import assert from "node:assert/strict";
+          import {readFileSync,realpathSync} from "node:fs";
+          import {createHash} from "node:crypto";
+          import {join} from "node:path";
+          const root=realpathSync(process.cwd()),tmp=process.env.RUNNER_TEMP,st=process.argv[2];
+          const read=p=>JSON.parse(readFileSync(p,"utf8"));
+          const sha=p=>createHash("sha256").update(readFileSync(p)).digest("hex");
+          const original=read(join(st,"original.json")), candidate=read(join(st,"candidate.json"));
+          const results=r=>r.testResults.flatMap(s=>(s.assertionResults??[]).map(a=>[s.name,a.fullName,a.status])).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
+          assert.equal(original.success,true);assert.equal(candidate.success,true);
+          assert.ok(original.numTotalTests>=170);
+          assert.deepEqual(results(candidate),results(original));
+          const data=read(join(tmp,"k036-security-source-files.json"));
+          const changed=data.filter(r=>sha(join(root,r.path))!==r.sha256).map(r=>r.path);
+          assert.deepEqual(changed,["src/schemas/DomainSchemaRegistry.ts"]);
+          console.log("D01_K036_SOURCE_REGRESSION_PARITY="+JSON.stringify({tests:candidate.numTotalTests,suites:candidate.numTotalTestSuites,changedInputs:changed.length,runtimeSha256:sha(join(st,"candidate.mjs"))}));
+          JS
+      - name: Discard all private inputs and generated files
+        if: always()
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/private" "$GITHUB_WORKSPACE/original-t2"
+          rm -rf "$RUNNER_TEMP"/k035 "$RUNNER_TEMP"/k036* "$RUNNER_TEMP"/d01-k036-cabinet-comparison
