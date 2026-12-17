@@ -24,11 +24,11 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-rollover-043 --profile learn-043-firefox-practice-version-switch-no-artifacts --revision baseline=6fdfb6a7d49018e9e0015a8e8ca680c9a9f2a050 --revision site=0d27b79e23b8c03ce1d041f5fb5d69a8b82cdaf5 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-rollover-043 --profile learn-043-firefox-practice-version-switch-no-artifacts --revision baseline=6fdfb6a7d49018e9e0015a8e8ca680c9a9f2a050 --revision site=bab26efc9d79c2b09fe0fd421be072a89929d204 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 0d27b79e23b8c03ce1d041f5fb5d69a8b82cdaf5
+          ref: bab26efc9d79c2b09fe0fd421be072a89929d204
           path: private/site
           fetch-depth: 8
           persist-credentials: false
@@ -62,8 +62,8 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          test "$(git -C private/site rev-parse HEAD)" = 0d27b79e23b8c03ce1d041f5fb5d69a8b82cdaf5
-          test "$(git -C private/site rev-parse HEAD^{tree})" = ae8bef131b8b133aae03e26d7f8f07826c36ae3c
+          test "$(git -C private/site rev-parse HEAD)" = bab26efc9d79c2b09fe0fd421be072a89929d204
+          test "$(git -C private/site rev-parse HEAD^{tree})" = 67482b2672d5c1e257afeb13c17a145c3ff6fb22
           test "$(git -C private/baseline rev-parse HEAD)" = 6fdfb6a7d49018e9e0015a8e8ca680c9a9f2a050
           test "$(git -C original/core rev-parse HEAD)" = 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
           test "$(git -C private/assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
@@ -142,7 +142,7 @@ jobs:
           done
           test "$ready" = 1 || { echo D01_ROLLOVER_ORIGIN=FAIL; grep -Eo 'ROLLOVER_WITNESS_[A-Z_]+|MODULE_NOT_FOUND|SyntaxError|ReferenceError|TypeError|EADDRINUSE|ENOENT' "$RUNNER_TEMP/d01-roll-origin.log" | sort -u || true; exit 1; }
           echo D01_ROLLOVER_ORIGIN=PASS
-          python3 scripts/witness-practice-rollover-firefox.py --isolated-loopback --state "$RUNNER_TEMP/d01-roll-state" --trace "$RUNNER_TEMP/d01-roll-events"
+          python3 scripts/witness-practice-rollover-firefox.py --case draft --isolated-loopback --state "$RUNNER_TEMP/d01-roll-state" --trace "$RUNNER_TEMP/d01-roll-events"
       - name: Discard private files, browser state and staging diagnostics
         if: always()
         shell: bash
