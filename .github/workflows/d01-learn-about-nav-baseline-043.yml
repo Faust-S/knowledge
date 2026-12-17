@@ -18,7 +18,7 @@ jobs:
           persist-credentials: false
       - name: Verify explicit immutable request
         working-directory: public
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-about-nav-baseline-043 --profile learn-043-about-navigation-baseline-compare --revision baseline=a0d4935b3fe0fb5f8a3f239c50e6574203462c3a --revision site=9b1c40bece356da3628e8d80ce48ad4766a43772
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-about-nav-baseline-043 --profile learn-043-about-navigation-baseline-compare --revision baseline=a0d4935b3fe0fb5f8a3f239c50e6574203462c3a --revision site=963780ef1ebcaca97df96915f245de4b3e1e51b4
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
@@ -30,7 +30,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: '9b1c40bece356da3628e8d80ce48ad4766a43772'
+          ref: '963780ef1ebcaca97df96915f245de4b3e1e51b4'
           path: private/site
           fetch-depth: 1
           persist-credentials: false
@@ -44,7 +44,7 @@ jobs:
           set -euo pipefail
           umask 077
           test "$(git -C private/base rev-parse HEAD)" = 'a0d4935b3fe0fb5f8a3f239c50e6574203462c3a'
-          test "$(git -C private/site rev-parse HEAD)" = '9b1c40bece356da3628e8d80ce48ad4766a43772'
+          test "$(git -C private/site rev-parse HEAD)" = '963780ef1ebcaca97df96915f245de4b3e1e51b4'
           (cd private/base && npm ci --ignore-scripts --no-audit --no-fund) >"$RUNNER_TEMP/d01-nav-base-install.log" 2>&1 &
           a=$!
           (cd private/site && npm ci --ignore-scripts --no-audit --no-fund) >"$RUNNER_TEMP/d01-nav-site-install.log" 2>&1 &
