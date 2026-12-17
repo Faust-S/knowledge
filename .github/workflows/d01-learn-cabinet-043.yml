@@ -1,4 +1,4 @@
-name: D01 Learn 0.4.3 real saved Cabinet readiness in Firefox
+name: D01 Learn 0.4.3 Cabinet saved-data and projection comparison
 on:
   push:
     branches:
@@ -24,12 +24,20 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-cabinet-043 --profile learn-043-cabinet-firefox-first-and-repeat-no-artifacts --revision site=d23864b7c3842c51a790dd26eaa7d9da11ade29b --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-cabinet-043 --profile learn-043-cabinet-firefox-first-and-repeat-no-artifacts --revision baseline=d23864b7c3842c51a790dd26eaa7d9da11ade29b --revision site=2de8d787c183721e9c772096000d815eed5234e8 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/learn.iwxa.ru
+          ref: 2de8d787c183721e9c772096000d815eed5234e8
+          path: private/site
+          fetch-depth: 8
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
           ref: d23864b7c3842c51a790dd26eaa7d9da11ade29b
-          path: private/site
+          path: private/baseline
           fetch-depth: 8
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -54,13 +62,14 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          test "$(git -C private/site rev-parse HEAD)" = d23864b7c3842c51a790dd26eaa7d9da11ade29b
-          test "$(git -C private/site rev-parse HEAD^{tree})" = 322b898a70777d735e2d152025d2b7d986b22696
+          test "$(git -C private/site rev-parse HEAD)" = 2de8d787c183721e9c772096000d815eed5234e8
+          test "$(git -C private/site rev-parse HEAD^{tree})" = c2054d9dea03223e1e2e1c5d4158a3be84ecf6a3
+          test "$(git -C private/baseline rev-parse HEAD)" = d23864b7c3842c51a790dd26eaa7d9da11ade29b
           test "$(git -C original/core rev-parse HEAD)" = 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
           test "$(git -C private/assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
           command -v firefox >/dev/null
           command -v geckodriver >/dev/null
-          for variant in site; do
+          for variant in baseline site; do
             (cd "private/$variant" && npm ci --ignore-scripts --no-audit --no-fund) >"$RUNNER_TEMP/d01-npm-$variant.log" 2>&1 || { echo D01_NPM=FAIL; exit 1; }
           done
           echo D01_DESIGN_INPUTS=PASS
@@ -81,7 +90,7 @@ jobs:
           rm -f "$RUNNER_TEMP/d01-044-receipt.json" "$outer"
           echo D01_T3_044_OFFICIAL_INPUT=PASS
       - name: Compile original T3 Host and retain released inputs
-        working-directory: private/site
+        working-directory: private/baseline
         shell: bash
         run: |
           set -eu
@@ -91,7 +100,7 @@ jobs:
           npm run t3:inputs:retain -- "$RUNNER_TEMP/d01-t3-host" "$archive" >"$RUNNER_TEMP/d01-d08-retain.log" 2>&1 || { echo D01_D08_RETAIN_FAILED; exit 1; }
           echo D01_D08_ORIGINAL_HOST=PASS
 
-      - name: Build exact Cabinet candidate with original verified Host
+      - name: Build both variants with the original verified Host
         shell: bash
         run: |
           set -euo pipefail
@@ -99,7 +108,7 @@ jobs:
           archive="$RUNNER_TEMP/platform-inputs.zip"
           # Both variants have the same original Host and platform pins. Validate each retained input.
           (cd private/site && npm run t3:inputs:retain -- "$RUNNER_TEMP/d01-t3-host" "$archive") >"$RUNNER_TEMP/d01-retain-site.log" 2>&1 || { echo D01_DESIGN_RETAIN_SITE=FAIL; exit 1; }
-          for variant in site; do
+          for variant in baseline site; do
             (
               cd "private/$variant"
               npm run build:product:t3 -- --hosting
@@ -108,6 +117,15 @@ jobs:
             ) >"$RUNNER_TEMP/d01-build-$variant.log" 2>&1 || { echo "D01_DESIGN_BUILD=$variant:FAIL"; grep -Eo '(D01_|T3_|LEARN_|ERR_)[A-Z0-9_]+|AssertionError|TypeError|ReferenceError|SyntaxError|ENOENT|MODULE_NOT_FOUND' "$RUNNER_TEMP/d01-build-$variant.log" | sort -u | head -35 || true; exit 1; }
             echo "D01_DESIGN_BUILD=$variant:PASS"
           done
+      - name: Verify Cabinet data semantics and time the isolated loaded projection
+        shell: bash
+        working-directory: private/site
+        run: |
+          set -euo pipefail
+          node --test --test-reporter=tap scripts/test-study-daily-time.mjs scripts/test-study-cabinet-overview.mjs scripts/test-study-cabinet-development.mjs scripts/test-study-cabinet-evidence.mjs scripts/test-study-route-progress-index.mjs >"$RUNNER_TEMP/d01-cabinet-unit.log" 2>&1 || { echo D01_CABINET_UNIT=FAIL; grep -Eo '(D01_|T3_|LEARN_|ERR_)[A-Z0-9_]+|AssertionError|TypeError|ReferenceError|SyntaxError|ENOENT|MODULE_NOT_FOUND' "$RUNNER_TEMP/d01-cabinet-unit.log" | sort -u | head -30 || true; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-cabinet-unit.log"
+          node scripts/benchmark-cabinet-projection.mjs "$GITHUB_WORKSPACE/private/baseline" "$GITHUB_WORKSPACE/private/site" >"$RUNNER_TEMP/d01-cabinet-projection.log" 2>&1 || { echo D01_CABINET_PROJECTION=FAIL; exit 1; }
+          grep '^D01_CABINET_PROJECTION=' "$RUNNER_TEMP/d01-cabinet-projection.log"
       - name: Measure saved Cabinet readiness in Firefox with Apache cache policy
         shell: bash
         working-directory: private/site
@@ -122,18 +140,30 @@ jobs:
           sudo iptables -t nat -A OUTPUT -d 127.0.0.1/32 -p tcp --dport 443 -j REDIRECT --to-ports 18443
           geckodriver --host 127.0.0.1 --port 4444 >"$RUNNER_TEMP/d01-cab-gecko.log" 2>&1 &
           driver=$!
-          bash "$GITHUB_WORKSPACE/ci-harness/tools/ci/serve_learn_apache.sh" site cache-policy >"$RUNNER_TEMP/d01-cab-apache.log" 2>&1 &
-          server=$!
-          trap 'kill "$driver" "$server" 2>/dev/null || true; sudo iptables -t nat -D OUTPUT -d 127.0.0.1/32 -p tcp --dport 443 -j REDIRECT --to-ports 18443 || true' EXIT
-          ready=0
-          for i in $(seq 1 20); do
-            if curl -fsSk --noproxy '*' --resolve learn.iwxa.ru:443:127.0.0.1 --max-time 2 https://learn.iwxa.ru/workspace/ -o /dev/null 2>/dev/null; then ready=1; break; fi
-            if ! kill -0 "$server" 2>/dev/null; then break; fi
-            sleep 1
+          server=
+          trap 'if [ -n "$server" ]; then kill "$server" 2>/dev/null || true; fi; kill "$driver" 2>/dev/null || true; sudo iptables -t nat -D OUTPUT -d 127.0.0.1/32 -p tcp --dport 443 -j REDIRECT --to-ports 18443 || true' EXIT
+          rc=0
+          for variant in baseline site; do
+            bash "$GITHUB_WORKSPACE/ci-harness/tools/ci/serve_learn_apache.sh" "$variant" cache-policy >"$RUNNER_TEMP/d01-cab-apache-$variant.log" 2>&1 &
+            server=$!
+            ready=0
+            for i in $(seq 1 20); do
+              if curl -fsSk --noproxy '*' --resolve learn.iwxa.ru:443:127.0.0.1 --max-time 2 https://learn.iwxa.ru/workspace/ -o /dev/null 2>/dev/null; then ready=1; break; fi
+              if ! kill -0 "$server" 2>/dev/null; then break; fi
+              sleep 1
+            done
+            if [ "$ready" = 1 ]; then
+              echo "D01_CABINET_APACHE=$variant:PASS"
+              node scripts/witness-cabinet-firefox.mjs "$variant" --isolated-loopback || rc=1
+            else
+              echo "D01_CABINET_APACHE=$variant:ORIGIN_FAIL"
+              rc=1
+            fi
+            kill "$server" 2>/dev/null || true
+            wait "$server" 2>/dev/null || true
+            server=
           done
-          test "$ready" = 1 || { echo D01_CABINET_APACHE=ORIGIN_FAIL; exit 1; }
-          echo D01_CABINET_APACHE=PASS
-          node scripts/witness-cabinet-firefox.mjs baseline --isolated-loopback
+          test "$rc" = 0
       - name: Discard private files and browser profiles
         if: always()
         shell: bash
