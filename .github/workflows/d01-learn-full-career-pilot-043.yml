@@ -1,0 +1,62 @@
+name: D01 Learn 0.4.3 Career pilot and method validation
+on:
+  push:
+    branches:
+      - 'ci/once/d01-learn-full-career-pilot-043/**'
+    paths:
+      - '.github/ci-requests/d01-learn-full-career-pilot-043.json'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: d01-learn-full-career-pilot-043
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-harness
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact one-shot request
+        working-directory: ci-harness
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-full-career-pilot-043 --profile learn-043-full-career-pilot-no-artifacts --revision site=a26f50910bb2474783267ac595f51e7f9f2f7e23 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/learn.iwxa.ru
+          ref: a26f50910bb2474783267ac595f51e7f9f2f7e23
+          path: private/site
+          fetch-depth: 8
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Verify exact baseline and editorial-only diff
+        shell: bash
+        working-directory: private/site
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = a26f50910bb2474783267ac595f51e7f9f2f7e23
+          test "$(git rev-parse HEAD^{tree})" = f13177f515008371984ada6b647b852694a1ac16
+          test "$(git rev-parse HEAD^)" = 4bfc2152335848da5806440f33670c615a134daf
+          diff -u <(printf 'A\tcareer-editorial/career-pilot-pair-shadow.mjs\nA\tcareer-editorial/pilot-evidence-09.json\nA\tcareer-editorial/pilot-pair-scenarios.json\nA\tcareer-editorial/test-career-pilot-pair-shadow.mjs\nM\tdocs/LEARN_CAREER_PILOT_VALIDATION_RU.md\n') <(git diff --name-status HEAD^ HEAD)
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify evidence and public packaging fence
+        shell: bash
+        working-directory: private/site
+        run: |
+          set -euo pipefail
+          node scripts/build-career-coverage-ledger.mjs
+          node scripts/build-career-pilot-audit.mjs
+          node --test scripts/test-career-coverage-ledger.mjs scripts/test-career-pilot-cohort.mjs scripts/test-career-pilot-validation.mjs career-editorial/test-career-pilot-constraint-shadow.mjs career-editorial/test-career-pilot-pair-shadow.mjs
+          node scripts/build-career-pilot-validation.mjs
+          node --input-type=module -e 'import {excludedPublicationPath} from "./scripts/publication-hygiene.mjs"; import {readFileSync} from "node:fs"; const p=JSON.parse(readFileSync(".native-build/career-coverage/pilot-audit.json"));const v=JSON.parse(readFileSync(".native-build/career-coverage/method-validation.json"));const paths=["career-editorial/pilot-evidence-09.json","career/data/pilot-evidence-09.json","career-editorial/career-pilot-constraint-shadow.mjs","career-editorial/test-career-pilot-constraint-shadow.mjs","career-editorial/career-pilot-pair-shadow.mjs","career-editorial/pilot-pair-scenarios.json",".native-build/career-coverage/method-validation.json"];if(!paths.every(excludedPublicationPath)||p.summary.sourceBackedDrafts!==88||p.summary.readyForRecommendation!==0||p.rows.filter(r=>r.evidence?.trancheId==="pilot-evidence-09").length!==10||v.summary.methodApproval!=="not-assessed")process.exit(1);console.log("D01_CAREER_EDITORIAL_WAVE_09="+JSON.stringify(p.summary));'
+      - name: Discard private files
+        if: always()
+        shell: bash
+        run: rm -rf "$GITHUB_WORKSPACE/private"
