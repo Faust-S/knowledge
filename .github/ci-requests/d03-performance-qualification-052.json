@@ -1,0 +1,12 @@
+{
+  "build": true,
+  "guideSnapshot": true,
+  "profile": "artbazy-052-performance-encrypted",
+  "site": "b434761bd9746a43b9b8ff9cbdc85ca55f7c5388",
+  "siteTree": "c57dd0ee67fd5363bc6e4098fe88d90a67fd0022",
+  "prepared": "05a6a46be73e5cafdd65ab8b365c03d91390a365",
+  "certificateSha256": "78030c439e46c9d5a912934ab72f8cbe01ea63ee6181fbcf6fc69674429a2f06",
+  "t2": "9c64951cd78411283e8a416641c36d71e169fc1d",
+  "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+}
