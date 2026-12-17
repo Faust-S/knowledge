@@ -2,7 +2,7 @@ name: D03 ArtBazy encrypted catalogue and focused Firefox qualification
 on:
   push:
     branches:
-      - 'ci/once/d03-guide-qualification/702fdc506618c7e8105874ff31e1ce66615b7b44'
+      - 'ci/once/d03-guide-qualification/96453769fd9a4c10a51051c547416907237666a6'
     paths:
       - '.github/ci-requests/d03-guide-qualification-052.json'
 permissions:
@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
-      SITE_PIN: 702fdc506618c7e8105874ff31e1ce66615b7b44
-      SITE_TREE: 470f338b4cec2f03a2b633035ab43cde686a741c
+      SITE_PIN: 96453769fd9a4c10a51051c547416907237666a6
+      SITE_TREE: 15a23731327cc72e6faff103be5d9c458cb9d85b
       CORE_PIN: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       T2_PIN: 9c64951cd78411283e8a416641c36d71e169fc1d
@@ -43,13 +43,13 @@ jobs:
           node --input-type=module <<'JS'
           import {readFileSync} from 'node:fs';
           const q=JSON.parse(readFileSync('.github/ci-requests/d03-guide-qualification-052.json','utf8')),e=process.env;
-          if(q.build!==true||q.guideSnapshot!==true||q.certificateSha256!=='9b17caf706e70bef11f8e2240794d4447ccfa809b47a27f8212500bf50961422'||q.t2!==e.T2_PIN||q.core!==e.CORE_PIN||q.assistant!==e.ASSISTANT_PIN||q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.profile!=='artbazy-052-guide-firefox-encrypted'||e.GITHUB_REF_NAME!=='ci/once/d03-guide-qualification/702fdc506618c7e8105874ff31e1ce66615b7b44')process.exit(1);
+          if(q.build!==true||q.guideSnapshot!==true||q.certificateSha256!=='2074376b2bf3bcb0cb65c45c005720de1542783871808cc16abbf325dd85b7e3'||q.t2!==e.T2_PIN||q.core!==e.CORE_PIN||q.assistant!==e.ASSISTANT_PIN||q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.profile!=='artbazy-052-guide-firefox-encrypted'||e.GITHUB_REF_NAME!=='ci/once/d03-guide-qualification/96453769fd9a4c10a51051c547416907237666a6')process.exit(1);
           console.log('ONE_TIME_REQUEST=PASS');
           JS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: 702fdc506618c7e8105874ff31e1ce66615b7b44
+          ref: 96453769fd9a4c10a51051c547416907237666a6
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -155,6 +155,15 @@ jobs:
           if bun install --frozen-lockfile --ignore-scripts >"$stage/site-deps.log" 2>&1; then echo SITE_DEPENDENCIES=PASS; else echo SITE_DEPENDENCIES=FAIL; exit 1; fi
           export PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome || command -v google-chrome-stable)"
           test -x "$PUPPETEER_EXECUTABLE_PATH"
+          status=0
+          node scripts/check-t3-site-preservation.mjs >"$stage/source-preservation.log" 2>&1 || status=$?
+          if test "$status" -ne 0; then
+            echo SOURCE_PRESERVATION_PREFLIGHT=FAIL
+            grep -oE 'ORIGINAL_FILE_MISSING|ORIGINAL_FILE_MODE_CHANGED|UNDOCUMENTED_ORIGINAL_CHANGE|UNUSED_CHANGE_RECORD|STALE_CHANGE_RECORD|SITE_BASELINE_PIN' "$stage/source-preservation.log" | sort -u || true
+            exit "$status"
+          fi
+          grep -Fq '"status": "PASS_SITE_SOURCE_PRESERVATION"' "$stage/source-preservation.log"
+          echo SOURCE_PRESERVATION_PREFLIGHT=PASS
           timeout 120s node --import tsx scripts/probe-artbazy-prerender-startup.mjs 2>&1 | tee "$stage/prerender-startup.log" | awk '/^PRERENDER_STARTUP=[A-Z_]+:(RUNNING|PASS|FAIL)$/ || /^PRERENDER_STARTUP_QUALIFIED=PASS$/ || /^ARTBAZY_PRERENDER_ERROR=\{/ {print;fflush()}'
           grep -Fxq 'PRERENDER_STARTUP_QUALIFIED=PASS' "$stage/prerender-startup.log"
           export ARTBAZY_PLATFORM_ARCHIVE="$stage/platform-inputs.zip"
@@ -269,7 +278,7 @@ jobs:
         if: ${{ always() && steps.encrypted-output.outputs.ready == 'true' }}
         uses: actions/upload-artifact@v4
         with:
-          name: d03-artbazy-702fdc5-guide-firefox-encrypted
+          name: d03-artbazy-9645376-guide-firefox-encrypted
           path: |
             ${{ runner.temp }}/d03-guide-encrypted/artbazy-guide-preview.cms
             ${{ runner.temp }}/d03-guide-encrypted/receipt.json

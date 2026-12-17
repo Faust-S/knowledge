@@ -16,7 +16,7 @@ test -s "$candidate/t3-offline-manifest.json"
 test -s "$candidate/_iwxa/current.json"
 test -z "$(find "$candidate" ! -type f ! -type d -print -quit)"
 verify="$(openssl x509 -in "$stage/guide-delivery.pem" -noout -fingerprint -sha256 |cut -d= -f2|tr -d :|tr A-F a-f)"
-test "$verify" = '9b17caf706e70bef11f8e2240794d4447ccfa809b47a27f8212500bf50961422'
+test "$verify" = '2074376b2bf3bcb0cb65c45c005720de1542783871808cc16abbf325dd85b7e3'
 openssl x509 -in "$stage/guide-delivery.pem" -noout -checkend 0 >/dev/null
 mkdir -m 0700 "$external"
 plain="$(mktemp "$stage/guides.XXXXXXXX.tar.gz")"
