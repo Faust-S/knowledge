@@ -24,11 +24,11 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-cabinet-trace-043 --profile learn-043-cabinet-guest-and-saved-startup-trace --revision site=0cf0da9d3450b817992ad468a30a458ce11d4c91 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-cabinet-trace-043 --profile learn-043-cabinet-guest-and-saved-startup-trace --revision site=819bcdaef9f4805f9ab2cbc6301742d0cade257c --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 0cf0da9d3450b817992ad468a30a458ce11d4c91
+          ref: 819bcdaef9f4805f9ab2cbc6301742d0cade257c
           path: private/site
           fetch-depth: 8
           persist-credentials: false
@@ -54,8 +54,8 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          test "$(git -C private/site rev-parse HEAD)" = 0cf0da9d3450b817992ad468a30a458ce11d4c91
-          test "$(git -C private/site rev-parse HEAD^{tree})" = f13b3c9a94f677e233ce9deaf29dcbe6e41991da
+          test "$(git -C private/site rev-parse HEAD)" = 819bcdaef9f4805f9ab2cbc6301742d0cade257c
+          test "$(git -C private/site rev-parse HEAD^{tree})" = a883cdd600b6c4facf84e39feb41f57e7b7af60a
           test "$(git -C original/core rev-parse HEAD)" = 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
           test "$(git -C private/assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
           command -v firefox >/dev/null
