@@ -89,25 +89,25 @@ jobs:
           echo D01_T3_044_ORIGINAL_RECEIPT=PASS
           rm -f "$RUNNER_TEMP/d01-044-receipt.json" "$outer"
           echo D01_T3_044_OFFICIAL_INPUT=PASS
-      - name: Compile original T3 Host and retain released inputs
-        working-directory: private/baseline
+      - name: Compile each revision from the same original T3 Host sources
         shell: bash
         run: |
-          set -eu
+          set -euo pipefail
           archive="$RUNNER_TEMP/platform-inputs.zip"
-          npm run t3:platform:verify -- "$archive" >"$RUNNER_TEMP/d01-d08-verify.log" 2>&1 || { echo D01_D08_PLATFORM_VERIFY_FAILED; grep -Eo "D01_T3_PLATFORM_[A-Z0-9_]+" "$RUNNER_TEMP/d01-d08-verify.log" | sort -u | head -15 || true; exit 1; }
-          npm run t3:host:prepare -- "$GITHUB_WORKSPACE/original/core/packages/t3-core" "$RUNNER_TEMP/d01-t3-host" "$archive" "$GITHUB_WORKSPACE/private/assistant" >"$RUNNER_TEMP/d01-d08-host.log" 2>&1 || { echo D01_D08_HOST_BUILD_FAILED; grep -Eo '(D01_|T3_|LEARN_|ERR_)[A-Z0-9_]+|error TS[0-9]+|AssertionError|TypeError|ReferenceError|SyntaxError|ENOENT|MODULE_NOT_FOUND' "$RUNNER_TEMP/d01-d08-host.log" | sort -u | head -50 || true; exit 1; }
-          npm run t3:inputs:retain -- "$RUNNER_TEMP/d01-t3-host" "$archive" >"$RUNNER_TEMP/d01-d08-retain.log" 2>&1 || { echo D01_D08_RETAIN_FAILED; exit 1; }
-          echo D01_D08_ORIGINAL_HOST=PASS
-
+          for variant in baseline site; do
+            (
+              cd "private/$variant"
+              npm run t3:platform:verify -- "$archive"
+              npm run t3:host:prepare -- "$GITHUB_WORKSPACE/original/core/packages/t3-core" "$RUNNER_TEMP/d01-t3-host-$variant" "$archive" "$GITHUB_WORKSPACE/private/assistant"
+              npm run t3:inputs:retain -- "$RUNNER_TEMP/d01-t3-host-$variant" "$archive"
+            ) >"$RUNNER_TEMP/d01-cab-host-$variant.log" 2>&1 || { echo "D01_CABINET_ORIGINAL_HOST=$variant:FAIL"; grep -Eo '(D01_|T3_|LEARN_|ERR_)[A-Z0-9_]+|error TS[0-9]+|AssertionError|TypeError|ReferenceError|SyntaxError|ENOENT|MODULE_NOT_FOUND' "$RUNNER_TEMP/d01-cab-host-$variant.log" | sort -u | head -50 || true; exit 1; }
+            echo "D01_CABINET_ORIGINAL_HOST=$variant:PASS"
+          done
       - name: Build both variants with the original verified Host
         shell: bash
         run: |
           set -euo pipefail
           umask 077
-          archive="$RUNNER_TEMP/platform-inputs.zip"
-          # Both variants have the same original Host and platform pins. Validate each retained input.
-          (cd private/site && npm run t3:inputs:retain -- "$RUNNER_TEMP/d01-t3-host" "$archive") >"$RUNNER_TEMP/d01-retain-site.log" 2>&1 || { echo D01_DESIGN_RETAIN_SITE=FAIL; exit 1; }
           for variant in baseline site; do
             (
               cd "private/$variant"
