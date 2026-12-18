@@ -1,0 +1,62 @@
+name: D01 Learn 0.4.3 Career pilot and method validation
+on:
+  push:
+    branches:
+      - 'ci/once/d01-learn-full-career-pilot-043/**'
+    paths:
+      - '.github/ci-requests/d01-learn-full-career-pilot-043.json'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: d01-learn-full-career-pilot-043
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-harness
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact one-shot request
+        working-directory: ci-harness
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-full-career-pilot-043 --profile learn-043-full-career-pilot-no-artifacts --revision site=e09e28576ea85aaae1fe3c3e240322963bc6e8b4 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/learn.iwxa.ru
+          ref: e09e28576ea85aaae1fe3c3e240322963bc6e8b4
+          path: private/site
+          fetch-depth: 8
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Verify exact baseline and editorial-only diff
+        shell: bash
+        working-directory: private/site
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = e09e28576ea85aaae1fe3c3e240322963bc6e8b4
+          test "$(git rev-parse HEAD^{tree})" = 364ace76edb40564c6e9a3e9352929003b9aca3a
+          test "$(git rev-parse HEAD^)" = a26f50910bb2474783267ac595f51e7f9f2f7e23
+          diff -u <(printf 'A\tcareer-editorial/INDEPENDENT_REVIEW_RU.md\nA\tcareer-editorial/career-pilot-review-kit.mjs\nM\tcareer-editorial/pilot-evidence-09.json\nA\tcareer-editorial/pilot-evidence-10.json\nA\tcareer-editorial/pilot-evidence-11.json\nA\tcareer-editorial/pilot-review-profiles.json\nM\tcareer-editorial/pilot-validation-scenarios.json\nA\tcareer-editorial/test-career-pilot-review-kit.mjs\nM\tdocs/LEARN_CAREER_PILOT_VALIDATION_RU.md\n') <(git diff --name-status HEAD^ HEAD)
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify evidence and public packaging fence
+        shell: bash
+        working-directory: private/site
+        run: |
+          set -euo pipefail
+          node scripts/build-career-coverage-ledger.mjs
+          node scripts/build-career-pilot-audit.mjs
+          node --test scripts/test-career-coverage-ledger.mjs scripts/test-career-pilot-cohort.mjs scripts/test-career-pilot-validation.mjs career-editorial/test-career-pilot-constraint-shadow.mjs career-editorial/test-career-pilot-pair-shadow.mjs career-editorial/test-career-pilot-review-kit.mjs
+          node scripts/build-career-pilot-validation.mjs
+          node --input-type=module -e 'import {excludedPublicationPath} from "./scripts/publication-hygiene.mjs"; import {readFileSync} from "node:fs"; const p=JSON.parse(readFileSync(".native-build/career-coverage/pilot-audit.json"));const v=JSON.parse(readFileSync(".native-build/career-coverage/method-validation.json"));const paths=["career-editorial/INDEPENDENT_REVIEW_RU.md","career-editorial/career-pilot-review-kit.mjs","career-editorial/pilot-review-profiles.json","career-editorial/test-career-pilot-review-kit.mjs",".native-build/career-coverage/method-validation.json","career/data/pilot-evidence-10.json","career/data/pilot-evidence-11.json"];const counts={"pilot-evidence-10":10,"pilot-evidence-11":12};if(!paths.every(excludedPublicationPath)||p.summary.sourceBackedDrafts!==110||p.summary.readyForRecommendation!==0||p.summary.byReviewLane["verify-current-scope"]!==11||p.summary.byReviewLane["verify-historical-status"]!==5||Object.entries(counts).some(([tranche,n])=>p.rows.filter(r=>r.evidence?.trancheId===tranche).length!==n)||v.summary.methodApproval!=="not-assessed")process.exit(1);console.log("D01_CAREER_EDITORIAL_WAVES_10_11="+JSON.stringify(p.summary));'
+      - name: Discard private files
+        if: always()
+        shell: bash
+        run: rm -rf "$GITHUB_WORKSPACE/private"
