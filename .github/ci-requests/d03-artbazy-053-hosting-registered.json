@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-artbazy-053-hosting-registered",
+  "prepared_sha": "536442f9f86038a0b17385ce8000e965a4a92919",
+  "profile": "artbazy-053-hosting-cms-registered",
+  "revisions": {
+    "site": "3405777644474d83183805a1b91f8681231ce643",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "t2": "9c64951cd78411283e8a416641c36d71e169fc1d"
+  }
+}
