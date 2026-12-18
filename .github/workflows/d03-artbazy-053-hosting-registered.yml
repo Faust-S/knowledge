@@ -41,7 +41,7 @@ jobs:
           python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-artbazy-053-hosting-registered --profile artbazy-053-hosting-cms-registered --revision site=c078d95a34713f2eb83ddd4e7946dd4c16629e99 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision t2=9c64951cd78411283e8a416641c36d71e169fc1d
           cert=tools/ci/d03-artbazy-053-hosting-registered-recipient.pem
           openssl x509 -in "$cert" -noout -checkend 0 >/dev/null
-          test "$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d : | tr A-F a-f)" = cc1f0c804648caacb6f8aef5e36a8ea6d69af6100a9bf9d29df55f37163c1e44
+          test "$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d : | tr A-F a-f)" = a77c3b56df4ff4854d8d76e9aef16dc866b5412c9dd9ff85af89e6bcb7701952
           echo RECIPIENT_IDENTITY=PASS
       - uses: actions/checkout@v4
         with:
