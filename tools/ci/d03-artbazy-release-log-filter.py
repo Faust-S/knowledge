@@ -26,6 +26,40 @@ def safe_error(line):
     except (ValueError,TypeError,AttributeError):
         return None
 
+# Only the two named static checks and a fixed vocabulary may appear in public CI.
+perf_gates={'static_performance','linked_css_size'}
+perf_codes=set("""
+ARTBAZY_STATIC_PERF_DIST_MISSING ARTBAZY_STATIC_PERF_ARGUMENTS ARTBAZY_STATIC_PERF_EMPTY_PUBLIC_SCOPE
+ARTBAZY_STATIC_PERF_SOURCEMAP ARTBAZY_STATIC_PERF_DEBUGGER ARTBAZY_STATIC_PERF_JSPDF_ENTRY
+ARTBAZY_STATIC_PERF_INLINE_HANDLER ARTBAZY_STATIC_PERF_MODULEPRELOAD_PRIORITY ARTBAZY_STATIC_PERF_SCRIPT_PRIORITY
+ARTBAZY_STATIC_PERF_JSPDF_HTML ARTBAZY_STATIC_PERF_FONT_TYPE ARTBAZY_STATIC_PERF_FONT_ORIGIN
+ARTBAZY_STATIC_PERF_DUPLICATE_STYLESHEET ARTBAZY_PUBLIC_SIZE_EMPTY ARTBAZY_PUBLIC_SIZE_PAGE
+ARTBAZY_PUBLIC_SIZE_HOME_MISSING ARTBAZY_PUBLIC_SIZE_SYMLINK ARTBAZY_PUBLIC_SIZE_MANIFEST
+ARTBAZY_PUBLIC_SIZE_OFFLINE_CSS ARTBAZY_PUBLIC_SIZE_NO_SAVING ARTBAZY_PUBLIC_SIZE_OFFLINE_SOURCE
+ARTBAZY_SHARED_SITE_SHELL_PUBLIC_STYLES ARTBAZY_SHARED_SITE_SHELL_PUBLIC_STYLE_ATTRIBUTES
+ARTBAZY_SHARED_SITE_SHELL_PUBLIC_STYLE_CONDITION ARTBAZY_SHARED_SITE_SHELL_PUBLIC_STYLE_ASSET
+ARTBAZY_SHARED_SITE_SHELL_PUBLIC_STYLE_INLINE ARTBAZY_SHARED_SITE_SHELL_PUBLIC_STYLE_DUPLICATE
+ARTBAZY_SHARED_SITE_SHELL_PUBLIC_STYLE_ORDER ERR_MODULE_NOT_FOUND
+""".split())
+def safe_perf_error(line):
+    tag='ARTBAZY_GATE_DIAGNOSTIC='
+    try:
+        obj=json.loads(line[len(tag):])
+        gate=obj.get('gate')
+        if not isinstance(gate,str) or gate not in perf_gates:
+            return None
+        exit_code=obj.get('exit')
+        if not (exit_code is None or type(exit_code) is int and 0 <= exit_code <= 255):
+            return None
+        signal=obj.get('signal')
+        signal=signal if signal in ('SIGABRT','SIGKILL','SIGTERM','SIGSEGV') else None
+        codes=obj.get('codes',[])
+        if not isinstance(codes,list):
+            return None
+        return tag+json.dumps({'gate':gate,'exit':exit_code,'signal':signal,'codes':sorted({code for code in codes if isinstance(code,str) and code in perf_codes})},separators=(',',':'))
+    except (ValueError,TypeError,AttributeError):
+        return None
+
 def filter_lines(lines):
     progress=None
     steps=[]
@@ -34,6 +68,9 @@ def filter_lines(lines):
         if len(line)>4096:continue
         if line.startswith('ARTBAZY_PRERENDER_ERROR='):
             msg=safe_error(line)
+            if msg:steps.append(msg)
+        elif line.startswith('ARTBAZY_GATE_DIAGNOSTIC='):
+            msg=safe_perf_error(line)
             if msg:steps.append(msg)
         elif simple.fullmatch(line):
             if line.startswith('PRERENDER_PROGRESS=') or line.startswith('PRERENDER_PROGRESS '):
