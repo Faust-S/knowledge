@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 200
     env:
-      SITE_PIN: bccf596a151bb9bc41ea45b84d07a850b5653eb2
-      SITE_TREE: 2df66eefc02aa9167034a635fcced96709e6349a
+      SITE_PIN: 3919724fcc6d594b73dcec2d3028d0c3408fadd3
+      SITE_TREE: 69cf8eb5f0df60e256fa4a5e3e29c64d9afecbf6
       CORE_PIN: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       T2_PIN: 9c64951cd78411283e8a416641c36d71e169fc1d
@@ -38,7 +38,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-artbazy-053-hosting-registered --profile artbazy-053-hosting-cms-registered --revision site=bccf596a151bb9bc41ea45b84d07a850b5653eb2 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision t2=9c64951cd78411283e8a416641c36d71e169fc1d
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-artbazy-053-hosting-registered --profile artbazy-053-hosting-cms-registered --revision site=3919724fcc6d594b73dcec2d3028d0c3408fadd3 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision t2=9c64951cd78411283e8a416641c36d71e169fc1d
           cert=tools/ci/d03-artbazy-053-hosting-registered-recipient.pem
           openssl x509 -in "$cert" -noout -checkend 0 >/dev/null
           test "$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d : | tr A-F a-f)" = cc1f0c804648caacb6f8aef5e36a8ea6d69af6100a9bf9d29df55f37163c1e44
@@ -46,7 +46,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: bccf596a151bb9bc41ea45b84d07a850b5653eb2
+          ref: 3919724fcc6d594b73dcec2d3028d0c3408fadd3
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -256,7 +256,7 @@ jobs:
           grep -Fxq 'ARTBAZY_RELEASE_GATE=original_kernel:PASS' "$stage/hosting-release.log"
           mapfile -t quality < <(find audit-runtime/release-quality -type f -name quality-receipt.json)
           test "${#quality[@]}" -eq 1
-          plain="$private/artbazy-os-0.5.3-bccf596-hosting.zip"
+          plain="$private/artbazy-os-0.5.3-3919724-hosting.zip"
           phase package npm run package:release -- "$plain" "$PWD/${quality[0]}"
           unzip -tq "$plain" >"$stage/hosting-zip-test.log" 2>&1
           python3 - "$plain" <<'PY'
@@ -272,15 +272,15 @@ jobs:
           PY
           plainhash="$(sha256sum "$plain" | cut -d' ' -f1)"
           cert="$GITHUB_WORKSPACE/ci-control/tools/ci/d03-artbazy-053-hosting-registered-recipient.pem"
-          cms="$out/artbazy-os-0.5.3-bccf596-hosting.zip.cms"
+          cms="$out/artbazy-os-0.5.3-3919724-hosting.zip.cms"
           openssl cms -encrypt -binary -aes-256-gcm -in "$plain" -outform DER -out "$cms" -recip "$cert" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256 -keyopt rsa_mgf1_md:sha256
           test -s "$cms"
           printf 'HOSTING_SITE_SHA=%s\nHOSTING_PLAIN_SHA256=%s\nHOSTING_ENCRYPTED_SHA256=%s\n' "$SITE_PIN" "$plainhash" "$(sha256sum "$cms" | cut -d' ' -f1)"
       - name: Retain the encrypted archive only
         uses: actions/upload-artifact@v4
         with:
-          name: artbazy-os-0.5.3-bccf596-hosting-encrypted
-          path: ${{ runner.temp }}/d03-hosting-encrypted/artbazy-os-0.5.3-bccf596-hosting.zip.cms
+          name: artbazy-os-0.5.3-3919724-hosting-encrypted
+          path: ${{ runner.temp }}/d03-hosting-encrypted/artbazy-os-0.5.3-3919724-hosting.zip.cms
           compression-level: 0
           retention-days: 3
           if-no-files-found: error
