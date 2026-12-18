@@ -47,6 +47,76 @@ ARTBAZY_SHARED_SITE_SHELL_PUBLIC_STYLE_ORDER ERR_MODULE_NOT_FOUND
 firefox_phases=set("ARCHIVE_EXACT_RESULT ARCHIVE_NAVIGATION ARCHIVE_OPEN ARCHIVE_READ ARCHIVE_RETURN_FILTER_AND_FOCUS ARCHIVE_SEARCH AUXILIARY_AND_MOBILE BREAK_EVEN_JOURNEY BREAK_EVEN_PENDING_NUMBERS BREAK_EVEN_SAVED_NUMBERS CALCULATION_ARCHIVE_RELOAD CALCULATION_NUMERIC_PENDING CALCULATION_NUMERIC_PREVIEW CALCULATION_NUMERIC_READBACK COMPACT_DESKTOP_SITE_RETURN CONSULTING_BROWSER DESKTOP_VIEWPORT_RESTORE DIAG04_EDIT_RELOAD DIAG04_FIRST_RELOAD DIAG04_JOURNEY ENTERPRISE_CREATE_RELOAD EXPORT_EXACT_SCOPE EXPORT_ONE_SCOPE_PREVIEW EXPORT_PHYSICAL_FILE FIREFOX_CLEAN_PROFILE FIREFOX_LOOPBACK FULL_BROWSER IMPORT_DIRECT_ROUTE IWXA_CLEAN_PROFILE_RESTORE IWXA_EXPORT_REAL_FILE IWXA_RESTORED_CALCULATION_NUMBERS IWXA_RESTORED_ENTERPRISE_NAME IWXA_RESTORED_PINNED_DISCOUNT_SOURCE IWXA_RESTORED_SAVED_DISCOUNT MOBILE_DOCUMENTS MOBILE_LAYOUT MOBILE_MENU MOBILE_NARROW_LAYOUT MOBILE_OVERVIEW MOBILE_SECTION_FOCUS MOBILE_SHARED_SHELL MOBILE_VIEWPORT_375_812 MOBILE_VIEWPORT_390_844 SAVED_DISCOUNT_ANALYTICS_AND_EXACT_RETURN T3_CORRUPTION_FAIL_CLOSED T3_INSTALL_WITH_IMPORTED_CALCULATION T3_RECOVERY_REFUSAL T3_SERVER_STOPPED_EXACT_CALCULATION_READBACK T3_SNAPSHOT_LOSS_RECOVERY_PAGE T3_VERIFIED_RECOVERY".split())
 firefox_reasons=set("ANALYTICS_SCOPE_DATES AUXILIARY_NAV AssertionError BREAK_EVEN_CALC_ID BREAK_EVEN_ID_CHANGED BREAK_EVEN_WORKSPACE CABINET_LINK_MISSING CALCULATION_FIELD_COUNT CATALOG_COUNT COMPACT_DESKTOP_SITE_LINK_MISSING CalledProcessError ConnectionRefusedError DISCOUNT_COMPARISON_NUMBERS DISCOUNT_ID DISCOUNT_ID_CHANGED DISCOUNT_REPLACED_SOURCE DISCOUNT_REVISION DISCOUNT_SOURCE_ID DUPLICATE_CABINET_NAV EXPORT_CATALOG_IDENTITY EXPORT_CONFIRM_BEFORE_ACK EXPORT_CONSENT_PRESELECTED EXPORT_DIGEST_MISSING EXPORT_DUPLICATE_SCOPE EXPORT_FILENAME EXPORT_FILE_ACK_PRESELECTED EXPORT_INITIAL_SCOPE EXPORT_PACKAGE_BEFORE_CONSENT EXPORT_RECEIPT_DIGEST EXPORT_RECEIPT_SCOPE EXPORT_TARGET_DISABLED EXPORT_TARGET_SCOPE_ABSENT EXPORT_WRONG_PHYSICAL_FILE ElementClickInterceptedException ElementNotInteractableException FILTER_LOST FIREFOX_MISSING FIVE_CONSULTING_MENU_LINKS FOCUSED_PROFILE_INVALID FOCUSED_PROFILE_MISMATCH FOOTER_COPYRIGHT FileNotFoundError JavascriptException LOCAL_ORIGIN LOCAL_ROUTE LOOPBACK_DNS LOOPBACK_PROOF MOBILE_MENU MOBILE_OVERFLOW MOBILE_SIDEBAR NOT_INTEGRATED_DIST NoSuchElementException OFFER_INVENTORY OFFER_LINK OFFER_RETURN OFFER_SECTION OFFER_TITLE OPTIONAL_CONTEXT_PRESELECTED OSError PermissionError REMAINING_JOURNEY_FAILED RESEARCH_ID RESEARCH_ID_CHANGED RESEARCH_QUESTION_CHANGED ReadTimeoutError RESEARCH_QUESTION_CHANGED_AFTER_EDIT RESULT_ID RESULT_ID_CHANGED RESULT_REVISION RESULT_TITLE SAVE_FORM_INVALID SECTION_INVENTORY SHELL_INVISIBLE SessionNotCreatedException StaleElementReferenceException T3_CONSENT_PROMPT T3_CORRUPTION_SERVED T3_CORRUPTION_STATE T3_DEGRADED_STATE T3_DELETE_SNAPSHOT T3_EMERGENCY_NETWORK T3_FAULT_RESOURCE_MISSING T3_INSTALL_COMPLETE T3_OFFLINE_STATE T3_REFUSAL_INSTALLED T3_REFUSAL_STATE T3_REPAIR_STATE T3_STATUS_UNAVAILABLE T3_VERSION TimeoutException UNCLASSIFIED UnexpectedAlertPresentException VIEWPORT_CONTEXT_COUNT VIEWPORT_MEASUREMENT VIEWPORT_SIZE_MISMATCH ValueError WINDOW_MEASUREMENT WebDriverException".split())
 
+
+browser_groups={'public_indexed','public_noindex','workspace'}
+browser_types={'AXE','LAYOUT','OTHER_EXECUTED','EXECUTED_RUNTIME','IDENTITY','PAGE_RUNTIME','TIMEOUT','OTHER_EXCEPTION'}
+browser_rules=set('MAIN_LANDMARK_COUNT aria-allowed-attr aria-hidden-focus aria-input-field-name aria-required-attr button-name color-contrast document-title duplicate-id-active heading-order html-has-lang image-alt label landmark-one-main link-in-text-block link-name nested-interactive region select-name video-caption OTHER_AXE_RULE'.split())
+matrix_counts=('expected','observed','executed','axeFailures','layoutFailures','otherExecutedFailures','executionExceptions','unexpectedRows')
+identity_rules={'HTTP_IDENTITY':{'STATUS','RESPONSE_URL','FINAL_URL','REDIRECT','CONTENT_TYPE'},
+                'CANONICAL':{'MISSING','DUPLICATE','WRONG_HREF'},
+                **{x:set() for x in ('HTML_IDENTITY','FINAL_URL','NO_RESPONSE','WORKSPACE_NOT_READY','ROBOTS')}}
+def bounded(x,lo=0,hi=100000):
+    return type(x) is int and lo<=x<=hi
+
+def safe_browser_matrix(value,gate):
+    check={'accessibility_full':'accessibility','responsive_full':'responsive'}.get(gate)
+    if check is None or not isinstance(value,dict) or value.get('check')!=check or not all(bounded(value.get(k)) for k in matrix_counts):
+        return None
+    out={k:value[k] for k in matrix_counts}
+    if (not 1<=out['expected'] or not out['executed']<=out['observed']<=out['expected']
+            or out['observed']-out['executed']!=out['executionExceptions']
+            or out['axeFailures']+out['layoutFailures']+out['otherExecutedFailures']>out['executed']
+            or check=='accessibility' and out['layoutFailures']!=0 or check=='responsive' and out['axeFailures']!=0):
+        return None
+    rows=value.get('samples')
+    total=out['axeFailures']+out['layoutFailures']+out['otherExecutedFailures']+out['executionExceptions']
+    if not isinstance(rows,list) or len(rows)!=min(12,total):
+        return None
+    seen=set()
+    safe=[]
+    for r in rows:
+        if not isinstance(r,dict):
+            return None
+        index,width,height,group,kind,rule=(r.get(k) for k in ('index','width','height','group','type','rule'))
+        if (not bounded(index,1,out['expected']) or not bounded(width,1,10000) or not bounded(height,1,10000)
+                or not isinstance(group,str) or group not in browser_groups or not isinstance(kind,str) or kind not in browser_types):
+            return None
+        if kind=='AXE':
+            if check!='accessibility' or not isinstance(rule,str) or rule not in browser_rules:
+                return None
+        elif rule is not None or kind=='LAYOUT' and check!='responsive':
+            return None
+        key=(index,width,height)
+        if key in seen:
+            return None
+        seen.add(key)
+        safe.append({'index':index,'group':group,'width':width,'height':height,'type':kind,'rule':rule})
+    return {'check':check,**out,'samples':safe}
+
+def safe_browser_identity(value,gate):
+    if gate not in ('accessibility_full','responsive_full') or not isinstance(value,dict):
+        return None
+    total,counts,rows=(value.get(k) for k in ('total','counts','first'))
+    if (not bounded(total,1) or not isinstance(counts,dict) or not counts or
+            not all(k in identity_rules and bounded(v,1) for k,v in counts.items()) or sum(counts.values())!=total
+            or not isinstance(rows,list) or len(rows)!=min(total,12)):
+        return None
+    safe=[]
+    for r in rows:
+        if not isinstance(r,dict):
+            return None
+        i,group,w,h,code,reasons=(r.get(k) for k in ('index','group','width','height','code','reasons'))
+        if (not bounded(i,1) or not bounded(w,1,10000) or not bounded(h,1,10000) or
+                not isinstance(group,str) or group not in browser_groups or not isinstance(code,str) or code not in counts or
+                not isinstance(reasons,list) or not all(isinstance(k,str) and k in identity_rules[code] for k in reasons) or
+                len(reasons)!=len(set(reasons)) or code=='HTTP_IDENTITY' and not reasons or code=='CANONICAL' and len(reasons)!=1):
+            return None
+        safe.append({'index':i,'group':group,'width':w,'height':h,'code':code,'reasons':reasons})
+    if {x['code'] for x in safe}!=set(counts):
+        return None
+    return {'total':total,'counts':counts,'first':safe}
+
+
 def safe_gate_error(line):
     tag='ARTBAZY_GATE_DIAGNOSTIC='
     try:
@@ -74,7 +144,14 @@ def safe_gate_error(line):
         codes=obj.get('codes',[])
         if not isinstance(codes,list):
             return None
-        return tag+json.dumps({'gate':gate,'exit':exit_code,'signal':signal,'codes':sorted({code for code in codes if isinstance(code,str) and code in perf_codes})},separators=(',',':'))
+        safe={'gate':gate,'exit':exit_code,'signal':signal,'codes':sorted({code for code in codes if isinstance(code,str) and code in perf_codes})}
+        matrix=safe_browser_matrix(obj.get('browserMatrix'),gate)
+        identity=safe_browser_identity(obj.get('browserIdentity'),gate)
+        if matrix is not None:
+            safe['browserMatrix']=matrix
+        if identity is not None:
+            safe['browserIdentity']=identity
+        return tag+json.dumps(safe,separators=(',',':'))
     except (ValueError,TypeError,AttributeError):
         return None
 
