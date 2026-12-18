@@ -70,7 +70,7 @@ def safe_browser_matrix(value,gate):
         return None
     rows=value.get('samples')
     total=out['axeFailures']+out['layoutFailures']+out['otherExecutedFailures']+out['executionExceptions']
-    if not isinstance(rows,list) or len(rows)!=min(12,total):
+    if not isinstance(rows,list) or len(rows)!=min(32,total):
         return None
     seen=set()
     safe=[]
@@ -160,7 +160,7 @@ def filter_lines(lines):
     steps=[]
     for raw in lines:
         line=raw.rstrip('\r\n')
-        if len(line)>4096:continue
+        if len(line)>(8192 if line.startswith('ARTBAZY_GATE_DIAGNOSTIC=') else 4096):continue
         if line.startswith('ARTBAZY_PRERENDER_ERROR='):
             msg=safe_error(line)
             if msg:steps.append(msg)
