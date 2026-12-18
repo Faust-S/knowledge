@@ -1,0 +1,64 @@
+name: D01 Learn 0.4.3 Career pilot and method validation
+on:
+  push:
+    branches:
+      - 'ci/once/d01-learn-full-career-pilot-043/**'
+    paths:
+      - '.github/ci-requests/d01-learn-full-career-pilot-043.json'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: d01-learn-full-career-pilot-043
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-harness
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact one-shot request
+        working-directory: ci-harness
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-full-career-pilot-043 --profile learn-043-full-career-pilot-no-artifacts --revision site=f6a1c3a3b087ca9055b8f28cb91be2d6e7fb656a --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/learn.iwxa.ru
+          ref: f6a1c3a3b087ca9055b8f28cb91be2d6e7fb656a
+          path: private/site
+          fetch-depth: 8
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Verify exact baseline and editorial-only diff
+        shell: bash
+        working-directory: private/site
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = f6a1c3a3b087ca9055b8f28cb91be2d6e7fb656a
+          test "$(git rev-parse HEAD^{tree})" = 420487de348f835df7fd6506584e679c5c1c7ae8
+          test "$(git rev-parse HEAD^)" = 62f2425dad89589997e73c5b1dcaa6c4260d8c08
+          diff -u <(printf 'M\tcareer-editorial/CATALOGUE_V1_RU.md\nM\tcareer-editorial/build-catalogue-v1-candidate-report.mjs\nA\tcareer-editorial/catalogue-v1-source-outline.mjs\nA\tcareer-editorial/catalogue-v1/card-v1-wave-06.json\nA\tcareer-editorial/catalogue-v1/source-outline-04.json\nA\tcareer-editorial/test-catalogue-v1-source-outline.mjs\n') <(git diff --name-status HEAD^ HEAD)
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify evidence and public packaging fence
+        shell: bash
+        working-directory: private/site
+        run: |
+          set -euo pipefail
+          node scripts/build-career-coverage-ledger.mjs
+          node scripts/build-career-pilot-audit.mjs
+          node --test scripts/test-career-coverage-ledger.mjs scripts/test-career-pilot-cohort.mjs scripts/test-career-pilot-validation.mjs career-editorial/test-career-pilot-constraint-shadow.mjs career-editorial/test-career-pilot-pair-shadow.mjs career-editorial/test-career-pilot-review-kit.mjs career-editorial/test-career-pilot-candidate-index.mjs career-editorial/test-career-pilot-explanation-shadow.mjs career-editorial/test-career-pilot-readiness.mjs career-editorial/test-career-pilot-source-rescue.mjs career-editorial/test-catalogue-v1-audit.mjs career-editorial/test-catalogue-v1-source-reuse.mjs career-editorial/test-catalogue-v1-source-candidates.mjs career-editorial/test-catalogue-v1-source-review-queue.mjs career-editorial/test-catalogue-v1-source-outline.mjs
+          node scripts/build-career-pilot-validation.mjs
+          node career-editorial/build-career-pilot-readiness.mjs
+          node career-editorial/build-catalogue-v1-candidate-report.mjs
+          node --input-type=module -e 'import {excludedPublicationPath} from "./scripts/publication-hygiene.mjs"; import {readFileSync} from "node:fs"; const p=JSON.parse(readFileSync(".native-build/career-coverage/catalogue-v1-progress.json")); const s=JSON.parse(readFileSync(".native-build/career-coverage/catalogue-v1-source-review-queue.json")); if(s.totals.headings!==126||s.totals.historicalToReview!==2||s.totals.automaticClaims!==0||!excludedPublicationPath(".native-build/career-coverage/catalogue-v1-source-review-queue.json")||!excludedPublicationPath("career-editorial/catalogue-v1/source-outline-04.json")||!excludedPublicationPath("career-editorial/catalogue-v1/card-v1-wave-03.json")||!excludedPublicationPath(".native-build/career-coverage/catalogue-v1-progress.json")||p.stats.population!==10016||p.stats.v1Drafts!==123||p.stats.acceptedForRecommendations!==0||!p.sourceReuse.some(x=>x.wave==="card-v1-wave-06"&&x.cards===28&&x.sharedDocumentGroups>0&&x.automaticMapping===false)||p.methodApproval!=="not-assessed")process.exit(1); console.log("D01_CAREER_CATALOGUE_V1_FENCE=passed");'
+      - name: Discard private files
+        if: always()
+        shell: bash
+        run: rm -rf "$GITHUB_WORKSPACE/private"
