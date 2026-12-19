@@ -1,0 +1,13 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d07-adaptive-touch-target-ten-flows",
+  "prepared_sha": "aba541b1de85eda09c537e93133c687b1766ccb5",
+  "profile": "d07-adaptive-touch-target-ten-browser",
+  "revisions": {
+    "site": "aee31ee131419de17701f335c8e0154e5bbc99c5",
+    "tree": "821d451932498795678cb5357dc9b022ca597a27",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "t2": "e70de29b72b83e2546f7ab74b17572685a728c17",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
