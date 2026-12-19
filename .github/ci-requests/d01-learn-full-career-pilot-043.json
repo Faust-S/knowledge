@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d01-learn-full-career-pilot-043",
+  "profile": "learn-043-full-career-pilot-no-artifacts",
+  "prepared_sha": "1bf01826396757b79eeef8252e12d97a7d107e63",
+  "revisions": {
+    "site": "09064bb3ea54b4a044a240371cdf4690f0f16cb1",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
