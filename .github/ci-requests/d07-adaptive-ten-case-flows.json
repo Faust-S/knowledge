@@ -1,0 +1,13 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d07-adaptive-ten-case-flows",
+  "prepared_sha": "81260602490cb4891f0ec3d7c53cc2de0d9ad191",
+  "profile": "d07-adaptive-ten-browser",
+  "revisions": {
+    "site": "34aa252592eb92988dda7e8dc8799ef93ea99957",
+    "tree": "434559d0dcf2b701dea4f093b7de7f54a7fceab5",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "t2": "e70de29b72b83e2546f7ab74b17572685a728c17",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
