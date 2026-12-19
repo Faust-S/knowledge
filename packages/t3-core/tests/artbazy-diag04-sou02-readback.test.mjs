@@ -93,3 +93,21 @@ test('the exact original owner detects a Work revision changed while the domain 
  const out=await observeArtBazyDiag04Sou02(f.inputs);
  assert.deepEqual([out.state,out.receipt,out.taskCreated],['ORIGINAL_READBACK_UNAVAILABLE',null,false]);
 });
+
+test('denial by the owner on either read leaves no receipt and never uses the first response as fallback',async()=>{
+ for(const denyCall of [1,2]){
+  const f=await fixture(),oldAudit=await f.owner.audit();
+  let calls=0;
+  f.inputs.domainOwner.readQualificationOwnerConfirmation=async()=>{
+   if(++calls===denyCall)throw Object.assign(new Error('SIM-DENIED-INTERNAL-OWNER-DETAIL'),{code:'T3_ACCESS_NOT_PERMITTED'});
+   return f.response;
+  };
+  const out=await observeArtBazyDiag04Sou02(f.inputs);
+  assert.deepEqual([out.state,out.receipt,out.taskCreated,out.executionAuthority,out.writeAuthorized,out.clientDelivery],
+   ['ORIGINAL_READBACK_UNAVAILABLE',null,false,false,false,false]);
+  assert.equal(calls,denyCall);
+  assert.equal(f.focusListeners.size,0);
+  assert.ok(!JSON.stringify(out).includes('SIM-DENIED'));
+  assert.deepEqual(await f.owner.audit(),oldAudit);
+ }
+});
