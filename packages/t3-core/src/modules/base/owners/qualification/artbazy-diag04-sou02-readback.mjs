@@ -1,5 +1,7 @@
 // Disposable DIAG-04 qualification. Not registered with the Host, and not a
 // Result/Acceptance writer, production grant, Agent Task or Exchange command.
+import {domainResultAuthority} from '../../features/project-process/domain-result-authority-registry.mjs';
+import {commonResultAcceptanceWriteAuthority} from '../../features/project-process/result-acceptance-authority.mjs';
 import {openWorkspaceMethodStageClosure} from '../project-process-method-readback.mjs';
 
 export const ARTBAZY_DIAG04_SOU02_QUALIFICATION=Object.freeze({
@@ -29,8 +31,9 @@ const outcome=(state,receipt=null)=>Object.freeze({state,mode:'SYNTHETIC_T3_QUAL
  taskCreated:false,dispatchAuthorized:false,executionAuthority:false,writeAuthorized:false,
  professionalAcceptance:false,clientDelivery:false});
 const identified=(candidate,expected,family)=>Boolean(reference(candidate,family))&&same(candidate,expected,refKeys);
-function receiptView(row,address){
- if(row?.mode!=='SYNTHETIC_T3_DOMAIN_OWNER_FIXTURE'||row.domain!==plan.domain||row.owner!=='artbazy'||
+function receiptView(row,address,authority){
+ if(row?.mode!=='SYNTHETIC_T3_DOMAIN_OWNER_FIXTURE'||row.domain!==authority.domainId||row.owner!==authority.canonicalAuthorityCore||
+  row.resultProducer!==authority.resultProducer||
   row.state!=='ACCEPTED_CURRENT_MODEL_RESULT'||row.readOnly!==true||row.actor!=='human'||
   row.producerStep!==plan.producerStep||
   !same(row,address,['organizationId','workspaceId','caseId','sourceRevision','projectId'])||
@@ -44,6 +47,9 @@ function receiptView(row,address){
 export async function observeArtBazyDiag04Sou02({projectOwner,domainOwner,focus,expected,resultRef,acceptanceRef}={}){
  if(typeof projectOwner?.load!=='function'||typeof domainOwner?.readQualificationOwnerConfirmation!=='function'||
    typeof focus?.read!=='function'||typeof focus?.observe!=='function')return outcome('ORIGINAL_READ_PORTS_REQUIRED');
+ const authority=domainResultAuthority(plan.domain),common=commonResultAcceptanceWriteAuthority();
+ if(authority?.domainId!==plan.domain||authority.resultProducer!=='ArtBazy'||authority.canonicalAuthorityCore!=='artbazy'||
+   common.result!==false||common.acceptance!==false)return outcome('ORIGINAL_D03_AUTHORITY_REQUIRED');
  const result=reference(resultRef,'iwxa.result'),acceptance=reference(acceptanceRef,'iwxa.acceptance');
  if(!result||!acceptance||result.recordId===acceptance.recordId)return outcome('EXACT_RESULT_AND_ACCEPTANCE_REQUIRED');
  let moved=false,detach=null;
@@ -70,12 +76,12 @@ export async function observeArtBazyDiag04Sou02({projectOwner,domainOwner,focus,
   const address=Object.freeze({domain:plan.domain,organizationId:initial.organizationId,workspaceId:initial.workspaceId,
    caseId:initial.caseId,sourceRevision:initial.sourceRevision,projectId:plan.projectId,projectRef:closure.projectRef,
    producerStep:plan.producerStep,producerWorkRef:producer.workRef,resultRef:result,acceptanceRef:acceptance});
-  const first=receiptView(await domainOwner.readQualificationOwnerConfirmation(address),address);
+  const first=receiptView(await domainOwner.readQualificationOwnerConfirmation(address),address,authority);
   if(!active())return outcome('QUALIFICATION_FOCUS_CHANGED');
   if(!first)return outcome('ORIGINAL_OWNER_CONFIRMATION_REQUIRED');
   await closure.verifyCurrent();
   if(!active())return outcome('QUALIFICATION_FOCUS_CHANGED');
-  const second=receiptView(await domainOwner.readQualificationOwnerConfirmation(address),address);
+  const second=receiptView(await domainOwner.readQualificationOwnerConfirmation(address),address,authority);
   if(!active())return outcome('QUALIFICATION_FOCUS_CHANGED');
   if(!second)return outcome('ORIGINAL_OWNER_CONFIRMATION_CHANGED');
   await closure.verifyCurrent();

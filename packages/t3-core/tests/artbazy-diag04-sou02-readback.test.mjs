@@ -24,7 +24,7 @@ async function fixture(){
  const acceptanceRef={family:'iwxa.acceptance',objectId:'SIM-D03-SOU02-ACCEPTANCE',recordId:'SIM-D03-ACCEPTANCE-R1',revision:1};
  // An in-memory test double for the missing original D03 confirmation port,
  // not an original result/acceptance record or a production owner.
- const response={mode:'SYNTHETIC_T3_DOMAIN_OWNER_FIXTURE',domain:'D03',owner:'artbazy',state:'ACCEPTED_CURRENT_MODEL_RESULT',
+ const response={mode:'SYNTHETIC_T3_DOMAIN_OWNER_FIXTURE',domain:'D03',owner:'artbazy',resultProducer:'ArtBazy',state:'ACCEPTED_CURRENT_MODEL_RESULT',
   readOnly:true,actor:'human',producerStep:'SOU-02',projectId,workspaceId,caseId:scope.caseId,organizationId:scope.organizationId,
   sourceRevision:scope.sourceRevision,projectRef:expected.projectRef,producerWorkRef:expected.workRefs[1],resultRef,acceptanceRef,
   confidentialTestBody:'DO NOT RETURN THE MODEL BODY'};
@@ -59,7 +59,8 @@ test('without the exact result and acceptance or with mismatched owner evidence 
  assert.equal((await observeArtBazyDiag04Sou02({...f.inputs,acceptanceRef:null})).state,'EXACT_RESULT_AND_ACCEPTANCE_REQUIRED');
  assert.equal(f.reads.length,0);
  for(const bad of [{caseId:'SIM-OTHER-CASE'},{organizationId:'SIM-ORG-OTHER'},{workspaceId:'sou-qualification-artbazy-other'},
-  {sourceRevision:'f'.repeat(64)},{owner:'other'},{actor:'agent'},{producerStep:'SOU-03'},
+  {sourceRevision:'f'.repeat(64)},{owner:'other'},{resultProducer:'iwxa.project-process.owner'},
+  {resultProducer:undefined},{actor:'agent'},{producerStep:'SOU-03'},
   {acceptanceRef:{...f.inputs.acceptanceRef,revision:2}},{producerWorkRef:f.inputs.expected.workRefs[2]}]){
   const next=await fixture();Object.assign(next.response,bad);
   assert.equal((await observeArtBazyDiag04Sou02(next.inputs)).state,'ORIGINAL_OWNER_CONFIRMATION_REQUIRED');
