@@ -1,0 +1,13 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d07-adaptive-service-guide",
+  "prepared_sha": "5a15fdcae9e4fafcacbbe8a9e3fc50b4633fe25c",
+  "profile": "d07-adaptive-guide-browser",
+  "revisions": {
+    "site": "10e4805d45745ab72fea8106868fec8eb98f2364",
+    "tree": "1dcbf13897e3e0aa1772df0334b5eccf208a7509",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "t2": "e70de29b72b83e2546f7ab74b17572685a728c17",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
