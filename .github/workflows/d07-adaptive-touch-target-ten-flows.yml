@@ -1,0 +1,312 @@
+name: Uslugovod adaptive guide ten documented browser cases
+on:
+  push:
+    branches:
+      - 'ci/once/d07-adaptive-touch-target-ten-flows/*'
+    paths:
+      - '.github/ci-requests/d07-adaptive-touch-target-ten-flows.json'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: d07-adaptive-guide
+  cancel-in-progress: false
+jobs:
+  source:
+    if: ${{ github.event.created == false && github.event.deleted == false && github.event.forced == false }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: "true"
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+      npm_config_audit: "false"
+      npm_config_fund: "false"
+      NODE_OPTIONS: "--max-old-space-size=4096"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          path: request
+      - name: Verify intentional one-shot request
+        working-directory: request
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d07-adaptive-touch-target-ten-flows --profile d07-adaptive-touch-target-ten-browser --revision site=aee31ee131419de17701f335c8e0154e5bbc99c5 --revision tree=821d451932498795678cb5357dc9b022ca597a27 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+      - name: Check the existing private read grant
+        shell: bash
+        env:
+          READ_GRANT: ${{ secrets.DOMEN }}
+        run: |
+          test -n "${READ_GRANT:-}" || { echo D07_PRIVATE_READ_GRANT=UNAVAILABLE; exit 1; }
+          echo D07_PRIVATE_READ_GRANT=PRESENT
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/uslugovod.ru
+          ref: aee31ee131419de17701f335c8e0154e5bbc99c5
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          fetch-depth: 60
+          path: private/site
+      - name: Verify exact private feature source and limited delta
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C private/site rev-parse HEAD)" = 'aee31ee131419de17701f335c8e0154e5bbc99c5'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '821d451932498795678cb5357dc9b022ca597a27'
+          git -C private/site merge-base --is-ancestor 8de7445910ac33ba8492fb3f60b8526554b5ed22 HEAD
+          test "$(git -C private/site diff --name-only 8de7445910ac33ba8492fb3f60b8526554b5ed22 HEAD)" = "$(printf '%s\n' 'scripts/tests/d07-guided-case-flows-browser.mjs' 'scripts/tests/d07-guided-services-browser.mjs' 'scripts/tests/d07-guided-services.test.mjs' 'src/components/GuidedServicePicker.tsx' 'src/data/serviceGuidance.ts' 'src/data/situation-case-links.ts' 'src/lib/guided-brief-fields.ts' 'src/routes/instrumenty.brif-uslugi.tsx' 'src/routes/instrumenty.navigator-uslugi.tsx' 'src/routes/situacii.$slug.tsx')"
+          echo D07_GUIDED_SOURCE=PASS
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.5'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - name: Authenticate patched development dependency from npm
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected='sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg=='
+          actual="$(npm view cross-spawn@7.1.2 dist.integrity --registry=https://registry.npmjs.org --fetch-retries=2)"
+          test "$actual" = "$expected"
+          grep -Fq "$expected" bun.lock
+          echo D07_PATCHED_REGISTRY_INTEGRITY=PASS
+      - name: Install frozen dependency lock
+        id: install
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! bun install --frozen-lockfile > "$RUNNER_TEMP/d07-install.log" 2>&1; then
+            echo D07_LOCKED_INSTALL=FAIL
+            python3 - <<'PY'
+          import os,re
+          from pathlib import Path
+          val=(Path(os.environ['RUNNER_TEMP'])/'d07-install.log').read_text(errors='replace')
+          checks={
+              "LOCK_FROZEN": r'lockfile had changes|frozen lockfile|lockfile mismatch',
+              "REGISTRY_OR_NETWORK":r'ECONN|EAI_AGAIN|ENOTFOUND|ETIMEDOUT|[45][0-9][0-9] (?:GET|fetch)|unable to connect',
+              "MODULE_RESOLUTION":r'ERR_MODULE_NOT_FOUND|MODULE_NOT_FOUND|Cannot find module|Could not resolve',
+              "POSTINSTALL":r'postinstall|generate-d07-route-tree',
+              "SYNTAX":r'Transform failed|SyntaxError|Unexpected token',
+              "PERMISSION":r'EACCES|EPERM|Permission denied',
+              "OUT_OF_MEMORY":r'out of memory|heap limit|SIGKILL',
+          }
+          hits=[key for key,pattern in checks.items() if re.search(pattern,val,re.I)]
+          for hit in hits or ["UNCLASSIFIED"]: print("D07_INSTALL_DIAGNOSTIC="+hit)
+          for code in sorted(set(re.findall(r'\b(?:D07_[A-Z0-9_]{4,80}|TS[0-9]{4})\b',val)))[:12]:
+              print("D07_INSTALL_CODE="+code)
+          PY
+            exit 1
+          fi
+          node -e 'if(require("cross-spawn/package.json").version!=="7.1.2")process.exit(1)'
+          echo D07_PATCHED_DEV_DEPENDENCY=7.1.2
+          echo D07_LOCKED_INSTALL=PASS
+      - name: Check TypeScript for exact release candidate
+        if: ${{ always() && steps.install.outcome == 'success' }}
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          if npm run check:types > "$RUNNER_TEMP/d07-types.log" 2>&1; then
+            echo D07_TYPES=PASS
+          else
+            echo D07_TYPES=FAIL
+            grep -Eo 'error TS[0-9]+' "$RUNNER_TEMP/d07-types.log" | sort -u | head -20 || true
+            python3 - <<'PY'
+          import os,re
+          from pathlib import Path
+          for line in (Path(os.environ['RUNNER_TEMP'])/'d07-types.log').read_text(errors='replace').splitlines():
+              m=re.match(r'^(src/[A-Za-z0-9_./$-]+\.tsx?)\((\d+),(\d+)\): error (TS\d+):',line)
+              if m: print('D07_TYPE_LOCATION='+':'.join(m.groups()))
+          PY
+            exit 1
+          fi
+      - name: Run targeted site and cabinet regressions
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/d07-site-focused.log"
+          result=0
+          node --import tsx --test --test-reporter=tap \
+            scripts/tests/d07-guided-services.test.mjs \
+            scripts/tests/d07-ten-case-batch.test.mjs \
+            scripts/tests/d07-audit-discovery.test.mjs \
+            scripts/tests/d07-audit-catalogue-presentation.test.mjs \
+            scripts/tests/d07-audit-enterprise-execution.test.mjs \
+            scripts/tests/d07-startable-catalog.test.mjs \
+            scripts/tests/d07-legacy-workspace-nav.test.mjs \
+            scripts/tests/d07-stage-host-restore.test.mjs \
+            scripts/tests/d07-business-maintenance.test.mjs \
+            scripts/tests/d07-business-facility-passport.test.mjs \
+            scripts/tests/d07-business-provider-review.test.mjs \
+            scripts/tests/d07-business-budget-limits.test.mjs \
+            scripts/tests/d07-budget-workspace-commands.test.mjs \
+            scripts/tests/d07-budget-workspace-panel.test.mjs \
+            scripts/tests/d07-budget-event-history.test.mjs \
+            scripts/tests/d07-business-budget-registry.test.mjs \
+            scripts/tests/d07-budget-registry-commands.test.mjs \
+            scripts/tests/d07-service-result-handoff.test.mjs \
+            scripts/tests/d07-cabinet-overview.test.mjs \
+            scripts/tests/d07-hosting-package.test.mjs \
+            scripts/tests/d07-public-navigation-integrity.test.mjs \
+            scripts/tests/d07-service-regular.test.mjs \
+            scripts/tests/d07-service-settlement.test.mjs > "$report" 2>&1 || result=$?
+          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$report" || true
+          grep -E '^(not ok [0-9]+|# Error: (ERR_[A-Z0-9_]+|D07_[A-Z0-9_]+))' "$report" | sed -E 's/^((not ok [0-9]+)|(# Error: [A-Z0-9_]+)).*/\1/' || true
+          if test "$result" -ne 0; then echo D07_TARGETED_SITE=FAIL; exit "$result"; fi
+          echo D07_TARGETED_SITE=PASS
+
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T2
+          ref: e70de29b72b83e2546f7ab74b17572685a728c17
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: private/t2
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+          persist-credentials: false
+          path: private/t3-core
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: c9d83058f0b84f150379038819f3db7c680ce537
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: private/assistant
+      - name: Authenticate exact owner-approved outer archive and receipt
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/Faust-S/knowledge/actions/runs/48812869587 --jq .conclusion | grep -qx success
+          mkdir -p "$RUNNER_TEMP/d07-t3-041-public"
+          outer="$RUNNER_TEMP/d07-t3-044-owner.zip"
+          curl -fsSL --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/16537559858/zip -o "$outer"
+          printf '%s  %s\n' 3d452d512611c5f2c50cfac2903cba8dd6f5a8986c4c22753fa1ce36803c5a3a "$outer" | sha256sum --check --status
+          unzip -q "$outer" -d "$RUNNER_TEMP/d07-t3-041-public"
+          rm -f "$outer"
+          node -e 'const r=require(process.argv[1]);if(r.version!=="0.4.4"||r.sourceCommit!=="100dcb40bfb95fbdd495a6b91c92dbc379e6e035"||r.qualificationRun!==48812869587||r.privateDomainIncluded!==false||r.modelWeightsIncluded!==false||r.originalKernelReleaseAccepted!==true||r.archiveSha256!=="9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb"||r.manifestSha256!=="59960c6aed47a6aebbb55c9958c7282b70a7e13213a86c1ee715ea9ae37097c6")process.exit(1)' "$RUNNER_TEMP/d07-t3-041-public/candidate-receipt.json"
+          echo D07_T3_044_ORIGINAL_RECEIPT=PASS
+      - name: Authenticate original platform inputs
+        id: platform
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C private/t2 rev-parse HEAD)" = 'e70de29b72b83e2546f7ab74b17572685a728c17'
+          test "$(git -C private/t2 rev-parse 'HEAD^{tree}')" = 'b36ed00dcd7c518b593cb4794bfabf85e7eab049'
+          test "$(git -C private/t3-core rev-parse HEAD)" = '100dcb40bfb95fbdd495a6b91c92dbc379e6e035'
+          test "$(git -C private/t3-core rev-parse 'HEAD^{tree}')" = '6e6ab36a94bfe71fe4104573b7034e85127cc76d'
+          test "$(git -C private/assistant rev-parse HEAD)" = 'c9d83058f0b84f150379038819f3db7c680ce537'
+          test "$(git -C private/assistant rev-parse 'HEAD^{tree}')" = '9dbe6273b2e38f4dec5c984257fd9e782de18cdf'
+          (cd "$RUNNER_TEMP/d07-t3-041-public" && sha256sum --check --status SHA256SUMS.txt)
+          cp "$RUNNER_TEMP/d07-t3-041-public/platform-inputs.zip" "$RUNNER_TEMP/platform-inputs.zip"
+          printf '%s  %s\n' '9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb' "$RUNNER_TEMP/platform-inputs.zip" | sha256sum -c --status
+          cd private/site
+          node scripts/t3-platform-inputs.mjs verify "$RUNNER_TEMP/platform-inputs.zip" > "$RUNNER_TEMP/d07-platform.log" 2>&1
+          D07_T3_TEST_ARCHIVE="$RUNNER_TEMP/platform-inputs.zip" node --import tsx --test scripts/tests/d07-t3-041-platform.test.mjs > "$RUNNER_TEMP/d07-t3-041-input-tests.log" 2>&1
+          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/d07-t3-041-input-tests.log"
+          echo D07_PINNED_PLATFORM=PASS
+      - name: Build original baseline and Kernel support
+        id: baseline
+        if: ${{ always() && steps.platform.outcome == 'success' }}
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          IWXA_T2_SOURCE_DIR="$GITHUB_WORKSPACE/private/t2" VITE_D07_T3=1 npm run build:t2-integrated > "$RUNNER_TEMP/d07-baseline.log" 2>&1
+          npm run t3:prepare-kernel -- dist "$GITHUB_WORKSPACE/private/t2" "$RUNNER_TEMP/d07-kernel-support" "$RUNNER_TEMP/platform-inputs.zip" > "$RUNNER_TEMP/d07-kernel-support.log" 2>&1
+          echo D07_BASELINE_AND_KERNEL_SUPPORT=PASS
+      - name: Prepare original T3 Host with current domain and assistant
+        id: host
+        if: ${{ always() && steps.platform.outcome == 'success' }}
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run t3:prepare-host -- "$GITHUB_WORKSPACE/private/t3-core/packages/t3-core" "$RUNNER_TEMP/d07-host" "$RUNNER_TEMP/platform-inputs.zip" "$GITHUB_WORKSPACE/private/assistant" > "$RUNNER_TEMP/d07-host.log" 2>&1
+          echo D07_ORIGINAL_T3_HOST=PASS
+      - name: Assemble one offline T3 domain dist
+        id: t3build
+        if: ${{ always() && steps.baseline.outcome == 'success' && steps.host.outcome == 'success' }}
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run t3:build -- "$RUNNER_TEMP/d07-host" "$RUNNER_TEMP/d07-kernel-support" "$RUNNER_TEMP/platform-inputs.zip" > "$RUNNER_TEMP/d07-t3-build.log" 2>&1
+          test -f dist/t3-offline-manifest.json
+          printf '%s  %s\n' '6faf7e4f8d2b0d986d3113e11a039ffa934d086735524bc59400e2ae387aac75' 'dist/_iwxa/runtime/0.3.6/runtime.js' | sha256sum -c --status
+          echo D07_SECURITY_QUALIFIED_KERNEL_RUNTIME=PASS
+          test "$(git hash-object dist/workspace/favicon.ico)" = '6e7f22f17d338a2ffd6be37d78099188a7cdff62'
+          cmp "$RUNNER_TEMP/d07-host/signed-workspace.html" dist/workspace/signed-workspace.html
+          cmp "$RUNNER_TEMP/d07-host/isolated-signed-workspace.html" dist/workspace/isolated-signed-workspace.html
+          cmp "$RUNNER_TEMP/d07-host/trusted-kernel-realm.html" dist/workspace/trusted-kernel-realm.html
+          echo D07_ORIGINAL_REALM_FILES=4/4
+          cmp public/licenses/atlas-planning.txt dist/licenses/atlas-planning.txt
+          cmp public/licenses/atlas-toposort.txt dist/licenses/atlas-toposort.txt
+          echo D07_DISTRIBUTED_ATLAS_NOTICES=2/2
+          echo D07_T3_DIST_ASSEMBLED=PASS
+      - name: Audit all local HTTP resources without a browser driver
+        id: httpaudit
+        if: ${{ always() && steps.t3build.outcome == 'success' }}
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --import tsx scripts/preview-d07-t3-local.mjs --http-audit > "$RUNNER_TEMP/d07-http-audit.log" 2>&1
+          echo D07_T3_HTTP_AUDIT=PASS
+      - name: Verify the ten-case criteria against the real assembled routes
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --import tsx scripts/d07-t3-acceptance-case-plan.mjs --check dist > "$RUNNER_TEMP/d07-final-plan.log" 2>&1
+          echo D07_GUIDED_CASE_PLAN=PASS
+      - name: Check adaptive navigation and case links in a phone-size browser
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          prefix="$RUNNER_TEMP/d07-guide-browser"
+          log="$RUNNER_TEMP/d07-guide-browser.log"
+          npm install --prefix "$prefix" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.64.0 >> "$log" 2>&1 || { echo D07_GUIDED_BROWSER_SETUP=FAIL; exit 1; }
+          node "$prefix/node_modules/playwright-core/cli.js" install chromium >> "$log" 2>&1 || { echo D07_GUIDED_BROWSER_SETUP=FAIL; exit 1; }
+          executable="$(node -e 'process.stdout.write(require(process.argv[1]).chromium.executablePath())' "$prefix/node_modules/playwright-core")"
+          test -x "$executable"
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$executable"
+          export D07_GUIDED_PLAYWRIGHT="$prefix/node_modules/playwright-core/index.mjs"
+          export IWXA_D07_PREVIEW_PORT=4173
+          export D07_GUIDED_TEST_ORIGIN=http://localhost:4173
+          node --import tsx scripts/preview-d07-t3-local.mjs > "$RUNNER_TEMP/d07-guided-preview.private.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for try in $(seq 1 40); do
+            curl -fsS "$D07_GUIDED_TEST_ORIGIN/instrumenty/navigator-uslugi/" -o /dev/null && break
+            kill -0 "$server" || exit 1
+            sleep 1
+          done
+          curl -fsS "$D07_GUIDED_TEST_ORIGIN/instrumenty/navigator-uslugi/" -o /dev/null
+          node scripts/tests/d07-guided-services-browser.mjs >> "$log" 2>&1 || { grep -Eo 'D07_GUIDED_BROWSER_[A-Z_]+' "$log" | sort -u || true; exit 1; }
+          grep -Fx D07_GUIDED_BROWSER=PASS "$log"
+          umask 077
+          D07_GUIDED_CASE_PLAN="$(mktemp "$RUNNER_TEMP/d07-guided-ten-cases.private.XXXXXX.json")"
+          export D07_GUIDED_CASE_PLAN
+          trap 'kill "$server" 2>/dev/null || true; rm -f "$D07_GUIDED_CASE_PLAN"' EXIT
+          export D07_EXPECTED_SITE='aee31ee131419de17701f335c8e0154e5bbc99c5'
+          node --import tsx scripts/d07-t3-acceptance-case-plan.mjs --json dist > "$D07_GUIDED_CASE_PLAN" 2>>"$log" || { echo D07_GUIDED_CASE_PRIVATE_PLAN=FAIL; exit 1; }
+          test -s "$D07_GUIDED_CASE_PLAN"
+          timeout 950 node scripts/tests/d07-guided-case-flows-browser.mjs >> "$log" 2>&1 || {
+            grep -Eo 'D07_GUIDED_CASE_FLOW_[0-9]{2}_[A-Z0-9_]+|D07_GUIDED_CASE_FLOW=[0-9]{2}:PASS' "$log" | sort -u || true
+            exit 1
+          }
+          grep -E '^D07_GUIDED_CASE_FLOW=[0-9]{2}:PASS$|^D07_GUIDED_CASE_FLOWS=10/10$' "$log"
+          rm -f "$D07_GUIDED_CASE_PLAN"
+      - name: Remove private inputs and results
+        if: always()
+        shell: bash
+        run: rm -rf "$GITHUB_WORKSPACE/private" "$RUNNER_TEMP/d07-guide-browser" "$RUNNER_TEMP/d07-t3-041-public"
