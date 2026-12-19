@@ -1,0 +1,13 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d07-adaptive-guided-brief-ten-flows",
+  "prepared_sha": "eecbaaadefde7956d3edb5c0938f5c0ee759e339",
+  "profile": "d07-adaptive-guided-brief-ten-browser",
+  "revisions": {
+    "site": "6cafc408475f770f635567a9c33cf6d727f35497",
+    "tree": "9b4a05993b226651ff34a68a6efb88f45f4aad6a",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "t2": "e70de29b72b83e2546f7ab74b17572685a728c17",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
