@@ -1,0 +1,18 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d07-stable-043-main-audit-refresh",
+  "prepared_sha": "d17847974b7ade5022064b42ef8d4fbe98a3f7d7",
+  "profile": "d07-043-main-exact-pair-browser",
+  "revisions": {
+    "site": "8de7445910ac33ba8492fb3f60b8526554b5ed22",
+    "tree": "1a35df3b7b67b4f7b1e71cd4c7b193862c82bfcc",
+    "domain": "ed03ba8d327a7804307089614f46b6c29323f328",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "t2": "e70de29b72b83e2546f7ab74b17572685a728c17",
+    "d06": "c3bce81e653fd514800ffed0dea25f07db3e3059",
+    "d06_tree": "7cbb325a7fa959d86aca2143a6bf1e2ce1df4bde",
+    "d06_site": "4d96af8558e685cc50c62286e58c5bc6f8301eb2",
+    "d06_site_tree": "583d3b2929c4ad6fd641f828c0667eef0b907d36"
+  }
+}
