@@ -303,15 +303,7 @@ jobs:
           grep -Fxq D07_PATH_AUDIT_COMPLETED=PASS "$log" || { echo D07_PATH_TEST_EXECUTION=FAIL; exit 1; }
           witness=0
           timeout 390 node --import tsx scripts/tests/d07-top1000-lifecycle-browser.mjs > "$RUNNER_TEMP/d07-full-lifecycle.private.log" 2>&1 || witness=$?
-          grep -E '^D07_TOP1000_LIFECYCLE_[A-Z0-9_]+=[A-Z0-9_]+
-          for route in HOME_NATURAL_PARITY GUIDE_APPLIANCE_SPECIFICITY HOME_GUIDED_AMBIGUITY SAME_DRAFT MOBILE_TOOLBAR MOBILE_CONFIRMED_DRAFT MOBILE_CONFIRMED_DRAFT_320 OFFICIAL_CARD_REFERENCE OFFICIAL_CARD_NO_FALSE_ATTACHMENT OFFICIAL_CARD_SECOND_BATCH SUPPLEMENTAL_ROADSIDE_CARD; do
-            grep -Fxq "D07_PATH_${route}=PASS" "$log"
-          done
-      - name: Remove private inputs and results
-        if: always()
-        shell: bash
-        run: rm -rf "$GITHUB_WORKSPACE/private" "$RUNNER_TEMP/d07-guide-browser" "$RUNNER_TEMP/d07-t3-041-public"
- "$RUNNER_TEMP/d07-full-lifecycle.private.log" || true
+          grep -E '^D07_TOP1000_LIFECYCLE_[A-Z0-9_]+=[A-Z0-9_]+$' "$RUNNER_TEMP/d07-full-lifecycle.private.log" || true
           test "$witness" = 0
           grep -Fxq D07_TOP1000_LIFECYCLE_B2C_HAIRCUT=PASS "$RUNNER_TEMP/d07-full-lifecycle.private.log"
           grep -Fxq D07_TOP1000_LIFECYCLE_B2B_MARKET_RESEARCH=PASS "$RUNNER_TEMP/d07-full-lifecycle.private.log"
