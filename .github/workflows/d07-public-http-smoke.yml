@@ -1,0 +1,104 @@
+name: Public website read-only smoke check
+on:
+  push:
+    branches: [ci/public/d07-http-smoke-dec20]
+    paths: [".github/ci-requests/d07-public-http-smoke.json"]
+permissions: {}
+jobs:
+  record:
+    if: ${{ github.event.created == false && github.event.forced == false && github.event.deleted == false }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - name: Record public page responses in a sealed report
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          report="$(mktemp -d)"
+          trap 'rm -rf -- "$report"' EXIT
+          cat > "$report/cert.pem" <<'D07_PUBLIC_CERT'
+          -----BEGIN CERTIFICATE-----
+          MIIEMzCCApugAwIBAgIUJ7hBcOQeUknD90p4hhe4n4fdkSgwDQYJKoZIhvcNAQEL
+          BQAwKTEnMCUGA1UEAwweRDA3IGVwaGVtZXJhbCByZXBvcnQgcmVjaXBpZW50MB4X
+          DTI2MTIyMDE0NDIwNFoXDTI2MTIyMzE0NDIwNFowKTEnMCUGA1UEAwweRDA3IGVw
+          aGVtZXJhbCByZXBvcnQgcmVjaXBpZW50MIIBojANBgkqhkiG9w0BAQEFAAOCAY8A
+          MIIBigKCAYEAtZXvlK3abA9/m2fNHB0TAwafm81pZJ/xQyIOxig5aMl73jVFa08k
+          3ls1z9SUcl7Ec39qF2PYq3GP9Hv6tLXS0RNyHsi0aaPHB/8fHm6e7vglZ4oJuIeL
+          zNAcwP+Y3Tqm9wgWRWS1QUxjDeAvz1ob55eFF8A8IalFbIAXcYs0BxApyctCo44C
+          pjBUA66XVcF7y3t1MPGakX+2vaSe3I9gb4FrRpKSLlwi9adb2BUZ+ev+Poc5cC0s
+          lVOYgfLdzz2/9s/uNTUaZKi08N9H93Vzdmh4N2wJqMHRm2zX5R9RDrJJ2ztuuC2V
+          IFEChXiyy8m2aqMstdYSCbPT5SkacVRDVTk3hl6HlcP0Ed+sH2Gi4vZ1qkw0VHDu
+          5x+8I67wsrnHJgsRmAMBgc2anBFIFY2yUaTN+e5qWxpzBaA6oXLwjrxjjzT3zXHK
+          nkgnwE2w+q6/AfTWdrX6QgOkB31ujaOXK/rmUGcQn3d7iciSOXKFxWfwmeRY66sv
+          cpx8iSYDoBP9AgMBAAGjUzBRMB0GA1UdDgQWBBTgydIvrmaWN+V0UjfU5bE7h/P/
+          uDAfBgNVHSMEGDAWgBTgydIvrmaWN+V0UjfU5bE7h/P/uDAPBgNVHRMBAf8EBTAD
+          AQH/MA0GCSqGSIb3DQEBCwUAA4IBgQB024XQCM276uK9xfSM521r/wI+jS74ly7n
+          dUlDGgOaeTPU1NIgmh4zS4SM0qJQ94p29KJZcK4fx2MkDsMqRj6IY8zdOefCy9a2
+          2KCX4rQOOQvwfh9cc44CBLYZRpiTBZFMgwQWjZfXLe4eOa5v9SXARNNjRpOSAVHf
+          hhcS7E4MAOSav9HOZ7iffJ0tevdXUHt6oK/Pa0nUceiWpJ17PcirfD0zBceLnL7R
+          NOQJq3AItR+T8A8d2auohV0uptgDgK4B8K1bniK888rTu7bEyasiy0ZM2chipKX5
+          OY1Ek+VJUn9chAt/gytO9OT9fyxH+TLSEWj4x1/G6iBNdMmuf6ysKVuLluQmRxfF
+          hdf0lUrAl+7BRsQTlarAv22zuU/YljDzaLPip61Z2yiNXGJIlSA4tkj2GSIgP1t8
+          q9uIks9tigefrEsMDVaSKInS/juPJPgGIr9SCN3jaQkSUKjhEehSL1FK9+/BTL0s
+          m2o3uWVt2SwraohrGuIUt2SDy3rr0BU=
+          -----END CERTIFICATE-----
+          D07_PUBLIC_CERT
+          python3 - "$report/result.json" <<'PY'
+          import datetime, hashlib, json, sys, urllib.request, urllib.error
+          from html.parser import HTMLParser
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl): return None
+          class Reader(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.seen_title = False
+                  self.in_title = False
+                  self.in_main = False
+                  self.seen_main = False
+                  self.service_links = 0
+              def handle_starttag(self, tag, attrs):
+                  if tag == "title": self.in_title = True
+                  if tag == "main": self.in_main = True; self.seen_main = True
+                  if tag == "a" and self.in_main:
+                      href = dict(attrs).get("href", "")
+                      if href.startswith(("/uslugi/", "/instrumenty/", "/situacii/")): self.service_links += 1
+              def handle_endtag(self, tag):
+                  if tag == "title": self.in_title = False
+                  if tag == "main": self.in_main = False
+              def handle_data(self, data):
+                  if self.in_title and data.strip(): self.seen_title = True
+          origin = "https://uslugovod.ru"
+          paths = ("/", "/uslugi/", "/instrumenty/", "/instrumenty/navigator-uslugi/", "/situacii/", "/keisy/")
+          opener = urllib.request.build_opener(NoRedirect)
+          reports = []
+          for path in paths:
+              entry = {"path": path}
+              try:
+                  req = urllib.request.Request(origin+path, headers={"User-Agent": "Uslugovod-public-smoke/1.0", "Accept": "text/html"}, method="GET")
+                  with opener.open(req, timeout=12) as response:
+                      data = response.read(1024*1024+1)
+                      p = Reader()
+                      mime = response.headers.get_content_type()
+                      if mime == "text/html" and len(data) <= 1024*1024: p.feed(data.decode("utf-8", errors="replace"))
+                      entry.update(status=response.status, html=mime=="text/html", title=p.seen_title, main=p.seen_main,
+                                   service_links=p.service_links, truncated=len(data)>1024*1024,
+                                   verdict="PAGE_AVAILABLE" if response.status==200 and p.seen_title and p.seen_main else "NOT_CONFIRMED")
+              except urllib.error.HTTPError as e:
+                  entry.update(status=e.code, verdict="HTTP_REDIRECT" if 300<=e.code<400 else "HTTP_ERROR")
+              except (urllib.error.URLError, TimeoutError, OSError):
+                  entry.update(status=None, verdict="NETWORK_ERROR")
+              reports.append(entry)
+          result = {"schema":"D07_PUBLIC_SMOKE/1","scope":"public-deployed-http-only","utc":datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                    "origin":origin,"tests":reports}
+          with open(sys.argv[1],"w",encoding="utf-8") as f: json.dump(result,f,ensure_ascii=False,indent=2)
+          PY
+          mkdir -p "$RUNNER_TEMP/d07-sealed"
+          openssl cms -encrypt -binary -aes-256-gcm -in "$report/result.json" -out "$RUNNER_TEMP/d07-sealed/public-smoke.cms" -outform DER "$report/cert.pem"
+      - name: Upload encrypted envelope only
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: d07-public-smoke-encrypted
+          path: ${{ runner.temp }}/d07-sealed/public-smoke.cms
+          if-no-files-found: error
+          retention-days: 1
