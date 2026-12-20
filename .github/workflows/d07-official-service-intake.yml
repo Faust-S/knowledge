@@ -23,11 +23,11 @@ jobs:
           persist-credentials: false
       - name: Verify exact one-shot request
         working-directory: request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d07-official-service-intake --profile d07-official-service-intake-audit --revision core=9913faf8c87c3c76b5375d82b784406f38a893f3 --revision tree=24728951592039d0d78e4d1bf7af2299371b8ca2
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d07-official-service-intake --profile d07-official-service-intake-audit --revision core=ecdc299d61745230b5898ad03e95e639d3c97a2d --revision tree=ba6478bf0e153f15633929789bc282964b3d136d
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod
-          ref: '9913faf8c87c3c76b5375d82b784406f38a893f3'
+          ref: 'ecdc299d61745230b5898ad03e95e639d3c97a2d'
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: private/core
@@ -39,14 +39,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = '9913faf8c87c3c76b5375d82b784406f38a893f3'
-          test "$(git rev-parse 'HEAD^{tree}')" = '24728951592039d0d78e4d1bf7af2299371b8ca2'
+          test "$(git rev-parse HEAD)" = 'ecdc299d61745230b5898ad03e95e639d3c97a2d'
+          test "$(git rev-parse 'HEAD^{tree}')" = 'ba6478bf0e153f15633929789bc282964b3d136d'
           test -z "$(git status --porcelain)"
           export npm_config_cache="$RUNNER_TEMP/usage-node"
+          python3 -c 'import json,pathlib,sys; json.dump({"compilerOptions":{"baseUrl":str(pathlib.Path.cwd()),"paths":{"@/*":["./src/*"]}}},open(sys.argv[1],"w"))' "$RUNNER_TEMP/d07-typescript.json"
+          export TSX_TSCONFIG_PATH="$RUNNER_TEMP/d07-typescript.json"
           node --test tests/official-service-intake.test.mjs > "$RUNNER_TEMP/intake.private.log" 2>&1 || { echo D07_OFFICIAL_INTAKE=FAIL; exit 1; }
           echo D07_OFFICIAL_INTAKE=PASS
           result=0
           npx --yes --package tsx@4.21.0 tsx --test \
+            tests/official-service-card-coverage.test.mjs \
             tests/d07-expansion-programme.test.mjs \
             tests/documented-service-criteria.test.mjs \
             tests/current-lifecycle-coverage.test.mjs \
