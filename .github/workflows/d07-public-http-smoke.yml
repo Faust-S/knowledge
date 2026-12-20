@@ -19,33 +19,33 @@ jobs:
           trap 'rm -rf -- "$report"' EXIT
           cat > "$report/cert.pem" <<'D07_PUBLIC_CERT'
           -----BEGIN CERTIFICATE-----
-          MIIEOTCCAqGgAwIBAgIUBNho+8jINOpt5l7B1wVQTvLE2NgwDQYJKoZIhvcNAQEL
-          BQAwLDEqMCgGA1UEAwwhRDA3IHB1YmxpYyBjYXNlcyByZXBvcnQgcmVjaXBpZW50
-          MB4XDTI2MTIyMDE0NDQ1OFoXDTI2MTIyMzE0NDQ1OFowLDEqMCgGA1UEAwwhRDA3
-          IHB1YmxpYyBjYXNlcyByZXBvcnQgcmVjaXBpZW50MIIBojANBgkqhkiG9w0BAQEF
-          AAOCAY8AMIIBigKCAYEApmMOdNYLVXeF2sbbE493UocTP0VesYwGiFtv2RkNOf6U
-          k9zT8BEIOA4c8l+ldxnh83gNiQSiwY8/GjKLGNNE3ZCfcym6hN9MPIGee/hDJFcT
-          MLZRJdBEF9iH4Mpb1BgS2GJaCLQyw1XHHjRZVrqe02SOspSXHz8r40szgV9vV0lk
-          dHRhLrYHSSi0NOAOv2dMuSd4N1rUUrsAquZDVrUk1i2DD21aNy3TrlrNVRgHdeYl
-          wCYqeplqiyWG6IlRGakCl0cH84DB1lVTP8DKUNj0eQTKU2yiI4nmP70ir2VigtRy
-          ALZsMwR9VFsk96H0mcZNB7naY1wc9miTHEz0sxBINSo7xFJtGRqgWITQNps5/xZv
-          7i3j0dr56zXVN4GhS8Zmp+cAuF2pgaeYh8T4FXxC1P0+UOVsVt/9uCtZEMDEywsz
-          VRLjUOCH09yU1QUAmzbstwN8G9gEGr+kS2jTl+3+PQ1PpfFf1VYOwIuREvfr9YzI
-          aJAJOUh5sx7NA/qBk9RJAgMBAAGjUzBRMB0GA1UdDgQWBBRlyE8nfQtOzp2Ud0up
-          dWKoW4VHEzAfBgNVHSMEGDAWgBRlyE8nfQtOzp2Ud0updWKoW4VHEzAPBgNVHRMB
-          Af8EBTADAQH/MA0GCSqGSIb3DQEBCwUAA4IBgQAhsi3bEWOoH/FUxzAQmeMLKerj
-          WSZ4jJ+lcmpRtAyPBCrXvnamT6nD+2rdE2lzA6eWbMcuv7FOJ7LreEoDvzl7wL9G
-          xH8qdz6QPJ9TTvwNyiKK5Ne6h6vlhRzGTAWZNi1u6YOTWKf41vj+ElH3YvIrQD6Z
-          o8MhEOK+Ojtu8ZBlYMbDfCHsr/fusWbDgIddxdBZ7/ETZ1MzsZ1o+0AsCUv6cUvO
-          QD/8jA61w0nzqHVFnLwpwSFtObJdmcIQLyw9SQnJ4leq1tWAYdtdFeUJR4FIBHid
-          EMPsAOVB4GmUY+Zmu14UwE2J9mo1UE/mgIWxQP96qlRLhpplcJ+wOpO/gXzy0Y3h
-          PAaQUzJ9TL1SUrr8FDtKiM/WmzYEsAJnMHX4dkKcZ1c3C/s37HO+HKHmAqhawS7a
-          BEjZGlYw6+3BHdUmf1tkZmsZlCBCAL/sEfp0VeSuRvSdvL/nl4FMyRVkfQNZiiAL
-          LIS5WnwCiOmo7KSt/R1wNzWUSB93sugLACzdU6U=
+          MIIEMzCCApugAwIBAgIUPowms2k7+NaA1eE4xC3A70AwK5MwDQYJKoZIhvcNAQEL
+          BQAwKTEnMCUGA1UEAwweRDA3IHB1YmxpYyBkaXNjb3ZlcnkgcmVjaXBpZW50MB4X
+          DTI2MTIyMDE0NTkxOVoXDTI2MTIyMzE0NTkxOVowKTEnMCUGA1UEAwweRDA3IHB1
+          YmxpYyBkaXNjb3ZlcnkgcmVjaXBpZW50MIIBojANBgkqhkiG9w0BAQEFAAOCAY8A
+          MIIBigKCAYEAp8B4gs3icc5LUJNWzp/ZhpRERb/6++HlKM/8+d/Iru1w/CGvWlJi
+          6kiOnWqV6rwuu3i5a+gD7/+KU7BRZxqml965co/u6YozkC+0NfnnLvBB+m1MFob2
+          xzAuE/LZuT9Li0Jkuk7NwQbba7YU2bDjewTCVBMKcR4A26uc1x23S5elOYOm81TU
+          O0b6yf8zAECJ40fwyYZDFg1dZRjmidn8IjmT+iT6dpTssfSvVY6CLgP2QkiEhcBF
+          uZ92Tn1Dgo62OV+2iLjG6ienZj1xKpKCafS4FtIvGJ5XGZRSFbQdbP6wB3nFkeV8
+          +lexKqp17S8uR5+VukkscvH7nJKjv1zitwfstYbySE+ncF/lAJK8HLmdd00XTwJo
+          1jA93i+rHcIJgkEshH2izj9XEJlY+UHhXoOS8uNJD9i5NA2Tgu8QMssZgKrrDhJd
+          KXsItz5rtFtLMjTacslVfDc5QZe7cwtE0wxGiw6aWwEBQ9appK72nCyY7n24NDlP
+          0G96DhZEyXxFAgMBAAGjUzBRMB0GA1UdDgQWBBRuZvRwNm01dmhSGStLBDUYBx7A
+          bDAfBgNVHSMEGDAWgBRuZvRwNm01dmhSGStLBDUYBx7AbDAPBgNVHRMBAf8EBTAD
+          AQH/MA0GCSqGSIb3DQEBCwUAA4IBgQAT8ErQjGMBk8YOsOnbLBhjpIp2FQNY9vct
+          lxB35XLT83ZExC3hF8s+E1PX4ItDW8nGlzlWcQdxaG9l7hIu1uVo9MfWsNU4/Rdx
+          AXjvcOxyzqDRrx0jUQ3kYOvkW0MjpqM5C8wntCbXEZs610mhoBHxXgTN3J8bKNly
+          E7SuTARtbDyS3vIxQzja3OkFlGfm2FLrrTBPN2zfyj9UdQUf6WasSFcagHHKeyBm
+          Cha1FvWTTzW434ZOq35jq5S6h5g1kzev3SMQ5GsYSwRNGTdrdVQDjbJuRlrNuTQi
+          jYDMkZKFzxKDH2AIPxKCdS9CeYU9Ska9994Xs0wO1t1g5Zw3Pw6deEu4y+m1P+zo
+          kHQAXLtg5HkXNaajrfV7MchUIJxUCBL0OWZrXpo4iMTtJjvpPp7QIix2wcn8t/Gl
+          Aa+HRRS4AKC18N+DBCUeiDWKLSIoX5tHU1pqcz/0u6ocV974GzAenJen45M7QYSQ
+          wa/mD73Edck75H7xbOb5/iy6jB8Ie7c=
           -----END CERTIFICATE-----
           D07_PUBLIC_CERT
           python3 - "$report/result.json" <<'PY'
-          import concurrent.futures, datetime, json, re, sys, urllib.request, urllib.error
+          import concurrent.futures, datetime, json, re, sys, urllib.request, urllib.error, xml.etree.ElementTree as ET
           from html.parser import HTMLParser
           from urllib.parse import urlsplit
           ORIGIN="https://uslugovod.ru"
@@ -54,7 +54,7 @@ jobs:
           class NoRedirect(urllib.request.HTTPRedirectHandler):
               def redirect_request(self, req, fp, code, msg, headers, newurl): return None
           class Reader(HTMLParser):
-              def __init__(self): super().__init__(); self.title=False; self.main=False; self.links=set()
+              def __init__(self): super().__init__(); self.title=False; self.main=False; self.links=set(); self.case_index_link=False
               def handle_starttag(self, tag, attrs):
                   if tag == "title": self.title=True
                   if tag == "main": self.main=True
@@ -62,6 +62,7 @@ jobs:
                       raw=dict(attrs).get("href","") or ""
                       try: u=urlsplit(raw)
                       except ValueError: return
+                      if u.path=="/keisy/" and u.netloc in ("","uslugovod.ru") and u.scheme in ("","https"): self.case_index_link=True
                       if u.scheme not in ("","https") or (u.netloc and u.netloc!="uslugovod.ru") or u.query or not allowed.fullmatch(u.path): return
                       self.links.add(u.path)
           def get(path):
@@ -75,7 +76,7 @@ jobs:
                       reader=Reader()
                       html=response.headers.get_content_type()=="text/html"
                       if html and len(data)<=1048576: reader.feed(data.decode("utf-8",errors="replace"))
-                      result.update(status=response.status, html=html,title=reader.title,main=reader.main,
+                      result.update(status=response.status, html=html,title=reader.title,main=reader.main,case_index_link=reader.case_index_link,
                                     verdict="PAGE_AVAILABLE" if response.status==200 and reader.title and reader.main else "NOT_CONFIRMED")
                       return result,reader.links
               except urllib.error.HTTPError as e:
@@ -83,17 +84,47 @@ jobs:
               except (urllib.error.URLError,TimeoutError,OSError):
                   result.update(status=None,verdict="NETWORK_ERROR")
               return result,set()
+          def sitemap_sources():
+              endpoints=["/sitemap.xml","/robots.txt"]
+              results=[]
+              links=set()
+              o=urllib.request.build_opener(NoRedirect)
+              for path in endpoints:
+                  row={"path":path}
+                  try:
+                      q=urllib.request.Request(ORIGIN+path,headers={"User-Agent":"Uslugovod-public-smoke/1.0"},method="GET")
+                      with o.open(q,timeout=10) as response:
+                          data=response.read(2097153)
+                          row.update(status=response.status,truncated=len(data)>2097152)
+                          if len(data)<=2097152 and path=="/sitemap.xml":
+                              try:
+                                  root=ET.fromstring(data)
+                                  row["xml_root"]=root.tag.split("}")[-1]
+                                  for node in root.iter():
+                                      if not node.tag.endswith("}loc") and node.tag!="loc": continue
+                                      try: u=urlsplit((node.text or "").strip())
+                                      except ValueError: continue
+                                      if u.netloc=="uslugovod.ru" and u.scheme=="https" and not u.query and allowed.fullmatch(u.path): links.add(u.path)
+                              except ET.ParseError: row["xml_root"]="INVALID_XML"
+                          if len(data)<=2097152 and path=="/robots.txt":
+                              row["declares_sitemap"] = any(line.lower().startswith(b"sitemap:") for line in data.splitlines())
+                  except urllib.error.HTTPError as e: row["status"]=e.code
+                  except (urllib.error.URLError,TimeoutError,OSError): row["status"]=None
+                  results.append(row)
+              return results,links
+          sources,sitemap_links=sitemap_sources()
           with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
               initial=list(ex.map(get,sorted(sections)))
               found=set().union(*(links for _,links in initial))
               paths=sorted(p for p in found if p.startswith("/situacii/"))[:12]
               situations=list(ex.map(get,paths))
               found.update(set().union(*(links for _,links in situations)))
+              found.update(sitemap_links)
               case_paths=sorted(p for p in found if p.startswith("/keisy/"))[:12]
               cases=list(ex.map(get,case_paths))
-          result={"schema":"D07_PUBLIC_CASE_SMOKE/1","scope":"public-discovered-case-links-only","origin":ORIGIN,
+          result={"schema":"D07_PUBLIC_DISCOVERY/1","scope":"public-sitemap-and-discovered-case-links","origin":ORIGIN,
                   "utc":datetime.datetime.now(datetime.timezone.utc).isoformat(),
-                  "sections":[x for x,_ in initial],"situations":[x for x,_ in situations],"cases":[x for x,_ in cases]}
+                  "opensearch":sources,"sections":[x for x,_ in initial],"situations":[x for x,_ in situations],"cases":[x for x,_ in cases]}
           with open(sys.argv[1],"w",encoding="utf-8") as f: json.dump(result,f,ensure_ascii=False,indent=2)
           PY
           mkdir -p "$RUNNER_TEMP/d07-sealed"
@@ -101,7 +132,7 @@ jobs:
       - name: Upload encrypted envelope only
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: d07-public-cases-encrypted
+          name: d07-public-discovery-encrypted
           path: ${{ runner.temp }}/d07-sealed/public-smoke.cms
           if-no-files-found: error
           retention-days: 1
