@@ -1,0 +1,13 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d07-all-user-entry-paths",
+  "prepared_sha": "a0b78e7a84a4649756c0732063e2d5fefd1c58c0",
+  "profile": "d07-all-user-entry-paths-browser",
+  "revisions": {
+    "site": "3850bcd73d490626c78ed61ed1b5331f74715115",
+    "tree": "5eedb9f9e5552ba42f8acd04ecfd0188b74e27f3",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "t2": "e70de29b72b83e2546f7ab74b17572685a728c17",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
