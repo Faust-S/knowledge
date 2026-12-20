@@ -30,7 +30,7 @@ jobs:
           path: request
       - name: Verify intentional one-shot request
         working-directory: request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d07-all-user-entry-paths --profile d07-all-user-entry-paths-browser --revision site=6b56a29e03178c2885e0abca35ee0506fae85262 --revision tree=b1773a963170c954873cddec1af2f58a35b2607a --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d07-all-user-entry-paths --profile d07-all-user-entry-paths-browser --revision site=45907df8ae55ad7e1dfc9b2a43f9b0a772d21442 --revision tree=0ed96028995878fe4c8b0a7e54ecb44813187c00 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Check the existing private read grant
         shell: bash
         env:
@@ -41,7 +41,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: 6b56a29e03178c2885e0abca35ee0506fae85262
+          ref: 45907df8ae55ad7e1dfc9b2a43f9b0a772d21442
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 60
@@ -50,11 +50,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = '6b56a29e03178c2885e0abca35ee0506fae85262'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = 'b1773a963170c954873cddec1af2f58a35b2607a'
+          test "$(git -C private/site rev-parse HEAD)" = '45907df8ae55ad7e1dfc9b2a43f9b0a772d21442'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '0ed96028995878fe4c8b0a7e54ecb44813187c00'
           git -C private/site merge-base --is-ancestor 8de7445910ac33ba8492fb3f60b8526554b5ed22 HEAD
-          test "$(git -C private/site rev-parse HEAD^^^)" = 'e1d5214444539c14d5050189517e6ba81e5c200b'
-          diff -u <(printf '%s\n' 'scripts/tests/d07-all-user-entries-browser.mjs' 'scripts/tests/d07-guided-services.test.mjs' 'scripts/tests/d07-top1000-lifecycle-browser.mjs' 'src/data/serviceGuidance.ts') <(git -C private/site diff --name-only HEAD^^^ HEAD)
+          test "$(git -C private/site rev-parse HEAD^^^)" = '6b56a29e03178c2885e0abca35ee0506fae85262'
+          diff -u <(printf '%s\n' 'scripts/tests/d07-all-user-entries-browser.mjs' 'scripts/tests/d07-top1000-lifecycle-browser.mjs' 'src/data/official-service-context.json') <(git -C private/site diff --name-only HEAD^^^ HEAD)
           echo D07_GUIDED_SOURCE=PASS
       - uses: actions/setup-node@v4
         with:
@@ -311,7 +311,7 @@ jobs:
           grep -Fxq D07_TOP1000_LIFECYCLE_B2C_HAIRCUT=PASS "$RUNNER_TEMP/d07-full-lifecycle.private.log"
           grep -Fxq D07_TOP1000_LIFECYCLE_B2B_MARKET_RESEARCH=PASS "$RUNNER_TEMP/d07-full-lifecycle.private.log"
           test "$suite" = 0
-          for route in HOME_NATURAL_PARITY GUIDE_APPLIANCE_SPECIFICITY HOME_GUIDED_AMBIGUITY SAME_DRAFT MOBILE_TOOLBAR MOBILE_CONFIRMED_DRAFT MOBILE_CONFIRMED_DRAFT_320 OFFICIAL_CARD_REFERENCE OFFICIAL_CARD_NO_FALSE_ATTACHMENT OFFICIAL_CARD_SECOND_BATCH SUPPLEMENTAL_ROADSIDE_CARD OFFICIAL_CARD_THIRD_BATCH OFFICIAL_CARD_FOURTH_BATCH OFFICIAL_CARD_CLEANING_SCOPE OFFICIAL_CARD_COMPOSITE_SCOPE GUIDE_ROADSIDE_INTENT; do
+          for route in HOME_NATURAL_PARITY GUIDE_APPLIANCE_SPECIFICITY HOME_GUIDED_AMBIGUITY SAME_DRAFT MOBILE_TOOLBAR MOBILE_CONFIRMED_DRAFT MOBILE_CONFIRMED_DRAFT_320 OFFICIAL_CARD_REFERENCE OFFICIAL_CARD_NO_FALSE_ATTACHMENT OFFICIAL_CARD_SECOND_BATCH SUPPLEMENTAL_ROADSIDE_CARD OFFICIAL_CARD_THIRD_BATCH OFFICIAL_CARD_FOURTH_BATCH OFFICIAL_CARD_CLEANING_SCOPE OFFICIAL_CARD_COMPOSITE_SCOPE GUIDE_ROADSIDE_INTENT OFFICIAL_CARD_HAIRCUT_SCOPE; do
             grep -Fxq "D07_PATH_${route}=PASS" "$log"
           done
       - name: Remove private inputs and results
