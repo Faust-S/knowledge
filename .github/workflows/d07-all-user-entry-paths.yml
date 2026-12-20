@@ -44,7 +44,7 @@ jobs:
           ref: dda3c11fd69ced26fe7f89fb66f5eb674325b9f6
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
-          fetch-depth: 60
+          fetch-depth: 96
           path: private/site
       - name: Verify exact private feature source and limited delta
         shell: bash
