@@ -30,7 +30,7 @@ jobs:
           path: request
       - name: Verify intentional one-shot request
         working-directory: request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d07-all-user-entry-paths --profile d07-all-user-entry-paths-browser --revision site=82306dec6b8708c43ba6c1b94164eaefc6d46106 --revision tree=15c108605978ccbfd62b51f3502537ff28904d81 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d07-all-user-entry-paths --profile d07-all-user-entry-paths-browser --revision site=ec7daaa229fcd7f07ebc5d96d40664d18e6653b1 --revision tree=937f98202f0242330b48ae128e5d1d682dbb6c1c --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Check the existing private read grant
         shell: bash
         env:
@@ -41,7 +41,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: 82306dec6b8708c43ba6c1b94164eaefc6d46106
+          ref: ec7daaa229fcd7f07ebc5d96d40664d18e6653b1
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 0
@@ -50,11 +50,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = '82306dec6b8708c43ba6c1b94164eaefc6d46106'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '15c108605978ccbfd62b51f3502537ff28904d81'
+          test "$(git -C private/site rev-parse HEAD)" = 'ec7daaa229fcd7f07ebc5d96d40664d18e6653b1'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '937f98202f0242330b48ae128e5d1d682dbb6c1c'
           git -C private/site merge-base --is-ancestor 8de7445910ac33ba8492fb3f60b8526554b5ed22 HEAD
-          test "$(git -C private/site rev-parse HEAD^)" = 'a9a5e6bc98df15389dbaf5931f567aa956f68cee'
-          diff -u <(printf '%s\n' 'scripts/audit-d07-editorial-coverage.mjs' 'scripts/tests/d07-expansion-programme.test.mjs') <(git -C private/site diff --name-only HEAD^ HEAD)
+          test "$(git -C private/site rev-parse HEAD~5)" = '82306dec6b8708c43ba6c1b94164eaefc6d46106'
+          diff -u <(printf '%s\n' 'docs/d07-pet-care-gap-review.md' 'scripts/tests/d07-expansion-programme.test.mjs' 'src/data/services/uborka-hozyaystvo-pomosch/extended.ts') <(git -C private/site diff --name-only HEAD~5 HEAD)
           echo D07_GUIDED_SOURCE=PASS
       - uses: actions/setup-node@v4
         with:
