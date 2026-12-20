@@ -30,7 +30,7 @@ jobs:
           path: request
       - name: Verify intentional one-shot request
         working-directory: request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d07-all-user-entry-paths --profile d07-all-user-entry-paths-browser --revision site=a095c8559499682155d21d2a309954e0e3784e87 --revision tree=d400c696500486d0ea852a762db088b1e157296d --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d07-all-user-entry-paths --profile d07-all-user-entry-paths-browser --revision site=785a22ad2c7627077dd8093e41c6e2988fd7e995 --revision tree=11335ff6363d3852642e81c17e668dca3468d003 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Check the existing private read grant
         shell: bash
         env:
@@ -41,7 +41,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: a095c8559499682155d21d2a309954e0e3784e87
+          ref: 785a22ad2c7627077dd8093e41c6e2988fd7e995
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 60
@@ -50,11 +50,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = 'a095c8559499682155d21d2a309954e0e3784e87'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = 'd400c696500486d0ea852a762db088b1e157296d'
+          test "$(git -C private/site rev-parse HEAD)" = '785a22ad2c7627077dd8093e41c6e2988fd7e995'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '11335ff6363d3852642e81c17e668dca3468d003'
           git -C private/site merge-base --is-ancestor 8de7445910ac33ba8492fb3f60b8526554b5ed22 HEAD
-          test "$(git -C private/site rev-parse HEAD^)" = 'd935ccca3d58c2be8e5cc74e481d5d9cdd154b07'
-          diff -u <(printf '%s\n' 'scripts/tests/d07-all-user-entries-browser.mjs' 'src/data/services/kompyutery-it-sayty/razrabotka-sayta.ts') <(git -C private/site diff --name-only HEAD^ HEAD)
+          test "$(git -C private/site rev-parse HEAD^^)" = 'a095c8559499682155d21d2a309954e0e3784e87'
+          diff -u <(printf '%s\n' 'scripts/tests/d07-all-user-entries-browser.mjs' 'scripts/tests/d07-top1000-lifecycle-browser.mjs' 'src/components/ProfessionalServiceCard.tsx' 'src/components/WebsiteStorefrontGuide.tsx' 'src/data/services/kompyutery-it-sayty/razrabotka-sayta.ts' 'src/routes/uslugi.$category.$service.index.tsx') <(git -C private/site diff --name-only HEAD^^ HEAD)
           echo D07_GUIDED_SOURCE=PASS
       - uses: actions/setup-node@v4
         with:
