@@ -30,7 +30,7 @@ jobs:
           path: request
       - name: Verify intentional one-shot request
         working-directory: request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d07-all-user-entry-paths --profile d07-all-user-entry-paths-browser --revision site=ec7daaa229fcd7f07ebc5d96d40664d18e6653b1 --revision tree=937f98202f0242330b48ae128e5d1d682dbb6c1c --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d07-all-user-entry-paths --profile d07-all-user-entry-paths-browser --revision site=2cfd8078ede3b2e4b933951d0f1291a6f89bd3f5 --revision tree=a832296a718cb3c997ede3e1844180ec6c923bec --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Check the existing private read grant
         shell: bash
         env:
@@ -41,7 +41,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: ec7daaa229fcd7f07ebc5d96d40664d18e6653b1
+          ref: 2cfd8078ede3b2e4b933951d0f1291a6f89bd3f5
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 0
@@ -50,11 +50,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = 'ec7daaa229fcd7f07ebc5d96d40664d18e6653b1'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '937f98202f0242330b48ae128e5d1d682dbb6c1c'
+          test "$(git -C private/site rev-parse HEAD)" = '2cfd8078ede3b2e4b933951d0f1291a6f89bd3f5'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = 'a832296a718cb3c997ede3e1844180ec6c923bec'
           git -C private/site merge-base --is-ancestor 8de7445910ac33ba8492fb3f60b8526554b5ed22 HEAD
-          test "$(git -C private/site rev-parse HEAD~5)" = '82306dec6b8708c43ba6c1b94164eaefc6d46106'
-          diff -u <(printf '%s\n' 'docs/d07-pet-care-gap-review.md' 'scripts/tests/d07-expansion-programme.test.mjs' 'src/data/services/uborka-hozyaystvo-pomosch/extended.ts') <(git -C private/site diff --name-only HEAD~5 HEAD)
+          test "$(git -C private/site rev-parse HEAD~3)" = 'ec7daaa229fcd7f07ebc5d96d40664d18e6653b1'
+          diff -u <(printf '%s\n' 'scripts/tests/d07-all-user-entries-browser.mjs' 'scripts/tests/d07-guided-services.test.mjs' 'src/data/serviceGuidance.ts' 'src/data/services/uborka-hozyaystvo-pomosch/extended.ts') <(git -C private/site diff --name-only HEAD~3 HEAD)
           echo D07_GUIDED_SOURCE=PASS
       - uses: actions/setup-node@v4
         with:
@@ -160,6 +160,9 @@ jobs:
             scripts/tests/d07-service-settlement.test.mjs > "$report" 2>&1 || result=$?
           grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$report" || true
           grep -E '^(not ok [0-9]+|# Error: (ERR_[A-Z0-9_]+|D07_[A-Z0-9_]+))' "$report" | sed -E 's/^((not ok [0-9]+)|(# Error: [A-Z0-9_]+)).*/\1/' || true
+          for test_name in 'existing boarding card preserves order identity and requires actual return' 'pet care separates home visits, boarding, walking, grooming, transport and shelter'; do
+            if grep -Eq "^ok [0-9]+ - ${test_name}$" "$report"; then printf '%s\n' "D07_PET_TEST_PASS: $test_name"; elif grep -Eq "^not ok [0-9]+ - ${test_name}$" "$report"; then printf '%s\n' "D07_PET_TEST_FAIL: $test_name"; fi
+          done
           if test "$result" -ne 0; then echo D07_TARGETED_SITE=FAIL; exit "$result"; fi
           echo D07_TARGETED_SITE=PASS
           report_matrix="$RUNNER_TEMP/d07-catalogue-editorial-summary.private.json"
@@ -354,7 +357,7 @@ jobs:
           grep -Fxq D07_TOP1000_LIFECYCLE_GUIDED_DRAFT_TRANSFER=PASS "$RUNNER_TEMP/d07-full-lifecycle.private.log"
           grep -Fxq D07_TOP1000_LIFECYCLE_B2B_REFUND_READBACK=PASS "$RUNNER_TEMP/d07-full-lifecycle.private.log"
           test "$suite" = 0
-          for route in HOME_NATURAL_PARITY GUIDE_APPLIANCE_SPECIFICITY HOME_GUIDED_AMBIGUITY SAME_DRAFT MOBILE_TOOLBAR MOBILE_CONFIRMED_DRAFT MOBILE_CONFIRMED_DRAFT_320 OFFICIAL_CARD_REFERENCE OFFICIAL_CARD_NO_FALSE_ATTACHMENT OFFICIAL_CARD_SECOND_BATCH SUPPLEMENTAL_ROADSIDE_CARD SUPPLEMENTAL_COMMERCIAL_REFRIGERATION_CARD OFFICIAL_CARD_THIRD_BATCH OFFICIAL_CARD_FOURTH_BATCH OFFICIAL_CARD_CLEANING_SCOPE OFFICIAL_CARD_COMPOSITE_SCOPE GUIDE_ROADSIDE_INTENT OFFICIAL_CARD_HAIRCUT_SCOPE OFFICIAL_CARD_CARPET_SCOPE WEBSITE_SHOP_SCENARIO OFFICIAL_CARD_COMPUTER_SCOPE OFFICIAL_CARD_HOUSEHOLD_EQUIPMENT_SCOPE OFFICIAL_CARD_PRINTER_REPAIR_SCOPE OFFICIAL_CARD_WAREHOUSE_SCOPE OFFICIAL_CARD_STORAGE_UNIT_RENTAL OFFICIAL_CARD_TUTORING_SCOPE GUIDE_EDUCATION_EXAM_SCOPE OFFICIAL_CARD_FIXED_TEXTILE_SCOPE EDUCATION_EXAM_TARGET_PARITY CARD_CONTEXT_WITHOUT_OFFICIAL_CODE GUIDE_BACKUP_SETUP_AUDIT_BOUNDARY OFFICIAL_CARD_SPORTS_EVENT_SCOPE GUIDE_EVENT_AND_PODCAST_DELIVERABLE OFFICIAL_CARD_AUTO_REPAIR_BOUNDARIES OFFICIAL_CARD_FURNITURE_SCOPE OFFICIAL_CARD_NON_MEDICAL_GROOMING_SCOPE GUIDE_GROOMING_AND_CLINICAL_BOUNDARY EDITORIAL_CANDIDATE_READABILITY OFFICIAL_CARD_GARMENT_REPAIR_FIT_SCOPE OFFICIAL_CARD_COURIER_HANDOVER_SCOPE GUIDE_COURIER_HANDOVER_AND_RETURN GUIDE_GARMENT_REPAIR_AND_FIT GUIDE_FURNITURE_WORK_BOUNDARY GUIDE_AUTO_REPAIR_AND_DIAGNOSIS_BOUNDARY GUIDE_WAREHOUSE_CUSTODY_SCOPE GUIDE_REFRIGERATION_SCOPE GUIDE_EXACT_COMMERCIAL_REFRIGERATION; do
+          for route in HOME_NATURAL_PARITY GUIDE_APPLIANCE_SPECIFICITY HOME_GUIDED_AMBIGUITY SAME_DRAFT MOBILE_TOOLBAR MOBILE_CONFIRMED_DRAFT MOBILE_CONFIRMED_DRAFT_320 OFFICIAL_CARD_REFERENCE OFFICIAL_CARD_NO_FALSE_ATTACHMENT OFFICIAL_CARD_SECOND_BATCH SUPPLEMENTAL_ROADSIDE_CARD SUPPLEMENTAL_COMMERCIAL_REFRIGERATION_CARD OFFICIAL_CARD_THIRD_BATCH OFFICIAL_CARD_FOURTH_BATCH OFFICIAL_CARD_CLEANING_SCOPE OFFICIAL_CARD_COMPOSITE_SCOPE GUIDE_ROADSIDE_INTENT OFFICIAL_CARD_HAIRCUT_SCOPE OFFICIAL_CARD_CARPET_SCOPE WEBSITE_SHOP_SCENARIO OFFICIAL_CARD_COMPUTER_SCOPE OFFICIAL_CARD_HOUSEHOLD_EQUIPMENT_SCOPE OFFICIAL_CARD_PRINTER_REPAIR_SCOPE OFFICIAL_CARD_WAREHOUSE_SCOPE OFFICIAL_CARD_STORAGE_UNIT_RENTAL OFFICIAL_CARD_TUTORING_SCOPE GUIDE_EDUCATION_EXAM_SCOPE OFFICIAL_CARD_FIXED_TEXTILE_SCOPE EDUCATION_EXAM_TARGET_PARITY CARD_CONTEXT_WITHOUT_OFFICIAL_CODE GUIDE_BACKUP_SETUP_AUDIT_BOUNDARY OFFICIAL_CARD_SPORTS_EVENT_SCOPE GUIDE_EVENT_AND_PODCAST_DELIVERABLE OFFICIAL_CARD_AUTO_REPAIR_BOUNDARIES OFFICIAL_CARD_FURNITURE_SCOPE OFFICIAL_CARD_NON_MEDICAL_GROOMING_SCOPE GUIDE_GROOMING_AND_CLINICAL_BOUNDARY EDITORIAL_CANDIDATE_READABILITY OFFICIAL_CARD_GARMENT_REPAIR_FIT_SCOPE OFFICIAL_CARD_COURIER_HANDOVER_SCOPE GUIDE_COURIER_HANDOVER_AND_RETURN GUIDE_PET_BOARDING_AND_NEIGHBOURS GUIDE_GARMENT_REPAIR_AND_FIT GUIDE_FURNITURE_WORK_BOUNDARY GUIDE_AUTO_REPAIR_AND_DIAGNOSIS_BOUNDARY GUIDE_WAREHOUSE_CUSTODY_SCOPE GUIDE_REFRIGERATION_SCOPE GUIDE_EXACT_COMMERCIAL_REFRIGERATION; do
             grep -Fxq "D07_PATH_${route}=PASS" "$log"
           done
       - name: Remove private inputs and results
