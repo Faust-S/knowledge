@@ -1,4 +1,4 @@
 {
-  "schema": "D07_PUBLIC_SMOKE/1",
-  "scope": "public-deployed-http-only"
+  "schema": "D07_PUBLIC_CASE_SMOKE/1",
+  "scope": "public-discovered-case-links-only"
 }
