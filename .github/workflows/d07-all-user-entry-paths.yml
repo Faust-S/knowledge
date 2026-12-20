@@ -30,7 +30,7 @@ jobs:
           path: request
       - name: Verify intentional one-shot request
         working-directory: request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d07-all-user-entry-paths --profile d07-all-user-entry-paths-browser --revision site=2cfd8078ede3b2e4b933951d0f1291a6f89bd3f5 --revision tree=a832296a718cb3c997ede3e1844180ec6c923bec --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d07-all-user-entry-paths --profile d07-all-user-entry-paths-browser --revision site=af6141d54fef07caa8157e1f785f4c12c50a37f6 --revision tree=956ed7f9703869d9f10b125a7acd064a4e1ed6eb --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Check the existing private read grant
         shell: bash
         env:
@@ -41,7 +41,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: 2cfd8078ede3b2e4b933951d0f1291a6f89bd3f5
+          ref: af6141d54fef07caa8157e1f785f4c12c50a37f6
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 0
@@ -50,11 +50,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = '2cfd8078ede3b2e4b933951d0f1291a6f89bd3f5'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = 'a832296a718cb3c997ede3e1844180ec6c923bec'
+          test "$(git -C private/site rev-parse HEAD)" = 'af6141d54fef07caa8157e1f785f4c12c50a37f6'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '956ed7f9703869d9f10b125a7acd064a4e1ed6eb'
           git -C private/site merge-base --is-ancestor 8de7445910ac33ba8492fb3f60b8526554b5ed22 HEAD
-          test "$(git -C private/site rev-parse HEAD~3)" = 'ec7daaa229fcd7f07ebc5d96d40664d18e6653b1'
-          diff -u <(printf '%s\n' 'scripts/tests/d07-all-user-entries-browser.mjs' 'scripts/tests/d07-guided-services.test.mjs' 'src/data/serviceGuidance.ts' 'src/data/services/uborka-hozyaystvo-pomosch/extended.ts') <(git -C private/site diff --name-only HEAD~3 HEAD)
+          test "$(git -C private/site rev-parse HEAD~3)" = '2cfd8078ede3b2e4b933951d0f1291a6f89bd3f5'
+          diff -u <(printf '%s\n' 'scripts/tests/d07-expansion-programme.test.mjs' 'scripts/tests/d07-top1000-lifecycle-browser.mjs' 'src/data/service-next500-five-ad.ts' 'src/data/service-order-examples.json' 'src/data/services/uborka-hozyaystvo-pomosch/extended.ts' 'src/domain/service-subject-next500-batch-ad2.ts') <(git -C private/site diff --name-only HEAD~3 HEAD)
           echo D07_GUIDED_SOURCE=PASS
       - uses: actions/setup-node@v4
         with:
@@ -380,6 +380,7 @@ jobs:
           grep -Fxq D07_TOP1000_LIFECYCLE_B2C_FURNITURE_UPHOLSTERY=PASS "$RUNNER_TEMP/d07-full-lifecycle.private.log"
           grep -Fxq D07_TOP1000_LIFECYCLE_B2B_UNIFORM_ALTERATION=PASS "$RUNNER_TEMP/d07-full-lifecycle.private.log"
           grep -Fxq D07_TOP1000_LIFECYCLE_B2B_COURIER_FAILED_DELIVERY_RETURN=PASS "$RUNNER_TEMP/d07-full-lifecycle.private.log"
+          grep -Fxq D07_TOP1000_LIFECYCLE_B2B_BOARDING_PARTIAL_RETURN=PASS "$RUNNER_TEMP/d07-full-lifecycle.private.log"
           grep -Fxq D07_TOP1000_LIFECYCLE_B2B_MARKET_RESEARCH=PASS "$RUNNER_TEMP/d07-full-lifecycle.private.log"
           grep -Fxq D07_TOP1000_LIFECYCLE_B2B_WAREHOUSE_CUSTODY=PASS "$RUNNER_TEMP/d07-full-lifecycle.private.log"
           grep -Fxq D07_TOP1000_LIFECYCLE_GUIDED_DRAFT_TRANSFER=PASS "$RUNNER_TEMP/d07-full-lifecycle.private.log"
