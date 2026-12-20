@@ -30,7 +30,7 @@ jobs:
           path: request
       - name: Verify intentional one-shot request
         working-directory: request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d07-all-user-entry-paths --profile d07-all-user-entry-paths-browser --revision site=9c60d0e7d7a59de5ea603191a19c5253d6d25a9e --revision tree=2387c110d8b2d5b3bc51c3bdd7cf609164ac0b25 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d07-all-user-entry-paths --profile d07-all-user-entry-paths-browser --revision site=73f95ae85eb1fcdf087af4e3f39626fa380e65b2 --revision tree=a60719fe8f0252135c3d11106b4d519a3c54b1c0 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Check the existing private read grant
         shell: bash
         env:
@@ -41,7 +41,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: 9c60d0e7d7a59de5ea603191a19c5253d6d25a9e
+          ref: 73f95ae85eb1fcdf087af4e3f39626fa380e65b2
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 96
@@ -50,11 +50,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = '9c60d0e7d7a59de5ea603191a19c5253d6d25a9e'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '2387c110d8b2d5b3bc51c3bdd7cf609164ac0b25'
+          test "$(git -C private/site rev-parse HEAD)" = '73f95ae85eb1fcdf087af4e3f39626fa380e65b2'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = 'a60719fe8f0252135c3d11106b4d519a3c54b1c0'
           git -C private/site merge-base --is-ancestor 8de7445910ac33ba8492fb3f60b8526554b5ed22 HEAD
-          test "$(git -C private/site rev-parse HEAD^)" = 'bdca17d81ee753bfe9e172337171b76396f861e4'
-          diff -u <(printf '%s\n' 'scripts/tests/d07-all-user-entries-browser.mjs' 'scripts/tests/d07-guided-services.test.mjs' 'src/data/serviceGuidance.ts') <(git -C private/site diff --name-only HEAD^ HEAD)
+          test "$(git -C private/site rev-parse HEAD~2)" = '9c60d0e7d7a59de5ea603191a19c5253d6d25a9e'
+          diff -u <(printf '%s\n' 'scripts/audit-d07-editorial-coverage.mjs' 'scripts/tests/d07-all-user-entries-browser.mjs' 'scripts/tests/d07-expansion-programme.test.mjs' 'scripts/tests/d07-guided-services.test.mjs' 'scripts/tests/d07-top1000-lifecycle-browser.mjs' 'src/data/serviceGuidance.ts') <(git -C private/site diff --name-only HEAD~2 HEAD)
           echo D07_GUIDED_SOURCE=PASS
       - uses: actions/setup-node@v4
         with:
@@ -177,11 +177,13 @@ jobs:
           assert.ok(Number.isInteger(parsed.commercialRefrigerationTitleCandidates)&&parsed.commercialRefrigerationTitleCandidates>=0&&parsed.commercialRefrigerationTitleCandidates<=parsed.cards);
           console.log("D07_EDITORIAL_COMMERCIAL_REFRIGERATION_HINTS="+parsed.commercialRefrigerationTitleCandidates);
           const evidence=parsed.evidence;
-          const proof=Object.entries({REFERENCED_CARDS:"withOfficialReference",INDEPENDENT_EXAMPLE_CARDS:"examplesWithoutOfficialReference",NO_EXAMPLE_CARDS:"noDocumentedAudienceExample",APPLICABLE_AUDIENCE_EXAMPLES_COMPLETE:"applicableAudienceComplete",B2C_EXAMPLE_GAPS:"missingB2cExample",B2B_EXAMPLE_GAPS:"missingB2bExample",APPROVED_CARDS:"approved",NEEDS_REVIEW_CARDS:"needsReview",UNRECORDED_APPROVAL_CARDS:"approvalNotRecorded",ALL_FOUR_STAGES_PRESENT:"allFourStagesPresent"});
+          const proof=Object.entries({REFERENCED_CARDS:"withOfficialReference",INDEPENDENT_EXAMPLE_CARDS:"examplesWithoutOfficialReference",NO_EXAMPLE_CARDS:"noDocumentedAudienceExample",APPLICABLE_AUDIENCE_EXAMPLES_COMPLETE:"applicableAudienceComplete",B2C_EXAMPLE_GAPS:"missingB2cExample",B2B_EXAMPLE_GAPS:"missingB2bExample",APPROVED_CARDS:"approved",NEEDS_REVIEW_CARDS:"needsReview",UNRECORDED_APPROVAL_CARDS:"approvalNotRecorded",ALL_FOUR_STAGES_PRESENT:"allFourStagesPresent",DECISION_QUEUE_SIZE:"editorialDecisionQueueSize",DECISION_WITH_CONTENT_READY:"editorialDecisionReadyForReview"});
           assert.ok(evidence&&proof.every(([,key])=>Number.isInteger(evidence[key])&&evidence[key]>=0&&evidence[key]<=parsed.cards));
           assert.equal(evidence.withOfficialReference,total("reference"));
           assert.equal(evidence.approved+evidence.needsReview+evidence.approvalNotRecorded,parsed.cards);
           assert.ok(evidence.allFourStagesPresent>evidence.approved);
+          assert.equal(evidence.editorialDecisionQueueSize,evidence.needsReview+evidence.approvalNotRecorded);
+          assert.ok(evidence.editorialDecisionReadyForReview<=evidence.applicableAudienceComplete);
           for(const [marker,key] of proof)console.log("D07_EDITORIAL_"+marker+"="+evidence[key]);
           console.log("D07_EDITORIAL_EVIDENCE_TOTALS=PASS");
           console.log("D07_EDITORIAL_MATRIX=PASS");
@@ -338,6 +340,7 @@ jobs:
           grep -Fxq D07_TOP1000_LIFECYCLE_B2B_BACKUP_RESTORE=PASS "$RUNNER_TEMP/d07-full-lifecycle.private.log"
           grep -Fxq D07_TOP1000_LIFECYCLE_B2C_SPORTS_EVENT_PHOTOGRAPHY=PASS "$RUNNER_TEMP/d07-full-lifecycle.private.log"
           grep -Fxq D07_TOP1000_LIFECYCLE_B2C_BRAKE_PAD_WORKSHOP=PASS "$RUNNER_TEMP/d07-full-lifecycle.private.log"
+          grep -Fxq D07_TOP1000_LIFECYCLE_B2C_FURNITURE_UPHOLSTERY=PASS "$RUNNER_TEMP/d07-full-lifecycle.private.log"
           grep -Fxq D07_TOP1000_LIFECYCLE_B2B_MARKET_RESEARCH=PASS "$RUNNER_TEMP/d07-full-lifecycle.private.log"
           grep -Fxq D07_TOP1000_LIFECYCLE_B2B_WAREHOUSE_CUSTODY=PASS "$RUNNER_TEMP/d07-full-lifecycle.private.log"
           grep -Fxq D07_TOP1000_LIFECYCLE_GUIDED_DRAFT_TRANSFER=PASS "$RUNNER_TEMP/d07-full-lifecycle.private.log"
