@@ -1,0 +1,109 @@
+name: IWXA site browser qualification
+on:
+  push:
+    branches: [ci/iwxa-localized-qa-c9b8bc8]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - name: Private source checkout for ephemeral testing
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-ru-1
+          ref: c9b8bc8d9cbfd03f96a364264847aca0dacee0cb
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: site
+      - name: Verify pinned checkout
+        working-directory: site
+        run: |
+          test "$(git rev-parse HEAD)" = "c9b8bc8d9cbfd03f96a364264847aca0dacee0cb"
+          test "$(git rev-parse HEAD^{tree})" = "14ce7c4af9ea8b551c7574d47315a1d797a417f6"
+          echo SOURCE_IDENTITY=PASS
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.5.0'
+      - name: Install frozen dependencies and browser
+        working-directory: site
+        run: |
+          bun install --frozen-lockfile >"$RUNNER_TEMP/iwxa-install.log" 2>&1 || { echo INSTALL=FAIL; exit 1; }
+          bunx puppeteer browsers install chrome >"$RUNNER_TEMP/iwxa-browser-install.log" 2>&1 || { echo BROWSER_INSTALL=FAIL; exit 1; }
+          python3 -m venv "$RUNNER_TEMP/iwxa-venv"
+          "$RUNNER_TEMP/iwxa-venv/bin/pip" install 'playwright==1.52.0' >"$RUNNER_TEMP/iwxa-pip.log" 2>&1 || { echo PYTHON_INSTALL=FAIL; exit 1; }
+          echo INSTALL=PASS
+      - name: Verify Chromium test harness
+        working-directory: site
+        run: |
+          CHROME="$(node -e 'process.stdout.write(require("puppeteer").executablePath())')"
+          "$RUNNER_TEMP/iwxa-venv/bin/python" scripts/qualification/iwxa-chromium/smoke-test.py --chromium "$CHROME" >"$RUNNER_TEMP/iwxa-fixture.log" 2>&1 || { echo HARNESS=FAIL; exit 1; }
+          echo HARNESS=PASS
+      - name: Build static site and verify types
+        working-directory: site
+        run: |
+          build=0
+          npm run build:static >"$RUNNER_TEMP/iwxa-build.log" 2>&1 || build=$?
+          if [ "$build" -ne 0 ]; then
+            python3 - <<'PY'
+          import os, pathlib, re
+          s=pathlib.Path(os.environ["RUNNER_TEMP"],"iwxa-build.log").read_text(errors="replace")
+          for label, pattern in {
+              "VITE_RESOLUTION":r"Could not resolve|failed to resolve import|Module not found",
+              "VITE_TRANSFORM":r"Transform failed|failed to parse|Unexpected token",
+              "ASSET_CHECK":r"missing asset|asset missing|ENOSPC|EACCES",
+              "PRERENDER":r"prerender.*(?:fail|error)|no SSR build|server did not",
+              "ROUTE":r"unregistered route|route parity|route tree",
+              "CHROMIUM":r"Failed to launch|ERR_CONNECTION_REFUSED|Navigation timeout",
+              "RESOURCE_LIMIT":r"heap out of memory|JavaScript heap|SIGKILL|ELIFECYCLE",
+              "ASSERTION":r"AssertionError|ERR_ASSERTION"
+          }.items():
+              if re.search(pattern,s,re.I): print("BUILD_DIAGNOSTIC="+label)
+          PY
+            echo BUILD=FAIL
+            exit "$build"
+          fi
+          echo BUILD=PASS
+          test -f dist-static/index.html
+          type_status=0
+          npx --no-install tsc --noEmit >"$RUNNER_TEMP/iwxa-tsc.log" 2>&1 || type_status=$?
+          if [ "$type_status" -ne 0 ]; then
+            grep -oE 'error TS[0-9]{4}' "$RUNNER_TEMP/iwxa-tsc.log" | sort | uniq -c | head -15 || true
+            echo TYPECHECK=FAIL
+            exit "$type_status"
+          fi
+          echo TYPECHECK=PASS
+      - name: Run layout and keyboard checks for the full registry
+        working-directory: site
+        run: |
+          CHROME="$(node -e 'process.stdout.write(require("puppeteer").executablePath())')"
+          python3 -m http.server 4178 --bind 127.0.0.1 --directory dist-static >"$RUNNER_TEMP/iwxa-http.log" 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          curl --fail --silent --retry 6 --retry-connrefused --retry-delay 1 http://127.0.0.1:4178/ >/dev/null || { echo LOCAL_SERVER=FAIL; exit 1; }
+          rc=0
+          "$RUNNER_TEMP/iwxa-venv/bin/python" scripts/qualification/iwxa-chromium/chromium-sweep.py \
+            --origin http://127.0.0.1:4178 --registry translation/coverage.json \
+            --expected-source 339 --require-all-languages --workers 3 --verify-switch \
+            --chromium "$CHROME" --no-sandbox --report "$RUNNER_TEMP/iwxa-report.json" >"$RUNNER_TEMP/iwxa-sweep.log" 2>&1 || rc=$?
+          python3 - <<'PY'
+          import json, os, pathlib, re
+          p=pathlib.Path(os.environ["RUNNER_TEMP"],"iwxa-report.json")
+          if not p.is_file():
+              print("BROWSER_REPORT=MISSING")
+          else:
+              r=json.loads(p.read_text())
+              for key in ("expected","visited","checkedViewports","menuScenariosCompleted","verifiedSwitches"):
+                  value=r.get(key)
+                  if type(value) is int: print(key+"="+str(value))
+              for key,n in r.get("summary",{}).items():
+                  if re.fullmatch(r"[a-z][a-z0-9:-]{1,60}",key) and type(n) is int:
+                      print("ISSUES "+key+"="+str(n))
+          PY
+          if [ "$rc" -ne 0 ]; then echo BROWSER_QUALIFICATION=FAIL; exit "$rc"; fi
+          echo BROWSER_QUALIFICATION=PASS
+      # Private code, HTML, JSON details and raw logs stay on the runner. Nothing is uploaded or deployed.
