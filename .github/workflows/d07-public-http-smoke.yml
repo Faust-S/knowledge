@@ -26,48 +26,60 @@ jobs:
           const origin='https://uslugovod.ru';
           const route='/instrumenty/navigator-uslugi/';
           const examples=[
-           ['washer','Стиральная машина перестала сливать воду',/ремонт стиральн/i],
-           ['plumber','Из крана капает вода',/сантехни|смесител/i],
-           ['secretary','Надо перевезти офис в выходные',/офисный переезд/i]
+           ['washer',/для дома и личных задач/i,/авто.*техника.*оборудован/i,'Ремонт стиральной машины',/ремонт.*стиральн/i],
+           ['plumber',/для дома и личных задач/i,/ремонт.*дом.*мастера/i,'Сантехник',/сантехник/i],
+           ['office',/для бизнеса или проекта/i,/логистика.*доставка|перевозки.*доставка/i,'Офисный переезд',/офисный переезд|переезд офиса/i],
           ];
-          async function firstVisible(group){
+          async function oneVisible(group){
            for(const l of await group.all()) if(await l.isVisible().catch(()=>false))return l;
            return null;
           }
+          async function find(group){
+           await group.first().waitFor({state:'visible',timeout:5500}).catch(()=>{});
+           return oneVisible(group);
+          }
           (async()=>{
            const browser=await chromium.launch({executablePath:process.env.D07_BROWSER_BIN,headless:true,args:['--no-sandbox']});
-           const report={schema:'D07_PUBLIC_NAV_BROWSER/1',origin,scope:'public-navigator-read-only',utc:new Date().toISOString(),viewport:{width:390,height:844},cases:[]};
+           const report={schema:'D07_PUBLIC_LEGACY_NAV/1',origin,scope:'public-navigator-audience-directory-read-only',utc:new Date().toISOString(),viewport:{width:390,height:844},cases:[]};
            try{
-            for(const [id,description,expected] of examples){
-             const result={id,status:null,verdict:'UNVERIFIED',blockedWrites:0};
+            for(const [id,role,category,query,expected] of examples){
+             const outcome={id,status:null,verdict:'UNVERIFIED',blockedWrites:0,audienceSeen:false,directionSeen:false,filterSeen:false,matchSeen:false,cardLinkSeen:false};
              const ctx=await browser.newContext({viewport:report.viewport,serviceWorkers:'block'});
              try{
               await ctx.route('**/*',r=>{
-               const req=r.request();
-               const u=new URL(req.url());
-               if(!['GET','HEAD'].includes(req.method())){result.blockedWrites++;return r.abort();}
+               const req=r.request();const u=new URL(req.url());
+               if(!['GET','HEAD'].includes(req.method())){outcome.blockedWrites++;return r.abort();}
                return u.origin===origin?r.continue():r.abort();
               });
               const page=await ctx.newPage();
               const response=await page.goto(origin+route,{waitUntil:'domcontentloaded',timeout:18000});
-              result.status=response?.status()??null;
-              if(result.status!==200){result.verdict='PAGE_UNAVAILABLE';continue;}
-              const area=page.getByRole('main').first();
-              const candidate=area.getByRole('textbox',{name:/опишите.*задачу|опишите.*проблему|описание/i});
-              const submit=area.getByRole('button',{name:/подобрать по описанию|подобрать услугу/i});
-              const input=await firstVisible(candidate);
-              if(!input){result.verdict='NO_DESCRIPTION_FIELD';continue;}
-              if(!await input.isEditable()){result.verdict='DESCRIPTION_NOT_INTERACTIVE';continue;}
-              const baseline=await area.getByRole('heading',{name:expected}).count();
-              await input.fill(description);
-              const button=await firstVisible(submit);
-              if(!button||!await button.isEnabled()){result.verdict='NO_ENABLED_SEARCH_ACTION';continue;}
-              await button.click({timeout:6000});
-              const witness=area.getByRole('heading',{name:expected}).first();
-              try{await witness.waitFor({state:'visible',timeout:7500});result.verdict=baseline?'EXPECTED_ALREADY_VISIBLE':'MATCH_VISIBLE';}
-              catch{result.verdict='EXPECTED_MATCH_NOT_OBSERVED';}
-             }catch(e){result.verdict=e?.name==='TimeoutError'?'BROWSER_TIMEOUT':'BROWSER_ERROR';}
-             finally{report.cases.push(result);await ctx.close();}
+              outcome.status=response?.status()??null;
+              if(outcome.status!==200){outcome.verdict='PAGE_UNAVAILABLE';continue;}
+              const main=page.getByRole('main').first();
+              const audience=await find(main.getByRole('button',{name:role}));
+              if(!audience){outcome.verdict='AUDIENCE_NOT_FOUND';continue;}
+              outcome.audienceSeen=true;
+              if(!await audience.isEnabled()){outcome.verdict='AUDIENCE_NOT_ENABLED';continue;}
+              await audience.click({timeout:6000});
+              const direction=await find(main.getByRole('button',{name:category}));
+              if(!direction){outcome.verdict='DIRECTION_NOT_FOUND';continue;}
+              outcome.directionSeen=true;
+              if(!await direction.isEnabled()){outcome.verdict='DIRECTION_NOT_ENABLED';continue;}
+              await direction.click({timeout:6000});
+              const filter=await find(main.getByRole('textbox',{name:/найти конкретную услугу/i}).or(main.getByPlaceholder(/название услуги или задача/i)));
+              if(filter){
+                outcome.filterSeen=true;
+                if(!await filter.isEditable()){outcome.verdict='FILTER_NOT_ENABLED';continue;}
+                await filter.fill(query);
+              }
+              const card=await find(main.getByRole('link',{name:expected}).or(main.getByRole('heading',{name:expected})).or(main.getByRole('button',{name:expected})));
+              if(!card){outcome.verdict=filter?'FILTER_MATCH_NOT_OBSERVED':'LIST_MATCH_NOT_OBSERVED';continue;}
+              outcome.matchSeen=true;
+              const link=await card.evaluate(el=>el.closest('a')?.href??el.querySelector('a')?.href??'');
+              if(link){const u=new URL(link,origin);outcome.cardLinkSeen=u.origin===origin&&u.pathname.startsWith('/uslugi/');}
+              outcome.verdict=filter?'FILTER_MATCH_VISIBLE':'LIST_MATCH_VISIBLE';
+             }catch(e){outcome.verdict=e?.name==='TimeoutError'?'BROWSER_TIMEOUT':'BROWSER_ERROR';}
+             finally{report.cases.push(outcome);await ctx.close();}
             }
            }finally{await browser.close();}
            fs.writeFileSync(process.argv[2],JSON.stringify(report,null,2));
@@ -75,29 +87,29 @@ jobs:
           D07_BROWSER
           cat > "$report/cert.pem" <<'D07_CERT'
           -----BEGIN CERTIFICATE-----
-          MIIELzCCApegAwIBAgIUdJaC00Ye5FU/fYWf+fcliC9n/n0wDQYJKoZIhvcNAQEL
-          BQAwJzElMCMGA1UEAwwcRDA3IHB1YmxpYyBicm93c2VyIHJlY2lwaWVudDAeFw0y
-          NjEyMjAxNTEzNDhaFw0yNjEyMjMxNTEzNDhaMCcxJTAjBgNVBAMMHEQwNyBwdWJs
-          aWMgYnJvd3NlciByZWNpcGllbnQwggGiMA0GCSqGSIb3DQEBAQUAA4IBjwAwggGK
-          AoIBgQDPPo8FxtR1fSjsUvo1OzZBVkDm4QiWb0zeJxvRFa0zeD220lYyZsl/ssdp
-          4d/rPsdpRmuSB6gaUXf458FaP0dWn2zek/C5Aj7oWAxdl7Wh0KGLs2R1aQZyPf5Z
-          axDfELFSo8gC/PqQWahGNoMkhFKiHo/k++ivDhauWjmzioJhxeRWpxSq8ei+f5OW
-          XX+WE4vZTzGZqhLXaUIrJaiAR9yZNgeiVFkY9I4CqnrxK8ikg3r+C64BogAppc5F
-          Wcrz2/E/WEw1MlgkejF71VvHm2nBwdJi//wlVF/Qp/9Fbs+3S6cpVuH3Ab4hZnIo
-          a4kcDjZ4LDq2Nyp3EhydoMAiisUuAjpTwQueI5In45U/fDjsv8EPsXyN6cM1MkKV
-          mXYH97cxmtkcp07FMaF3QQfmM2MsAFKVh4zKavW9jcfbkH3IeWOOdfKebyJBahYT
-          RH9EGxuVmej57gvQUeRQgER1Z5R7ImkI+6rKFwIrXhYMQY3bIz692cCB3KEy5Jk4
-          bnKhtOECAwEAAaNTMFEwHQYDVR0OBBYEFGnCsmw8KBLFzvS7dnNuX0fJJ63sMB8G
-          A1UdIwQYMBaAFGnCsmw8KBLFzvS7dnNuX0fJJ63sMA8GA1UdEwEB/wQFMAMBAf8w
-          DQYJKoZIhvcNAQELBQADggGBALH4oUdDZ2kn08cG9Vm92ka/otqiL6e4w2ewBQgF
-          hEJ94vCfjz2/yS/Oxchq2UMcHhqzs5vTd0E32I7WvO0UF8fYOY2tV6IcdMrAtaDM
-          wpor7S3urP5YLq5F8PAZOeyAVcmFYKQVi4CYXFiNp5KV4d6XKP3RcxPlGtySmqf/
-          kcmzsaVjRDhDfeFsV1Pi1O7XUQpdvwbM+zNkQYAf7jqeNxhPD5fDVENUHEBup1EF
-          QQumS6rPKVLem0CBGneLXUR2warDs5J5G/Rrtd9BqshukypwozuTl25WdTMeaB7G
-          oma8wluK1/RW4F8gp5QgVOebklWMgqtoG09WZcyWaNaEL1jA/1tFWE/BsF0tN2ur
-          70w4fDTs6GXl394b3DwZBZp56iVQ379DqPQV+jygvoIrJ+KyWT/h7Q/ia2kgaIJq
-          lciMx1zZHPZgsSlgzvDp3foIbfkMjra24UT6GL1CGh06F3bjMuLTWxoCEIbo1ujG
-          aN0WR0wbXzu8+Z+2PDpspxuLkw==
+          MIIEMzCCApugAwIBAgIUb4A1ZLQTlHlZApnDFC/2BAFkm8AwDQYJKoZIhvcNAQEL
+          BQAwKTEnMCUGA1UEAwweRDA3IGxlZ2FjeSBuYXZpZ2F0b3IgcmVjaXBpZW50MB4X
+          DTI2MTIyMDE1NTQ1MVoXDTI2MTIyMzE1NTQ1MVowKTEnMCUGA1UEAwweRDA3IGxl
+          Z2FjeSBuYXZpZ2F0b3IgcmVjaXBpZW50MIIBojANBgkqhkiG9w0BAQEFAAOCAY8A
+          MIIBigKCAYEAwwNlau60HqZfOjaw0uNjovZSSWf/z+zMqxdJXn+P4jjMhHxsoXb1
+          c/gpg0amLmVYmG92e7TpwygnwJelRjBKVRNi+PRj1gRapN3dkaq4d3GrCnb/JP8w
+          qSK+yuTtPKLB4CzXdUsP6hBL4WgedmjtSQt/hsyNrXr/Vbsc20G4wIbAkmdbKmkR
+          QXraa5N0Bl2LrS4Bt0LhBr0hYTxtPHqdDtEkLqcgT2ljEOdM5zTKKghdbBwSU6PW
+          pQzQaYSdAJSZEgZ4fwCmPpwqOw+XoLrsbxDqpma2CYvg3DSO4atbgKyifIFhqk3R
+          1hR2bsxERHkCFAZfJxaaQXQnhxbrymqvEgA9u2SaKlMc++Tcx0vUeskTzmHf/Zlk
+          uOe2UXnDhJSWniHGHFlESuWE71Atg7UrY934BzAJrCIW7VfTO1XLxvj7ErLFtcNR
+          yz1Cnq9ixfPVKhVw5HxWSPBA9Qc6bmHkpAGBWHf4zes2t5cthMrbOz1Nr3zqe57S
+          pQUhp+pUlWKbAgMBAAGjUzBRMB0GA1UdDgQWBBQZld1+8AEH/gL2qd0a+2LDdFsn
+          DTAfBgNVHSMEGDAWgBQZld1+8AEH/gL2qd0a+2LDdFsnDTAPBgNVHRMBAf8EBTAD
+          AQH/MA0GCSqGSIb3DQEBCwUAA4IBgQCGBfPSihQ3o6fP/RiSILVF3I8d5xwJjv8+
+          qcnXKkkvvwa+SrKTjx0Opjc6LiSxjhD2aR+tVBbh0ePkkuOGFZg+yFFHoP/i0P0z
+          wkRi5UdaP3EhmXOtZYKa+XeZEfgK0d6s/zlm99pVj7rA3tUXSjg+xrTYYvB2pMX5
+          TO/VO1T+RixgAM6bqyfTdE/qmdkAiJmp2gl5cEU7foklAfHprk+LNBnPoEJoCqce
+          6ZsuH0+9IonReUl67yFY9xD59G7wqVHSbY4wnvHQAFDUrjkKQvguk0hofsbenIAK
+          iMaHXNX3Ipq/Gk2rDGjPwzOD+EWV8FbKOfYlE3c4wjRsWEQH0rWaAyixCdKeAb8U
+          uktcIaN+DP6MQLMqNd+qVDk0L1evMNiVDFKoFQrtXDja4iJKTHKgP/3AN4Z3ZkDh
+          r2XmIaISwSfbqUGVIZY9H3fU0YUXXMAPqqLz9KojSfIaNV/Vy0Qb1nU5EJaZsBQI
+          pYFinvXY2sVTEb3SrL8AWncAhGUGwNY=
           -----END CERTIFICATE-----
           D07_CERT
           node "$report/check.cjs" "$report/result.json" >"$report/browser.log" 2>&1
@@ -106,7 +118,7 @@ jobs:
       - name: Upload encrypted envelope only
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: d07-public-nav-browser-encrypted
+          name: d07-public-legacy-nav-encrypted
           path: ${{ runner.temp }}/d07-sealed/public-smoke.cms
           if-no-files-found: error
           retention-days: 1

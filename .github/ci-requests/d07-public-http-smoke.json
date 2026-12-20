@@ -1,4 +1,4 @@
 {
-  "schema": "D07_PUBLIC_NAV_BROWSER/1",
-  "scope": "public-navigator-read-only"
+  "schema": "D07_PUBLIC_LEGACY_NAV/1",
+  "scope": "public-navigator-audience-directory-read-only"
 }
