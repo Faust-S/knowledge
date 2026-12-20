@@ -30,7 +30,7 @@ jobs:
           path: request
       - name: Verify intentional one-shot request
         working-directory: request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d07-all-user-entry-paths --profile d07-all-user-entry-paths-browser --revision site=a9a5e6bc98df15389dbaf5931f567aa956f68cee --revision tree=49acc13b60de570eb3c1ad577e4387f4a0823ebb --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d07-all-user-entry-paths --profile d07-all-user-entry-paths-browser --revision site=82306dec6b8708c43ba6c1b94164eaefc6d46106 --revision tree=15c108605978ccbfd62b51f3502537ff28904d81 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Check the existing private read grant
         shell: bash
         env:
@@ -41,7 +41,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: a9a5e6bc98df15389dbaf5931f567aa956f68cee
+          ref: 82306dec6b8708c43ba6c1b94164eaefc6d46106
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 96
@@ -50,11 +50,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = 'a9a5e6bc98df15389dbaf5931f567aa956f68cee'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '49acc13b60de570eb3c1ad577e4387f4a0823ebb'
+          test "$(git -C private/site rev-parse HEAD)" = '82306dec6b8708c43ba6c1b94164eaefc6d46106'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '15c108605978ccbfd62b51f3502537ff28904d81'
           git -C private/site merge-base --is-ancestor 8de7445910ac33ba8492fb3f60b8526554b5ed22 HEAD
-          test "$(git -C private/site rev-parse HEAD~3)" = '757f230d9ddbbb61685eaae500ab0b93fc59ce8b'
-          diff -u <(printf '%s\n' 'scripts/tests/d07-all-user-entries-browser.mjs' 'scripts/tests/d07-guided-services.test.mjs' 'scripts/tests/d07-top1000-lifecycle-browser.mjs' 'src/data/serviceGuidance.ts') <(git -C private/site diff --name-only HEAD~3 HEAD)
+          test "$(git -C private/site rev-parse HEAD^)" = 'a9a5e6bc98df15389dbaf5931f567aa956f68cee'
+          diff -u <(printf '%s\n' 'scripts/audit-d07-editorial-coverage.mjs' 'scripts/tests/d07-expansion-programme.test.mjs') <(git -C private/site diff --name-only HEAD^ HEAD)
           echo D07_GUIDED_SOURCE=PASS
       - uses: actions/setup-node@v4
         with:
@@ -186,6 +186,12 @@ jobs:
           assert.ok(evidence.editorialDecisionReadyForReview<=evidence.applicableAudienceComplete);
           for(const [marker,key] of proof)console.log("D07_EDITORIAL_"+marker+"="+evidence[key]);
           console.log("D07_EDITORIAL_EVIDENCE_TOTALS=PASS");
+          const named=parsed.namedCandidateCounts;
+          const probes={PET_TRANSPORT:"petTransport",PET_SITTING:"petSitting",DOG_WALKING:"dogWalking",PET_GROOMING:"petGrooming",PET_TRAINING:"petTraining"};
+          assert.ok(named&&Object.values(probes).every(key=>Number.isInteger(named[key])&&named[key]>=0&&named[key]<=parsed.cards));
+          assert.ok(named.petTransport>0);
+          for(const [marker,key] of Object.entries(probes))console.log("D07_GAP_TITLE_HINTS_"+marker+"="+named[key]);
+          console.log("D07_GAP_NAMED_PROBE=PASS");
           console.log("D07_EDITORIAL_MATRIX=PASS");
           for(const [marker,key] of Object.entries({ROWS:"cards",AUTHORED:"individual",REFERENCES:"reference",B2C_EXAMPLES:"b2cExamples",B2B_EXAMPLES:"b2bExamples",AUDIENCE_UNDECLARED:"needsAudienceCheck"}))console.log("D07_EDITORIAL_"+marker+"="+total(key));
           JS
