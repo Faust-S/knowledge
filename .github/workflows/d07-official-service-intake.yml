@@ -1,4 +1,4 @@
-name: Uslugovod catalogue and lifecycle baseline
+name: Uslugovod new roadside card and frozen catalogue
 on:
   push:
     branches:
@@ -23,11 +23,11 @@ jobs:
           persist-credentials: false
       - name: Verify exact one-shot request
         working-directory: request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d07-official-service-intake --profile d07-official-service-intake-audit --revision core=ecdc299d61745230b5898ad03e95e639d3c97a2d --revision tree=ba6478bf0e153f15633929789bc282964b3d136d
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d07-official-service-intake --profile d07-official-service-intake-audit --revision core=e5d1be1a8c9e4dde253778e8199ea853fa8a12e4 --revision tree=75e034ed847f2ec8dc670ecc32041584082aeb4f
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod
-          ref: 'ecdc299d61745230b5898ad03e95e639d3c97a2d'
+          ref: 'e5d1be1a8c9e4dde253778e8199ea853fa8a12e4'
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: private/core
@@ -39,8 +39,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 'ecdc299d61745230b5898ad03e95e639d3c97a2d'
-          test "$(git rev-parse 'HEAD^{tree}')" = 'ba6478bf0e153f15633929789bc282964b3d136d'
+          test "$(git rev-parse HEAD)" = 'e5d1be1a8c9e4dde253778e8199ea853fa8a12e4'
+          test "$(git rev-parse 'HEAD^{tree}')" = '75e034ed847f2ec8dc670ecc32041584082aeb4f'
           test -z "$(git status --porcelain)"
           export npm_config_cache="$RUNNER_TEMP/usage-node"
           python3 -c 'import json,pathlib,sys; json.dump({"compilerOptions":{"baseUrl":str(pathlib.Path.cwd()),"paths":{"@/*":["./src/*"]}}},open(sys.argv[1],"w"))' "$RUNNER_TEMP/d07-typescript.json"
@@ -49,6 +49,8 @@ jobs:
           echo D07_OFFICIAL_INTAKE=PASS
           result=0
           npx --yes --package tsx@4.21.0 tsx --test \
+            tests/roadside-assistance-candidate.test.mjs \
+            tests/official-service-review-search.test.mjs \
             tests/official-service-card-coverage.test.mjs \
             tests/d07-expansion-programme.test.mjs \
             tests/documented-service-criteria.test.mjs \
