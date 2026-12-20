@@ -1,4 +1,4 @@
-name: Uslugovod official references and card context browser check
+name: Uslugovod verified card batches and browser scenarios
 on:
   push:
     branches:
@@ -30,7 +30,7 @@ jobs:
           path: request
       - name: Verify intentional one-shot request
         working-directory: request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d07-all-user-entry-paths --profile d07-all-user-entry-paths-browser --revision site=3850bcd73d490626c78ed61ed1b5331f74715115 --revision tree=5eedb9f9e5552ba42f8acd04ecfd0188b74e27f3 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d07-all-user-entry-paths --profile d07-all-user-entry-paths-browser --revision site=6cbbb6a6b2c77c29d81359e69b7704046869e819 --revision tree=e5a31e9c5bb044ff7a9b7d44b9aed850b8b8984a --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Check the existing private read grant
         shell: bash
         env:
@@ -41,7 +41,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: 3850bcd73d490626c78ed61ed1b5331f74715115
+          ref: 6cbbb6a6b2c77c29d81359e69b7704046869e819
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 60
@@ -50,11 +50,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = '3850bcd73d490626c78ed61ed1b5331f74715115'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '5eedb9f9e5552ba42f8acd04ecfd0188b74e27f3'
+          test "$(git -C private/site rev-parse HEAD)" = '6cbbb6a6b2c77c29d81359e69b7704046869e819'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = 'e5a31e9c5bb044ff7a9b7d44b9aed850b8b8984a'
           git -C private/site merge-base --is-ancestor 8de7445910ac33ba8492fb3f60b8526554b5ed22 HEAD
-          test "$(git -C private/site rev-parse HEAD^)" = 'd0e1059780c5bbede9563dbec9cfc3c57c2e2d13'
-          diff -u <(printf '%s\n' 'scripts/tests/d07-all-user-entries-browser.mjs' 'src/components/ProfessionalServiceCard.tsx' 'src/components/ServiceOfficialContext.tsx' 'src/routes/uslugi.$category.$service.index.tsx') <(git -C private/site diff --name-only HEAD^ HEAD)
+          test "$(git -C private/site rev-parse HEAD^)" = '3850bcd73d490626c78ed61ed1b5331f74715115'
+          diff -u <(printf '%s\n' 'scripts/tests/d07-all-user-entries-browser.mjs' 'src/components/ServiceOfficialContext.tsx' 'src/routes/uslugi.$category.$service.index.tsx') <(git -C private/site diff --name-only HEAD^ HEAD)
           echo D07_GUIDED_SOURCE=PASS
       - uses: actions/setup-node@v4
         with:
@@ -301,7 +301,7 @@ jobs:
           grep -E '^D07_(PATH_[A-Z0-9_]+|MOBILE_CONTINUITY_STEP)=[A-Z0-9_]+$' "$log" || true
           grep -Fxq D07_PATH_AUDIT_COMPLETED=PASS "$log" || { echo D07_PATH_TEST_EXECUTION=FAIL; exit 1; }
           test "$suite" = 0
-          for route in HOME_NATURAL_PARITY GUIDE_APPLIANCE_SPECIFICITY HOME_GUIDED_AMBIGUITY SAME_DRAFT MOBILE_TOOLBAR MOBILE_CONFIRMED_DRAFT MOBILE_CONFIRMED_DRAFT_320 OFFICIAL_CARD_REFERENCE OFFICIAL_CARD_NO_FALSE_ATTACHMENT; do
+          for route in HOME_NATURAL_PARITY GUIDE_APPLIANCE_SPECIFICITY HOME_GUIDED_AMBIGUITY SAME_DRAFT MOBILE_TOOLBAR MOBILE_CONFIRMED_DRAFT MOBILE_CONFIRMED_DRAFT_320 OFFICIAL_CARD_REFERENCE OFFICIAL_CARD_NO_FALSE_ATTACHMENT OFFICIAL_CARD_SECOND_BATCH; do
             grep -Fxq "D07_PATH_${route}=PASS" "$log"
           done
       - name: Remove private inputs and results
