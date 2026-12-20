@@ -25,61 +25,55 @@ jobs:
           const {chromium}=require(process.env.D07_BROWSER_HOME+'/node_modules/playwright');
           const origin='https://uslugovod.ru';
           const route='/instrumenty/navigator-uslugi/';
-          const examples=[
-           ['washer',/для дома и личных задач/i,/авто.*техника.*оборудован/i,'Ремонт стиральной машины',/ремонт.*стиральн/i],
-           ['plumber',/для дома и личных задач/i,/ремонт.*дом.*мастера/i,'Сантехник',/сантехник/i],
-           ['office',/для бизнеса или проекта/i,/логистика.*доставка|перевозки.*доставка/i,'Офисный переезд',/офисный переезд|переезд офиса/i],
+          const scenarios=[
+           {id:'home-mobile',viewport:{width:390,height:844},role:/для дома и личных задач/i},
+           {id:'business-mobile',viewport:{width:390,height:844},role:/для бизнеса или проекта/i},
+           {id:'home-desktop',viewport:{width:1280,height:900},role:/для дома и личных задач/i}
           ];
-          async function oneVisible(group){
-           for(const l of await group.all()) if(await l.isVisible().catch(()=>false))return l;
-           return null;
-          }
-          async function find(group){
-           await group.first().waitFor({state:'visible',timeout:5500}).catch(()=>{});
-           return oneVisible(group);
+          async function state(page){
+           return page.locator('main').first().evaluate(el=>{
+            const seen=x=>x.getClientRects().length&&getComputedStyle(x).visibility!=='hidden';
+            const label=x=>(x.getAttribute('aria-label')||x.innerText||x.getAttribute('placeholder')||'').replace(/\s+/g,' ').trim().slice(0,120);
+            const pack=selector=>Array.from(new Set([...el.querySelectorAll(selector)].filter(seen).map(label).filter(Boolean))).slice(0,24);
+            return {heads:pack('h1,h2,h3,[role=heading]'),buttons:pack('button,[role=button]'),fields:pack('textarea,input')};
+           }).catch(()=>null);
           }
           (async()=>{
            const browser=await chromium.launch({executablePath:process.env.D07_BROWSER_BIN,headless:true,args:['--no-sandbox']});
-           const report={schema:'D07_PUBLIC_LEGACY_NAV/1',origin,scope:'public-navigator-audience-directory-read-only',utc:new Date().toISOString(),viewport:{width:390,height:844},cases:[]};
+           const report={schema:'D07_PUBLIC_NAV_CONTROLS/1',origin,scope:'public-navigator-visible-state-read-only',utc:new Date().toISOString(),cases:[]};
            try{
-            for(const [id,role,category,query,expected] of examples){
-             const outcome={id,status:null,verdict:'UNVERIFIED',blockedWrites:0,audienceSeen:false,directionSeen:false,filterSeen:false,matchSeen:false,cardLinkSeen:false};
-             const ctx=await browser.newContext({viewport:report.viewport,serviceWorkers:'block'});
+            for(const s of scenarios){
+             const row={id:s.id,viewport:s.viewport,status:null,action:'NOT_ATTEMPTED',before:null,after:null,writeBlocked:0,externalScriptsBlocked:0,sameOriginScriptFailures:0,pageErrors:[]};
+             const ctx=await browser.newContext({viewport:s.viewport,serviceWorkers:'block'});
              try{
               await ctx.route('**/*',r=>{
                const req=r.request();const u=new URL(req.url());
-               if(!['GET','HEAD'].includes(req.method())){outcome.blockedWrites++;return r.abort();}
-               return u.origin===origin?r.continue():r.abort();
+               if(!['GET','HEAD'].includes(req.method())){row.writeBlocked++;return r.abort();}
+               if(u.origin!==origin){if(req.resourceType()==='script')row.externalScriptsBlocked++;return r.abort();}
+               return r.continue();
               });
               const page=await ctx.newPage();
-              const response=await page.goto(origin+route,{waitUntil:'domcontentloaded',timeout:18000});
-              outcome.status=response?.status()??null;
-              if(outcome.status!==200){outcome.verdict='PAGE_UNAVAILABLE';continue;}
-              const main=page.getByRole('main').first();
-              const audience=await find(main.getByRole('button',{name:role}));
-              if(!audience){outcome.verdict='AUDIENCE_NOT_FOUND';continue;}
-              outcome.audienceSeen=true;
-              if(!await audience.isEnabled()){outcome.verdict='AUDIENCE_NOT_ENABLED';continue;}
-              await audience.click({timeout:6000});
-              const direction=await find(main.getByRole('button',{name:category}));
-              if(!direction){outcome.verdict='DIRECTION_NOT_FOUND';continue;}
-              outcome.directionSeen=true;
-              if(!await direction.isEnabled()){outcome.verdict='DIRECTION_NOT_ENABLED';continue;}
-              await direction.click({timeout:6000});
-              const filter=await find(main.getByRole('textbox',{name:/найти конкретную услугу/i}).or(main.getByPlaceholder(/название услуги или задача/i)));
-              if(filter){
-                outcome.filterSeen=true;
-                if(!await filter.isEditable()){outcome.verdict='FILTER_NOT_ENABLED';continue;}
-                await filter.fill(query);
-              }
-              const card=await find(main.getByRole('link',{name:expected}).or(main.getByRole('heading',{name:expected})).or(main.getByRole('button',{name:expected})));
-              if(!card){outcome.verdict=filter?'FILTER_MATCH_NOT_OBSERVED':'LIST_MATCH_NOT_OBSERVED';continue;}
-              outcome.matchSeen=true;
-              const link=await card.evaluate(el=>el.closest('a')?.href??el.querySelector('a')?.href??'');
-              if(link){const u=new URL(link,origin);outcome.cardLinkSeen=u.origin===origin&&u.pathname.startsWith('/uslugi/');}
-              outcome.verdict=filter?'FILTER_MATCH_VISIBLE':'LIST_MATCH_VISIBLE';
-             }catch(e){outcome.verdict=e?.name==='TimeoutError'?'BROWSER_TIMEOUT':'BROWSER_ERROR';}
-             finally{report.cases.push(outcome);await ctx.close();}
+              page.on('response',response=>{if(response.request().resourceType()==='script'&&new URL(response.url()).origin===origin&&response.status()>=400)row.sameOriginScriptFailures++;});
+              page.on('requestfailed',req=>{if(req.resourceType()==='script'&&new URL(req.url()).origin===origin)row.sameOriginScriptFailures++;});
+              page.on('pageerror',error=>{const name=['TypeError','ReferenceError','SyntaxError','RangeError'].includes(error.name)?error.name:'Other';if(!row.pageErrors.includes(name))row.pageErrors.push(name);});
+              const response=await page.goto(origin+route,{waitUntil:'load',timeout:18000});
+              row.status=response?.status()??null;
+              if(row.status!==200)continue;
+              const button=page.getByRole('main').first().getByRole('button',{name:s.role}).first();
+              await button.waitFor({state:'visible',timeout:6000}).catch(()=>{});
+              row.before=await state(page);
+              if(!await button.isVisible()){row.action='NOT_VISIBLE';continue;}
+              if(!await button.isEnabled()){row.action='DISABLED';continue;}
+              await button.click({timeout:6000});
+              row.action='CLICKED';
+              const start=Date.now();
+              do {
+               row.after=await state(page);
+               if(JSON.stringify(row.after)!==JSON.stringify(row.before))break;
+               await new Promise(resolve=>setTimeout(resolve,300));
+              }while(Date.now()-start<7200);
+             }catch(e){row.action=e?.name==='TimeoutError'?'TIMEOUT':'BROWSER_ERROR';}
+             finally{report.cases.push(row);await ctx.close();}
             }
            }finally{await browser.close();}
            fs.writeFileSync(process.argv[2],JSON.stringify(report,null,2));
@@ -87,29 +81,29 @@ jobs:
           D07_BROWSER
           cat > "$report/cert.pem" <<'D07_CERT'
           -----BEGIN CERTIFICATE-----
-          MIIEMzCCApugAwIBAgIUb4A1ZLQTlHlZApnDFC/2BAFkm8AwDQYJKoZIhvcNAQEL
-          BQAwKTEnMCUGA1UEAwweRDA3IGxlZ2FjeSBuYXZpZ2F0b3IgcmVjaXBpZW50MB4X
-          DTI2MTIyMDE1NTQ1MVoXDTI2MTIyMzE1NTQ1MVowKTEnMCUGA1UEAwweRDA3IGxl
-          Z2FjeSBuYXZpZ2F0b3IgcmVjaXBpZW50MIIBojANBgkqhkiG9w0BAQEFAAOCAY8A
-          MIIBigKCAYEAwwNlau60HqZfOjaw0uNjovZSSWf/z+zMqxdJXn+P4jjMhHxsoXb1
-          c/gpg0amLmVYmG92e7TpwygnwJelRjBKVRNi+PRj1gRapN3dkaq4d3GrCnb/JP8w
-          qSK+yuTtPKLB4CzXdUsP6hBL4WgedmjtSQt/hsyNrXr/Vbsc20G4wIbAkmdbKmkR
-          QXraa5N0Bl2LrS4Bt0LhBr0hYTxtPHqdDtEkLqcgT2ljEOdM5zTKKghdbBwSU6PW
-          pQzQaYSdAJSZEgZ4fwCmPpwqOw+XoLrsbxDqpma2CYvg3DSO4atbgKyifIFhqk3R
-          1hR2bsxERHkCFAZfJxaaQXQnhxbrymqvEgA9u2SaKlMc++Tcx0vUeskTzmHf/Zlk
-          uOe2UXnDhJSWniHGHFlESuWE71Atg7UrY934BzAJrCIW7VfTO1XLxvj7ErLFtcNR
-          yz1Cnq9ixfPVKhVw5HxWSPBA9Qc6bmHkpAGBWHf4zes2t5cthMrbOz1Nr3zqe57S
-          pQUhp+pUlWKbAgMBAAGjUzBRMB0GA1UdDgQWBBQZld1+8AEH/gL2qd0a+2LDdFsn
-          DTAfBgNVHSMEGDAWgBQZld1+8AEH/gL2qd0a+2LDdFsnDTAPBgNVHRMBAf8EBTAD
-          AQH/MA0GCSqGSIb3DQEBCwUAA4IBgQCGBfPSihQ3o6fP/RiSILVF3I8d5xwJjv8+
-          qcnXKkkvvwa+SrKTjx0Opjc6LiSxjhD2aR+tVBbh0ePkkuOGFZg+yFFHoP/i0P0z
-          wkRi5UdaP3EhmXOtZYKa+XeZEfgK0d6s/zlm99pVj7rA3tUXSjg+xrTYYvB2pMX5
-          TO/VO1T+RixgAM6bqyfTdE/qmdkAiJmp2gl5cEU7foklAfHprk+LNBnPoEJoCqce
-          6ZsuH0+9IonReUl67yFY9xD59G7wqVHSbY4wnvHQAFDUrjkKQvguk0hofsbenIAK
-          iMaHXNX3Ipq/Gk2rDGjPwzOD+EWV8FbKOfYlE3c4wjRsWEQH0rWaAyixCdKeAb8U
-          uktcIaN+DP6MQLMqNd+qVDk0L1evMNiVDFKoFQrtXDja4iJKTHKgP/3AN4Z3ZkDh
-          r2XmIaISwSfbqUGVIZY9H3fU0YUXXMAPqqLz9KojSfIaNV/Vy0Qb1nU5EJaZsBQI
-          pYFinvXY2sVTEb3SrL8AWncAhGUGwNY=
+          MIIEMTCCApmgAwIBAgIUYiLyprTuzh2ihDHId1EsFXEUMOcwDQYJKoZIhvcNAQEL
+          BQAwKDEmMCQGA1UEAwwdRDA3IHB1YmxpYyBjb250cm9scyByZWNpcGllbnQwHhcN
+          MjYxMjIwMTU1OTAyWhcNMjYxMjIzMTU1OTAyWjAoMSYwJAYDVQQDDB1EMDcgcHVi
+          bGljIGNvbnRyb2xzIHJlY2lwaWVudDCCAaIwDQYJKoZIhvcNAQEBBQADggGPADCC
+          AYoCggGBAN8k40Gl6q2LLv6BqG27v/9aGQhYac8vbhFqfeX3wG9erSQKx3A7KYny
+          8Mk0C/uOXJIc2+z/jf6xKFmwr3Z4zYJA5GXiqNVeBUdt3jlZq+uNYT3i/Xlcho47
+          8oh+n8pO8g+6xoF63OK0Iwdod8gOp/eKD/4f6OnJ9MIBSbgJws8t9cIbGQ3h5ZWo
+          naWxUAQIwlOe1jKEzONQF7bkjG4qmUsC+W1fm6bnorrOKML3JxJV320CM4RDDNGs
+          F9Oh1yPoodkILzBWaMsf3Y1cVGQpxYpAnjLbML1IbvdQGT+7SXBv5+n3j/ehPlpa
+          mo9JR2iq9zYuUYRvspZ5Ikm5BAumKrArGzxRSRMJqSZnwcB50wD938jcbDNtLHYy
+          BbKD2mruhXhQ1pgdKK6tes09WhWljkER6lbWlymR8Mdth2KRDnIz0N7EJQGMX7pZ
+          3npZFYkCOu7NdHA8F+eqQTE14rY0bvAiv2Fezj0n6KedtvBzsZyu8TS92zanftVO
+          X3FPOVUCRwIDAQABo1MwUTAdBgNVHQ4EFgQUJ3O16mHAgtu+XSe9ybVy0E3FNH0w
+          HwYDVR0jBBgwFoAUJ3O16mHAgtu+XSe9ybVy0E3FNH0wDwYDVR0TAQH/BAUwAwEB
+          /zANBgkqhkiG9w0BAQsFAAOCAYEArhcDHBEGZGwVRdYKBNUSBjmUoCYGl7JlclN5
+          5lVWIH4eadf+Q1bhG6xb5I0C0dSKycinwKhZrR/sMKPAkEjXHYpFUZVZV6fT6ZTh
+          9pAjB37PCdMrn6CDfa0rTKinYoOS91fDH4Ur8wW3JovksIQBsbxxsqnFvHzqf0Hy
+          1RcWQY6sATFot7Q3Aa8L/znCLvvG7kLEBqZkwMRqwz3pse+uh1umASUH42gQDFE/
+          TlNogTjtoAE8huAncZo4a+am/nSqeVL2KWUyYqtKQCemgB7sLlxk0sfJVIncTLCN
+          qb8wuo91iVzaAi7IAXwR/uWdLx85THxDHVK72b7mRl4C9bFK7mdijYQQtKUAYcRq
+          5G56DsHoPKgpE4Tr1QGJyfkEPcpK66eloNDEW+LgvGISJU/3Zo1ZZJBBd4XIIRow
+          4RzV8qq4p6P7kldmNhgZ0ma5KHSZ3DQbFNH15D2yTO2TUSkanc4bry1osWoP9Dc/
+          JbNOA/PldwAJRtEkGTArCQbzenk5
           -----END CERTIFICATE-----
           D07_CERT
           node "$report/check.cjs" "$report/result.json" >"$report/browser.log" 2>&1
@@ -118,7 +112,7 @@ jobs:
       - name: Upload encrypted envelope only
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: d07-public-legacy-nav-encrypted
+          name: d07-public-controls-encrypted
           path: ${{ runner.temp }}/d07-sealed/public-smoke.cms
           if-no-files-found: error
           retention-days: 1
