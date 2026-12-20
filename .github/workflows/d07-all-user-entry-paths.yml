@@ -30,7 +30,7 @@ jobs:
           path: request
       - name: Verify intentional one-shot request
         working-directory: request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d07-all-user-entry-paths --profile d07-all-user-entry-paths-browser --revision site=65f9c4e599a119ae50b4b63e6f434e7a3c407941 --revision tree=adc30e94afc7f18f0fbd0a93b0a72b488f1f5fc2 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d07-all-user-entry-paths --profile d07-all-user-entry-paths-browser --revision site=2c535818aacaaee4d46e7010a6c7c6a0faa0ee71 --revision tree=26267bd217586b0a152ef4f3f1cd080f6ccb826a --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Check the existing private read grant
         shell: bash
         env:
@@ -41,7 +41,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: 65f9c4e599a119ae50b4b63e6f434e7a3c407941
+          ref: 2c535818aacaaee4d46e7010a6c7c6a0faa0ee71
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 60
@@ -50,11 +50,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = '65f9c4e599a119ae50b4b63e6f434e7a3c407941'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = 'adc30e94afc7f18f0fbd0a93b0a72b488f1f5fc2'
+          test "$(git -C private/site rev-parse HEAD)" = '2c535818aacaaee4d46e7010a6c7c6a0faa0ee71'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '26267bd217586b0a152ef4f3f1cd080f6ccb826a'
           git -C private/site merge-base --is-ancestor 8de7445910ac33ba8492fb3f60b8526554b5ed22 HEAD
-          test "$(git -C private/site rev-parse HEAD^^)" = '785a22ad2c7627077dd8093e41c6e2988fd7e995'
-          diff -u <(printf '%s\n' 'scripts/tests/d07-all-user-entries-browser.mjs' 'scripts/tests/d07-top1000-lifecycle-browser.mjs' 'src/data/official-service-context.json') <(git -C private/site diff --name-only HEAD^^ HEAD)
+          test "$(git -C private/site rev-parse HEAD^^)" = '65f9c4e599a119ae50b4b63e6f434e7a3c407941'
+          diff -u <(printf '%s\n' 'scripts/audit-d07-editorial-coverage.mjs' 'scripts/tests/d07-all-user-entries-browser.mjs' 'scripts/tests/d07-guided-services.test.mjs' 'src/components/GuidedServicePicker.tsx' 'src/data/serviceGuidance.ts' 'src/lib/d07-home-entry.ts') <(git -C private/site diff --name-only HEAD^^ HEAD)
           echo D07_GUIDED_SOURCE=PASS
       - uses: actions/setup-node@v4
         with:
@@ -174,6 +174,8 @@ jobs:
           assert.equal(parsed.cards,total("cards"));
           assert.equal(parsed.individual,1000);
           assert.equal(parsed.individual,total("individual"));
+          assert.ok(Number.isInteger(parsed.commercialRefrigerationTitleCandidates)&&parsed.commercialRefrigerationTitleCandidates>=0&&parsed.commercialRefrigerationTitleCandidates<=parsed.cards);
+          console.log("D07_EDITORIAL_COMMERCIAL_REFRIGERATION_HINTS="+parsed.commercialRefrigerationTitleCandidates);
           console.log("D07_EDITORIAL_MATRIX=PASS");
           for(const [marker,key] of Object.entries({ROWS:"cards",AUTHORED:"individual",REFERENCES:"reference",B2C_EXAMPLES:"b2cExamples",B2B_EXAMPLES:"b2bExamples",AUDIENCE_UNDECLARED:"needsAudienceCheck"}))console.log("D07_EDITORIAL_"+marker+"="+total(key));
           JS
@@ -326,7 +328,7 @@ jobs:
           grep -Fxq D07_TOP1000_LIFECYCLE_B2C_HAIRCUT=PASS "$RUNNER_TEMP/d07-full-lifecycle.private.log"
           grep -Fxq D07_TOP1000_LIFECYCLE_B2B_MARKET_RESEARCH=PASS "$RUNNER_TEMP/d07-full-lifecycle.private.log"
           test "$suite" = 0
-          for route in HOME_NATURAL_PARITY GUIDE_APPLIANCE_SPECIFICITY HOME_GUIDED_AMBIGUITY SAME_DRAFT MOBILE_TOOLBAR MOBILE_CONFIRMED_DRAFT MOBILE_CONFIRMED_DRAFT_320 OFFICIAL_CARD_REFERENCE OFFICIAL_CARD_NO_FALSE_ATTACHMENT OFFICIAL_CARD_SECOND_BATCH SUPPLEMENTAL_ROADSIDE_CARD OFFICIAL_CARD_THIRD_BATCH OFFICIAL_CARD_FOURTH_BATCH OFFICIAL_CARD_CLEANING_SCOPE OFFICIAL_CARD_COMPOSITE_SCOPE GUIDE_ROADSIDE_INTENT OFFICIAL_CARD_HAIRCUT_SCOPE OFFICIAL_CARD_CARPET_SCOPE WEBSITE_SHOP_SCENARIO OFFICIAL_CARD_COMPUTER_SCOPE; do
+          for route in HOME_NATURAL_PARITY GUIDE_APPLIANCE_SPECIFICITY HOME_GUIDED_AMBIGUITY SAME_DRAFT MOBILE_TOOLBAR MOBILE_CONFIRMED_DRAFT MOBILE_CONFIRMED_DRAFT_320 OFFICIAL_CARD_REFERENCE OFFICIAL_CARD_NO_FALSE_ATTACHMENT OFFICIAL_CARD_SECOND_BATCH SUPPLEMENTAL_ROADSIDE_CARD OFFICIAL_CARD_THIRD_BATCH OFFICIAL_CARD_FOURTH_BATCH OFFICIAL_CARD_CLEANING_SCOPE OFFICIAL_CARD_COMPOSITE_SCOPE GUIDE_ROADSIDE_INTENT OFFICIAL_CARD_HAIRCUT_SCOPE OFFICIAL_CARD_CARPET_SCOPE WEBSITE_SHOP_SCENARIO OFFICIAL_CARD_COMPUTER_SCOPE GUIDE_REFRIGERATION_SCOPE; do
             grep -Fxq "D07_PATH_${route}=PASS" "$log"
           done
       - name: Remove private inputs and results
