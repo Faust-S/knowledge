@@ -245,7 +245,7 @@ export function assembleSignedControlDist({
   t2Dist,t3Build,outputDir,testOnlyUnqualifiedFixture=false,
   installedOriginalAdminD3=false,installedOriginalAgentD6=false,
   desktopAgentControlOnly=false,desktopAdminControlOnly=false,qualificationKernelCandidate,
-  androidAgentAssets=false,
+  androidAgentAssets=false,webSessionOnly=false,
 }={}){
   // The installed Capacitor asset origin is not an externally deployed
   // website or the desktop signed native owner. Its original T2/T3 Host
@@ -314,6 +314,10 @@ export function assembleSignedControlDist({
     fail('PRODUCT_PINNED_HTTPS_OR_NATIVE_LOOPBACK_ORIGIN_REQUIRED');
   const domainShell=JSON.parse(readFileSync(
     required(source,'_iwxa/domain-shell.json'),'utf8'));
+  if(typeof webSessionOnly!=='boolean'||
+     (webSessionOnly&&(!web||androidAgentAssets||installedOriginalAdminD3||installedOriginalAgentD6||
+       domain.service_worker?.mode!=='disabled'||domain.security?.module_service_worker!==false)))
+    fail('WEB_SESSION_ONLY_PROFILE_INVALID');
   if((web||androidAgentAssets)&&domainShell.origin!==origin)
     fail('WEB_DOMAIN_SHELL_ORIGIN_MISMATCH');
   const catalog=JSON.parse(readFileSync(required(source,'_iwxa/service-catalog.json'),'utf8'));
@@ -403,6 +407,7 @@ export function assembleSignedControlDist({
   if(localInference && (workers.length!==1||workspaceConsumerOnly||marks.some(mark=>!mark)||
       !readFileSync(workers[0],'utf8').includes('IWXA_NETWORK_DENIED_IN_WORKER')))
     fail('LOCAL_INFERENCE_COMPILED_MODULE_INCOMPLETE');
+  if(webSessionOnly&&localInference)fail('WEB_SESSION_ONLY_INFERENCE_FORBIDDEN');
   let servicePassport=null,passportPath=null,serviceEntry=null;
   if(localInference||androidNativeInference||installedOriginalAdminD3||installedOriginalAgentD6){
     serviceEntry=catalog.entries.find(row=>
@@ -527,7 +532,7 @@ export function assembleSignedControlDist({
     // Browser domains leave this SAME dist with its final site, Workspace,
     // original Kernel/Exchange and one explicit offline T3 switch.
     // No native Agent or Admin signer is staged into a browser domain.
-    if(web&&!androidAgentAssets)materializeDomainMode(temp);
+    if(web&&!androidAgentAssets)materializeDomainMode(temp,null,{sessionOnly:webSessionOnly});
     if(candidate){
       const readback=assertInstalledOriginalKernelArtifact(temp,qualificationKernelCandidate);
       if(readback.artifactSha256!==qualified.artifactSha256)fail('ORIGINAL_KERNEL_CHANGED');
@@ -545,7 +550,7 @@ export function assembleSignedControlDist({
       original_loader_sha256:hash(originalLoader),
       original_runtime_sha256:hash(originalRuntime),
       original_runtime_unchanged:true,
-      autonomous_domain_mode_staged:web&&!androidAgentAssets,
+      autonomous_domain_mode_staged:web&&!androidAgentAssets&&!webSessionOnly,
       ...(androidAgentAssets?{android_agent_assets_staged:true,
         native_model_bridge_registered:androidNativeInference,
         signed_native_owner_registered:false}:{}),output};
@@ -557,7 +562,7 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   if(args.length!==3&&
       !(args.length===4&&
         ['--installed-admin-d3','--installed-agent-d6',
-         '--installed-admin-d3-control-only'].includes(args[3])))
+         '--installed-admin-d3-control-only','--web-session-only'].includes(args[3])))
     fail('USAGE_T2_DIST_T3_BUILD_OUTPUT');
   console.log(JSON.stringify(assembleSignedControlDist({
     t2Dist:args[0],t3Build:args[1],outputDir:args[2],qualificationKernelCandidate,
@@ -567,5 +572,6 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
     desktopAdminControlOnly:
       args[3]==='--installed-admin-d3-control-only',
     installedOriginalAgentD6:args[3]==='--installed-agent-d6',
+    webSessionOnly:args[3]==='--web-session-only',
   })));
 }

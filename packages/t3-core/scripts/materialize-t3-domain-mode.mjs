@@ -85,7 +85,7 @@ function inject(html, path, assistant, appleIcon) {
   if(iosParts.length)result=result.replace(/<\/head>/i,iosParts.join("\n")+"\n</head>");
   return scripts ? result.replace(/<\/body>/i, scripts + "\n</body>") : result;
 }
-export function materializeDomainMode(distRoot, assistantDistRoot = null) {
+export function materializeDomainMode(distRoot, assistantDistRoot = null, {sessionOnly=false} = {}) {
   if (typeof distRoot !== "string" || !distRoot.trim()) fail("DIST_REQUIRED");
   const root = realpathSync(resolve(distRoot));
   for (const required of ["index.html", "workspace/index.html",
@@ -104,6 +104,25 @@ export function materializeDomainMode(distRoot, assistantDistRoot = null) {
   // The real deployment origin must be discoverable, not synthesized.
   if (typeof domainOrigin !== "string" || !/^https:\/\/[^/]+$/.test(domainOrigin) || new URL(domainOrigin).origin !== domainOrigin) {
     fail("ORIGIN_UNKNOWN");
+  }
+  if (typeof sessionOnly !== "boolean") fail("SESSION_ONLY_FLAG_INVALID");
+  if (sessionOnly) {
+    if (assistantDistRoot || domain.service_worker?.mode !== "disabled" ||
+        domain.security?.module_service_worker !== false) fail("SESSION_ONLY_PROFILE_INVALID");
+    const candidates=scan(root);
+    for (const file of candidates) {
+      const path=relative(root,file).split(sep).join("/");
+      if (path.startsWith("_iwxa/diagnostics/")) fail("DIAGNOSTICS_IN_PRODUCT_DIST");
+      if (/(?:^|\/)(?:t3-domain-mode\.mjs|t3-sw\.js|t3-offline-manifest\.json|t3-app-manifest\.json)$/.test(path))
+        fail("SESSION_ONLY_OFFLINE_FILE:" + path);
+      if (!path.endsWith(".html")) continue;
+      const html=readFileSync(file,"utf8");
+      checkPageAssets(html,path,domainOrigin);
+      if (!/<\/body>/i.test(html)) fail("HTML_BODY_REQUIRED:" + path);
+      if (/data-iwxa-t3-(?:domain-mode|pwa|ios)\b|<link\b[^>]*\brel\s*=\s*["']?manifest\b|apple-mobile-web-app-capable/i.test(html))
+        fail("SESSION_ONLY_OFFLINE_HTML:" + path);
+    }
+    return {domain_origin:domainOrigin,session_only:true,files:candidates.length};
   }
   if (assistantDistRoot) {
     const assistantRoot = realpathSync(resolve(assistantDistRoot));

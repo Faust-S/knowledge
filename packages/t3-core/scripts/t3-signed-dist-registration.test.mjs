@@ -29,7 +29,8 @@ function sample({bli=true,worker=true,passportSha=true,web=false}={}){
     modules:[{module_id:'iwxa.workspace.base',state:'active'}],
   };
   const domain={origin:web?'https://closed.example.invalid':'http://127.0.0.1:38089',
-    security:{allowed_object_classes:['iwxa.demo.note']}};
+    service_worker:{mode:'disabled'},
+    security:{module_service_worker:false,allowed_object_classes:['iwxa.demo.note']}};
   put(original,'_iwxa/loader.js','ORIGINAL_T2_LOADER');
   put(original,'_iwxa/runtime/0.3.6/runtime.js','ORIGINAL_T2_KERNEL');
   put(original,'_iwxa/domain.json',JSON.stringify(domain));
@@ -57,8 +58,8 @@ function sample({bli=true,worker=true,passportSha=true,web=false}={}){
   if(worker)put(compiled,'assets/model-worker-TEST.js','IWXA_NETWORK_DENIED_IN_WORKER');
   return {root,original,compiled,output,passportPath};
 }
-const run=s=>assembleSignedControlDist({t2Dist:s.original,
-  t3Build:s.compiled,outputDir:s.output,testOnlyUnqualifiedFixture:true});
+const run=(s,options={})=>assembleSignedControlDist({t2Dist:s.original,
+  t3Build:s.compiled,outputDir:s.output,testOnlyUnqualifiedFixture:true,...options});
 test('signed T3 dist registers original BLI1 service and preserves inherited Kernel',()=>{
   const s=sample();
   try{
@@ -167,6 +168,41 @@ for(const [name,mutate] of [
       addBaseRouteConsumer(s);
       mutate(s);
       assert.throws(()=>run(s),/LOCAL_INFERENCE_COMPILED_MODULE_INCOMPLETE/);
+      assert.equal(existsSync(s.output),false);
+    }finally{rmSync(s.root,{recursive:true,force:true});}
+  });
+}
+
+test('session-only HTTPS preserves pages and emits no offline install artifacts',()=>{
+  const s=sample({bli:false,worker:false,web:true});
+  try{
+    addBaseRouteConsumer(s);
+    const r=run(s,{webSessionOnly:true});
+    assert.equal(r.autonomous_domain_mode_staged,false);
+    assert.equal(r.local_inference_registered,false);
+    assert.deepEqual(readFileSync(join(s.output,'workspace/index.html')),
+      readFileSync(join(s.compiled,'index.html')));
+    assert.deepEqual(readFileSync(join(s.output,'index.html')),
+      readFileSync(join(s.original,'index.html')));
+    for(const path of ['t3-sw.js','t3-domain-mode.mjs','t3-offline-manifest.json','t3-app-manifest.json'])
+      assert.equal(existsSync(join(s.output,path)),false,path);
+  }finally{rmSync(s.root,{recursive:true,force:true});}
+});
+for(const [name,mutate,error] of [
+  ['inherited worker',s=>put(s.original,'t3-sw.js','/* inherited */'),'SESSION_ONLY_OFFLINE_FILE'],
+  ['inherited manifest link',s=>put(s.original,'index.html','<link rel="manifest" href="/app.json"><body></body>'),'SESSION_ONLY_OFFLINE_HTML'],
+  ['external page script',s=>put(s.original,'index.html','<script src="https://outside.invalid/code.js"></script><body></body>'),'CROSS_ORIGIN_ASSET'],
+  ['development file',s=>put(s.original,'debug.log','fixture'),'DEVELOPMENT_FILE_IN_DIST'],
+  ['qualified BLI request',s=>{
+    put(s.compiled,'assets/app.js','iwxa.t3.local-inference.panel iwxa.t3.local-inference.launcher iwxa.t3.local-inference.open');
+    put(s.compiled,'assets/model-worker-TEST.js','IWXA_NETWORK_DENIED_IN_WORKER');
+  },'WEB_SESSION_ONLY_INFERENCE_FORBIDDEN'],
+]){
+  test('session-only HTTPS refuses '+name,()=>{
+    const s=sample({bli:false,worker:false,web:true});
+    try{
+      mutate(s);
+      assert.throws(()=>run(s,{webSessionOnly:true}),new RegExp(error));
       assert.equal(existsSync(s.output),false);
     }finally{rmSync(s.root,{recursive:true,force:true});}
   });
