@@ -30,7 +30,7 @@ jobs:
           path: request
       - name: Verify intentional one-shot request
         working-directory: request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d07-all-user-entry-paths --profile d07-all-user-entry-paths-browser --revision site=c4122e31a8c52a048ecfb97daf5d222b4f0a85b7 --revision tree=54be940a76599797826c7f90821f1627bebe4567 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d07-all-user-entry-paths --profile d07-all-user-entry-paths-browser --revision site=b0772007f98efe8b7f8470867bda15cf98de5bce --revision tree=9a4017db2a023fd11a7edbf1e2a08b934bb7518c --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Check the existing private read grant
         shell: bash
         env:
@@ -41,7 +41,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: c4122e31a8c52a048ecfb97daf5d222b4f0a85b7
+          ref: b0772007f98efe8b7f8470867bda15cf98de5bce
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 96
@@ -50,11 +50,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = 'c4122e31a8c52a048ecfb97daf5d222b4f0a85b7'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '54be940a76599797826c7f90821f1627bebe4567'
+          test "$(git -C private/site rev-parse HEAD)" = 'b0772007f98efe8b7f8470867bda15cf98de5bce'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '9a4017db2a023fd11a7edbf1e2a08b934bb7518c'
           git -C private/site merge-base --is-ancestor 8de7445910ac33ba8492fb3f60b8526554b5ed22 HEAD
-          test "$(git -C private/site rev-parse HEAD~2)" = '97d9e01e882418bf188a672be910384b7566c9e2'
-          diff -u <(printf '%s\n' 'scripts/tests/d07-all-user-entries-browser.mjs' 'scripts/tests/d07-guided-services.test.mjs' 'scripts/tests/d07-top1000-lifecycle-browser.mjs' 'src/data/serviceGuidance.ts') <(git -C private/site diff --name-only HEAD~2 HEAD)
+          test "$(git -C private/site rev-parse HEAD^)" = 'c4122e31a8c52a048ecfb97daf5d222b4f0a85b7'
+          diff -u <(printf '%s\n' 'scripts/audit-d07-editorial-coverage.mjs' 'scripts/tests/d07-expansion-programme.test.mjs') <(git -C private/site diff --name-only HEAD^ HEAD)
           echo D07_GUIDED_SOURCE=PASS
       - uses: actions/setup-node@v4
         with:
@@ -176,6 +176,14 @@ jobs:
           assert.equal(parsed.individual,total("individual"));
           assert.ok(Number.isInteger(parsed.commercialRefrigerationTitleCandidates)&&parsed.commercialRefrigerationTitleCandidates>=0&&parsed.commercialRefrigerationTitleCandidates<=parsed.cards);
           console.log("D07_EDITORIAL_COMMERCIAL_REFRIGERATION_HINTS="+parsed.commercialRefrigerationTitleCandidates);
+          const evidence=parsed.evidence;
+          const proof=Object.entries({REFERENCED_CARDS:"withOfficialReference",INDEPENDENT_EXAMPLE_CARDS:"examplesWithoutOfficialReference",NO_EXAMPLE_CARDS:"noDocumentedAudienceExample",APPLICABLE_AUDIENCE_EXAMPLES_COMPLETE:"applicableAudienceComplete",B2C_EXAMPLE_GAPS:"missingB2cExample",B2B_EXAMPLE_GAPS:"missingB2bExample",APPROVED_CARDS:"approved",NEEDS_REVIEW_CARDS:"needsReview",UNRECORDED_APPROVAL_CARDS:"approvalNotRecorded",ALL_FOUR_STAGES_PRESENT:"allFourStagesPresent"});
+          assert.ok(evidence&&proof.every(([,key])=>Number.isInteger(evidence[key])&&evidence[key]>=0&&evidence[key]<=parsed.cards));
+          assert.equal(evidence.withOfficialReference,total("reference"));
+          assert.equal(evidence.approved+evidence.needsReview+evidence.approvalNotRecorded,parsed.cards);
+          assert.ok(evidence.allFourStagesPresent>evidence.approved);
+          for(const [marker,key] of proof)console.log("D07_EDITORIAL_"+marker+"="+evidence[key]);
+          console.log("D07_EDITORIAL_EVIDENCE_TOTALS=PASS");
           console.log("D07_EDITORIAL_MATRIX=PASS");
           for(const [marker,key] of Object.entries({ROWS:"cards",AUTHORED:"individual",REFERENCES:"reference",B2C_EXAMPLES:"b2cExamples",B2B_EXAMPLES:"b2bExamples",AUDIENCE_UNDECLARED:"needsAudienceCheck"}))console.log("D07_EDITORIAL_"+marker+"="+total(key));
           JS
