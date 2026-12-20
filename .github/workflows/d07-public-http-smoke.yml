@@ -1,4 +1,4 @@
-name: Public website read-only smoke check
+name: Public Navigator read-only browser check
 on:
   push:
     branches: [ci/public/d07-http-smoke-dec20]
@@ -10,129 +10,103 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     steps:
-      - name: Record public page responses in a sealed report
+      - name: Exercise the public Navigator with synthetic descriptions
         shell: bash
         run: |
           set -euo pipefail
           umask 077
           report="$(mktemp -d)"
           trap 'rm -rf -- "$report"' EXIT
-          cat > "$report/cert.pem" <<'D07_PUBLIC_CERT'
+          export D07_BROWSER_HOME="$report/browser"
+          export D07_BROWSER_BIN="$(command -v google-chrome || command -v chromium)"
+          npm --prefix "$D07_BROWSER_HOME" install --no-audit --no-fund --ignore-scripts --save-exact playwright@1.56.1 >"$report/npm.log" 2>&1
+          cat > "$report/check.cjs" <<'D07_BROWSER'
+          const fs=require('node:fs');
+          const {chromium}=require(process.env.D07_BROWSER_HOME+'/node_modules/playwright');
+          const origin='https://uslugovod.ru';
+          const route='/instrumenty/navigator-uslugi/';
+          const examples=[
+           ['washer','Стиральная машина перестала сливать воду',/ремонт стиральн/i],
+           ['plumber','Из крана капает вода',/сантехни|смесител/i],
+           ['secretary','Надо перевезти офис в выходные',/офисный переезд/i]
+          ];
+          async function firstVisible(group){
+           for(const l of await group.all()) if(await l.isVisible().catch(()=>false))return l;
+           return null;
+          }
+          (async()=>{
+           const browser=await chromium.launch({executablePath:process.env.D07_BROWSER_BIN,headless:true,args:['--no-sandbox']});
+           const report={schema:'D07_PUBLIC_NAV_BROWSER/1',origin,scope:'public-navigator-read-only',utc:new Date().toISOString(),viewport:{width:390,height:844},cases:[]};
+           try{
+            for(const [id,description,expected] of examples){
+             const result={id,status:null,verdict:'UNVERIFIED',blockedWrites:0};
+             const ctx=await browser.newContext({viewport:report.viewport,serviceWorkers:'block'});
+             try{
+              await ctx.route('**/*',r=>{
+               const req=r.request();
+               const u=new URL(req.url());
+               if(!['GET','HEAD'].includes(req.method())){result.blockedWrites++;return r.abort();}
+               return u.origin===origin?r.continue():r.abort();
+              });
+              const page=await ctx.newPage();
+              const response=await page.goto(origin+route,{waitUntil:'domcontentloaded',timeout:18000});
+              result.status=response?.status()??null;
+              if(result.status!==200){result.verdict='PAGE_UNAVAILABLE';continue;}
+              const area=page.getByRole('main').first();
+              const candidate=area.getByRole('textbox',{name:/опишите.*задачу|опишите.*проблему|описание/i});
+              const submit=area.getByRole('button',{name:/подобрать по описанию|подобрать услугу/i});
+              const input=await firstVisible(candidate);
+              if(!input){result.verdict='NO_DESCRIPTION_FIELD';continue;}
+              if(!await input.isEditable()){result.verdict='DESCRIPTION_NOT_INTERACTIVE';continue;}
+              const baseline=await area.getByRole('heading',{name:expected}).count();
+              await input.fill(description);
+              const button=await firstVisible(submit);
+              if(!button||!await button.isEnabled()){result.verdict='NO_ENABLED_SEARCH_ACTION';continue;}
+              await button.click({timeout:6000});
+              const witness=area.getByRole('heading',{name:expected}).first();
+              try{await witness.waitFor({state:'visible',timeout:7500});result.verdict=baseline?'EXPECTED_ALREADY_VISIBLE':'MATCH_VISIBLE';}
+              catch{result.verdict='EXPECTED_MATCH_NOT_OBSERVED';}
+             }catch(e){result.verdict=e?.name==='TimeoutError'?'BROWSER_TIMEOUT':'BROWSER_ERROR';}
+             finally{report.cases.push(result);await ctx.close();}
+            }
+           }finally{await browser.close();}
+           fs.writeFileSync(process.argv[2],JSON.stringify(report,null,2));
+          })().catch(()=>process.exitCode=1);
+          D07_BROWSER
+          cat > "$report/cert.pem" <<'D07_CERT'
           -----BEGIN CERTIFICATE-----
-          MIIEMzCCApugAwIBAgIUPowms2k7+NaA1eE4xC3A70AwK5MwDQYJKoZIhvcNAQEL
-          BQAwKTEnMCUGA1UEAwweRDA3IHB1YmxpYyBkaXNjb3ZlcnkgcmVjaXBpZW50MB4X
-          DTI2MTIyMDE0NTkxOVoXDTI2MTIyMzE0NTkxOVowKTEnMCUGA1UEAwweRDA3IHB1
-          YmxpYyBkaXNjb3ZlcnkgcmVjaXBpZW50MIIBojANBgkqhkiG9w0BAQEFAAOCAY8A
-          MIIBigKCAYEAp8B4gs3icc5LUJNWzp/ZhpRERb/6++HlKM/8+d/Iru1w/CGvWlJi
-          6kiOnWqV6rwuu3i5a+gD7/+KU7BRZxqml965co/u6YozkC+0NfnnLvBB+m1MFob2
-          xzAuE/LZuT9Li0Jkuk7NwQbba7YU2bDjewTCVBMKcR4A26uc1x23S5elOYOm81TU
-          O0b6yf8zAECJ40fwyYZDFg1dZRjmidn8IjmT+iT6dpTssfSvVY6CLgP2QkiEhcBF
-          uZ92Tn1Dgo62OV+2iLjG6ienZj1xKpKCafS4FtIvGJ5XGZRSFbQdbP6wB3nFkeV8
-          +lexKqp17S8uR5+VukkscvH7nJKjv1zitwfstYbySE+ncF/lAJK8HLmdd00XTwJo
-          1jA93i+rHcIJgkEshH2izj9XEJlY+UHhXoOS8uNJD9i5NA2Tgu8QMssZgKrrDhJd
-          KXsItz5rtFtLMjTacslVfDc5QZe7cwtE0wxGiw6aWwEBQ9appK72nCyY7n24NDlP
-          0G96DhZEyXxFAgMBAAGjUzBRMB0GA1UdDgQWBBRuZvRwNm01dmhSGStLBDUYBx7A
-          bDAfBgNVHSMEGDAWgBRuZvRwNm01dmhSGStLBDUYBx7AbDAPBgNVHRMBAf8EBTAD
-          AQH/MA0GCSqGSIb3DQEBCwUAA4IBgQAT8ErQjGMBk8YOsOnbLBhjpIp2FQNY9vct
-          lxB35XLT83ZExC3hF8s+E1PX4ItDW8nGlzlWcQdxaG9l7hIu1uVo9MfWsNU4/Rdx
-          AXjvcOxyzqDRrx0jUQ3kYOvkW0MjpqM5C8wntCbXEZs610mhoBHxXgTN3J8bKNly
-          E7SuTARtbDyS3vIxQzja3OkFlGfm2FLrrTBPN2zfyj9UdQUf6WasSFcagHHKeyBm
-          Cha1FvWTTzW434ZOq35jq5S6h5g1kzev3SMQ5GsYSwRNGTdrdVQDjbJuRlrNuTQi
-          jYDMkZKFzxKDH2AIPxKCdS9CeYU9Ska9994Xs0wO1t1g5Zw3Pw6deEu4y+m1P+zo
-          kHQAXLtg5HkXNaajrfV7MchUIJxUCBL0OWZrXpo4iMTtJjvpPp7QIix2wcn8t/Gl
-          Aa+HRRS4AKC18N+DBCUeiDWKLSIoX5tHU1pqcz/0u6ocV974GzAenJen45M7QYSQ
-          wa/mD73Edck75H7xbOb5/iy6jB8Ie7c=
+          MIIELzCCApegAwIBAgIUdJaC00Ye5FU/fYWf+fcliC9n/n0wDQYJKoZIhvcNAQEL
+          BQAwJzElMCMGA1UEAwwcRDA3IHB1YmxpYyBicm93c2VyIHJlY2lwaWVudDAeFw0y
+          NjEyMjAxNTEzNDhaFw0yNjEyMjMxNTEzNDhaMCcxJTAjBgNVBAMMHEQwNyBwdWJs
+          aWMgYnJvd3NlciByZWNpcGllbnQwggGiMA0GCSqGSIb3DQEBAQUAA4IBjwAwggGK
+          AoIBgQDPPo8FxtR1fSjsUvo1OzZBVkDm4QiWb0zeJxvRFa0zeD220lYyZsl/ssdp
+          4d/rPsdpRmuSB6gaUXf458FaP0dWn2zek/C5Aj7oWAxdl7Wh0KGLs2R1aQZyPf5Z
+          axDfELFSo8gC/PqQWahGNoMkhFKiHo/k++ivDhauWjmzioJhxeRWpxSq8ei+f5OW
+          XX+WE4vZTzGZqhLXaUIrJaiAR9yZNgeiVFkY9I4CqnrxK8ikg3r+C64BogAppc5F
+          Wcrz2/E/WEw1MlgkejF71VvHm2nBwdJi//wlVF/Qp/9Fbs+3S6cpVuH3Ab4hZnIo
+          a4kcDjZ4LDq2Nyp3EhydoMAiisUuAjpTwQueI5In45U/fDjsv8EPsXyN6cM1MkKV
+          mXYH97cxmtkcp07FMaF3QQfmM2MsAFKVh4zKavW9jcfbkH3IeWOOdfKebyJBahYT
+          RH9EGxuVmej57gvQUeRQgER1Z5R7ImkI+6rKFwIrXhYMQY3bIz692cCB3KEy5Jk4
+          bnKhtOECAwEAAaNTMFEwHQYDVR0OBBYEFGnCsmw8KBLFzvS7dnNuX0fJJ63sMB8G
+          A1UdIwQYMBaAFGnCsmw8KBLFzvS7dnNuX0fJJ63sMA8GA1UdEwEB/wQFMAMBAf8w
+          DQYJKoZIhvcNAQELBQADggGBALH4oUdDZ2kn08cG9Vm92ka/otqiL6e4w2ewBQgF
+          hEJ94vCfjz2/yS/Oxchq2UMcHhqzs5vTd0E32I7WvO0UF8fYOY2tV6IcdMrAtaDM
+          wpor7S3urP5YLq5F8PAZOeyAVcmFYKQVi4CYXFiNp5KV4d6XKP3RcxPlGtySmqf/
+          kcmzsaVjRDhDfeFsV1Pi1O7XUQpdvwbM+zNkQYAf7jqeNxhPD5fDVENUHEBup1EF
+          QQumS6rPKVLem0CBGneLXUR2warDs5J5G/Rrtd9BqshukypwozuTl25WdTMeaB7G
+          oma8wluK1/RW4F8gp5QgVOebklWMgqtoG09WZcyWaNaEL1jA/1tFWE/BsF0tN2ur
+          70w4fDTs6GXl394b3DwZBZp56iVQ379DqPQV+jygvoIrJ+KyWT/h7Q/ia2kgaIJq
+          lciMx1zZHPZgsSlgzvDp3foIbfkMjra24UT6GL1CGh06F3bjMuLTWxoCEIbo1ujG
+          aN0WR0wbXzu8+Z+2PDpspxuLkw==
           -----END CERTIFICATE-----
-          D07_PUBLIC_CERT
-          python3 - "$report/result.json" <<'PY'
-          import concurrent.futures, datetime, json, re, sys, urllib.request, urllib.error, xml.etree.ElementTree as ET
-          from html.parser import HTMLParser
-          from urllib.parse import urlsplit
-          ORIGIN="https://uslugovod.ru"
-          sections={"/","/uslugi/","/instrumenty/","/instrumenty/navigator-uslugi/","/situacii/","/keisy/"}
-          allowed=re.compile(r"^/(?:keisy|situacii)/[a-z0-9-]{1,100}/$")
-          class NoRedirect(urllib.request.HTTPRedirectHandler):
-              def redirect_request(self, req, fp, code, msg, headers, newurl): return None
-          class Reader(HTMLParser):
-              def __init__(self): super().__init__(); self.title=False; self.main=False; self.links=set(); self.case_index_link=False
-              def handle_starttag(self, tag, attrs):
-                  if tag == "title": self.title=True
-                  if tag == "main": self.main=True
-                  if tag == "a":
-                      raw=dict(attrs).get("href","") or ""
-                      try: u=urlsplit(raw)
-                      except ValueError: return
-                      if u.path=="/keisy/" and u.netloc in ("","uslugovod.ru") and u.scheme in ("","https"): self.case_index_link=True
-                      if u.scheme not in ("","https") or (u.netloc and u.netloc!="uslugovod.ru") or u.query or not allowed.fullmatch(u.path): return
-                      self.links.add(u.path)
-          def get(path):
-              result={"path":path}
-              if path not in sections and not allowed.fullmatch(path): return result,set()
-              try:
-                  o=urllib.request.build_opener(NoRedirect)
-                  q=urllib.request.Request(ORIGIN+path,headers={"User-Agent":"Uslugovod-public-smoke/1.0","Accept":"text/html"},method="GET")
-                  with o.open(q,timeout=10) as response:
-                      data=response.read(1048577)
-                      reader=Reader()
-                      html=response.headers.get_content_type()=="text/html"
-                      if html and len(data)<=1048576: reader.feed(data.decode("utf-8",errors="replace"))
-                      result.update(status=response.status, html=html,title=reader.title,main=reader.main,case_index_link=reader.case_index_link,
-                                    verdict="PAGE_AVAILABLE" if response.status==200 and reader.title and reader.main else "NOT_CONFIRMED")
-                      return result,reader.links
-              except urllib.error.HTTPError as e:
-                  result.update(status=e.code,verdict="HTTP_REDIRECT" if 300<=e.code<400 else "HTTP_ERROR")
-              except (urllib.error.URLError,TimeoutError,OSError):
-                  result.update(status=None,verdict="NETWORK_ERROR")
-              return result,set()
-          def sitemap_sources():
-              endpoints=["/sitemap.xml","/robots.txt"]
-              results=[]
-              links=set()
-              o=urllib.request.build_opener(NoRedirect)
-              for path in endpoints:
-                  row={"path":path}
-                  try:
-                      q=urllib.request.Request(ORIGIN+path,headers={"User-Agent":"Uslugovod-public-smoke/1.0"},method="GET")
-                      with o.open(q,timeout=10) as response:
-                          data=response.read(2097153)
-                          row.update(status=response.status,truncated=len(data)>2097152)
-                          if len(data)<=2097152 and path=="/sitemap.xml":
-                              try:
-                                  root=ET.fromstring(data)
-                                  row["xml_root"]=root.tag.split("}")[-1]
-                                  for node in root.iter():
-                                      if not node.tag.endswith("}loc") and node.tag!="loc": continue
-                                      try: u=urlsplit((node.text or "").strip())
-                                      except ValueError: continue
-                                      if u.netloc=="uslugovod.ru" and u.scheme=="https" and not u.query and allowed.fullmatch(u.path): links.add(u.path)
-                              except ET.ParseError: row["xml_root"]="INVALID_XML"
-                          if len(data)<=2097152 and path=="/robots.txt":
-                              row["declares_sitemap"] = any(line.lower().startswith(b"sitemap:") for line in data.splitlines())
-                  except urllib.error.HTTPError as e: row["status"]=e.code
-                  except (urllib.error.URLError,TimeoutError,OSError): row["status"]=None
-                  results.append(row)
-              return results,links
-          sources,sitemap_links=sitemap_sources()
-          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
-              initial=list(ex.map(get,sorted(sections)))
-              found=set().union(*(links for _,links in initial))
-              paths=sorted(p for p in found if p.startswith("/situacii/"))[:12]
-              situations=list(ex.map(get,paths))
-              found.update(set().union(*(links for _,links in situations)))
-              found.update(sitemap_links)
-              case_paths=sorted(p for p in found if p.startswith("/keisy/"))[:12]
-              cases=list(ex.map(get,case_paths))
-          result={"schema":"D07_PUBLIC_DISCOVERY/1","scope":"public-sitemap-and-discovered-case-links","origin":ORIGIN,
-                  "utc":datetime.datetime.now(datetime.timezone.utc).isoformat(),
-                  "opensearch":sources,"sections":[x for x,_ in initial],"situations":[x for x,_ in situations],"cases":[x for x,_ in cases]}
-          with open(sys.argv[1],"w",encoding="utf-8") as f: json.dump(result,f,ensure_ascii=False,indent=2)
-          PY
+          D07_CERT
+          node "$report/check.cjs" "$report/result.json" >"$report/browser.log" 2>&1
           mkdir -p "$RUNNER_TEMP/d07-sealed"
           openssl cms -encrypt -binary -aes-256-gcm -in "$report/result.json" -out "$RUNNER_TEMP/d07-sealed/public-smoke.cms" -outform DER "$report/cert.pem"
       - name: Upload encrypted envelope only
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: d07-public-discovery-encrypted
+          name: d07-public-nav-browser-encrypted
           path: ${{ runner.temp }}/d07-sealed/public-smoke.cms
           if-no-files-found: error
           retention-days: 1

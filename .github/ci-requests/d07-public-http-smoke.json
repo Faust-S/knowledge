@@ -1,4 +1,4 @@
 {
-  "schema": "D07_PUBLIC_DISCOVERY/1",
-  "scope": "public-sitemap-and-discovered-case-links"
+  "schema": "D07_PUBLIC_NAV_BROWSER/1",
+  "scope": "public-navigator-read-only"
 }
