@@ -163,6 +163,34 @@ jobs:
           for test_name in 'existing boarding card preserves order identity and requires actual return' 'pet care separates home visits, boarding, walking, grooming, transport and shelter'; do
             if grep -Eq "^ok [0-9]+ - ${test_name}$" "$report"; then printf '%s\n' "D07_PET_TEST_PASS: $test_name"; elif grep -Eq "^not ok [0-9]+ - ${test_name}$" "$report"; then printf '%s\n' "D07_PET_TEST_FAIL: $test_name"; fi
           done
+          if test "$result" -ne 0; then
+            node --input-type=module - "$report" <<'JS'
+          import {readFileSync} from "node:fs";
+          const text=readFileSync(process.argv[2],"utf8");
+          const fail=text.split("\n").findIndex(x=>/^not ok [0-9]+ - existing boarding card preserves order identity and requires actual return$/.test(x));
+          if(fail>=0){
+           const detail=text.split("\n").slice(fail+1,fail+32).join("\n");
+           const match=detail.match(/d07-expansion-programme\.test\.mjs:(\d+):(\d+)/g)||[];
+           for(const item of [...new Set(match)].slice(0,3))console.log("D07_BOARDING_ASSERT_LINE="+item.split(":").slice(-2).join(":"));
+          }
+          JS
+            node --import tsx --input-type=module - > "$RUNNER_TEMP/d07-boarding-checks.private.log" 2>&1 <<'JS' || true
+          import {getServiceDirectory} from "./src/data/serviceDirectory.ts";
+          import {getService} from "./src/data/services.ts";
+          import {projectServiceCriteria} from "./src/domain/service-criteria-projection.mjs";
+          import {findSubjectProtocol} from "./src/domain/service-subject-protocols.ts";
+          const categorySlug="uborka-hozyaystvo-pomosch",slug="perederzhka-zhivotnyh";
+          const row=getServiceDirectory().find(e=>e.categorySlug===categorySlug&&e.slug===slug);
+          const input=getService(categorySlug,slug);
+          console.log("D07_BOARDING_HAS_PROTOCOL="+(+!!findSubjectProtocol(categorySlug,slug)));
+          const projection=row&&input?projectServiceCriteria(row,input):null;
+          for(const [marker,key,id] of [["BRIEF","briefFields","boarding-custody-list"],["PROPOSAL","proposalCheck","boarding-return-plan"],["RISK","riskFactors","boarding-unknown-handover"],["ACCEPTANCE","acceptanceChecklist","boarding-actually-returned"]]){
+           console.log("D07_BOARDING_INPUT_"+marker+"="+(input?.[key]?.length??0));
+           console.log("D07_BOARDING_KEPT_"+marker+"="+(+!!projection?.criteria[key]?.some(entry=>entry.id===id)));
+          }
+          JS
+            grep -E '^D07_BOARDING_(HAS_PROTOCOL|INPUT_(BRIEF|PROPOSAL|RISK|ACCEPTANCE)|KEPT_(BRIEF|PROPOSAL|RISK|ACCEPTANCE))=[0-9]+$' "$RUNNER_TEMP/d07-boarding-checks.private.log" || true
+          fi
           if test "$result" -ne 0; then echo D07_TARGETED_SITE=FAIL; exit "$result"; fi
           echo D07_TARGETED_SITE=PASS
           report_matrix="$RUNNER_TEMP/d07-catalogue-editorial-summary.private.json"
