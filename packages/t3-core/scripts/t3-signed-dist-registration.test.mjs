@@ -11,7 +11,7 @@ const put=(root,path,content)=>{
   const full=join(root,path);mkdirSync(join(full,'..'),{recursive:true});
   writeFileSync(full,content);
 };
-function sample({bli=true,worker=true,passportSha=true}={}){
+function sample({bli=true,worker=true,passportSha=true,web=false}={}){
   const root=mkdtempSync(join(tmpdir(),'t3-d1-d5-dist-test-'));
   const original=join(root,'original'),compiled=join(root,'compiled'),output=join(root,'dist');
   const passport={
@@ -28,14 +28,15 @@ function sample({bli=true,worker=true,passportSha=true}={}){
     security:{trusted_build_modules_only:true},
     modules:[{module_id:'iwxa.workspace.base',state:'active'}],
   };
-  const domain={origin:'http://127.0.0.1:38089',
+  const domain={origin:web?'https://closed.example.invalid':'http://127.0.0.1:38089',
     security:{allowed_object_classes:['iwxa.demo.note']}};
   put(original,'_iwxa/loader.js','ORIGINAL_T2_LOADER');
   put(original,'_iwxa/runtime/0.3.6/runtime.js','ORIGINAL_T2_KERNEL');
   put(original,'_iwxa/domain.json',JSON.stringify(domain));
-  put(original,'_iwxa/domain-shell.json','{}');
+  put(original,'_iwxa/domain-shell.json',JSON.stringify({origin:domain.origin}));
   put(original,'workspace/workspace.config.json',JSON.stringify(config));
   put(original,'workspace/favicon.ico','ICON');
+  if(web)put(original,'index.html','<!doctype html><title>Original</title><body>Original</body>');
   const passportPath='_iwxa/services/iwxa.workspace.integration.json';
   put(original,passportPath,JSON.stringify(passport));
   put(original,'_iwxa/service-catalog.json',JSON.stringify({
@@ -43,9 +44,13 @@ function sample({bli=true,worker=true,passportSha=true}={}){
       file:passportPath,sha256:passportSha?hash(join(original,passportPath)):'bad'}],
   }));
   const html='<!doctype html><base href="/workspace/">'+
-    '<script type="module" src="/workspace/assets/app.js"></script>';
+    '<script type="module" src="/workspace/assets/app.js"></script><body>Fixture</body>';
   for(const name of ['signed-workspace.html','isolated-signed-workspace.html',
     'trusted-kernel-realm.html'])put(compiled,name,html);
+  if(web)for(const rel of ['index.html','exchange/index.html','lifecycle/index.html','studio/index.html']){
+    const base=rel.replace('index.html','');
+    put(compiled,rel,html.replace('/workspace/"','/workspace/'+base+'"'));
+  }
   const marks=bli?'iwxa.t3.local-inference.panel iwxa.t3.local-inference.launcher '+
     'iwxa.t3.local-inference.open':'original-app';
   put(compiled,'assets/app.js',marks);
@@ -116,3 +121,53 @@ test('preexisting incompatible BLI schema rejects publication, leaves original i
     assert.equal(existsSync(s.output),false);
   }finally{rmSync(s.root,{recursive:true,force:true});}
 });
+
+const baseRouteConsumer='const show=e.commands.has(`iwxa.t3.local-inference.open`);'+
+  'const marker="t3-local-inference-entry";'+
+  'if(show)e.commands.invoke(`iwxa.t3.local-inference.open`);';
+function addBaseRouteConsumer(s,body=baseRouteConsumer,chunk='BaseWorkspaceRoute-TEST.js'){
+  put(s.compiled,'assets/'+chunk,body);
+}
+test('HTTPS Base Workspace can consume the optional action without registering BLI',()=>{
+  const s=sample({bli:false,worker:false,web:true});
+  try{
+    addBaseRouteConsumer(s);
+    assert.equal(run(s).local_inference_registered,false);
+    for(const path of [s.passportPath,'_iwxa/domain.json','_iwxa/service-catalog.json',
+      'workspace/workspace.config.json','_iwxa/loader.js','_iwxa/runtime/0.3.6/runtime.js'])
+      assert.deepEqual(readFileSync(join(s.output,path)),readFileSync(join(s.original,path)),path);
+  }finally{rmSync(s.root,{recursive:true,force:true});}
+});
+test('HTTPS full BLI still registers when Base Workspace consumes the action',()=>{
+  const s=sample({web:true});
+  try{
+    addBaseRouteConsumer(s);
+    assert.equal(run(s).local_inference_registered,true);
+  }finally{rmSync(s.root,{recursive:true,force:true});}
+});
+for(const [name,mutate] of [
+  ['unexpected chunk',s=>addBaseRouteConsumer(s,baseRouteConsumer,'Unknown-TEST.js')],
+  ['unexpected additional reference',s=>put(s.compiled,'assets/partial.js','"iwxa.t3.local-inference.open"')],
+  ['unexpected command declaration in the route',s=>addBaseRouteConsumer(s,
+    baseRouteConsumer.replace('commands.invoke','commands.register'))],
+  ['optional references with an incomplete provider',s=>{
+    put(s.compiled,'assets/app.js','iwxa.t3.local-inference.panel iwxa.t3.local-inference.launcher');
+    put(s.compiled,'assets/model-worker-TEST.js','IWXA_NETWORK_DENIED_IN_WORKER');
+  }],
+  ['module declared but not bundled',s=>{
+    const cfgPath='workspace/workspace.config.json';
+    const cfg=JSON.parse(readFileSync(join(s.original,cfgPath)));
+    cfg.modules.push({module_id:'iwxa.t3.local-inference',state:'active'});
+    put(s.original,cfgPath,JSON.stringify(cfg));
+  }],
+]){
+  test('HTTPS does not publish BLI with '+name,()=>{
+    const s=sample({bli:false,worker:false,web:true});
+    try{
+      addBaseRouteConsumer(s);
+      mutate(s);
+      assert.throws(()=>run(s),/LOCAL_INFERENCE_COMPILED_MODULE_INCOMPLETE/);
+      assert.equal(existsSync(s.output),false);
+    }finally{rmSync(s.root,{recursive:true,force:true});}
+  });
+}

@@ -10,7 +10,7 @@ import {assertInstalledOriginalKernelArtifact,takeQualificationKernelCandidate}
   from './installed-kernel-selection.mjs';
 import {qualificationKernelCandidateFields,selectQualificationKernelCandidate}
   from './installed-kernel-candidate.mjs';
-import {registerT3LocalInferenceService}
+import {LOCAL_INFERENCE_MODULE_ID,registerT3LocalInferenceService}
   from './register-t3-local-inference.mjs';
 import {materializeDomainMode} from './materialize-t3-domain-mode.mjs';
 import {companyExchangeServiceId,originalCompanyExchangePassport} from "../src/t3/company-exchange-profile.mjs";
@@ -360,8 +360,9 @@ export function assembleSignedControlDist({
   // A compiled Worker is not an activated Workspace module. Declare BLI
   // only when the complete source-pinned module + Worker are in this build.
   // Fail closed on partial builds rather than publishing a dead launcher.
-  const jsBodies=assets.filter(path=>extname(path)==='.js')
-    .map(path=>readFileSync(path,'utf8'));
+  const jsAssets=assets.filter(path=>extname(path)==='.js')
+    .map(path=>({path,body:readFileSync(path,'utf8')}));
+  const jsBodies=jsAssets.map(({body})=>body);
   const markers=['iwxa.t3.local-inference.panel',
     'iwxa.t3.local-inference.launcher','iwxa.t3.local-inference.open'];
   const marks=markers.map(marker=>jsBodies.some(body=>body.includes(marker)));
@@ -380,9 +381,26 @@ export function assembleSignedControlDist({
   if(androidAgentAssets&&(workers.length!==0||
       (androidNativeInference?marks.some(mark=>!mark):marks.some(Boolean))))
     fail("ANDROID_AGENT_BROWSER_OR_INCOMPLETE_INFERENCE_FORBIDDEN");
+  // The stock Base Workspace route only checks and invokes an optional
+  // command. It is not a provider. Recognize just that pair in its own
+  // compiled route; all other references and partial builds still fail closed.
+  const openRefs=jsAssets.filter(({body})=>body.includes(markers[2]));
+  const workspaceConsumerOnly=web&&!androidAgentAssets&&openRefs.length===1&&
+    /^BaseWorkspaceRoute-[A-Za-z0-9_-]+\.js$/.test(basename(openRefs[0].path))&&
+    openRefs[0].body.includes('t3-local-inference-entry')&&
+    openRefs[0].body.split(markers[2]).length===3&&
+    (()=> {
+      const calls=[...openRefs[0].body.matchAll(
+        /\b([\w$]+)\.commands\.(has|invoke)\(\s*([`"'])iwxa\.t3\.local-inference\.open\3\s*\)/g)];
+      return calls.length===2&&calls[0][1]===calls[1][1]&&
+        calls[0][2]==='has'&&calls[1][2]==='invoke';
+    })();
+  const declaresInference=Array.isArray(config.modules)&&
+    config.modules.some(row=>row?.module_id===LOCAL_INFERENCE_MODULE_ID);
   const localInference=(desktopAgentControlOnly||desktopAdminControlOnly||androidAgentAssets)
-    ?false:marks.some(Boolean)||workers.length>0;
-  if(localInference && (workers.length!==1||marks.some(mark=>!mark)||
+    ?false:(web&&declaresInference)||workers.length>0||
+      marks[0]||marks[1]||(marks[2]&&!workspaceConsumerOnly);
+  if(localInference && (workers.length!==1||workspaceConsumerOnly||marks.some(mark=>!mark)||
       !readFileSync(workers[0],'utf8').includes('IWXA_NETWORK_DENIED_IN_WORKER')))
     fail('LOCAL_INFERENCE_COMPILED_MODULE_INCOMPLETE');
   let servicePassport=null,passportPath=null,serviceEntry=null;
