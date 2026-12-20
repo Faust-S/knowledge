@@ -24,11 +24,11 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-full-career-pilot-043 --profile learn-043-full-career-pilot-no-artifacts --revision site=9e074ff9bc7a897965309ee183db157f8f25de08 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-full-career-pilot-043 --profile learn-043-full-career-pilot-no-artifacts --revision site=695982c4b119835ca64ecca65f87cbf3cedbbf1a --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 9e074ff9bc7a897965309ee183db157f8f25de08
+          ref: 695982c4b119835ca64ecca65f87cbf3cedbbf1a
           path: private/site
           fetch-depth: 8
           persist-credentials: false
@@ -41,8 +41,8 @@ jobs:
         working-directory: private/site
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 9e074ff9bc7a897965309ee183db157f8f25de08
-          test "$(git rev-parse HEAD^{tree})" = bcdac457f04eeb0f53ae117635a546e1f813fc0d
+          test "$(git rev-parse HEAD)" = 695982c4b119835ca64ecca65f87cbf3cedbbf1a
+          test "$(git rev-parse HEAD^{tree})" = 57ad869d7c24d912e160fefd35c26101326f5631
           test "$(git rev-parse HEAD^)" = 12e12e9e2c1e4561a66222a6a73e164cc9157977
           diff -u <(printf 'A\tcareer-editorial/PAIRED_FULL_CATALOGUE_REPLAY_RU.md\nA\tcareer-editorial/paired-full-catalogue-replay.mjs\n') <(git diff --name-status HEAD^ HEAD)
           npm ci --ignore-scripts --no-audit --no-fund
