@@ -40,8 +40,8 @@ jobs:
       - name: Verify Chromium test harness
         working-directory: site
         run: |
-          CHROME="$(node -e 'process.stdout.write(require("puppeteer").executablePath())')"
-          "$RUNNER_TEMP/iwxa-venv/bin/python" scripts/qualification/iwxa-chromium/smoke-test.py --chromium "$CHROME" >"$RUNNER_TEMP/iwxa-fixture.log" 2>&1 || { echo HARNESS=FAIL; exit 1; }
+          CHROME="$(node --input-type=module -e 'import puppeteer from "puppeteer"; process.stdout.write(await puppeteer.executablePath());')"
+          "$RUNNER_TEMP/iwxa-venv/bin/python" scripts/qualification/iwxa-chromium/smoke-test.py --chromium "$CHROME" --no-sandbox >"$RUNNER_TEMP/iwxa-fixture.log" 2>&1 || { echo HARNESS=FAIL; exit 1; }
           echo HARNESS=PASS
       - name: Build static site and verify types
         working-directory: site
@@ -80,7 +80,7 @@ jobs:
       - name: Run layout and keyboard checks for the full registry
         working-directory: site
         run: |
-          CHROME="$(node -e 'process.stdout.write(require("puppeteer").executablePath())')"
+          CHROME="$(node --input-type=module -e 'import puppeteer from "puppeteer"; process.stdout.write(await puppeteer.executablePath());')"
           python3 -m http.server 4178 --bind 127.0.0.1 --directory dist-static >"$RUNNER_TEMP/iwxa-http.log" 2>&1 &
           SERVER_PID=$!
           trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
