@@ -1,4 +1,4 @@
-name: Uslugovod new roadside card and frozen catalogue
+name: Uslugovod roadside service projection and preserved identities
 on:
   push:
     branches:
@@ -23,11 +23,11 @@ jobs:
           persist-credentials: false
       - name: Verify exact one-shot request
         working-directory: request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d07-official-service-intake --profile d07-official-service-intake-audit --revision core=e5d1be1a8c9e4dde253778e8199ea853fa8a12e4 --revision tree=75e034ed847f2ec8dc670ecc32041584082aeb4f
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d07-official-service-intake --profile d07-official-service-intake-audit --revision core=86a6f64d8609c96a743894f9021fd3ec7216dedf --revision tree=4dac886125ee3a13b741ee22a7e0ff3915b0cd43
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod
-          ref: 'e5d1be1a8c9e4dde253778e8199ea853fa8a12e4'
+          ref: '86a6f64d8609c96a743894f9021fd3ec7216dedf'
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: private/core
@@ -39,8 +39,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 'e5d1be1a8c9e4dde253778e8199ea853fa8a12e4'
-          test "$(git rev-parse 'HEAD^{tree}')" = '75e034ed847f2ec8dc670ecc32041584082aeb4f'
+          test "$(git rev-parse HEAD)" = '86a6f64d8609c96a743894f9021fd3ec7216dedf'
+          test "$(git rev-parse 'HEAD^{tree}')" = '4dac886125ee3a13b741ee22a7e0ff3915b0cd43'
           test -z "$(git status --porcelain)"
           export npm_config_cache="$RUNNER_TEMP/usage-node"
           python3 -c 'import json,pathlib,sys; json.dump({"compilerOptions":{"baseUrl":str(pathlib.Path.cwd()),"paths":{"@/*":["./src/*"]}}},open(sys.argv[1],"w"))' "$RUNNER_TEMP/d07-typescript.json"
@@ -74,6 +74,7 @@ jobs:
           if test "$result" -ne 0; then
             grep -E '^not ok [0-9]+ ' "$RUNNER_TEMP/lifecycle.private.log" | cut -d ' ' -f 1-3 || true
             grep -Eo 'ERR_MODULE_NOT_FOUND|MODULE_NOT_FOUND|ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX|SyntaxError|TypeError' "$RUNNER_TEMP/lifecycle.private.log" | sort -u || true
+            grep -Eo 'D07_ROADSIDE_[A-Z_]+' "$RUNNER_TEMP/lifecycle.private.log" | sort -u || true
             echo D07_GROUPED_LIFECYCLE=FAIL
             exit 1
           fi
