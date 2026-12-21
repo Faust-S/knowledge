@@ -37,7 +37,7 @@ jobs:
           assert e["ref"]=="refs/heads/ci/once/iwxa-site-file-diagnostic/"+parent
           assert git("rev-list","--parents","-n","1",head)==head+" "+parent
           assert git("diff","--name-status","--no-renames",parent,head)=="A\t"+request
-          expected=json.loads("{\"workflow\":\"iwxa-site-file-diagnostic\",\"source_commit\":\"44cd48489ae56cbc4a898c1ae0ac7521431a6a5b\",\"source_tree\":\"8ad154937c947fb0e23f35bbd8d618463f710f03\",\"profile\":\"static_types_browser_file_vite_diagnostics\",\"reason\":\"restart browser qualification with file-based Vite diagnostic and no published site data\",\"publish\":false}")
+          expected=json.loads("{\"workflow\":\"iwxa-site-file-diagnostic\",\"source_commit\":\"8972e60e4a2d63f78f12a62cdde3b5bf420e8027\",\"source_tree\":\"4c9d629c9d227f1a2117c5acd7fecc5a163516bb\",\"profile\":\"static_types_browser_file_vite_diagnostics\",\"reason\":\"qualify repaired science and technology bindings and the full site\",\"publish\":false}")
           assert json.loads(Path(request).read_bytes())=={**expected,"prepared_sha":parent}
           print("REQUEST_ADMITTED=PASS")
           PY
@@ -45,15 +45,15 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-ru-1
-          ref: 44cd48489ae56cbc4a898c1ae0ac7521431a6a5b
+          ref: 8972e60e4a2d63f78f12a62cdde3b5bf420e8027
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
       - name: Verify pinned checkout
         working-directory: site
         run: |
-          test "$(git rev-parse HEAD)" = "44cd48489ae56cbc4a898c1ae0ac7521431a6a5b"
-          test "$(git rev-parse HEAD^{tree})" = "8ad154937c947fb0e23f35bbd8d618463f710f03"
+          test "$(git rev-parse HEAD)" = "8972e60e4a2d63f78f12a62cdde3b5bf420e8027"
+          test "$(git rev-parse HEAD^{tree})" = "4c9d629c9d227f1a2117c5acd7fecc5a163516bb"
           echo SOURCE_IDENTITY=PASS
       - uses: actions/setup-node@v4
         with:
@@ -151,6 +151,7 @@ jobs:
             echo "STAGE_${label}=PASS"
           }
           stage SOURCE_GUARD node scripts/sync-akis-scientific-basis.mjs --check
+          stage FORMATION_BINDINGS node --test scripts/check-akis-formation-route-bindings.test.mjs
           stage ROUTE_TREE node scripts/sync-route-tree.mjs
           stage ASSET_PREFLIGHT npx --no-install tsx scripts/verify-assets.ts
           stage SITEMAP npx --no-install tsx scripts/generate-sitemap.ts
