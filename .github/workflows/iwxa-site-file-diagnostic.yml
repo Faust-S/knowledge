@@ -1,0 +1,314 @@
+name: IWXA site browser qualification
+on:
+  push:
+    branches: ['ci/once/iwxa-site-file-diagnostic/**']
+    paths: ['.github/ci-requests/iwxa-site-file-diagnostic.json']
+permissions:
+  contents: read
+concurrency:
+  group: iwxa-d12-site-qualification
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: github.repository == 'Faust-S/knowledge' && github.event.repository.private == false && github.event.created == false && github.event.deleted == false && github.event.forced == false && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - name: Read the one-time public request
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Admit only the exact isolated request
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json,os,subprocess
+          from pathlib import Path
+          def git(*a): return subprocess.check_output(["git",*a],text=True).strip()
+          e=json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_bytes())
+          head=git("rev-parse","HEAD")
+          parent=git("rev-parse","HEAD^")
+          request=".github/ci-requests/iwxa-site-file-diagnostic.json"
+          assert os.environ.get("RUNNER_ENVIRONMENT")=="github-hosted"
+          assert e["repository"]["full_name"]=="Faust-S/knowledge" and e["repository"]["private"] is False
+          assert all(e.get(k) is False for k in ("created","deleted","forced"))
+          assert e.get("before")==parent and e.get("after")==head==os.environ["GITHUB_SHA"]
+          assert e["ref"]=="refs/heads/ci/once/iwxa-site-file-diagnostic/"+parent
+          assert git("rev-list","--parents","-n","1",head)==head+" "+parent
+          assert git("diff","--name-status","--no-renames",parent,head)=="A\t"+request
+          expected=json.loads("{\"workflow\":\"iwxa-site-file-diagnostic\",\"source_commit\":\"44cd48489ae56cbc4a898c1ae0ac7521431a6a5b\",\"source_tree\":\"8ad154937c947fb0e23f35bbd8d618463f710f03\",\"profile\":\"static_types_browser_file_vite_diagnostics\",\"reason\":\"restart browser qualification with file-based Vite diagnostic and no published site data\",\"publish\":false}")
+          assert json.loads(Path(request).read_bytes())=={**expected,"prepared_sha":parent}
+          print("REQUEST_ADMITTED=PASS")
+          PY
+      - name: Private source checkout for ephemeral testing
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-ru-1
+          ref: 44cd48489ae56cbc4a898c1ae0ac7521431a6a5b
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: site
+      - name: Verify pinned checkout
+        working-directory: site
+        run: |
+          test "$(git rev-parse HEAD)" = "44cd48489ae56cbc4a898c1ae0ac7521431a6a5b"
+          test "$(git rev-parse HEAD^{tree})" = "8ad154937c947fb0e23f35bbd8d618463f710f03"
+          echo SOURCE_IDENTITY=PASS
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.5.0'
+      - name: Install frozen dependencies and browser
+        working-directory: site
+        run: |
+          bun install --frozen-lockfile >"$RUNNER_TEMP/iwxa-install.log" 2>&1 || { echo INSTALL=FAIL; exit 1; }
+          bunx puppeteer browsers install chrome >"$RUNNER_TEMP/iwxa-browser-install.log" 2>&1 || { echo BROWSER_INSTALL=FAIL; exit 1; }
+          python3 -m venv "$RUNNER_TEMP/iwxa-venv"
+          "$RUNNER_TEMP/iwxa-venv/bin/pip" install 'playwright==1.52.0' >"$RUNNER_TEMP/iwxa-pip.log" 2>&1 || { echo PYTHON_INSTALL=FAIL; exit 1; }
+          echo INSTALL=PASS
+      - name: Verify Chromium test harness
+        working-directory: site
+        run: |
+          CHROME="$(node --input-type=module -e 'import puppeteer from "puppeteer"; process.stdout.write(await puppeteer.executablePath());')"
+          "$RUNNER_TEMP/iwxa-venv/bin/python" scripts/qualification/iwxa-chromium/smoke-test.py --chromium "$CHROME" --no-sandbox >"$RUNNER_TEMP/iwxa-fixture.log" 2>&1 || { echo HARNESS=FAIL; exit 1; }
+          echo HARNESS=PASS
+      - name: Build static site with per-stage evidence
+        id: static
+        working-directory: site
+        run: |
+          export LOVABLE_BUILD_TARGET=static NITRO_PRESET=node-server SERVER_PRESET=node-server
+          stage() {
+            local label="$1" rc=0
+            shift
+            echo "STAGE_${label}=START"
+            "$@" >"$RUNNER_TEMP/iwxa-$label.log" 2>&1 || rc=$?
+            if [ "$rc" -ne 0 ]; then
+              echo "STAGE_${label}=FAIL"
+              echo "STAGE_${label}_EXIT=$rc"
+              IWXA_STAGE="$label" python3 - <<'PY'
+          import os, pathlib, re
+          s=pathlib.Path(os.environ["RUNNER_TEMP"],"iwxa-"+os.environ["IWXA_STAGE"]+".log").read_text(errors="replace")
+          for code, pattern in {
+              "DEPENDENCY_RESOLUTION":r"Could not resolve|failed to resolve import|Module not found|ERR_MODULE_NOT_FOUND",
+              "ASSET_MISSING":r"missing asset|asset missing|ENOENT",
+              "ASSET_OUT_OF_SYNC":r"out of sync|stale|generated file.*differs",
+              "TRANSFORM":r"Transform failed|failed to parse|Unexpected token",
+              "ASSERTION":r"AssertionError|ERR_ASSERTION",
+              "CHROMIUM":r"Failed to launch|ERR_CONNECTION_REFUSED|Navigation timeout",
+              "RESOURCE_LIMIT":r"heap out of memory|JavaScript heap|SIGKILL|ENOSPC",
+              "PERMISSION":r"EACCES|operation not permitted",
+              "TIMEOUT":r"ETIMEDOUT|time(?:d)? out"
+          }.items():
+              if re.search(pattern,s,re.I):
+                  print("STAGE_DIAGNOSTIC="+code)
+          if os.environ["IWXA_STAGE"] == "VITE":
+              clean=re.sub(r"\x1b\[[0-9;]*[A-Za-z]","",s)
+              signatures={
+                  "VITE_CONFIG_FAILED":r"failed to load config|error (?:in|loading) vite config",
+                  "NODE_VERSION":r"unsupported engine|requires Node\.js|NODE_MODULE_VERSION",
+                  "NATIVE_OPTIONAL_MODULE":r"Cannot find native binding|@rolldown/binding|ERR_DLOPEN_FAILED|lightningcss-linux|oxide-linux",
+                  "ROLLDOWN_BUILD":r"RolldownError|ROLLDOWN_ERROR|Build failed with \d+ errors?",
+                  "TERSER_REQUIRE_IN_ESM":r"require is not defined in ES module scope",
+              "TANSTACK_ROUTE_CONFLICT":r"conflicting routes|conflicting configuration paths|duplicate route|same route ID|Route cannot be found",
+                  "TAILWIND_CSS":r"tailwindcss|lightningcss|Unknown word",
+                  "TERSER_MINIFIER":r"terser not found|terser minif|terser.*Error",
+                  "CANDIDATE_ASSET_PARITY":r"Candidate figure differs from the archived original",
+                  "NITRO_BUILD":r"\[nitro\]|NitroError",
+                  "FILE_PARSE":r"PARSE_ERROR|Unexpected (?:identifier|token)|invalid syntax|Expected ['\"]",
+                  "OUTPUT_CONFLICT":r"Duplicate export|already declared|already emitted|overwrite existing",
+                  "PROCESS_SHUTDOWN":r"\bKilled\b|SIG(?:ABRT|TERM|SEGV)|Segmentation fault",
+              }
+              for code, pattern in signatures.items():
+                  if re.search(pattern,clean,re.I):
+                      print("VITE_SIGNATURE="+code)
+              for code in ("ERR_MODULE_NOT_FOUND","MODULE_NOT_FOUND","ERR_REQUIRE_ESM","ERR_DLOPEN_FAILED",
+                           "ERR_PACKAGE_PATH_NOT_EXPORTED","ENOENT","EEXIST","EMFILE","ENOMEM","EINVAL",
+                           "PARSE_ERROR","UNRESOLVED_IMPORT","INVALID_CONFIG","ERR_INVALID_ARG_TYPE","EACCES"):
+                  if re.search(r"\b"+code+r"\b",clean):
+                      print("VITE_CODE="+code)
+              for key, pattern in {
+                  "VITE_BOOT":r"vite v[0-9]|vite v?\d",
+                  "TRANSFORM_ENTRY":r"transforming|transformed",
+                  "CHUNKS_RENDER":r"rendering chunks|computing gzip size",
+                  "SSR_ENTRY":r"SSR bundle|building SSR",
+                  "NITRO_ENTRY":r"\[nitro\]|preset:",
+                  "BUILD_ERROR":r"error during build|Build failed|\[ERROR\]",
+                  "CONFIG_STACK":r"vite\.config\.ts"
+              }.items():
+                  print("VITE_PHASE_"+key+"="+str(int(bool(re.search(pattern,clean,re.I)))))
+              print("VITE_LOG_NONEMPTY="+str(int(bool(clean.strip()))))
+              for line in clean.splitlines():
+                  if re.fullmatch(r"VITE_WITNESS_(?:(?:STEP|SIGNATURE|ZONE|CODE|HOOK|PLUGIN|KIND)=[A-Z_]{1,40}|NESTED=[0-9]{1,2})",line):
+                      print(line)
+                  if re.fullmatch(r"VITE_STRUCT_(?:CLASS|CODE|PLUGIN|SIGNATURE)=[A-Z_]{1,60}|VITE_STRUCT_SCANNED=\d{1,2}",line):
+                      print(line)
+          PY
+              return "$rc"
+            fi
+            echo "STAGE_${label}=PASS"
+          }
+          stage SOURCE_GUARD node scripts/sync-akis-scientific-basis.mjs --check
+          stage ROUTE_TREE node scripts/sync-route-tree.mjs
+          stage ASSET_PREFLIGHT npx --no-install tsx scripts/verify-assets.ts
+          stage SITEMAP npx --no-install tsx scripts/generate-sitemap.ts
+          launcher="$(mktemp "$PWD/.iwxa-vite-diagnostic.XXXXXX.mjs")"
+          trap 'rm -f -- "$launcher"' EXIT
+          cat >"$launcher" <<'IWXA_VITE_DRIVER'
+          import { createBuilder } from 'vite';
+          
+          const plugins = [
+            ['TERSER', /(?:^|:)terser(?:$|:)/i],
+            ['ROLLDOWN', /rolldown/i],
+            ['TANSTACK', /tanstack/i],
+            ['TAILWIND', /tailwind/i],
+            ['LIGHTNINGCSS', /lightningcss/i],
+            ['NITRO', /nitro/i],
+            ['REACT', /react/i],
+            ['VITE', /^vite(?:$|:)/i],
+          ];
+          const signatures = [
+            ['PLUGIN_HOOK', /plugin (?:error|hook)|failed in plugin/i],
+            ['REQUIRE_ESM', /require is not defined in ES module scope/i],
+            ['CHUNK_NAME_CONFLICT', /(?:duplicate|conflict|already exists).{0,120}(?:chunk|file ?name)|(?:chunk|file ?name).{0,120}(?:duplicate|conflict)/i],
+            ['CYCLIC_CHUNK', /circular (?:chunk|dependency)|cyclic (?:chunk|dependency)/i],
+            ['EXPORT_MISMATCH', /is not exported|conflicting namespace exports|missing export|ambiguous export/i],
+            ['MISSING_FILE', /\bENOENT\b|could not resolve|cannot find module/i],
+            ['OPTIMIZER_SYNTAX', /unexpected (?:token|identifier)|syntaxerror|failed to parse/i],
+            ['SPLIT_NODE', /unexpected splitNode type/i],
+            ['RESOURCE', /\b(?:ENOMEM|ENOSPC|EMFILE|E2BIG)\b|out of memory|allocation failed|tostring failed/i],
+            ['INVALID_LENGTH', /invalid (?:string|array|buffer) length|buffer too large/i],
+            ['WORKER_FAILURE', /worker (?:exited|crashed|stopped|terminated)|ERR_WORKER_/i],
+            ['ASSET_WRITE', /failed to write|cannot emit|failed to emit|\b(?:EACCES|EPERM)\b/i],
+          ];
+          const codes = new Set([
+            'PLUGIN_ERROR', 'ROLLDOWN_ERROR', 'PARSE_ERROR', 'UNRESOLVED_IMPORT', 'MISSING_EXPORT',
+            'INVALID_CHUNK', 'INVALID_OPTION', 'MODULE_NOT_FOUND', 'ERR_MODULE_NOT_FOUND',
+            'ERR_WORKER_OUT_OF_MEMORY', 'ERR_WORKER_INIT_FAILED', 'ERR_STRING_TOO_LONG',
+            'ERR_INVALID_ARG_TYPE', 'ENOENT', 'EMFILE', 'ENOMEM', 'ENOSPC', 'EACCES', 'EEXIST',
+          ]);
+          const hooks = new Set(['buildStart', 'load', 'resolveId', 'transform', 'renderChunk',
+            'generateBundle', 'writeBundle', 'buildEnd', 'closeBundle']);
+          
+          function summarize(error) {
+            const queue = [error], visited = new Set(), out = new Set();
+            const put = (k, v) => out.add('VITE_WITNESS_' + k + '=' + v);
+            const inspect = (value) => {
+              if (typeof value !== 'string') return;
+              for (const [n, match] of signatures) if (match.test(value)) put('SIGNATURE', n);
+              if (value.includes('src/routes/')) put('ZONE', 'ROUTES');
+              if (value.includes('node_modules/')) put('ZONE', 'DEPENDENCIES');
+            };
+            while (queue.length && visited.size < 32) {
+              const e = queue.shift();
+              if (!e || visited.has(e)) continue;
+              visited.add(e);
+              if (typeof e === 'string') { inspect(e); continue; }
+              if (typeof e !== 'object') continue;
+              if (codes.has(e.code)) put('CODE', e.code);
+              if (hooks.has(e.hook)) put('HOOK', e.hook.toUpperCase());
+              if (typeof e.plugin === 'string') {
+                const name = plugins.find(([, re]) => re.test(e.plugin))?.[0] ?? 'OTHER';
+                put('PLUGIN', name);
+              }
+              if (['Error','AggregateError','SyntaxError','RangeError','TypeError','ReferenceError'].includes(e.name))
+                put('KIND', e.name.toUpperCase());
+              inspect(e.message); inspect(e.id); inspect(e.reason);
+              for (const p of ['cause', 'errors', 'details', 'error', 'diagnostics']) {
+                const child = e[p];
+                if (Array.isArray(child)) queue.push(...child.slice(0, 20));
+                else if (child) queue.push(child);
+              }
+            }
+            put('NESTED', String(visited.size));
+            for (const line of [...out].sort()) console.error(line);
+          }
+          
+          if (process.argv[2] === '--self-test') {
+            summarize(new AggregateError([
+              Object.assign(new Error('privateSecret PRIVATE_TEXT invalid string length'), {
+                plugin: 'vite:terser', hook: 'renderChunk', code: 'ERR_STRING_TOO_LONG',
+                id: '/work/src/routes/private-topic.tsx',
+              }),
+            ], 'private failure'));
+          } else {
+            let step = 'CONFIGURE';
+            try {
+              const builder = await createBuilder({build: {}}, null);
+              step = 'BUILD_APP';
+              await builder.buildApp();
+              step = 'DEVTOOLS';
+              await builder.runDevTools();
+            } catch (error) {
+              console.error('VITE_WITNESS_STEP=' + step);
+              summarize(error);
+              process.exitCode = 1;
+            }
+          }
+          IWXA_VITE_DRIVER
+          node "$launcher" --self-test >"$RUNNER_TEMP/iwxa-diagnostic-fixture.log" 2>&1
+          grep -Fxq 'VITE_WITNESS_HOOK=RENDERCHUNK' "$RUNNER_TEMP/iwxa-diagnostic-fixture.log"
+          grep -Fxq 'VITE_WITNESS_SIGNATURE=INVALID_LENGTH' "$RUNNER_TEMP/iwxa-diagnostic-fixture.log"
+          if grep -Eq 'privateSecret|PRIVATE_TEXT|private-topic' "$RUNNER_TEMP/iwxa-diagnostic-fixture.log"; then exit 1; fi
+          echo VITE_WITNESS_SELF_TEST=PASS
+          stage VITE node "$launcher"
+          stage PRERENDER npx --no-install tsx scripts/prerender.ts
+          stage DESKTOP_HTML node scripts/verify-desktop-html.mjs
+          stage PUBLICATION_ENTRYPOINTS node scripts/verify-publication-entrypoints.mjs
+          stage OUTPUT_INDEX test -f dist-static/index.html
+          stage ROUTE_PARITY node --import tsx scripts/check-route-parity.ts
+          echo BUILD=PASS
+      - name: Verify TypeScript after static output
+        working-directory: site
+        run: |
+          echo STAGE_TYPECHECK=START
+          type_status=0
+          npx --no-install tsc --noEmit >"$RUNNER_TEMP/iwxa-tsc.log" 2>&1 || type_status=$?
+          if [ "$type_status" -ne 0 ]; then
+            grep -oE 'error TS[0-9]{4}' "$RUNNER_TEMP/iwxa-tsc.log" | sort | uniq -c | head -15 || true
+            echo STAGE_TYPECHECK=FAIL
+            exit "$type_status"
+          fi
+          echo STAGE_TYPECHECK=PASS
+      - name: Run layout and keyboard checks for the full registry
+        if: ${{ !cancelled() && steps.static.outcome == 'success' }}
+        working-directory: site
+        run: |
+          echo STAGE_BROWSER=START
+          CHROME="$(node --input-type=module -e 'import puppeteer from "puppeteer"; process.stdout.write(await puppeteer.executablePath());')"
+          python3 -m http.server 4178 --bind 127.0.0.1 --directory dist-static >"$RUNNER_TEMP/iwxa-http.log" 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          curl --fail --silent --retry 6 --retry-connrefused --retry-delay 1 http://127.0.0.1:4178/ >/dev/null || { echo LOCAL_SERVER=FAIL; exit 1; }
+          rc=0
+          "$RUNNER_TEMP/iwxa-venv/bin/python" scripts/qualification/iwxa-chromium/chromium-sweep.py \
+            --origin http://127.0.0.1:4178 --registry translation/coverage.json \
+            --expected-source 339 --require-all-languages --workers 3 --verify-switch \
+            --chromium "$CHROME" --no-sandbox --report "$RUNNER_TEMP/iwxa-report.json" >"$RUNNER_TEMP/iwxa-sweep.log" 2>&1 || rc=$?
+          python3 - <<'PY'
+          import json, os, pathlib, re
+          p=pathlib.Path(os.environ["RUNNER_TEMP"],"iwxa-report.json")
+          if not p.is_file():
+              print("BROWSER_REPORT=MISSING")
+          else:
+              r=json.loads(p.read_text())
+              for key in ("expected","visited","checkedViewports","menuScenariosCompleted","verifiedSwitches"):
+                  value=r.get(key)
+                  if type(value) is int: print(key+"="+str(value))
+              for key,n in r.get("summary",{}).items():
+                  if re.fullmatch(r"[a-z][a-z0-9:-]{1,60}",key) and type(n) is int:
+                      print("ISSUES "+key+"="+str(n))
+          PY
+          if [ "$rc" -ne 0 ]; then echo BROWSER_QUALIFICATION=FAIL; exit "$rc"; fi
+          echo BROWSER_QUALIFICATION=PASS
+      # Private code, HTML, JSON details and raw logs stay on the runner. Nothing is uploaded or deployed.
+      - name: Remove checkout and temporary diagnostics
+        if: always()
+        shell: bash
+        run: |
+          rm -rf -- "$GITHUB_WORKSPACE/site" "$RUNNER_TEMP/iwxa-venv"
+          rm -f -- "$RUNNER_TEMP"/iwxa-*.log "$RUNNER_TEMP/iwxa-report.json"
+          test ! -e "$GITHUB_WORKSPACE/site"
+          echo EPHEMERAL_CLEANUP=PASS
