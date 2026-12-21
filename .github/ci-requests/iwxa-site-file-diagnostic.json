@@ -1,0 +1,9 @@
+{
+  "workflow": "iwxa-site-file-diagnostic",
+  "source_commit": "44cd48489ae56cbc4a898c1ae0ac7521431a6a5b",
+  "source_tree": "8ad154937c947fb0e23f35bbd8d618463f710f03",
+  "profile": "static_types_browser_file_vite_diagnostics",
+  "reason": "restart browser qualification with file-based Vite diagnostic and no published site data",
+  "publish": false,
+  "prepared_sha": "097487c6757443154861041f49d5cdb8ff64cd8b"
+}
