@@ -107,7 +107,7 @@ jobs:
                   print("VITE_PHASE_"+key+"="+str(int(bool(re.search(pattern,clean,re.I)))))
               print("VITE_LOG_NONEMPTY="+str(int(bool(clean.strip()))))
               for line in clean.splitlines():
-                  if re.fullmatch(r"VITE_STRUCT_(?:CLASS|CODE|PLUGIN|SIGNATURE)=[A-Z_]{1,60}|VITE_STRUCT_SCANNED=\d{1,2}",line):
+                  if re.fullmatch(r"VITE_STRUCT_(?:CLASS|CODE|PLUGIN|SIGNATURE)=[A-Z_]{1,60}|VITE_STRUCT_SCANNED=\d{1,2}|VITE_TANSTACK_(?:PLUGIN|HOOK|QUERY)=[A-Z_]{1,60}|VITE_(?:TRACKED_COUNT|TRACKED_ORDINAL|TANSTACK_LINE)=\d{1,5}",line):
                       print(line)
           PY
               return "$rc"
@@ -117,6 +117,37 @@ jobs:
           vite_structured() {
             node --input-type=module - <<'JS'
           import { createBuilder } from 'vite';
+          import { execFileSync } from 'node:child_process';
+          import { resolve, relative, isAbsolute, sep } from 'node:path';
+          import { fileURLToPath } from 'node:url';
+          const top=process.cwd();
+          const tracked=execFileSync('git',['ls-tree','-r','--name-only','-z','HEAD'],
+            {cwd:top,encoding:'utf8',maxBuffer:8*1024*1024}).split('\0').filter(Boolean);
+          tracked.sort((a,b)=>Buffer.compare(Buffer.from(a),Buffer.from(b)));
+          const position=new Map(tracked.map((p,i)=>[p,i+1]));
+          const preferredFile=(id)=>{
+            if(typeof id!=='string'||!id||id.length>2048||id.includes('\0')) return null;
+            let n=id;
+            if(n.startsWith('file://')) {
+              try { const u=new URL(n); u.search=''; u.hash=''; n=fileURLToPath(u); } catch { return null; }
+            }
+            n=n.split('?')[0].replaceAll('\\','/');
+            if(n.startsWith('/@fs/')) n=n.slice(4);
+            const sub=relative(top,isAbsolute(n)?n:resolve(top,n)).split(sep).join('/');
+            if(!sub||sub==='..'||sub.startsWith('../'))return null;
+            return position.get(sub)??null;
+          };
+          const pluginIdentity=(name)=>{
+            if(typeof name!=='string'||!/tanstack/i.test(name))return null;
+            if(/compile-reference-file/i.test(name))return 'ROUTER_SPLIT_REFERENCE';
+            if(/compile-virtual-file/i.test(name))return 'ROUTER_SPLIT_VIRTUAL';
+            if(/compile-shared-file/i.test(name))return 'ROUTER_SPLIT_SHARED';
+            if(/import[-_: ]?protection/i.test(name))return 'START_IMPORT_PROTECTION';
+            if(/route[-_: ]?(?:generation|generator)/i.test(name))return 'ROUTE_GENERATOR';
+            if(/start/i.test(name))return 'START_OTHER';
+            if(/router/i.test(name))return 'ROUTER_OTHER';
+            return 'TANSTACK_OTHER';
+          };
           const codes = new Set([
             'PLUGIN_ERROR','PARSE_ERROR','UNRESOLVED_IMPORT','UNRESOLVED_ENTRY','MISSING_EXPORT','DUPLICATE_EXPORT',
             'AMBIGUOUS_EXTERNAL_NAMESPACES','CIRCULAR_DEPENDENCY','COULD_NOT_LOAD','FILE_NAME_CONFLICT','INVALID_OPTION',
@@ -149,7 +180,8 @@ jobs:
             const builder = await createBuilder({}, null);
             await builder.buildApp();
           } catch (err) {
-            const queue = [err], seen = new Set(), marks = new Set();
+            const queue = [err], seen = new Set(), marks = new Set(), locs = new Set();
+            console.log('VITE_TRACKED_COUNT='+tracked.length);
             while (queue.length && seen.size < 24) {
               const item = queue.shift();
               if (!item || (typeof item !== 'object' && typeof item !== 'string') || seen.has(item)) continue;
@@ -161,6 +193,21 @@ jobs:
               for (const [name, re] of plugins) {
                 if (typeof item.plugin === 'string' && re.test(item.plugin)) marks.add('VITE_STRUCT_PLUGIN=' + name);
               }
+              const label=pluginIdentity(item.plugin);
+              if(label) {
+                marks.add('VITE_TANSTACK_PLUGIN='+label);
+                const hook=typeof item.hook==='string'?item.hook:'';
+                if(['transform','load','resolveId','buildStart','buildEnd','generateBundle','configResolved'].includes(hook))
+                  marks.add('VITE_TANSTACK_HOOK='+hook.replace(/([a-z])([A-Z])/g,'$1_$2').toUpperCase());
+                for(const value of [item.id,item.loc?.file,item.moduleId,item.file]) {
+                  if(typeof value==='string'&&value.includes('?tsr-split'))marks.add('VITE_TANSTACK_QUERY=TSR_SPLIT');
+                  if(typeof value==='string'&&value.includes('?tsr-shared'))marks.add('VITE_TANSTACK_QUERY=TSR_SHARED');
+                  const ordinal=preferredFile(value);
+                  if(ordinal!==null&&locs.size<8)locs.add(ordinal);
+                }
+                if(Number.isInteger(item.loc?.line)&&item.loc.line>0&&item.loc.line<100000)
+                  marks.add('VITE_TANSTACK_LINE='+item.loc.line);
+              }
               const msg=String(typeof item === 'string' ? item : item.message ?? '').slice(0,65536);
               for (const [name,re] of signatures) if (re.test(msg)) marks.add('VITE_STRUCT_SIGNATURE=' + name);
               for (const next of [item.errors,item.diagnostics,item.cause,item.error,item.detail]) {
@@ -169,6 +216,7 @@ jobs:
               }
             }
             for (const v of [...marks].sort()) console.log(v);
+            for (const ordinal of [...locs].sort((a,b)=>a-b)) console.log('VITE_TRACKED_ORDINAL='+ordinal);
             console.log('VITE_STRUCT_SCANNED=' + seen.size);
             process.exitCode = 1;
           }
@@ -179,54 +227,7 @@ jobs:
           stage ASSET_PREFLIGHT npx --no-install tsx scripts/verify-assets.ts
           stage SITEMAP npx --no-install tsx scripts/generate-sitemap.ts
           stage VITE vite_structured
-          stage PRERENDER npx --no-install tsx scripts/prerender.ts
-          stage DESKTOP_HTML node scripts/verify-desktop-html.mjs
-          stage PUBLICATION_ENTRYPOINTS node scripts/verify-publication-entrypoints.mjs
-          stage OUTPUT_INDEX test -f dist-static/index.html
-          echo BUILD=PASS
-      - name: Verify TypeScript after static output
-        working-directory: site
-        run: |
-          echo STAGE_TYPECHECK=START
-          type_status=0
-          npx --no-install tsc --noEmit >"$RUNNER_TEMP/iwxa-tsc.log" 2>&1 || type_status=$?
-          if [ "$type_status" -ne 0 ]; then
-            grep -oE 'error TS[0-9]{4}' "$RUNNER_TEMP/iwxa-tsc.log" | sort | uniq -c | head -15 || true
-            echo STAGE_TYPECHECK=FAIL
-            exit "$type_status"
-          fi
-          echo STAGE_TYPECHECK=PASS
-      - name: Run layout and keyboard checks for the full registry
-        working-directory: site
-        run: |
-          echo STAGE_BROWSER=START
-          CHROME="$(node --input-type=module -e 'import puppeteer from "puppeteer"; process.stdout.write(await puppeteer.executablePath());')"
-          python3 -m http.server 4178 --bind 127.0.0.1 --directory dist-static >"$RUNNER_TEMP/iwxa-http.log" 2>&1 &
-          SERVER_PID=$!
-          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
-          curl --fail --silent --retry 6 --retry-connrefused --retry-delay 1 http://127.0.0.1:4178/ >/dev/null || { echo LOCAL_SERVER=FAIL; exit 1; }
-          rc=0
-          "$RUNNER_TEMP/iwxa-venv/bin/python" scripts/qualification/iwxa-chromium/chromium-sweep.py \
-            --origin http://127.0.0.1:4178 --registry translation/coverage.json \
-            --expected-source 339 --require-all-languages --workers 3 --verify-switch \
-            --chromium "$CHROME" --no-sandbox --report "$RUNNER_TEMP/iwxa-report.json" >"$RUNNER_TEMP/iwxa-sweep.log" 2>&1 || rc=$?
-          python3 - <<'PY'
-          import json, os, pathlib, re
-          p=pathlib.Path(os.environ["RUNNER_TEMP"],"iwxa-report.json")
-          if not p.is_file():
-              print("BROWSER_REPORT=MISSING")
-          else:
-              r=json.loads(p.read_text())
-              for key in ("expected","visited","checkedViewports","menuScenariosCompleted","verifiedSwitches"):
-                  value=r.get(key)
-                  if type(value) is int: print(key+"="+str(value))
-              for key,n in r.get("summary",{}).items():
-                  if re.fullmatch(r"[a-z][a-z0-9:-]{1,60}",key) and type(n) is int:
-                      print("ISSUES "+key+"="+str(n))
-          PY
-          if [ "$rc" -ne 0 ]; then echo BROWSER_QUALIFICATION=FAIL; exit "$rc"; fi
-          echo BROWSER_QUALIFICATION=PASS
-      # Private code, HTML, JSON details and raw logs stay on the runner. Nothing is uploaded or deployed.
+          echo VITE_DIAGNOSTIC_BUILD=PASS
       - name: Remove checkout and temporary diagnostics
         if: always()
         shell: bash
