@@ -1,0 +1,9 @@
+{
+  "workflow": "iwxa-site-qualification",
+  "source_commit": "cde4541d71885af9278e3fec5dfbe50a6edf781b",
+  "source_tree": "b41524fdb42d779b9f091d6f6692bbfa39eb27a3",
+  "profile": "static_types_all_language_routes",
+  "reason": "candidate after verified fix to 147 route component bindings",
+  "publish": false,
+  "prepared_sha": "cef2b8853fa2607f715427e6151551e1c20e4f64"
+}
