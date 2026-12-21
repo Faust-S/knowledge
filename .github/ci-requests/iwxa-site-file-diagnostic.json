@@ -1,0 +1,9 @@
+{
+  "workflow": "iwxa-site-file-diagnostic",
+  "source_commit": "8972e60e4a2d63f78f12a62cdde3b5bf420e8027",
+  "source_tree": "4c9d629c9d227f1a2117c5acd7fecc5a163516bb",
+  "profile": "static_types_browser_file_vite_diagnostics",
+  "reason": "qualify repaired science and technology bindings and the full site",
+  "publish": false,
+  "prepared_sha": "e6cd0b0f5ba86b8767f963f9daa30e57a3e44bd2"
+}
