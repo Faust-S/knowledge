@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 100
     env:
-      SITE: 7a2184814c9411419ed3dce894deef207c323bdc
-      SITE_TREE: bff65550d60636321fb82e5cd830f90590aeb3f0
+      SITE: e1f3480608bf5aa0d16e636357d54e3b8a1dc9b0
+      SITE_TREE: cdbb41edd817e04546d38675e3ae6ef6317949d2
       DOMAIN: c3bce81e653fd514800ffed0dea25f07db3e3059
       MODEL: b64524fc99804cfb850deeb165d9276888d87894
       FUNDING: 545c82532e3dc37d81d7a12f75fe21a760bbb83e
@@ -32,11 +32,11 @@ jobs:
           path: ci-harness
       - name: Validate deliberate immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d06-t3-044-qualification --profile d06-044-handoff-full --revision site=7a2184814c9411419ed3dce894deef207c323bdc --revision tree=bff65550d60636321fb82e5cd830f90590aeb3f0 --revision domain=c3bce81e653fd514800ffed0dea25f07db3e3059 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d06-t3-044-qualification --profile d06-044-handoff-full --revision site=e1f3480608bf5aa0d16e636357d54e3b8a1dc9b0 --revision tree=cdbb41edd817e04546d38675e3ae6ef6317949d2 --revision domain=c3bce81e653fd514800ffed0dea25f07db3e3059 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod.ru
-          ref: 7a2184814c9411419ed3dce894deef207c323bdc
+          ref: e1f3480608bf5aa0d16e636357d54e3b8a1dc9b0
           token: ${{ secrets.DOMEN }}
           path: private/site
           fetch-depth: 32
@@ -54,7 +54,7 @@ jobs:
           set -euo pipefail
           test "$(git -C private/site rev-parse HEAD)" = "$SITE"
           test "$(git -C private/site rev-parse 'HEAD^{tree}')" = "$SITE_TREE"
-          test "$(git -C private/site diff --name-only 4d96af8558e685cc50c62286e58c5bc6f8301eb2 HEAD | wc -l)" -eq 11
+          test "$(git -C private/site diff --name-only 2bd26862b67ca5c8342aca379c4aa8ac3808df93 HEAD | wc -l)" -eq 12
           echo D06_T3_044_EXACT_HANDOFF_DELTA=PASS
           test "$(git -C private/domain rev-parse HEAD)" = "$DOMAIN"
           test "$(git -C private/site rev-parse HEAD:package-lock.json)" = e02cf2e6ded872c122f2ac36d103ec3f2fad6243
