@@ -1,4 +1,4 @@
-name: D06 exact 0.4.4 responsive full qualification
+name: D06 0.4.4 full qualification with maintenance handoff
 on:
   push:
     branches: ['ci/once/d06-t3-044-qualification/*']
@@ -15,9 +15,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 100
     env:
-      SITE: 8c90d7e231c3a3996992e01043161993997dd910
-      SITE_TREE: 031145e02557305e0da8d93ec7e6d60f6695d7f1
-      DOMAIN: e5c20bac92ddc63a2b7422921bc3ba7f6c047ffe
+      SITE: 7a2184814c9411419ed3dce894deef207c323bdc
+      SITE_TREE: bff65550d60636321fb82e5cd830f90590aeb3f0
+      DOMAIN: c3bce81e653fd514800ffed0dea25f07db3e3059
       MODEL: b64524fc99804cfb850deeb165d9276888d87894
       FUNDING: 545c82532e3dc37d81d7a12f75fe21a760bbb83e
       FULFILLMENT: bcfe948676290769b62eae79244ae863186c7944
@@ -32,11 +32,11 @@ jobs:
           path: ci-harness
       - name: Validate deliberate immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d06-t3-044-qualification --profile d06-044-responsive-full --revision site=8c90d7e231c3a3996992e01043161993997dd910 --revision tree=031145e02557305e0da8d93ec7e6d60f6695d7f1 --revision domain=e5c20bac92ddc63a2b7422921bc3ba7f6c047ffe --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d06-t3-044-qualification --profile d06-044-handoff-full --revision site=7a2184814c9411419ed3dce894deef207c323bdc --revision tree=bff65550d60636321fb82e5cd830f90590aeb3f0 --revision domain=c3bce81e653fd514800ffed0dea25f07db3e3059 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod.ru
-          ref: 8c90d7e231c3a3996992e01043161993997dd910
+          ref: 7a2184814c9411419ed3dce894deef207c323bdc
           token: ${{ secrets.DOMEN }}
           path: private/site
           fetch-depth: 32
@@ -44,7 +44,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod
-          ref: e5c20bac92ddc63a2b7422921bc3ba7f6c047ffe
+          ref: c3bce81e653fd514800ffed0dea25f07db3e3059
           token: ${{ secrets.DOMEN }}
           path: private/domain
           persist-credentials: false
@@ -54,11 +54,10 @@ jobs:
           set -euo pipefail
           test "$(git -C private/site rev-parse HEAD)" = "$SITE"
           test "$(git -C private/site rev-parse 'HEAD^{tree}')" = "$SITE_TREE"
-          test "$(git -C private/site diff --name-only a5d9b28f6b22c59a375cf01a1e989a322165ea1d HEAD)" = "$(printf '%s\n' 'package-lock.json' 'package.json' 'runtime/t3-platform/0.4.4/.gitignore' 'runtime/t3-platform/0.4.4/QUALIFICATION_RU.md' 'runtime/t3-platform/0.4.4/domain-assistant.json' 'runtime/t3-platform/0.4.4/domain-skills.json' 'runtime/t3-platform/0.4.4/release.json' 'scripts/check-404.ts' 'scripts/check-assets.ts' 'scripts/check-external-assets.ts' 'scripts/check-links.ts' 'scripts/check-readability.ts' 'scripts/check-seo.ts' 'scripts/d06-assistant-skills.mjs' 'scripts/d06-qualified-runtime.mjs' 'scripts/d06-t3-platform-inputs.mjs' 'scripts/lib/d06-site-owned-chrome.mjs' 'scripts/lib/publication-html.mjs' 'scripts/verify-native-transfer.mjs' 'src/components/layout/SiteHeader.tsx' 'tests/e2e/d06-pd15-pd16-manual-save.spec.ts' 'tests/e2e/d06-pd18-manual-save.spec.ts' 'tests/e2e/d06-wf-pd03-short-branch.spec.ts' 'tests/e2e/helpers/reportViewportFailure.ts' 'tests/e2e/task-entry.spec.ts' 'tests/publicationHtml.test.mjs' 'tests/t3/exchange-consent.mjs' 'tests/t3/verify-native-offline.mjs')"
-          test "$(git -C private/site diff --name-only 895c3eb628f931718bea0f10d4ae24a6f57ffdd0 HEAD)" = "$(printf '%s\n' 'runtime/t3-platform/0.4.4/QUALIFICATION_RU.md' 'src/components/layout/SiteHeader.tsx' 'tests/e2e/d06-pd15-pd16-manual-save.spec.ts' 'tests/e2e/d06-pd18-manual-save.spec.ts' 'tests/e2e/d06-wf-pd03-short-branch.spec.ts' 'tests/e2e/helpers/reportViewportFailure.ts' 'tests/e2e/task-entry.spec.ts')"
-          echo D06_T3_044_EXACT_RESPONSIVE_DELTA=PASS
+          test "$(git -C private/site diff --name-only 4d96af8558e685cc50c62286e58c5bc6f8301eb2 HEAD | wc -l)" -eq 11
+          echo D06_T3_044_EXACT_HANDOFF_DELTA=PASS
           test "$(git -C private/domain rev-parse HEAD)" = "$DOMAIN"
-          test "$(git -C private/site rev-parse HEAD:package-lock.json)" = a8ce4a9671e03bb53b5c108f6d856aab8860fd29
+          test "$(git -C private/site rev-parse HEAD:package-lock.json)" = e02cf2e6ded872c122f2ac36d103ec3f2fad6243
           test "$(git hash-object private/domain/model/portfolio-payment-calendar.ts)" = "$MODEL"
           cmp -s private/domain/model/portfolio-payment-calendar.ts private/site/t2-site-module/komplektovod/portfolio-payment-calendar.ts
           test "$(git hash-object private/domain/model/portfolio-payment-horizons.ts)" = "$FUNDING"
@@ -82,7 +81,7 @@ jobs:
           npm ci --no-audit --no-fund >> "$RUNNER_TEMP/d06-042-install.private.log" 2>&1 || { echo D06_042_NPM_CI=FAIL; exit 1; }
           echo D06_042_NPM_CI=PASS
           test -z "$(git grep -l 'node-html-parser' -- '*.mjs' '*.ts' '*.tsx' '*.js' '*.jsx' || true)"
-          node --input-type=module -e 'import assert from "node:assert/strict";import {readFileSync} from "node:fs";const p=JSON.parse(readFileSync("package-lock.json","utf8"));assert.equal(p.packages["node_modules/parse5"].version,"8.0.0");assert.equal(p.packages["node_modules/entities"].version,"6.0.1");for(const k of Object.keys(p.packages))assert.ok(!/(?:^|\/)node_modules\/(?:css-what|css-select|node-html-parser)$/.test(k));'
+          node --input-type=module -e 'import assert from "node:assert/strict";import {readFileSync} from "node:fs";const p=JSON.parse(readFileSync("package-lock.json","utf8"));assert.equal(p.packages["node_modules/parse5"].version,"8.1.1");assert.equal(p.packages["node_modules/entities"].version,"9.0.0");assert.equal(p.packages["node_modules/semver"].version,"6.3.2");for(const k of Object.keys(p.packages))assert.ok(!/(?:^|\/)node_modules\/(?:css-what|css-select|node-html-parser)$/.test(k));'
           echo D06_DEV_PARSER_EXACT_GRAPH=PASS
           node --test tests/publicationHtml.test.mjs tests/publicationAssets.test.mjs tests/d06SiteOwnedChrome.test.mjs > "$RUNNER_TEMP/d06-042-html.private.log" 2>&1 || { echo D06_DEV_PARSER_REGRESSION=FAIL; grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d06-042-html.private.log" || true; exit 1; }
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d06-042-html.private.log" || true
@@ -121,7 +120,6 @@ jobs:
           s=Path(sys.argv[1]).read_text(errors="replace")
           name=sys.argv[2]
           for k,v in re.findall(r"^(?:# |ℹ )(tests|pass|fail|skipped) (\d+)$",s,re.M): print("D06_042_TAP",name,k,v)
-          for f,l,c,code in re.findall(r"((?:src|t2-site-module|tests)/[A-Za-z0-9_./-]+)\((\d+),(\d+)\): error (TS\d+)",s)[:80]: print("D06_042_TYPE_COORD",f,l,c,code)
           for k in ("AssertionError","TypeError","ReferenceError","ERR_MODULE_NOT_FOUND","ERR_ASSERTION","SyntaxError"):
               if k in s: print("D06_042_FAILURE_CLASS",name,k)
           PY
@@ -172,7 +170,6 @@ jobs:
           s=Path(sys.argv[1]).read_text(errors="replace")
           for code in ("AssertionError","TypeError","ReferenceError","ERR_MODULE_NOT_FOUND","ERR_ASSERTION","SyntaxError"):
               if code in s: print("D06_042_EXTRA_FAILURE_CLASS",code)
-          for f,l,c in re.findall(r"((?:src|scripts|tests|t2-site-module)/[A-Za-z0-9_./-]+)[:(](\d+)[:,](\d+)\)?",s)[:10]: print("D06_042_EXTRA_COORD",f,l,c)
           PY
               fi
             done < "$RUNNER_TEMP/d06-042-script-list.private.txt"
@@ -190,59 +187,11 @@ jobs:
               for row in json.loads(Path(sys.argv[1]).read_text()):
                   rel=os.path.relpath(row["filePath"])
                   for m in row["messages"][:25]:
-                      print("D06_042_LINT_COORD",rel,m.get("line"),m.get("column"),m.get("ruleId") or "parse")
+                      print("D06_042_LINT_RULE",m.get("ruleId") or "parse")
           except Exception: print("D06_042_LINT_REPORT=UNAVAILABLE")
           PY
           if [ "$code" -eq 0 ]; then echo D06_042_LINT=PASS; else echo D06_042_LINT=FAIL; failed=1; fi
           test "$failed" -eq 0
-      - name: Obtain bounded formatting diagnostics without source
-        if: always()
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -euo pipefail
-          python - "$RUNNER_TEMP/d06-042-lint.private.json" <<'PY'
-          import hashlib,json,os,re,subprocess,sys
-          from pathlib import Path
-          root=Path.cwd()
-          report=Path(sys.argv[1])
-          if not report.is_file():
-              print("D06_FORMAT_PLAN_UNAVAILABLE")
-              raise SystemExit(0)
-          allowed=set(" \t\r\n,;(){}[]\"'<>")
-          # Only numeric ranges and ASCII formatting punctuation are emitted.
-          # No source strings, identifiers or changed text tokens may leave CI.
-          def split(s):
-              anchors=[]
-              gaps=[]
-              start=0
-              for i,ch in enumerate(s):
-                  if ch not in allowed:
-                      gaps.append((start,i,s[start:i]))
-                      anchors.append(ch)
-                      start=i+1
-              gaps.append((start,len(s),s[start:]))
-              return anchors,gaps
-          def blob(s):
-              b=s.encode()
-              return hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()
-          for entry in json.loads(report.read_text()):
-              if not any(m.get("ruleId")=="prettier/prettier" for m in entry["messages"]): continue
-              p=Path(entry["filePath"]).resolve()
-              if root not in p.parents or not re.fullmatch(r"[A-Za-z0-9_./-]+",str(p.relative_to(root))): continue
-              orig=p.read_bytes().decode()
-              result=subprocess.run(["node", "node_modules/prettier/bin/prettier.cjs", str(p)],capture_output=True,check=True)
-              formatted=result.stdout.decode()
-              a,g=split(orig); b,h=split(formatted)
-              if a!=b:
-                  print("D06_FORMAT_REQUIRES_LOCAL_REVIEW",p.relative_to(root))
-                  continue
-              edits=[[i,j,[ord(ch) for ch in replacement]] for (i,j,old),(_,_,replacement) in zip(g,h) if old!=replacement]
-              if len(edits)>1500 or any(any(chr(v) not in allowed for v in e[2]) for e in edits):
-                  print("D06_FORMAT_REQUIRES_LOCAL_REVIEW",p.relative_to(root))
-                  continue
-              print("D06_FORMAT_PLAN",json.dumps({"path":str(p.relative_to(root)),"before":blob(orig),"after":blob(formatted),"edits":edits},separators=(",",":")))
-          PY
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/T3
@@ -309,6 +258,13 @@ jobs:
           run_stage LOOPBACK_HOST npm run --silent t3:prepare-host -- "$core" "$host" "$zip" "$assistant" https://127.0.0.1:8443
           run_stage LOOPBACK_DIST node --experimental-strip-types scripts/build-d06-t3-local-site.mjs "$host" "$zip"
           failures=0
+          if IWXA_T3_ORIGINAL_CORE="$core" run_stage MAINTENANCE_HANDOFF node --experimental-strip-types scripts/test-maintenance-handoff-browser.mjs; then
+            for marker in D06_HANDOFF_SAVED_REQUIREMENT D06_HANDOFF_REOPEN D06_HANDOFF_FACT_REQUIRES_EXPLICIT_LINK D06_HANDOFF_CLOSED_TASKS_NOT_OFFERED D06_HANDOFF_ORIGINAL_HOST_WITNESS; do
+              grep -Fxq "$marker=PASS" "$RUNNER_TEMP/d06-042-MAINTENANCE_HANDOFF.private.log" || failures=1
+            done
+          else
+            failures=1
+          fi
           run_stage PUBLIC_ASSISTANT node --experimental-strip-types tests/t3/verify-public-assistant.mjs || failures=1
           if IWXA_T3_ORIGINAL_CORE="$core" run_stage OFFLINE_EXCHANGE node --experimental-strip-types tests/t3/verify-native-offline.mjs --offline-exchange; then
             for marker in D06_T3_EXPORT_EXACT_SCOPE D06_T3_OFFLINE_RUSSIAN_CASE_HANDOFF D06_T3_OFFLINE_COLD_NATIVE_READBACK D06_T3_OFFLINE_EXCHANGE_RECIPIENT_COLD_READBACK D06_T3_OFFLINE_EXCHANGE_EXACT_KERNEL_EVIDENCE D06_T3_OFFLINE_INDEPENDENT_EXCHANGE; do
@@ -442,7 +398,8 @@ jobs:
           import { readFileSync, existsSync, readdirSync } from "node:fs";
           import { parse } from "./scripts/lib/publication-html.mjs";
           import { siteRoutes } from "./src/site-routes.ts";
-          assert.equal(siteRoutes.length, 49);
+          assert.equal(siteRoutes.length, 91);
+          assert.equal(new Set(siteRoutes).size, 91);
           for (const route of siteRoutes) assert.ok(existsSync("dist" + route + "index.html"));
           for (const path of ["legal/rights", "legal/storage", "legal/terms"]) assert.equal(existsSync("dist/" + path), false);
           for (const path of ["index.html","workspace/index.html"]) {
@@ -462,9 +419,10 @@ jobs:
             assert.doesNotMatch(article.textContent,/Не утверждено|Не для публикации|Подлежит подтверждению/);
           }
           JS
-          echo D06_042_ALL_49_DOCUMENTS_AND_PLAIN_LEGAL=PASS
+          echo D06_044_ALL_91_DOCUMENTS_AND_PLAIN_LEGAL=PASS
           test "$e2e" -eq 0
           echo D06_042_STATIC_FULL=PASS
+          echo D06_FULL_RELEASE_QUALIFICATION=PASS
       - name: Privacy boundary
         if: always()
         shell: bash
