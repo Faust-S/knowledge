@@ -1,0 +1,13 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d06-t3-044-qualification",
+  "prepared_sha": "4d0cf17c068d3f94a570b2e56d36c64c2ae9bb14",
+  "profile": "d06-044-handoff-full",
+  "revisions": {
+    "site": "e1f3480608bf5aa0d16e636357d54e3b8a1dc9b0",
+    "tree": "cdbb41edd817e04546d38675e3ae6ef6317949d2",
+    "domain": "c3bce81e653fd514800ffed0dea25f07db3e3059",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
