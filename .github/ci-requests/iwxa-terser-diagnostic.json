@@ -1,0 +1,9 @@
+{
+  "workflow": "iwxa-terser-diagnostic",
+  "source_commit": "cde4541d71885af9278e3fec5dfbe50a6edf781b",
+  "source_tree": "b41524fdb42d779b9f091d6f6692bbfa39eb27a3",
+  "profile": "vite_workers_2",
+  "reason": "isolate Terser with at most two workers; preserve minifier and compression policy",
+  "publish": false,
+  "prepared_sha": "2c9ad4688a1a1e793b92c8a926cb7094f855b0cd"
+}
