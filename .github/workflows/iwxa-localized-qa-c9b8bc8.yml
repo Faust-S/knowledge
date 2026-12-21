@@ -29,210 +29,57 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: '1.5.0'
-      - name: Install frozen dependencies and browser
+      - name: Inventory direct values in route options
         working-directory: site
         run: |
-          bun install --frozen-lockfile >"$RUNNER_TEMP/iwxa-install.log" 2>&1 || { echo INSTALL=FAIL; exit 1; }
-          bunx puppeteer browsers install chrome >"$RUNNER_TEMP/iwxa-browser-install.log" 2>&1 || { echo BROWSER_INSTALL=FAIL; exit 1; }
-          python3 -m venv "$RUNNER_TEMP/iwxa-venv"
-          "$RUNNER_TEMP/iwxa-venv/bin/pip" install 'playwright==1.52.0' >"$RUNNER_TEMP/iwxa-pip.log" 2>&1 || { echo PYTHON_INSTALL=FAIL; exit 1; }
-          echo INSTALL=PASS
-      - name: Verify Chromium test harness
-        working-directory: site
-        run: |
-          CHROME="$(node --input-type=module -e 'import puppeteer from "puppeteer"; process.stdout.write(await puppeteer.executablePath());')"
-          "$RUNNER_TEMP/iwxa-venv/bin/python" scripts/qualification/iwxa-chromium/smoke-test.py --chromium "$CHROME" --no-sandbox >"$RUNNER_TEMP/iwxa-fixture.log" 2>&1 || { echo HARNESS=FAIL; exit 1; }
-          echo HARNESS=PASS
-      - name: Build static site with per-stage evidence
-        working-directory: site
-        run: |
-          export LOVABLE_BUILD_TARGET=static NITRO_PRESET=node-server SERVER_PRESET=node-server
-          stage() {
-            local label="$1" rc=0
-            shift
-            echo "STAGE_${label}=START"
-            "$@" >"$RUNNER_TEMP/iwxa-$label.log" 2>&1 || rc=$?
-            if [ "$rc" -ne 0 ]; then
-              echo "STAGE_${label}=FAIL"
-              echo "STAGE_${label}_EXIT=$rc"
-              IWXA_STAGE="$label" python3 - <<'PY'
-          import os, pathlib, re
-          s=pathlib.Path(os.environ["RUNNER_TEMP"],"iwxa-"+os.environ["IWXA_STAGE"]+".log").read_text(errors="replace")
-          for code, pattern in {
-              "DEPENDENCY_RESOLUTION":r"Could not resolve|failed to resolve import|Module not found|ERR_MODULE_NOT_FOUND",
-              "ASSET_MISSING":r"missing asset|asset missing|ENOENT",
-              "ASSET_OUT_OF_SYNC":r"out of sync|stale|generated file.*differs",
-              "TRANSFORM":r"Transform failed|failed to parse|Unexpected token",
-              "ASSERTION":r"AssertionError|ERR_ASSERTION",
-              "CHROMIUM":r"Failed to launch|ERR_CONNECTION_REFUSED|Navigation timeout",
-              "RESOURCE_LIMIT":r"heap out of memory|JavaScript heap|SIGKILL|ENOSPC",
-              "PERMISSION":r"EACCES|operation not permitted",
-              "TIMEOUT":r"ETIMEDOUT|time(?:d)? out"
-          }.items():
-              if re.search(pattern,s,re.I):
-                  print("STAGE_DIAGNOSTIC="+code)
-          if os.environ["IWXA_STAGE"] == "VITE":
-              clean=re.sub(r"\x1b\[[0-9;]*[A-Za-z]","",s)
-              signatures={
-                  "VITE_CONFIG_FAILED":r"failed to load config|error (?:in|loading) vite config",
-                  "NODE_VERSION":r"unsupported engine|requires Node\.js|NODE_MODULE_VERSION",
-                  "NATIVE_OPTIONAL_MODULE":r"Cannot find native binding|@rolldown/binding|ERR_DLOPEN_FAILED|lightningcss-linux|oxide-linux",
-                  "ROLLDOWN_BUILD":r"RolldownError|ROLLDOWN_ERROR|Build failed with \d+ errors?",
-                  "TANSTACK_ROUTE_CONFLICT":r"conflicting routes|conflicting configuration paths|duplicate route|same route ID|Route cannot be found",
-                  "TAILWIND_CSS":r"tailwindcss|lightningcss|Unknown word",
-                  "TERSER_MINIFIER":r"terser not found|terser minif|terser.*Error",
-                  "CANDIDATE_ASSET_PARITY":r"Candidate figure differs from the archived original",
-                  "NITRO_BUILD":r"\[nitro\]|NitroError",
-                  "FILE_PARSE":r"PARSE_ERROR|Unexpected (?:identifier|token)|invalid syntax|Expected ['\"]",
-                  "OUTPUT_CONFLICT":r"Duplicate export|already declared|already emitted|overwrite existing",
-                  "PROCESS_SHUTDOWN":r"\bKilled\b|SIG(?:ABRT|TERM|SEGV)|Segmentation fault",
-              }
-              for code, pattern in signatures.items():
-                  if re.search(pattern,clean,re.I):
-                      print("VITE_SIGNATURE="+code)
-              for code in ("ERR_MODULE_NOT_FOUND","MODULE_NOT_FOUND","ERR_REQUIRE_ESM","ERR_DLOPEN_FAILED",
-                           "ERR_PACKAGE_PATH_NOT_EXPORTED","ENOENT","EEXIST","EMFILE","ENOMEM","EINVAL",
-                           "PARSE_ERROR","UNRESOLVED_IMPORT","INVALID_CONFIG","ERR_INVALID_ARG_TYPE","EACCES"):
-                  if re.search(r"\b"+code+r"\b",clean):
-                      print("VITE_CODE="+code)
-              for key, pattern in {
-                  "VITE_BOOT":r"vite v[0-9]|vite v?\d",
-                  "TRANSFORM_ENTRY":r"transforming|transformed",
-                  "CHUNKS_RENDER":r"rendering chunks|computing gzip size",
-                  "SSR_ENTRY":r"SSR bundle|building SSR",
-                  "NITRO_ENTRY":r"\[nitro\]|preset:",
-                  "BUILD_ERROR":r"error during build|Build failed|\[ERROR\]",
-                  "CONFIG_STACK":r"vite\.config\.ts"
-              }.items():
-                  print("VITE_PHASE_"+key+"="+str(int(bool(re.search(pattern,clean,re.I)))))
-              print("VITE_LOG_NONEMPTY="+str(int(bool(clean.strip()))))
-              for line in clean.splitlines():
-                  if re.fullmatch(r"VITE_STRUCT_(?:CLASS|CODE|PLUGIN|SIGNATURE)=[A-Z_]{1,60}|VITE_STRUCT_SCANNED=\d{1,2}|VITE_TANSTACK_(?:PLUGIN|HOOK|QUERY)=[A-Z_]{1,60}|VITE_(?:TRACKED_COUNT|TRACKED_ORDINAL|TANSTACK_LINE)=\d{1,5}",line):
-                      print(line)
-          PY
-              return "$rc"
-            fi
-            echo "STAGE_${label}=PASS"
-          }
-          vite_structured() {
-            node --input-type=module - <<'JS'
-          import { createBuilder } from 'vite';
+          bun install --frozen-lockfile >"$RUNNER_TEMP/iwxa-install.log" 2>&1
+          node --input-type=module - <<'JS'
           import { execFileSync } from 'node:child_process';
-          import { resolve, relative, isAbsolute, sep } from 'node:path';
-          import { fileURLToPath } from 'node:url';
-          const top=process.cwd();
-          const tracked=execFileSync('git',['ls-tree','-r','--name-only','-z','HEAD'],
-            {cwd:top,encoding:'utf8',maxBuffer:8*1024*1024}).split('\0').filter(Boolean);
-          tracked.sort((a,b)=>Buffer.compare(Buffer.from(a),Buffer.from(b)));
-          const position=new Map(tracked.map((p,i)=>[p,i+1]));
-          const preferredFile=(id)=>{
-            if(typeof id!=='string'||!id||id.length>2048||id.includes('\0')) return null;
-            let n=id;
-            if(n.startsWith('file://')) {
-              try { const u=new URL(n); u.search=''; u.hash=''; n=fileURLToPath(u); } catch { return null; }
-            }
-            n=n.split('?')[0].replaceAll('\\','/');
-            if(n.startsWith('/@fs/')) n=n.slice(4);
-            const sub=relative(top,isAbsolute(n)?n:resolve(top,n)).split(sep).join('/');
-            if(!sub||sub==='..'||sub.startsWith('../'))return null;
-            return position.get(sub)??null;
-          };
-          const pluginIdentity=(name)=>{
-            if(typeof name!=='string'||!/tanstack/i.test(name))return null;
-            if(/compile-reference-file/i.test(name))return 'ROUTER_SPLIT_REFERENCE';
-            if(/compile-virtual-file/i.test(name))return 'ROUTER_SPLIT_VIRTUAL';
-            if(/compile-shared-file/i.test(name))return 'ROUTER_SPLIT_SHARED';
-            if(/import[-_: ]?protection/i.test(name))return 'START_IMPORT_PROTECTION';
-            if(/route[-_: ]?(?:generation|generator)/i.test(name))return 'ROUTE_GENERATOR';
-            if(/start/i.test(name))return 'START_OTHER';
-            if(/router/i.test(name))return 'ROUTER_OTHER';
-            return 'TANSTACK_OTHER';
-          };
-          const codes = new Set([
-            'PLUGIN_ERROR','PARSE_ERROR','UNRESOLVED_IMPORT','UNRESOLVED_ENTRY','MISSING_EXPORT','DUPLICATE_EXPORT',
-            'AMBIGUOUS_EXTERNAL_NAMESPACES','CIRCULAR_DEPENDENCY','COULD_NOT_LOAD','FILE_NAME_CONFLICT','INVALID_OPTION',
-            'INVALID_EXPORT_OPTION','INVALID_OUTPUT_OPTION','INVALID_EXTERNAL_ID','INVALID_LOADING','IO_ERROR',
-            'INVALID_DEFINE_CONFIG','SHIMMED_EXPORT','EVAL','TS_CONFIG_ERROR','UNSUPPORTED_FEATURE',
-            'ERR_MODULE_NOT_FOUND','ERR_REQUIRE_ESM','MODULE_NOT_FOUND','ENOENT','EACCES','ENOMEM','EMFILE',
-            'ERR_WORKER_OUT_OF_MEMORY','ENOSPC','EINVAL','EEXIST','ERR_DLOPEN_FAILED'
-          ]);
-          const classes = new Set(['Error','TypeError','SyntaxError','RangeError','AggregateError','RollupError','RolldownError','PluginError']);
-          const plugins = [
-            ['TANSTACK', /tanstack/i], ['NITRO', /nitro/i], ['TAILWIND', /tailwind/i],
-            ['LIGHTNINGCSS', /lightningcss/i], ['VITE_CSS', /^vite:css/], ['VITE_IMPORT', /import.analysis/i],
-            ['READ_FILE', /load-fallback/i], ['CANDIDATE_CHAPTER', /candidate.chapter/i],
-            ['COMMONJS', /commonjs/i], ['JSON', /(?:^|:)json$/i], ['REACT', /react/i],
-            ['VITE_ASSET', /vite:asset/i], ['TERSER', /terser/i]
-          ];
-          const signatures = [
-            ['MISSING_EXPORT', /not exported by|does not provide an export|no matching export|couldn't find.*export|imported binding.*not found/i],
-            ['UNRESOLVED_INPUT', /failed to resolve|could not resolve|cannot resolve|could not load/i],
-            ['MEMORY_OR_WORKER', /memory|worker (?:exited|terminated)|allocation failed/i],
-            ['TRANSFORM_SYNTAX', /syntax error|unexpected token|parse error|failed to parse/i],
-            ['DUPLICATE_BINDING', /duplicate|already been declared|redefinition/i],
-            ['ROUTE_CONFLICT', /conflicting configuration paths|route conflict|duplicate route/i],
-            ['CSS_INPUT', /postcss|unknown utility|invalid css|css syntax|lightningcss/i],
-            ['FILE_TOO_LARGE', /too large|exceed.{0,30}(?:size|length|limit)/i],
-            ['NOT_A_FUNCTION', /is not a function|cannot read propert/i],
-            ['ASSET_HASH_DIFFERENT', /Candidate figure differs from the archived original/i]
-          ];
-          try {
-            const builder = await createBuilder({}, null);
-            await builder.buildApp();
-          } catch (err) {
-            const queue = [err], seen = new Set(), marks = new Set(), locs = new Set();
-            console.log('VITE_TRACKED_COUNT='+tracked.length);
-            while (queue.length && seen.size < 24) {
-              const item = queue.shift();
-              if (!item || (typeof item !== 'object' && typeof item !== 'string') || seen.has(item)) continue;
-              seen.add(item);
-              if (classes.has(item.name)) marks.add('VITE_STRUCT_CLASS=' + item.name.toUpperCase());
-              for (const code of [item.code, item.kind, item.pluginCode]) {
-                if (codes.has(code)) marks.add('VITE_STRUCT_CODE=' + code);
-              }
-              for (const [name, re] of plugins) {
-                if (typeof item.plugin === 'string' && re.test(item.plugin)) marks.add('VITE_STRUCT_PLUGIN=' + name);
-              }
-              const label=pluginIdentity(item.plugin);
-              if(label) {
-                marks.add('VITE_TANSTACK_PLUGIN='+label);
-                const hook=typeof item.hook==='string'?item.hook:'';
-                if(['transform','load','resolveId','buildStart','buildEnd','generateBundle','configResolved'].includes(hook))
-                  marks.add('VITE_TANSTACK_HOOK='+hook.replace(/([a-z])([A-Z])/g,'$1_$2').toUpperCase());
-                for(const value of [item.id,item.loc?.file,item.moduleId,item.file]) {
-                  if(typeof value==='string'&&value.includes('?tsr-split'))marks.add('VITE_TANSTACK_QUERY=TSR_SPLIT');
-                  if(typeof value==='string'&&value.includes('?tsr-shared'))marks.add('VITE_TANSTACK_QUERY=TSR_SHARED');
-                  const ordinal=preferredFile(value);
-                  if(ordinal!==null&&locs.size<8)locs.add(ordinal);
+          import { readFileSync } from 'node:fs';
+          import ts from 'typescript';
+          const files=execFileSync('git',['ls-tree','-r','--name-only','-z','HEAD'],
+            {encoding:'utf8',maxBuffer:8*1024*1024}).split('\0').filter(Boolean);
+          files.sort((a,b)=>Buffer.compare(Buffer.from(a),Buffer.from(b)));
+          const opts=new Set(['component','loader','pendingComponent','errorComponent','notFoundComponent']);
+          const hits=new Map();
+          let count=0;
+          for(let i=0;i<files.length;i++) {
+            const path=files[i];
+            if(!/^src\/routes\/.*\.tsx?$/.test(path)) continue;
+            const src=ts.createSourceFile(path,readFileSync(path,'utf8'),ts.ScriptTarget.Latest,true);
+            count++;
+            const check=(n)=>{
+              if(ts.isCallExpression(n)&&ts.isCallExpression(n.expression)&&
+                 ts.isIdentifier(n.expression.expression)&&n.expression.expression.text==='createFileRoute'&&
+                 n.arguments[0]&&ts.isObjectLiteralExpression(n.arguments[0])){
+                for(const p of n.arguments[0].properties){
+                  if(!ts.isPropertyAssignment(p)||!(ts.isIdentifier(p.name)||ts.isStringLiteral(p.name))||!opts.has(p.name.text))continue;
+                  let a=p.initializer;
+                  while(ts.isParenthesizedExpression(a)) a=a.expression;
+                  if(!ts.isPropertyAccessExpression(a)&&!ts.isElementAccessExpression(a)&&!ts.isObjectLiteralExpression(a)&&!ts.isArrayLiteralExpression(a))continue;
+                  const key=(ts.isPropertyAccessExpression(a)||ts.isElementAccessExpression(a))?'MEMBER':'OTHER_LITERAL';
+                  if(!hits.has(key))hits.set(key,new Set());
+                  hits.get(key).add(i+1);
                 }
-                if(Number.isInteger(item.loc?.line)&&item.loc.line>0&&item.loc.line<100000)
-                  marks.add('VITE_TANSTACK_LINE='+item.loc.line);
               }
-              const msg=String(typeof item === 'string' ? item : item.message ?? '').slice(0,65536);
-              for (const [name,re] of signatures) if (re.test(msg)) marks.add('VITE_STRUCT_SIGNATURE=' + name);
-              for (const next of [item.errors,item.diagnostics,item.cause,item.error,item.detail]) {
-                if (Array.isArray(next)) queue.push(...next.slice(0,8));
-                else if (next) queue.push(next);
-              }
-            }
-            for (const v of [...marks].sort()) console.log(v);
-            for (const ordinal of [...locs].sort((a,b)=>a-b)) console.log('VITE_TRACKED_ORDINAL='+ordinal);
-            console.log('VITE_STRUCT_SCANNED=' + seen.size);
-            process.exitCode = 1;
+              ts.forEachChild(n,check);
+            };
+            check(src);
           }
+          console.log('INVENTORY_TRACKED='+files.length);
+          console.log('INVENTORY_ROUTE_MODULES='+count);
+          for(const [key, items] of hits){
+              const values=[...items].sort((a,b)=>a-b);
+              console.log('INVENTORY_'+key+'_COUNT='+values.length);
+              for(let i=0;i<values.length;i+=25)console.log('INVENTORY_'+key+'_ORDINALS='+values.slice(i,i+25).join(','));
+          }
+          console.log('INVENTORY=PASS');
           JS
-          }
-          stage SOURCE_GUARD node scripts/sync-akis-scientific-basis.mjs --check
-          stage ROUTE_TREE node scripts/sync-route-tree.mjs
-          stage ASSET_PREFLIGHT npx --no-install tsx scripts/verify-assets.ts
-          stage SITEMAP npx --no-install tsx scripts/generate-sitemap.ts
-          stage VITE vite_structured
-          echo VITE_DIAGNOSTIC_BUILD=PASS
-      - name: Remove checkout and temporary diagnostics
+      - name: Remove ephemeral source and log
         if: always()
         shell: bash
         run: |
-          rm -rf -- "$GITHUB_WORKSPACE/site" "$RUNNER_TEMP/iwxa-venv"
-          rm -f -- "$RUNNER_TEMP"/iwxa-*.log "$RUNNER_TEMP/iwxa-report.json"
+          rm -rf -- "$GITHUB_WORKSPACE/site"
+          rm -f -- "$RUNNER_TEMP/iwxa-install.log"
           test ! -e "$GITHUB_WORKSPACE/site"
           echo EPHEMERAL_CLEANUP=PASS
