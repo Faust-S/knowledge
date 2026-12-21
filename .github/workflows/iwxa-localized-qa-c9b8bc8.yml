@@ -106,16 +106,79 @@ jobs:
               }.items():
                   print("VITE_PHASE_"+key+"="+str(int(bool(re.search(pattern,clean,re.I)))))
               print("VITE_LOG_NONEMPTY="+str(int(bool(clean.strip()))))
+              for line in clean.splitlines():
+                  if re.fullmatch(r"VITE_STRUCT_(?:CLASS|CODE|PLUGIN|SIGNATURE)=[A-Z_]{1,60}|VITE_STRUCT_SCANNED=\d{1,2}",line):
+                      print(line)
           PY
               return "$rc"
             fi
             echo "STAGE_${label}=PASS"
           }
+          vite_structured() {
+            node --input-type=module - <<'JS'
+          import { createBuilder } from 'vite';
+          const codes = new Set([
+            'PLUGIN_ERROR','PARSE_ERROR','UNRESOLVED_IMPORT','UNRESOLVED_ENTRY','MISSING_EXPORT','DUPLICATE_EXPORT',
+            'AMBIGUOUS_EXTERNAL_NAMESPACES','CIRCULAR_DEPENDENCY','COULD_NOT_LOAD','FILE_NAME_CONFLICT','INVALID_OPTION',
+            'INVALID_EXPORT_OPTION','INVALID_OUTPUT_OPTION','INVALID_EXTERNAL_ID','INVALID_LOADING','IO_ERROR',
+            'INVALID_DEFINE_CONFIG','SHIMMED_EXPORT','EVAL','TS_CONFIG_ERROR','UNSUPPORTED_FEATURE',
+            'ERR_MODULE_NOT_FOUND','ERR_REQUIRE_ESM','MODULE_NOT_FOUND','ENOENT','EACCES','ENOMEM','EMFILE',
+            'ERR_WORKER_OUT_OF_MEMORY','ENOSPC','EINVAL','EEXIST','ERR_DLOPEN_FAILED'
+          ]);
+          const classes = new Set(['Error','TypeError','SyntaxError','RangeError','AggregateError','RollupError','RolldownError','PluginError']);
+          const plugins = [
+            ['TANSTACK', /tanstack/i], ['NITRO', /nitro/i], ['TAILWIND', /tailwind/i],
+            ['LIGHTNINGCSS', /lightningcss/i], ['VITE_CSS', /^vite:css/], ['VITE_IMPORT', /import.analysis/i],
+            ['READ_FILE', /load-fallback/i], ['CANDIDATE_CHAPTER', /candidate.chapter/i],
+            ['COMMONJS', /commonjs/i], ['JSON', /(?:^|:)json$/i], ['REACT', /react/i],
+            ['VITE_ASSET', /vite:asset/i], ['TERSER', /terser/i]
+          ];
+          const signatures = [
+            ['MISSING_EXPORT', /not exported by|does not provide an export|no matching export|couldn't find.*export|imported binding.*not found/i],
+            ['UNRESOLVED_INPUT', /failed to resolve|could not resolve|cannot resolve|could not load/i],
+            ['MEMORY_OR_WORKER', /memory|worker (?:exited|terminated)|allocation failed/i],
+            ['TRANSFORM_SYNTAX', /syntax error|unexpected token|parse error|failed to parse/i],
+            ['DUPLICATE_BINDING', /duplicate|already been declared|redefinition/i],
+            ['ROUTE_CONFLICT', /conflicting configuration paths|route conflict|duplicate route/i],
+            ['CSS_INPUT', /postcss|unknown utility|invalid css|css syntax|lightningcss/i],
+            ['FILE_TOO_LARGE', /too large|exceed.{0,30}(?:size|length|limit)/i],
+            ['NOT_A_FUNCTION', /is not a function|cannot read propert/i],
+            ['ASSET_HASH_DIFFERENT', /Candidate figure differs from the archived original/i]
+          ];
+          try {
+            const builder = await createBuilder({}, null);
+            await builder.buildApp();
+          } catch (err) {
+            const queue = [err], seen = new Set(), marks = new Set();
+            while (queue.length && seen.size < 24) {
+              const item = queue.shift();
+              if (!item || (typeof item !== 'object' && typeof item !== 'string') || seen.has(item)) continue;
+              seen.add(item);
+              if (classes.has(item.name)) marks.add('VITE_STRUCT_CLASS=' + item.name.toUpperCase());
+              for (const code of [item.code, item.kind, item.pluginCode]) {
+                if (codes.has(code)) marks.add('VITE_STRUCT_CODE=' + code);
+              }
+              for (const [name, re] of plugins) {
+                if (typeof item.plugin === 'string' && re.test(item.plugin)) marks.add('VITE_STRUCT_PLUGIN=' + name);
+              }
+              const msg=String(typeof item === 'string' ? item : item.message ?? '').slice(0,65536);
+              for (const [name,re] of signatures) if (re.test(msg)) marks.add('VITE_STRUCT_SIGNATURE=' + name);
+              for (const next of [item.errors,item.diagnostics,item.cause,item.error,item.detail]) {
+                if (Array.isArray(next)) queue.push(...next.slice(0,8));
+                else if (next) queue.push(next);
+              }
+            }
+            for (const v of [...marks].sort()) console.log(v);
+            console.log('VITE_STRUCT_SCANNED=' + seen.size);
+            process.exitCode = 1;
+          }
+          JS
+          }
           stage SOURCE_GUARD node scripts/sync-akis-scientific-basis.mjs --check
           stage ROUTE_TREE node scripts/sync-route-tree.mjs
           stage ASSET_PREFLIGHT npx --no-install tsx scripts/verify-assets.ts
           stage SITEMAP npx --no-install tsx scripts/generate-sitemap.ts
-          stage VITE npx --no-install vite build
+          stage VITE vite_structured
           stage PRERENDER npx --no-install tsx scripts/prerender.ts
           stage DESKTOP_HTML node scripts/verify-desktop-html.mjs
           stage PUBLICATION_ENTRYPOINTS node scripts/verify-publication-entrypoints.mjs
