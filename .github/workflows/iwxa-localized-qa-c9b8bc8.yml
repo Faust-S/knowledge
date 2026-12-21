@@ -71,6 +71,41 @@ jobs:
           }.items():
               if re.search(pattern,s,re.I):
                   print("STAGE_DIAGNOSTIC="+code)
+          if os.environ["IWXA_STAGE"] == "VITE":
+              clean=re.sub(r"\x1b\[[0-9;]*[A-Za-z]","",s)
+              signatures={
+                  "VITE_CONFIG_FAILED":r"failed to load config|error (?:in|loading) vite config",
+                  "NODE_VERSION":r"unsupported engine|requires Node\.js|NODE_MODULE_VERSION",
+                  "NATIVE_OPTIONAL_MODULE":r"Cannot find native binding|@rolldown/binding|ERR_DLOPEN_FAILED|lightningcss-linux|oxide-linux",
+                  "ROLLDOWN_BUILD":r"RolldownError|ROLLDOWN_ERROR|Build failed with \d+ errors?",
+                  "TANSTACK_ROUTE_CONFLICT":r"conflicting routes|conflicting configuration paths|duplicate route|same route ID|Route cannot be found",
+                  "TAILWIND_CSS":r"tailwindcss|lightningcss|Unknown word",
+                  "TERSER_MINIFIER":r"terser not found|terser minif|terser.*Error",
+                  "CANDIDATE_ASSET_PARITY":r"Candidate figure differs from the archived original",
+                  "NITRO_BUILD":r"\[nitro\]|NitroError",
+                  "FILE_PARSE":r"PARSE_ERROR|Unexpected (?:identifier|token)|invalid syntax|Expected ['\"]",
+                  "OUTPUT_CONFLICT":r"Duplicate export|already declared|already emitted|overwrite existing",
+                  "PROCESS_SHUTDOWN":r"\bKilled\b|SIG(?:ABRT|TERM|SEGV)|Segmentation fault",
+              }
+              for code, pattern in signatures.items():
+                  if re.search(pattern,clean,re.I):
+                      print("VITE_SIGNATURE="+code)
+              for code in ("ERR_MODULE_NOT_FOUND","MODULE_NOT_FOUND","ERR_REQUIRE_ESM","ERR_DLOPEN_FAILED",
+                           "ERR_PACKAGE_PATH_NOT_EXPORTED","ENOENT","EEXIST","EMFILE","ENOMEM","EINVAL",
+                           "PARSE_ERROR","UNRESOLVED_IMPORT","INVALID_CONFIG","ERR_INVALID_ARG_TYPE","EACCES"):
+                  if re.search(r"\b"+code+r"\b",clean):
+                      print("VITE_CODE="+code)
+              for key, pattern in {
+                  "VITE_BOOT":r"vite v[0-9]|vite v?\d",
+                  "TRANSFORM_ENTRY":r"transforming|transformed",
+                  "CHUNKS_RENDER":r"rendering chunks|computing gzip size",
+                  "SSR_ENTRY":r"SSR bundle|building SSR",
+                  "NITRO_ENTRY":r"\[nitro\]|preset:",
+                  "BUILD_ERROR":r"error during build|Build failed|\[ERROR\]",
+                  "CONFIG_STACK":r"vite\.config\.ts"
+              }.items():
+                  print("VITE_PHASE_"+key+"="+str(int(bool(re.search(pattern,clean,re.I)))))
+              print("VITE_LOG_NONEMPTY="+str(int(bool(clean.strip()))))
           PY
               return "$rc"
             fi
