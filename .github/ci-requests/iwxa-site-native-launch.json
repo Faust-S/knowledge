@@ -1,0 +1,9 @@
+{
+  "workflow": "iwxa-site-native-launch",
+  "source_commit": "cde4541d71885af9278e3fec5dfbe50a6edf781b",
+  "source_tree": "b41524fdb42d779b9f091d6f6692bbfa39eb27a3",
+  "profile": "static_types_browser_native_vite_launcher",
+  "reason": "same qualified route fix; use normal Vite process launch to avoid traced stdin worker regression",
+  "publish": false,
+  "prepared_sha": "18551b7f71042c07934ccef638e1694de953e7a6"
+}
