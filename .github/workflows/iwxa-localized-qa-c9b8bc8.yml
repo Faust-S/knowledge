@@ -43,43 +43,65 @@ jobs:
           CHROME="$(node --input-type=module -e 'import puppeteer from "puppeteer"; process.stdout.write(await puppeteer.executablePath());')"
           "$RUNNER_TEMP/iwxa-venv/bin/python" scripts/qualification/iwxa-chromium/smoke-test.py --chromium "$CHROME" --no-sandbox >"$RUNNER_TEMP/iwxa-fixture.log" 2>&1 || { echo HARNESS=FAIL; exit 1; }
           echo HARNESS=PASS
-      - name: Build static site and verify types
+      - name: Build static site with per-stage evidence
         working-directory: site
         run: |
-          build=0
-          npm run build:static >"$RUNNER_TEMP/iwxa-build.log" 2>&1 || build=$?
-          if [ "$build" -ne 0 ]; then
-            python3 - <<'PY'
+          export LOVABLE_BUILD_TARGET=static NITRO_PRESET=node-server SERVER_PRESET=node-server
+          stage() {
+            local label="$1" rc=0
+            shift
+            echo "STAGE_${label}=START"
+            "$@" >"$RUNNER_TEMP/iwxa-$label.log" 2>&1 || rc=$?
+            if [ "$rc" -ne 0 ]; then
+              echo "STAGE_${label}=FAIL"
+              echo "STAGE_${label}_EXIT=$rc"
+              IWXA_STAGE="$label" python3 - <<'PY'
           import os, pathlib, re
-          s=pathlib.Path(os.environ["RUNNER_TEMP"],"iwxa-build.log").read_text(errors="replace")
-          for label, pattern in {
-              "VITE_RESOLUTION":r"Could not resolve|failed to resolve import|Module not found",
-              "VITE_TRANSFORM":r"Transform failed|failed to parse|Unexpected token",
-              "ASSET_CHECK":r"missing asset|asset missing|ENOSPC|EACCES",
-              "PRERENDER":r"prerender.*(?:fail|error)|no SSR build|server did not",
-              "ROUTE":r"unregistered route|route parity|route tree",
+          s=pathlib.Path(os.environ["RUNNER_TEMP"],"iwxa-"+os.environ["IWXA_STAGE"]+".log").read_text(errors="replace")
+          for code, pattern in {
+              "DEPENDENCY_RESOLUTION":r"Could not resolve|failed to resolve import|Module not found|ERR_MODULE_NOT_FOUND",
+              "ASSET_MISSING":r"missing asset|asset missing|ENOENT",
+              "ASSET_OUT_OF_SYNC":r"out of sync|stale|generated file.*differs",
+              "TRANSFORM":r"Transform failed|failed to parse|Unexpected token",
+              "ASSERTION":r"AssertionError|ERR_ASSERTION",
               "CHROMIUM":r"Failed to launch|ERR_CONNECTION_REFUSED|Navigation timeout",
-              "RESOURCE_LIMIT":r"heap out of memory|JavaScript heap|SIGKILL|ELIFECYCLE",
-              "ASSERTION":r"AssertionError|ERR_ASSERTION"
+              "RESOURCE_LIMIT":r"heap out of memory|JavaScript heap|SIGKILL|ENOSPC",
+              "PERMISSION":r"EACCES|operation not permitted",
+              "TIMEOUT":r"ETIMEDOUT|time(?:d)? out"
           }.items():
-              if re.search(pattern,s,re.I): print("BUILD_DIAGNOSTIC="+label)
+              if re.search(pattern,s,re.I):
+                  print("STAGE_DIAGNOSTIC="+code)
           PY
-            echo BUILD=FAIL
-            exit "$build"
-          fi
+              return "$rc"
+            fi
+            echo "STAGE_${label}=PASS"
+          }
+          stage SOURCE_GUARD node scripts/sync-akis-scientific-basis.mjs --check
+          stage ROUTE_TREE node scripts/sync-route-tree.mjs
+          stage ASSET_PREFLIGHT npx --no-install tsx scripts/verify-assets.ts
+          stage SITEMAP npx --no-install tsx scripts/generate-sitemap.ts
+          stage VITE npx --no-install vite build
+          stage PRERENDER npx --no-install tsx scripts/prerender.ts
+          stage DESKTOP_HTML node scripts/verify-desktop-html.mjs
+          stage PUBLICATION_ENTRYPOINTS node scripts/verify-publication-entrypoints.mjs
+          stage OUTPUT_INDEX test -f dist-static/index.html
           echo BUILD=PASS
-          test -f dist-static/index.html
+      - name: Verify TypeScript after static output
+        working-directory: site
+        run: |
+          echo STAGE_TYPECHECK=START
           type_status=0
           npx --no-install tsc --noEmit >"$RUNNER_TEMP/iwxa-tsc.log" 2>&1 || type_status=$?
           if [ "$type_status" -ne 0 ]; then
             grep -oE 'error TS[0-9]{4}' "$RUNNER_TEMP/iwxa-tsc.log" | sort | uniq -c | head -15 || true
-            echo TYPECHECK=FAIL
+            echo STAGE_TYPECHECK=FAIL
             exit "$type_status"
           fi
-          echo TYPECHECK=PASS
+          echo STAGE_TYPECHECK=PASS
       - name: Run layout and keyboard checks for the full registry
         working-directory: site
         run: |
+          echo STAGE_BROWSER=START
           CHROME="$(node --input-type=module -e 'import puppeteer from "puppeteer"; process.stdout.write(await puppeteer.executablePath());')"
           python3 -m http.server 4178 --bind 127.0.0.1 --directory dist-static >"$RUNNER_TEMP/iwxa-http.log" 2>&1 &
           SERVER_PID=$!
@@ -107,3 +129,11 @@ jobs:
           if [ "$rc" -ne 0 ]; then echo BROWSER_QUALIFICATION=FAIL; exit "$rc"; fi
           echo BROWSER_QUALIFICATION=PASS
       # Private code, HTML, JSON details and raw logs stay on the runner. Nothing is uploaded or deployed.
+      - name: Remove checkout and temporary diagnostics
+        if: always()
+        shell: bash
+        run: |
+          rm -rf -- "$GITHUB_WORKSPACE/site" "$RUNNER_TEMP/iwxa-venv"
+          rm -f -- "$RUNNER_TEMP"/iwxa-*.log "$RUNNER_TEMP/iwxa-report.json"
+          test ! -e "$GITHUB_WORKSPACE/site"
+          echo EPHEMERAL_CLEANUP=PASS
