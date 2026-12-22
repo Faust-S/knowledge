@@ -134,3 +134,28 @@ test("unresolved serviceWorker.ready gives a bounded failure without installatio
   assert.equal(calls.install,0);
   assert.equal(calls.reload,0);
 });
+
+test("hosted domain hides the whole download surface without disabling its controller",()=>{
+  for (const [pageOrigin, visible] of [
+    [origin,false], ["https://club.iwxa.ru",false], ["https://localhost",false],
+    ["http://localhost:18447",true], ["http://127.0.0.1:18447",true], ["http://[::1]:18447",true],
+  ]) {
+    const makeNode=()=>({hidden:false,dataset:{},append(){},setAttribute(){},toggleAttribute(){}});
+    const styles=[];
+    const context={
+      URL,location:{origin:pageOrigin},window:{addEventListener(){}},navigator:{},
+      document:{readyState:"loading",addEventListener(){},createElement:makeNode,
+        head:{append(node){styles.push(node.textContent);}},body:{append(){}}},
+      localStorage:{getItem(){return null;},setItem(){assert.ok(visible,"hidden UI must not consume reminders");}}
+    };
+    const exposed=vm.runInNewContext(source.replace("/* IWXA_RELEASE_ORIGIN */ null",JSON.stringify(origin))+
+      `\nconst control=createControl();
+      control.active=true;control.complete=true;control.blocked=false;
+      ({hidden:control.box.hidden,inert:control.box.inert,offer:maybeOfferUpdate(control),allowed:permittedOrigin(location.origin)});`,context);
+    assert.equal(exposed.hidden,!visible,pageOrigin);
+    assert.equal(exposed.inert,!visible,pageOrigin);
+    assert.equal(exposed.offer,visible,pageOrigin);
+    assert.equal(exposed.allowed,visible||pageOrigin===origin,pageOrigin);
+    assert.match(styles[0],/#iwxa-t3-domain-controls\[hidden\]\{display:none!important\}/);
+  }
+});
