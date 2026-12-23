@@ -1,0 +1,119 @@
+name: D12 encrypted hosting
+on:
+  push:
+    branches: ['ci/once/d12-hosting-77304f27/*']
+    paths: ['.github/ci-requests/d12-hosting-77304f27.json']
+permissions:
+  contents: read
+jobs:
+  site:
+    if: ${{ github.event.created == false && github.event.deleted == false && github.event.forced == false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          path: harness
+      - name: Bind authorized request and recipient
+        working-directory: harness
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d12-hosting-77304f27 --profile d12-hosting-encrypted-delivery --revision site=77304f27defd89c5e22e7b73c771f01dd3d7a80e --revision tree=31d0158f06b0864889d32b59640af8968656c8aa
+          test "$(openssl pkey -pubin -in tools/ci/d12-hosting-77304f27-recipient.pem -outform DER | sha256sum | cut -d ' ' -f 1)" = '6c749ca5e1d03e250a3c124b346dafc1b9ca1109a4c695b4c506b248ed9f541a'
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-ru-1
+          ref: 77304f27defd89c5e22e7b73c771f01dd3d7a80e
+          token: ${{ secrets.DOMEN }}
+          path: site
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.2'
+      - name: Build and seal pinned site
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = '77304f27defd89c5e22e7b73c771f01dd3d7a80e'
+          test "$(git rev-parse HEAD^{tree})" = '31d0158f06b0864889d32b59640af8968656c8aa'
+          bun install --frozen-lockfile >"$RUNNER_TEMP/d12-install.log" 2>&1 || { echo D12_INSTALL=FAIL; exit 1; }
+          node --import tsx --test scripts/check-tools-directory-ru.test.ts >"$RUNNER_TEMP/d12-unit.log" 2>&1 || { echo D12_TOOLS_TEST=FAIL; exit 1; }
+          echo D12_TOOLS_TEST=PASS
+          export IWXA_HOSTING_RELEASE_DIR="$RUNNER_TEMP/d12-clear"
+          npm run hosting:release >"$RUNNER_TEMP/d12-build.log" 2>&1 || { echo D12_HOSTING_BUILD=FAIL; exit 1; }
+          echo D12_HOSTING_BUILD=PASS
+          npm run check:llms >"$RUNNER_TEMP/d12-geo.log" 2>&1 || { echo D12_GEO=FAIL; exit 1; }
+          echo D12_GEO=PASS
+          zip="$IWXA_HOSTING_RELEASE_DIR/IWXA-site-hosting-77304f27defd.zip"
+          python3 - "$zip" <<'PYTEST'
+          import hashlib, pathlib, re, stat, sys, zipfile, xml.etree.ElementTree as ET
+          from html.parser import HTMLParser
+          from urllib.parse import urlsplit
+          class Check(HTMLParser):
+              def __init__(self):
+                  super().__init__(); self.noindex=False; self.tabs=[]; self.domains=[]; self.ids=[]
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if tag=='meta' and ('robots' in a.get('name','').lower() or a.get('name','').lower() in ('googlebot','bingbot','yandex')) and 'noindex' in a.get('content','').lower(): self.noindex=True
+                  if a.get('role')=='tab': self.tabs.append(a.get('id'))
+                  if tag=='article' and a.get('data-domain'): self.domains.append(a['data-domain'])
+                  if a.get('id'): self.ids.append(a['id'])
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              names=z.namelist(); ns=set(names)
+              assert len(names)==len(ns) and z.testzip() is None
+              assert {'.htaccess','index.html','sitemap.xml','llms-full.txt','tools/index.html','science/akis/index.html'}<=ns
+              assert all(not n.startswith(('/', 'dist/', 'dist-static/')) and '..' not in n.split('/') and '\\' not in n for n in names)
+              assert all(pathlib.PurePosixPath(n).parts[0] not in {'.git','.github','.lovable','src','scripts','qa','node_modules'} for n in names)
+              assert all(not stat.S_ISLNK(i.external_attr>>16) for i in z.infolist())
+              routes=[e.text for e in ET.fromstring(z.read('sitemap.xml')).iter() if e.tag.split('}')[-1]=='loc']
+              assert len(routes)==len(set(routes))==2712
+              geo=re.findall(r'^- \[[^\]]+\]\((https://iwxa\.ru/[^)]+|https://iwxa\.ru/)\)$',z.read('llms-full.txt').decode(),re.M)
+              assert len(geo)==len(set(geo)) and set(geo)==set(routes)
+              assert all((urlsplit(u).path.strip('/')+'/' if urlsplit(u).path!='/' else '')+'index.html' in ns for u in routes)
+              assert not re.search(r'(?im)^\s*Header[^\n]*X-Robots-Tag[^\n]*noindex',z.read('.htaccess').decode())
+              htmls=[n for n in names if n.endswith('.html')]
+              for n in htmls:
+                  text=z.read(n).decode('utf-8')
+                  for meta in re.findall(r'<meta\b[^>]*>',text,re.I):
+                      if 'noindex' in meta.lower():
+                          c=Check();c.feed(meta);assert not c.noindex
+              t=Check();t.feed(z.read('tools/index.html').decode())
+              assert 'tools-tab-tools' in t.tabs and 'tools-tab-models' in t.tabs and 'tools-tab-experiments' not in t.tabs
+              assert len([d for d in t.domains if re.fullmatch(r'D(?:0[1-9]|1[01])',d)])==188 and 'D12' not in t.domains
+              assert 'university-calculators' not in t.ids and 'tools-panel-experiments' not in t.ids
+              print('D12_ARCHIVE_FILES='+str(len(names)))
+              print('D12_ARCHIVE_ROUTES='+str(len(routes)))
+          with open(sys.argv[1],'rb') as f: print('D12_ARCHIVE_SHA256='+hashlib.file_digest(f,'sha256').hexdigest())
+          print('D12_ZIP_AND_ROUTES=PASS')
+          PYTEST
+          node "$GITHUB_WORKSPACE/harness/tools/ci/d12-hosting-77304f27-transport.mjs" encrypt "$zip" "$GITHUB_WORKSPACE/harness/tools/ci/d12-hosting-77304f27-recipient.pem" "$RUNNER_TEMP/d12-sealed" >"$RUNNER_TEMP/d12-seal.log" 2>&1 || { echo D12_ENCRYPTION=FAIL; exit 1; }
+      - name: Remove plaintext before upload
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/site" "$RUNNER_TEMP/d12-clear" "$RUNNER_TEMP"/d12-*.log
+          test ! -e "$GITHUB_WORKSPACE/site"
+          test ! -e "$RUNNER_TEMP/d12-clear"
+          test -s "$RUNNER_TEMP/d12-sealed/transfer.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: d12-hosting-77304f27-encrypted
+          path: |
+            ${{ runner.temp }}/d12-sealed/transfer.json
+            ${{ runner.temp }}/d12-sealed/part-*.bin
+          if-no-files-found: error
+          retention-days: 3
+      - name: Clean temporary files
+        if: always()
+        shell: bash
+        run: rm -rf "$GITHUB_WORKSPACE/site" "$RUNNER_TEMP/d12-clear" "$RUNNER_TEMP/d12-sealed" "$RUNNER_TEMP"/d12-*.log
