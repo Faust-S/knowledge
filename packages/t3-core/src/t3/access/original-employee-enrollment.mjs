@@ -71,6 +71,7 @@ export function createOriginalEmployeeEnrollmentOwner({
     'OrganizationIdentity',trustedOrganization);
     identifier(trustedWorkspaceId);
   }catch{refuse('T3_EMPLOYEE_TRUSTED_HOST_CONTEXT_REQUIRED');}
+  const sou=pinnedOrganization.organizationId==='iwxa'&&trustedWorkspaceId==='iwxa-sou-test';
   let pending=null,operationAttempted=false;
   const now=()=>{const t=clock();check(Number.isSafeInteger(t)&&t>0,'T3_EMPLOYEE_CLOCK_INVALID');return t;};
   const state=()=>registry.readState();
@@ -124,7 +125,10 @@ export function createOriginalEmployeeEnrollmentOwner({
       at+ttlSeconds*1000<=timestamp(issuerKey.expiresAt)&&
       at+ttlSeconds*1000<=timestamp(credential.expiresAt),
       'T3_EMPLOYEE_CREDENTIAL_OR_GRANT_EXPIRY');
-    const required=[
+    if(sou)check(ttlSeconds===86400&&!Object.values(state.grants).some(
+      e=>e.payload.holderId===employeePersonId),'T3_SOU_SINGLE_READ_REQUIRED');
+    const required=sou?[{rightClass:'DATA',actions:['workspace.read'],purposes:['workspace.read'],
+      resources:[workspaceId]}]:[
       {rightClass:'ACTION',actions:['work.prepare'],purposes:['work'],
         resources:[workspaceId]},
       {rightClass:'DATA',actions:['package.export'],purposes:['handoff'],
@@ -154,8 +158,8 @@ export function createOriginalEmployeeEnrollmentOwner({
       principalId:org.organizationId,
       roleId:'worker',grantId:'enrollment:'+enrollmentId,
       audience:'t3.employee.enrollment',
-      resource:input.workspaceId,action:'work.prepare',
-      purpose:'work',realmId:org.realmId,
+      resource:input.workspaceId,action:sou?'workspace.read':'work.prepare',
+      purpose:sou?'workspace.read':'work',realmId:org.realmId,
       operationDigest:digest({schema:'IWXA_T3_EMPLOYEE_INTENT/1',
         input,enrollmentId})
     };
@@ -174,18 +178,28 @@ export function createOriginalEmployeeEnrollmentOwner({
         (g.resources.includes(workspaceId)||g.resources.includes('workspace:'+workspaceId))&&
         g.evidenceRefs.includes('employee-enrollment:'+enrollmentId);
     });
-    check(rows.length===2,'T3_EMPLOYEE_ORIGINAL_GRANT_PAIR_REQUIRED');
-    const workRecord=rows.find(x=>x.payload.rightClass==='ACTION'&&
+    check(rows.length===(sou?1:2),'T3_EMPLOYEE_ORIGINAL_GRANT_PAIR_REQUIRED');
+    const workRecord=sou?rows[0]:rows.find(x=>x.payload.rightClass==='ACTION'&&
       x.payload.actions.length===1&&x.payload.actions[0]==='work.prepare');
     const exportRecord=rows.find(x=>x.payload.rightClass==='DATA'&&
       x.payload.actions.length===1&&x.payload.actions[0]==='package.export');
-    check(workRecord&&exportRecord&&workRecord!==exportRecord,
+    if(sou){
+      const g=workRecord.payload;
+      check(!exportRecord&&g.rightClass==='DATA'&&g.roleId==='worker'&&
+        g.actions.length===1&&g.actions[0]==='workspace.read'&&
+        g.resources.length===1&&g.resources[0]===workspaceId&&
+        g.purposes.length===1&&g.purposes[0]==='workspace.read'&&
+        !g.renewalOf&&!g.parentGrantId&&g.issuedAt===g.notBefore&&
+        timestamp(g.expiresAt)-timestamp(g.notBefore)===86400000&&
+        Object.values(saved.grants).filter(e=>e.payload.holderId===employeePersonId).length===1,
+        'T3_SOU_SINGLE_READ_REQUIRED');
+    }else check(workRecord&&exportRecord&&workRecord!==exportRecord,
       'T3_EMPLOYEE_ORIGINAL_GRANT_PAIR_INVALID');
-    const work=workRecord.payload,exportGrant=exportRecord.payload;
+    const work=workRecord.payload,exportGrant=exportRecord?.payload;
     const fields=['issuedAt','notBefore','expiresAt','roleId','realmId',
       'environment','membershipEpoch','audience','principalId','holderId',
       'authorityId'];
-    check(fields.every(k=>work[k]===exportGrant[k])&&
+    if(!sou)check(fields.every(k=>work[k]===exportGrant[k])&&
       work.roleId==='worker'&&work.resources.length===1&&
       work.resources[0]===workspaceId&&work.purposes.length===1&&
       work.purposes[0]==='work'&&
@@ -195,7 +209,7 @@ export function createOriginalEmployeeEnrollmentOwner({
         audienceResource({organizationId:organization.organizationId,workspaceId})),
       'T3_EMPLOYEE_RECOVERY_GRANT_SCOPE_CHANGED');
     check(workRecord.keyId===issuerSigner.keyId&&
-      exportRecord.keyId===issuerSigner.keyId,
+      (sou||exportRecord.keyId===issuerSigner.keyId),
       'T3_EMPLOYEE_RECOVERY_ORIGINAL_SIGNER_REQUIRED');
     for(const env of rows){
       verifyRecord(env,saved.policy,at,'GRANT');
@@ -206,8 +220,7 @@ export function createOriginalEmployeeEnrollmentOwner({
     const keyRefs=proofEvidence(workRecord,'employee-credential:');
     const digestRefs=proofEvidence(workRecord,'employee-proof-sha256:');
     check(keyRefs.length===1&&digestRefs.length===1&&
-      exportRecord.payload.evidenceRefs.includes(keyRefs[0])&&
-      exportRecord.payload.evidenceRefs.includes(digestRefs[0]),
+      rows.every(x=>x.payload.evidenceRefs.includes(keyRefs[0])&&x.payload.evidenceRefs.includes(digestRefs[0])),
       'T3_EMPLOYEE_RECOVERY_PROOF_EVIDENCE_CHANGED');
     const credentialKeyId=keyRefs[0].slice('employee-credential:'.length);
     const proofDigest=digestRefs[0].slice('employee-proof-sha256:'.length);
@@ -253,7 +266,7 @@ export function createOriginalEmployeeEnrollmentOwner({
     if(!signEnrollment)return Object.freeze({
       enrollmentId,organizationId:organization.organizationId,employeePersonId,
       workspaceId,credentialPublicKeyRef:credentialKeyId,
-      grantIds:{work:work.id,export:exportGrant.id},statusSequence:status.sequence,
+      grantIds:sou?{read:work.id}:{work:work.id,export:exportGrant.id},statusSequence:status.sequence,
       originalSigned:true});
     const enrollment=signOrganizationEnrollment({
       schema:'IWXA_T3_ORGANIZATION_ENROLLMENT_CLAIMS/1',
@@ -271,9 +284,9 @@ export function createOriginalEmployeeEnrollmentOwner({
     return Object.freeze({state:'SIGNED_EMPLOYEE_ENROLLED_NOT_DELIVERED',
       enrollmentId,organizationId:organization.organizationId,
       employeePersonId,workspaceId,credentialPublicKeyRef:credentialKeyId,
-      grantIds:{work:work.id,export:exportGrant.id},
+      grantIds:sou?{read:work.id}:{work:work.id,export:exportGrant.id},
       statusSequence:status.sequence,membership,credential,binding,enrollment,
-      exportGrant:exportRecord,workGrant:workRecord,
+      ...(sou?{profile:'SOU_READ',readGrant:workRecord}:{exportGrant:exportRecord,workGrant:workRecord}),
       originalSigned:true,invitationDelivered:false,automaticTransfer:false,
       productionActivation:false});
   }
@@ -284,7 +297,7 @@ export function createOriginalEmployeeEnrollmentOwner({
     const enrollmentId=randomUUID(),challenge=randomUUID()+randomUUID();
     const intent=copy(input),request=proofRequest(intent,enrollmentId);
     pending={enrollmentId,input:intent,request,challenge,
-      grantIds:{work:'grant:'+randomUUID(),export:'grant:'+randomUUID()},
+      grantIds:sou?{read:'grant:'+randomUUID()}:{work:'grant:'+randomUUID(),export:'grant:'+randomUUID()},
       validUntil:at+60000,attempted:false};
     return Object.freeze({
       state:'AWAITING_EMPLOYEE_PROOF',enrollmentId,request:copy(request),
@@ -360,20 +373,20 @@ export function createOriginalEmployeeEnrollmentOwner({
     const evidence={credentialKeyId:p.input.credentialKeyId,
       employeeProofDigest:digest(employeeProof)};
     const ttl=p.input.ttlSeconds,work=coreGrant(before,{
-      id:p.grantIds.work,organization,employeePersonId:p.input.employeePersonId,
+      id:sou?p.grantIds.read:p.grantIds.work,organization,employeePersonId:p.input.employeePersonId,
       roleId:'worker',ttlSeconds:ttl,enrollmentId,now:at,...evidence,...required[0]});
-    const exportGrant=coreGrant(before,{
+    const exportGrant=sou?null:coreGrant(before,{
       id:p.grantIds.export,organization,employeePersonId:p.input.employeePersonId,
       roleId:'worker',ttlSeconds:ttl,enrollmentId,now:at,...evidence,...required[1]});
     const workSigned=signRecord(work,issuerSigner);
-    const exportSigned=signRecord(exportGrant,issuerSigner);
+    const exportSigned=sou?null:signRecord(exportGrant,issuerSigner);
     try{
       verifyRecord(workSigned,before.policy,at,'GRANT');
-      verifyRecord(exportSigned,before.policy,at,'GRANT');
+      if(!sou)verifyRecord(exportSigned,before.policy,at,'GRANT');
     }catch{refuse('T3_EMPLOYEE_ORIGINAL_ISSUER_SIGNATURE_INVALID');}
     const next=copy(before),authorityId=organization.issuerAuthorityId;
     next.grants[work.id]=workSigned;
-    next.grants[exportGrant.id]=exportSigned;
+    if(!sou)next.grants[exportGrant.id]=exportSigned;
     const previous=next.statuses[authorityId].payload;
     const sequence=previous.sequence+1;
     const issuedAt=iso(at);
@@ -382,7 +395,7 @@ export function createOriginalEmployeeEnrollmentOwner({
     check(expiry>at,'T3_EMPLOYEE_STATUS_WINDOW_INVALID');
     const entries=[
       ...previous.entries,
-      ...[work,exportGrant].map(g=>({grantId:g.id,state:'ACTIVE',
+      ...(sou?[work]:[work,exportGrant]).map(g=>({grantId:g.id,state:'ACTIVE',
         effectiveAt:issuedAt,evidenceRef:'employee-enrollment:'+enrollmentId}))
     ].sort((a,b)=>a.grantId.localeCompare(b.grantId));
     next.statuses[authorityId]=signRecord({...previous,
@@ -395,12 +408,12 @@ export function createOriginalEmployeeEnrollmentOwner({
     const readback=await state();
     check(readback.statusFloor[authorityId]===sequence&&
       digest(readback.grants[work.id])===digest(workSigned)&&
-      digest(readback.grants[exportGrant.id])===digest(exportSigned),
+      (sou||digest(readback.grants[exportGrant.id])===digest(exportSigned)),
       'T3_EMPLOYEE_ORIGINAL_COMMIT_READBACK_HOLD');
     const finalized=reconstruct({saved:readback,employeePersonId:p.input.employeePersonId,
       enrollmentId,at});
     check(finalized.statusSequence===sequence&&
-      finalized.grantIds.work===work.id&&finalized.grantIds.export===exportGrant.id,
+      (sou?finalized.grantIds.read===work.id:finalized.grantIds.work===work.id&&finalized.grantIds.export===exportGrant.id),
       'T3_EMPLOYEE_ORIGINAL_READBACK_BINDING_CHANGED');
     pending=null;
     operationAttempted=false;
@@ -418,7 +431,7 @@ export function createOriginalEmployeeEnrollmentOwner({
       (env.payload.resources.includes(trustedWorkspaceId)||
        env.payload.resources.includes('workspace:'+trustedWorkspaceId))&&
       env.payload.evidenceRefs.includes('employee-enrollment:'+enrollmentId));
-    check(rows.length===2,'T3_EMPLOYEE_ENROLLMENT_READBACK_NOT_FOUND');
+    check(rows.length===(sou?1:2),'T3_EMPLOYEE_ENROLLMENT_READBACK_NOT_FOUND');
     let authorityState='ORIGINAL_GRANTS_ACTIVE';
     for(const env of rows){
       const g=env.payload;
@@ -450,8 +463,8 @@ export function createOriginalEmployeeEnrollmentOwner({
     return Object.freeze({...base,originalSigned:true,
       originalEnrollment:restored.enrollment,
       membership:restored.membership,credential:restored.credential,
-      binding:restored.binding,workGrant:restored.workGrant,
-      exportGrant:restored.exportGrant,
+      binding:restored.binding,...(sou?{profile:'SOU_READ',readGrant:restored.readGrant}:
+        {workGrant:restored.workGrant,exportGrant:restored.exportGrant}),
       statusSequence:restored.statusSequence});
   }
 
@@ -892,6 +905,7 @@ export function createOriginalEmployeeEnrollmentOwner({
     return Object.freeze({...recovered,kernelReceipt});
   }
 
+  if(sou)return Object.freeze({begin,complete,readEnrollment,cancelPending,profile:'SOU_READ'});
   const corporateSeats=corporateSeatSource===null?null:createOriginalCorporateSeatOwner({
     registry,issuerSigner,proveManager,trustedOrganization:pinnedOrganization,clock,
     resolveEnrollment:reconstruct,readLicenseState:corporateSeatSource.read,

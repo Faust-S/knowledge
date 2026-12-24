@@ -25,12 +25,13 @@ const employee=(id,person)=>{
   expiresAt:iso(NOW+3600000)
  }};
 };
-function setup({wrongManager=false,lostAck=false,pretrustEmployees=true,
+function setup({sou=false,wrongManager=false,lostAck=false,pretrustEmployees=true,
  graphKernel=false,workflowTaskCeiling=false}={}){
- const fixture=model(),north=fixture.all.north,
+ const fixture=model({sou}),north=fixture.all.north,
    auth=fixture.policy.authorities['issuer:north'];
  const alice=employee('key:buyer-alice','person:alice'),
    bob=employee('key:buyer-bob','person:bob');
+ if(sou)alice.record.expiresAt=iso(NOW+86400000);
  if(pretrustEmployees){
   fixture.policy.keys[alice.signer.keyId]=alice.record;
   fixture.policy.keys[bob.signer.keyId]=bob.record;
@@ -95,16 +96,16 @@ function setup({wrongManager=false,lostAck=false,pretrustEmployees=true,
  const owner=createOriginalEmployeeEnrollmentOwner({
   registry,issuerSigner:north.issuerSigner,clock:time,
   trustedOrganization:north.descriptors.organizations[0],
-  trustedWorkspaceId:'ws:north',
+  trustedWorkspaceId:sou?'iwxa-sou-test':'ws:north',
   proveManager:async({request,challenge})=>
    makeProof(request,challenge,NOW,managerSigner,'TEST')
  });
  const input=target=>({
   organization:north.descriptors.organizations[0],
-  workspaceId:'ws:north',employeePersonId:target.record.subjectId,
+  workspaceId:sou?'iwxa-sou-test':'ws:north',employeePersonId:target.record.subjectId,
   credentialKeyId:target.signer.keyId,
   managerPersonId:'person:operator',
-  managerGrantId:admin.id,ttlSeconds:600
+  managerGrantId:admin.id,ttlSeconds:sou?86400:600
  });
  return {fixture,north,alice,bob,registry,kernel,graphCalls,owner,input,
   init:()=>registry.commitSignedState(fixture.state),
@@ -930,4 +931,28 @@ test('Workflow task DATA and original full Workspace rights coexist without repl
  assert.equal((await s.owner.readEnrollment(args)).state,'ORIGINAL_GRANTS_ACTIVE');
  assert.equal(s.graphCalls.length,6);
  for(const id of rights.grantIds)assert.equal(after.grants[id].payload.holderId,'person:alice');
+});
+
+test('IWXA SOU issues one day of read only, with proof, original STATUS and cold readback',async()=>{
+ const s=setup({sou:true,graphKernel:true});await s.init();
+ assert.equal(s.owner.issueWorkspaceGrantSet,undefined);
+ assert.equal(s.owner.issueTaskGrant,undefined);
+ const input=s.input(s.alice);
+ await assert.rejects(s.owner.begin({...input,ttlSeconds:3600}));
+ const {request,challenge,enrollmentId}=await s.owner.begin(input);
+ assert.equal(request.action,'workspace.read');
+ assert.equal(request.purpose,'workspace.read');
+ const employeeProof=makeProof(request,challenge,NOW,s.alice.signer,'TEST');
+ const out=await s.owner.complete({enrollmentId,employeeProof});
+ const read=await s.owner.readEnrollment({organizationId:'iwxa',employeePersonId:input.employeePersonId,enrollmentId});
+ assert.deepEqual(read.grants,[out.grantIds.read]);
+ assert.equal(read.profile,'SOU_READ');
+ assert.equal(read.exportGrant,undefined);
+ assert.equal(read.workGrant,undefined);
+ assert.equal(read.readGrant.payload.rightClass,'DATA');
+ assert.deepEqual(read.readGrant.payload.actions,['workspace.read']);
+ assert.deepEqual(read.readGrant.payload.resources,['iwxa-sou-test']);
+ assert.equal(Date.parse(read.readGrant.payload.expiresAt)-NOW,86400000);
+ await assert.rejects(s.owner.begin(input));
+ assert.equal(s.graphCalls.length,2);
 });

@@ -66,7 +66,7 @@ const ACTIONS=Object.freeze({
   "t1.listEventsSince":"event.read",
   "t1.putObject":"object.write",
 });
-export function model({operations=["t1.putObject"]}={}){
+export function model({operations=["t1.putObject"],sou=false}={}){
   assert.ok(Array.isArray(operations)&&operations.length>0&&
     operations.every(op=>Object.hasOwn(ACTIONS,op))&&
     new Set(operations).size===operations.length);
@@ -80,7 +80,7 @@ export function model({operations=["t1.putObject"]}={}){
   });
   const authorities={};
   for(const short of ["north","south"]){
-    const org="org:"+short,ws="ws:"+short,authority="issuer:"+short;
+    const org=sou&&short==="north"?"iwxa":"org:"+short,ws=sou&&short==="north"?"iwxa-sou-test":"ws:"+short,authority="issuer:"+short;
     const issuerId="key:issuer-"+short,credentialId="key:cred-"+short;
     const issuer=signer(issuerId,org,["GRANT","STATUS"]);
     const credential=signer(credentialId,person,["PROOF"]);
@@ -93,7 +93,7 @@ export function model({operations=["t1.putObject"]}={}){
       audiences:["host:t3"],resources:[ws],actions,
       purposes:["purpose:work"],roles:["role:member"],
       rightClasses:["ACTION"],membershipEpoch:1,
-      maxTtlSeconds:3600,maxDelegationDepth:0,
+      maxTtlSeconds:sou?86400:3600,maxDelegationDepth:0,
     };
     const grant={
       kind:"GRANT",id:"grant:"+short,lineageId:"lineage:"+short,
