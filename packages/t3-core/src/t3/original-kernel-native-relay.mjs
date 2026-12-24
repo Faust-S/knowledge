@@ -79,6 +79,9 @@ export function createOriginalKernelNativeRelay({
       contract_version:"1.3.0",runtime_version:grants.runtime_version,
       service_id:grants.service_id,mode:grants.mode??"unknown",
     }),
+    ...(grants.souProfileOwner===true&&grants.service_id==="iwxa.admin-center.workspace"&&
+      grants.runtime_version==="0.3.6"?{souSession:sessionId,
+      applySouProfile:approval=>dispatch("applySouProfile",[approval],epoch,sessionId)}:{}),
     hasOperation:id=>Object.values(METHODS).includes(id)&&
       grants.granted_operations.includes(id),
     commitObjectGraph:input=>dispatch("commitObjectGraph",[input],epoch,sessionId),
@@ -89,7 +92,8 @@ export function createOriginalKernelNativeRelay({
   });
   const dispatch=(method,args,epoch,sessionId)=>{
     check(!closed&&live&&live.epoch===epoch&&live.sessionId===sessionId&&
-      live.grants.granted_operations.includes(METHODS[method]),
+      (method==="applySouProfile"?live.kernel.souSession===sessionId:
+       live.grants.granted_operations.includes(METHODS[method])),
       "T3_D3_ORIGINAL_KERNEL_NOT_CONNECTED");
     check(pending===null,"T3_D3_ORIGINAL_KERNEL_OPERATION_IN_PROGRESS");
     const id=nextId++;
