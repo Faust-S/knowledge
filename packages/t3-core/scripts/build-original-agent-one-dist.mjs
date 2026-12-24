@@ -9,7 +9,7 @@ import {tmpdir} from 'node:os';
 import {dirname,resolve,relative,isAbsolute,join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {assembleSignedControlDist} from './assemble-signed-control-dist.mjs';
-import {assertInstalledOriginalKernelArtifact,takeQualificationKernelCandidate}
+import {PORTABLE_KERNEL_ARTIFACT,assertInstalledOriginalKernelArtifact,takeQualificationKernelCandidate}
   from './installed-kernel-selection.mjs';
 import {BASE_KERNEL_ARTIFACT,qualificationKernelCandidateFields}
   from './installed-kernel-candidate.mjs';
@@ -71,8 +71,8 @@ function originalAgentProfile(path,androidAgentAssets=false){
      profile.localStoreName!=='iwxa-local'||
      profile.kernelVersion!=='0.3.6'||
      profile.runtimeContract!=='1.3.0'||
-     profile.qualifiedArtifactId!==
-       'iwxa-kernel-k036-same-store-history-20261019-qualified.1'||
+     (profile.qualifiedArtifactId!=='iwxa-kernel-k036-same-store-history-20261019-qualified.1'&&
+       (androidAgentAssets||profile.qualifiedArtifactId!==PORTABLE_KERNEL_ARTIFACT))||
      profile.authorizedNativeOwner!==(androidAgentAssets?null:'ORIGINAL_T3_SIGNED_EMPLOYEE')||
      // Product-neutral One Dist has NO implied Atlas or other recipient.
      // Each native recipient needs original signed D1 and explicit disclosure.
@@ -88,7 +88,7 @@ function originalAgentProfile(path,androidAgentAssets=false){
  * domain identity, test data, mock access, or fake receipt survives staging.
  */
 export async function materializeOriginalAgentT2Product({
-  qualifiedKernelDist,agentProfile,outputRoot,qualificationKernelCandidate,androidAgentAssets=false,
+  qualifiedKernelDist,agentProfile,outputRoot,qualificationKernelCandidate,androidAgentAssets=false,souWorkspace=null,
 }={}){
   if(![qualifiedKernelDist,agentProfile,outputRoot].every(
       x=>typeof x==='string'&&x.trim()))fail('PRODUCT_STAGE_INPUTS_REQUIRED');
@@ -101,6 +101,7 @@ export async function materializeOriginalAgentT2Product({
     .some(p=>inside(p,stage)||inside(stage,p)))
     fail('PRODUCT_STAGE_MUST_BE_FRESH_AND_OUTSIDE_SOURCE');
   const verified=assertInstalledOriginalKernelArtifact(original,qualificationKernelCandidate);
+  if(profile.qualifiedArtifactId===PORTABLE_KERNEL_ARTIFACT&&verified.artifactId!==PORTABLE_KERNEL_ARTIFACT)fail('AGENT_KERNEL_PIN');
   const templates=resolve(shared,'fixtures/host-configs/generic');
   const domain=readJson(resolve(templates,'domain.json'));
   const shell=readJson(resolve(templates,'domain-shell.json'));
@@ -110,13 +111,17 @@ export async function materializeOriginalAgentT2Product({
   domain.domain_id=profile.productId;
   domain.origin=profile.origin;
   domain.local_store_name=profile.localStoreName;
-  domain.workspace_profile=profile.workspaceProfile;
+  // Opt-in only for the separate IWXA SOU build. Registry storage remains generic.
+  const sou=souWorkspace!==null;
+  if(sou&&(souWorkspace!=='iwxa-sou-test'||profile.origin!=='http://127.0.0.1:18883'))
+    fail('SOU_PROFILE_SCOPE');
+  domain.workspace_profile=sou?'organization':profile.workspaceProfile;
   domain.brand='IWXA Personal Agent';
   domain.runtime={...domain.runtime,kernel_release:'0.3.6',
     runtime_version:'0.3.6',local_store_version:'6',
     package_version:'1.1',current_manifest_path:'/_iwxa/current.json'};
   domain.modules=[{service_id:profile.serviceId,base_path:'/workspace/'}];
-  domain.enabled_profiles=['generic'];
+  domain.enabled_profiles=sou?['organization','generic']:['generic'];
   domain.enabled_capabilities=['T0','T1','T2'];
   domain.handoff={enabled:false,receive_path:'/_iwxa/handoff/receive',
     allowed_origins:[],require_preview:true,default_expiry_seconds:3600};
@@ -141,7 +146,7 @@ export async function materializeOriginalAgentT2Product({
   config.config_version=profile.configVersion;
   config.domain_id=profile.productId;
   config.workspace_service_id=profile.serviceId;
-  config.profile=profile.workspaceProfile;
+  config.profile=domain.workspace_profile;
   config.host={required_contract_version:'1.3.0',
     required_runtime_version:'0.3.6',
     local_store_name:profile.localStoreName,

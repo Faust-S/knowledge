@@ -47,7 +47,7 @@ function requireAdminProfile(file){
   return p;
 }
 export async function materializeOriginalAdminT2Product({
-  qualifiedKernelDist,centerProfile,outputRoot,qualificationKernelCandidate,
+  qualifiedKernelDist,centerProfile,outputRoot,qualificationKernelCandidate,souWorkspace=null,
 }={}){
   if(![qualifiedKernelDist,centerProfile,outputRoot].every(
     value=>typeof value==='string'&&value.trim()))
@@ -71,13 +71,17 @@ export async function materializeOriginalAdminT2Product({
   domain.domain_id=PRODUCT;
   domain.origin=profile.origin;
   domain.local_store_name=profile.localStoreName;
-  domain.workspace_profile=profile.workspaceProfile;
+  // Opt-in only for the separate IWXA SOU build. Registry storage remains generic.
+  const sou=souWorkspace!==null;
+  if(sou&&(souWorkspace!=='iwxa-sou-test'||profile.origin!=='http://127.0.0.1:38471'))
+    fail('SOU_PROFILE_SCOPE');
+  domain.workspace_profile=sou?'organization':profile.workspaceProfile;
   domain.brand='IWXA Admin Center';
   domain.runtime={...domain.runtime,kernel_release:'0.3.6',
     runtime_version:'0.3.6',local_store_version:'6',
     package_version:'1.1',current_manifest_path:'/_iwxa/current.json'};
   domain.modules=[{service_id:SERVICE,base_path:'/workspace/'}];
-  domain.enabled_profiles=['generic'];
+  domain.enabled_profiles=sou?['organization','generic']:['generic'];
   domain.enabled_capabilities=['T0','T1','T2'];
   domain.handoff={enabled:false,receive_path:'/_iwxa/handoff/receive',
     allowed_origins:[],require_preview:true,default_expiry_seconds:3600};
@@ -101,7 +105,7 @@ export async function materializeOriginalAdminT2Product({
   config.config_version=profile.configVersion;
   config.domain_id=PRODUCT;
   config.workspace_service_id=SERVICE;
-  config.profile='generic';
+  config.profile=domain.workspace_profile;
   config.host={required_contract_version:'1.3.0',
     required_runtime_version:'0.3.6',
     local_store_name:'iwxa-local',

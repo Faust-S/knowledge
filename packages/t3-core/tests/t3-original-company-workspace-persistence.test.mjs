@@ -8,20 +8,20 @@ import {createTrustedOriginalCompanyWorkspacePersistence,
 // Contract-owner fixture only. The concrete original T2 0.3.6 Host and the
 // separate private Ed25519 issuer are qualified by their existing suites.
 const sha=s=>createHash('sha256').update(s).digest('hex');
-function fixture({text='Результат исследования. '.repeat(60000),
+function fixture({scopeId='ws:factory',text='Результат исследования. '.repeat(60000),
   lostAck=false,writeRight=true,createRight=true,workspaceMissing=false,
   lostCreateAck=false,jitDenied=false,mutateSource=null,afterWorkspaceRead=null,kind='RESULT'}={}){
-  let task={organizationId:'org:factory',workspaceId:'ws:factory',
+  let task={organizationId:'org:factory',workspaceId:scopeId,
     executorId:'person:employee',taskId:'task:signed',
     taskRevisionId:'a'.repeat(64),packageSha256:'b'.repeat(64)};
   let stored=null,events=[],commits=0,creates=0,active=true,writeJit=0;
-  let workspace=workspaceMissing?null:{workspace_id:'ws:factory',profile:'generic',
+  let workspace=workspaceMissing?null:{workspace_id:scopeId,profile:'generic',
     deleted_at:null};
   const context={kind:'CORP',context_id:'ctx:original',
     actor_id:'person:employee',principal_id:'org:factory',
     organization_id:'org:factory',role_id:'role:worker',
     grant_id:'grant:original-write',realm_id:'realm:factory',
-    audience:'service:agent',resource:'ws:factory',workspace_id:'ws:factory',
+    audience:'service:agent',resource:scopeId,workspace_id:scopeId,
     purpose:'workspace.work',scope_revision:1};
   const access={
     currentContext:()=>({...context}),
@@ -286,4 +286,14 @@ test('shared Result read is fenced across the complete original employee context
   await assert.rejects(fx.make().readSharedResult({sourceTask,artifactId:d.artifactId,artifactSha256:d.sha256}),
     {code:'T3_COMPANY_SHARED_READER_CONTEXT_CHANGED'});
   assert.equal(fx.commits,1);
+});
+
+test('SOU never creates a fallback Workspace or writes to generic',async()=>{
+ for(const workspaceMissing of [true,false]){
+  const fx=fixture({scopeId:'iwxa-sou-test',workspaceMissing,kind:'TASK'});
+  await assert.rejects(fx.make().commit('TASK','task:signed'),
+   {code:workspaceMissing?'T3_SOU_EXISTING_WORKSPACE_REQUIRED':'T3_SOU_PROFILE_REQUIRED'});
+  assert.equal(fx.creates,0);
+  assert.equal(fx.commits,0);
+ }
 });

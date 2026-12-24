@@ -155,11 +155,13 @@ export function createTrustedOriginalCompanyWorkspacePersistence({
     if(ws!==null&&ws!==undefined){
       requireThat(ws.workspace_id===task.workspaceId&&ws.deleted_at==null,
         'T3_COMPANY_ORIGINAL_WORKSPACE_NOT_READY');
+      if(task.workspaceId==='iwxa-sou-test')requireThat(ws.profile==='organization','T3_SOU_PROFILE_REQUIRED');
       return ws;
     }
     return null; // Original T2 says missing, never a permission denial
   }
   async function ensureCompanyWorkspace(task){
+    requireThat(task.workspaceId!=='iwxa-sou-test','T3_SOU_EXISTING_WORKSPACE_REQUIRED');
     await unchanged(task);
     requireThat(kernel.hasOperation('t1.createWorkspace'),
       'T3_COMPANY_ORIGINAL_CREATE_OPERATION_UNAVAILABLE');
