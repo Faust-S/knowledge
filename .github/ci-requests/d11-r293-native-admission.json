@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d11-r293-native-admission",
+  "prepared_sha": "c801b3bf6d3c3c92995e6a51ac0991b36462a5bd",
+  "profile": "fixed-conditional-append-check",
+  "revisions": {
+    "source": "b97bb7421129e9fa5faa56466cbcd04471f441b6"
+  }
+}
