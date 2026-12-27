@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d58-r390-measurement-check",
+  "prepared_sha": "78b4e1b2708b1fdc1f0b9752038dbe2d4cde498f",
+  "profile": "fixed-conditional-append-check",
+  "revisions": {
+    "source": "947b5675fa48d1a2c24046c13d4ca6a8e328f9be"
+  }
+}
