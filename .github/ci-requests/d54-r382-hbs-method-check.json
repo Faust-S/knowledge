@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d54-r382-hbs-method-check",
+  "prepared_sha": "dc923873b35c59e4eb0909eb0710ca5c2da491f8",
+  "profile": "fixed-conditional-append-check",
+  "revisions": {
+    "source": "229404b7a502095da9a402319697208ade0da650"
+  }
+}
