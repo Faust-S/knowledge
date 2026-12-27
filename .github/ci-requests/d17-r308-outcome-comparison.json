@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d17-r308-outcome-comparison",
+  "prepared_sha": "244b1f9824ade89bf4d5c54effeda4bc2b86f839",
+  "profile": "fixed-conditional-append-check",
+  "revisions": {
+    "source": "de7f655eca57d9fe6e4ac0f83b067792f90683e3"
+  }
+}
