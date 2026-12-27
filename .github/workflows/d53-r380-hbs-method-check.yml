@@ -1,0 +1,54 @@
+name: D53 conditional snapshot qualification
+on:
+  push:
+    branches: ['ci/once/d53-r380-hbs-method-check/**']
+    paths: ['.github/ci-requests/d53-r380-hbs-method-check.json']
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      SOURCE_PIN: '9aa34331d04d0b74d9d3c6397071d0d4ae2c7eb8'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-harness
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Admit precise one-time request
+        working-directory: ci-harness
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d53-r380-hbs-method-check --profile fixed-conditional-append-check --revision source="$SOURCE_PIN"
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/advice-logistics
+          ref: ${{ env.SOURCE_PIN }}
+          token: ${{ secrets.DOMEN }}
+          path: private-source
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned model dependencies
+        working-directory: private-source
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! python -m pip install -r research/eurasia_logistics/requirements-shared-receiving.txt >"$RUNNER_TEMP/private-dependencies.log" 2>&1; then
+            echo D53_DEPENDENCIES_FAIL
+            exit 1
+          fi
+          echo D53_DEPENDENCIES_PASS
+      - name: Check historical append and unchanged conditional panel
+        working-directory: private-source
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! python -m research.eurasia_logistics.snapshot_hbs_country_wave_methods_r380 >"$RUNNER_TEMP/private-check.log" 2>&1; then
+            echo D53_CHECK_FAIL
+            exit 1
+          fi
+          echo D53_CHECK_PASS
