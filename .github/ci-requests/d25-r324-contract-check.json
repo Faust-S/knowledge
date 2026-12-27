@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d25-r324-contract-check",
+  "prepared_sha": "c67a16e63acf14c534a2b5c881395140e419e5ab",
+  "profile": "fixed-conditional-append-check",
+  "revisions": {
+    "source": "70f29c8e307cc56c9c55da2494d60f74e95d2d71"
+  }
+}
