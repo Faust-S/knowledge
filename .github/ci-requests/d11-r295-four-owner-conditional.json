@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d11-r295-four-owner-conditional",
+  "prepared_sha": "9f14f287fa0a3ba49fefc47c27062c7769ce0354",
+  "profile": "bounded-current-owner-interop",
+  "revisions": {
+    "advice": "37fb700363430ce2bc284b33d20a7ee8c2dff4d7",
+    "economy": "2711a71e09a23e419471e78bffaef5454b04241a",
+    "human": "64ca3b85b7dd614913e5ed1c7e6a7c210a446586",
+    "information": "1f033e4b29e7f7f77926292a3947c6a2f78c7187"
+  }
+}
