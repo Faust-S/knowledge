@@ -1,0 +1,54 @@
+name: D60 conditional snapshot qualification
+on:
+  push:
+    branches: ['ci/once/d60-r394-activity-check/**']
+    paths: ['.github/ci-requests/d60-r394-activity-check.json']
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      SOURCE_PIN: '5ac25665c0fbda7b7df2bfb2703069d54bbbd440'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-harness
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Admit precise one-time request
+        working-directory: ci-harness
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d60-r394-activity-check --profile fixed-conditional-append-check --revision source="$SOURCE_PIN"
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/advice-logistics
+          ref: ${{ env.SOURCE_PIN }}
+          token: ${{ secrets.DOMEN }}
+          path: private-source
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned model dependencies
+        working-directory: private-source
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! python -m pip install -r research/eurasia_logistics/requirements-shared-receiving.txt >"$RUNNER_TEMP/private-dependencies.log" 2>&1; then
+            echo D60_DEPENDENCIES_FAIL
+            exit 1
+          fi
+          echo D60_DEPENDENCIES_PASS
+      - name: Check conceptual transport activity definitions
+        working-directory: private-source
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! python -m research.eurasia_logistics.snapshot_civil_transport_activity_r394 >"$RUNNER_TEMP/private-check.log" 2>&1; then
+            echo D60_CHECK_FAIL
+            exit 1
+          fi
+          echo D60_CHECK_PASS
