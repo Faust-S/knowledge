@@ -1,0 +1,54 @@
+name: D39 conditional snapshot qualification
+on:
+  push:
+    branches: ['ci/once/d39-r352-replay-check/**']
+    paths: ['.github/ci-requests/d39-r352-replay-check.json']
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      SOURCE_PIN: '9cd2874f98bf7044c67a681c8b98b79a53aebf8b'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-harness
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Admit precise one-time request
+        working-directory: ci-harness
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d39-r352-replay-check --profile fixed-conditional-append-check --revision source="$SOURCE_PIN"
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/advice-logistics
+          ref: ${{ env.SOURCE_PIN }}
+          token: ${{ secrets.DOMEN }}
+          path: private-source
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned model dependencies
+        working-directory: private-source
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! python -m pip install -r research/eurasia_logistics/requirements-shared-receiving.txt >"$RUNNER_TEMP/private-dependencies.log" 2>&1; then
+            echo D39_DEPENDENCIES_FAIL
+            exit 1
+          fi
+          echo D39_DEPENDENCIES_PASS
+      - name: Check historical append and unchanged conditional panel
+        working-directory: private-source
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! python -m research.eurasia_logistics.snapshot_consumer_source_replay_r352 >"$RUNNER_TEMP/private-check.log" 2>&1; then
+            echo D39_CHECK_FAIL
+            exit 1
+          fi
+          echo D39_CHECK_PASS
