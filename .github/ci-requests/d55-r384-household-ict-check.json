@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d55-r384-household-ict-check",
+  "prepared_sha": "17eaaee2377d2c1f28dada96a5c75f3ac73d2146",
+  "profile": "fixed-conditional-append-check",
+  "revisions": {
+    "source": "9ae5bbbb8a0b33ae4aa076dc4165121c639dd8e4"
+  }
+}
