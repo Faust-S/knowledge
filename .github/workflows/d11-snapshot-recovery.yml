@@ -1,0 +1,73 @@
+name: D11 snapshot recovery
+on:
+  push:
+    branches: ['ci/once/d11-snapshot-recovery/**']
+    paths: ['.github/ci-requests/d11-snapshot-recovery.json']
+permissions:
+  contents: read
+jobs:
+  recover:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PRIVATE_PIN: 'd8fcf7431e3a8d727257f5b8a50d53886cf04ec3'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-harness
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Admit one exact request
+        working-directory: ci-harness
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-snapshot-recovery --profile registered-snapshot-recovery --revision source="$PRIVATE_PIN"
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/advice-logistics
+          ref: ${{ env.PRIVATE_PIN }}
+          token: ${{ secrets.DOMEN }}
+          path: private-source
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Rebuild registered inputs without publishing files
+        id: rebuild
+        working-directory: private-source
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          if ! python -m research.eurasia_logistics.restore_active_snapshot --date 2026-12-27 >"$RUNNER_TEMP/private-build.log" 2>&1; then
+            echo RECOVERY_BUILD_FAILED
+            exit 1
+          fi
+          echo RECOVERY_BUILD_COMPLETE
+      - name: Save database only to private source
+        working-directory: private-source
+        env:
+          GH_TOKEN: ${{ secrets.DOMEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          if ! python -m research.eurasia_logistics.publish_recovered_snapshot --expected "$PRIVATE_PIN" >"$RUNNER_TEMP/private-save.log" 2>&1; then
+            echo RECOVERY_PRIVATE_SAVE_FAILED
+            exit 1
+          fi
+          echo RECOVERY_PRIVATE_SAVE_COMPLETE
+      - name: Save failure information only to private source
+        if: failure() && steps.rebuild.outcome == 'failure'
+        working-directory: private-source
+        env:
+          GH_TOKEN: ${{ secrets.DOMEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          if ! python -m research.eurasia_logistics.publish_recovered_snapshot --expected "$PRIVATE_PIN" --failure-log "$RUNNER_TEMP/private-build.log" >"$RUNNER_TEMP/private-diagnostic-save.log" 2>&1; then
+            echo RECOVERY_PRIVATE_FAILURE_SAVE_FAILED
+            exit 1
+          fi
+          echo RECOVERY_PRIVATE_FAILURE_SAVED
