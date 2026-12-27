@@ -1,0 +1,96 @@
+name: D11 snapshot recovery
+on:
+  push:
+    branches: ['ci/once/d11-snapshot-recovery/**']
+    paths: ['.github/ci-requests/d11-snapshot-recovery.json']
+permissions:
+  contents: read
+jobs:
+  recover:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PRIVATE_PIN: '778bbc2a0b87051f28381f563a28dafde8f26b76'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-harness
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Admit one exact request
+        working-directory: ci-harness
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-snapshot-recovery --profile registered-snapshot-recovery --revision source="$PRIVATE_PIN"
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/advice-logistics
+          ref: ${{ env.PRIVATE_PIN }}
+          token: ${{ secrets.DOMEN }}
+          path: private-source
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Rebuild registered inputs without publishing files
+        id: rebuild
+        working-directory: private-source
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          if ! python -m research.eurasia_logistics.restore_active_snapshot --date 2026-12-27 >"$RUNNER_TEMP/private-build.log" 2>&1; then
+            echo RECOVERY_BUILD_FAILED
+            exit 1
+          fi
+          echo RECOVERY_BUILD_COMPLETE
+      - name: Save database only to private source
+        working-directory: private-source
+        env:
+          GH_TOKEN: ${{ secrets.DOMEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          if ! (
+            test "$(git rev-parse HEAD)" = "$PRIVATE_PIN"
+            cd research/eurasia_logistics/data_snapshot
+            python - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          with open("active.json") as f:
+              p = json.load(f)
+          names = [p["catalog"], p["archive"], p["receipt"], "active.json"]
+          assert all(Path(n).name == n and Path(n).is_file() for n in names)
+          subprocess.run(["git", "add", "-f", "--", *names], check=True)
+          PY
+            git -c user.name='Advice Logistics recovery' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'r291: restore registered inputs into active SQLite [skip ci]'
+            gh auth setup-git --hostname github.com
+            git push origin HEAD:refs/heads/work/eurasia-logistics-mesa
+          ) >"$RUNNER_TEMP/private-save.log" 2>&1; then
+            echo RECOVERY_PRIVATE_SAVE_FAILED
+            exit 1
+          fi
+          echo RECOVERY_PRIVATE_SAVE_COMPLETE
+      - name: Save failure information only to private source
+        if: failure() && steps.rebuild.outcome == 'failure'
+        working-directory: private-source
+        env:
+          GH_TOKEN: ${{ secrets.DOMEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          if ! (
+            test "$(git rev-parse HEAD)" = "$PRIVATE_PIN"
+            mkdir -p research/eurasia_logistics/results/recovery_build_diagnostics
+            tail -c 16000 "$RUNNER_TEMP/private-build.log" >research/eurasia_logistics/results/recovery_build_diagnostics/failure.log
+            git add -f -- research/eurasia_logistics/results/recovery_build_diagnostics/failure.log
+            git -c user.name='Advice Logistics recovery' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Retain private recovery build failure information [skip ci]'
+            gh auth setup-git --hostname github.com
+            git push origin HEAD:refs/heads/work/eurasia-logistics-mesa
+          ) >"$RUNNER_TEMP/private-diagnostic-save.log" 2>&1; then
+            echo RECOVERY_PRIVATE_FAILURE_SAVE_FAILED
+            exit 1
+          fi
+          echo RECOVERY_PRIVATE_FAILURE_SAVED
