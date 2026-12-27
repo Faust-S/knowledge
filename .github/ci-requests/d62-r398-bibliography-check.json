@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d62-r398-bibliography-check",
+  "prepared_sha": "31b74a8f760ac80caa796f3f550f586bdf5fe11c",
+  "profile": "fixed-conditional-append-check",
+  "revisions": {
+    "source": "30866ce36cfa74144c6888e188f295e69d6961c1"
+  }
+}
