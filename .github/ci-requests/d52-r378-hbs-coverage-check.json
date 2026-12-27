@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d52-r378-hbs-coverage-check",
+  "prepared_sha": "91e7a688e19521e6b39a2fce597821cda7affe9b",
+  "profile": "fixed-conditional-append-check",
+  "revisions": {
+    "source": "6935e2ae3ff06f89fa410bdd86ada16837b5e6a1"
+  }
+}
