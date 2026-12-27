@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d60-r394-activity-check",
+  "prepared_sha": "77c5f1a320bc414eb1559202b8dbf9bb76540665",
+  "profile": "fixed-conditional-append-check",
+  "revisions": {
+    "source": "5ac25665c0fbda7b7df2bfb2703069d54bbbd440"
+  }
+}
