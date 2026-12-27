@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d50-r374-hbs-children-check",
+  "prepared_sha": "cd02793768b393795027f3def605fbee6176666d",
+  "profile": "fixed-conditional-append-check",
+  "revisions": {
+    "source": "8ce0a22ce45ba57a4ad5570abcadaf6565e593b1"
+  }
+}
