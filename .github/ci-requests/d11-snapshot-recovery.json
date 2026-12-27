@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d11-snapshot-recovery",
+  "prepared_sha": "6742868baf09edcfd7740a02b3d69aa7d2861c6e",
+  "profile": "registered-snapshot-recovery",
+  "revisions": {
+    "source": "62ef2f2a921d219f42408acb14f36289f4da93b6"
+  }
+}
