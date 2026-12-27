@@ -1,0 +1,54 @@
+name: D48 conditional snapshot qualification
+on:
+  push:
+    branches: ['ci/once/d48-r370-quality-check/**']
+    paths: ['.github/ci-requests/d48-r370-quality-check.json']
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      SOURCE_PIN: '314b76ee80ddd556612d6e925ef23e899d54877a'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-harness
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Admit precise one-time request
+        working-directory: ci-harness
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d48-r370-quality-check --profile fixed-conditional-append-check --revision source="$SOURCE_PIN"
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/advice-logistics
+          ref: ${{ env.SOURCE_PIN }}
+          token: ${{ secrets.DOMEN }}
+          path: private-source
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned model dependencies
+        working-directory: private-source
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! python -m pip install -r research/eurasia_logistics/requirements-shared-receiving.txt >"$RUNNER_TEMP/private-dependencies.log" 2>&1; then
+            echo D48_DEPENDENCIES_FAIL
+            exit 1
+          fi
+          echo D48_DEPENDENCIES_PASS
+      - name: Check historical append and unchanged conditional panel
+        working-directory: private-source
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! python -m research.eurasia_logistics.snapshot_historical_evidence_quality_r370 >"$RUNNER_TEMP/private-check.log" 2>&1; then
+            echo D48_CHECK_FAIL
+            exit 1
+          fi
+          echo D48_CHECK_PASS
