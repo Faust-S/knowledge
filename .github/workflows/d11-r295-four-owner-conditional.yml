@@ -1,0 +1,81 @@
+name: D11 current conditional owner interchange
+on:
+  push:
+    branches: ['ci/once/d11-r295-four-owner-conditional/**']
+    paths: ['.github/ci-requests/d11-r295-four-owner-conditional.json']
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      ADVICE_PIN: '37fb700363430ce2bc284b33d20a7ee8c2dff4d7'
+      ECONOMY_PIN: '2711a71e09a23e419471e78bffaef5454b04241a'
+      HUMAN_PIN: '64ca3b85b7dd614913e5ed1c7e6a7c210a446586'
+      INFORMATION_PIN: '1f033e4b29e7f7f77926292a3947c6a2f78c7187'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-harness
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Admit one exact request
+        working-directory: ci-harness
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-r295-four-owner-conditional --profile bounded-current-owner-interop --revision advice="$ADVICE_PIN" --revision economy="$ECONOMY_PIN" --revision human="$HUMAN_PIN" --revision information="$INFORMATION_PIN"
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/advice-logistics
+          ref: ${{ env.ADVICE_PIN }}
+          token: ${{ secrets.DOMEN }}
+          path: private-advice
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa
+          ref: ${{ env.ECONOMY_PIN }}
+          token: ${{ secrets.DOMEN }}
+          path: private-economy
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa
+          ref: ${{ env.HUMAN_PIN }}
+          token: ${{ secrets.DOMEN }}
+          path: private-human
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/marketing
+          ref: ${{ env.INFORMATION_PIN }}
+          token: ${{ secrets.DOMEN }}
+          path: private-information
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned shared information dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! python -m pip install -r private-information/eurasia_information/requirements.txt >"$RUNNER_TEMP/private-dependencies.log" 2>&1; then
+            echo D11_INTEROP_DEPENDENCIES_FAIL
+            exit 1
+          fi
+          echo D11_INTEROP_DEPENDENCIES_PASS
+      - name: Original bounded conditional comparison
+        working-directory: private-advice
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          if ! python -m research.eurasia_logistics.four_owner_current_conditional --advice "$GITHUB_WORKSPACE/private-advice" --economy "$GITHUB_WORKSPACE/private-economy" --human "$GITHUB_WORKSPACE/private-human" --information "$GITHUB_WORKSPACE/private-information" --advice-pin "$ADVICE_PIN" >"$RUNNER_TEMP/private-comparison.log" 2>&1; then
+            echo D11_INTEROP_FAIL
+            exit 1
+          fi
+          echo D11_INTEROP_PASS
