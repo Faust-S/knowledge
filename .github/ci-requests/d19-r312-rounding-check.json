@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d19-r312-rounding-check",
+  "prepared_sha": "48bb8f1fc3da1c861c3de80d7e6d192c589c1532",
+  "profile": "fixed-conditional-append-check",
+  "revisions": {
+    "source": "5d5301c9dee8a330fdceb5e9c15d91398e1dffc4"
+  }
+}
