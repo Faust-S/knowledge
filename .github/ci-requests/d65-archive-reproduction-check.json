@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d65-archive-reproduction-check",
+  "prepared_sha": "c21b35f29930eac4f0ab526c808b35ae5da335f7",
+  "profile": "fixed-conditional-append-check",
+  "revisions": {
+    "economy": "d37a31552e450c08535ddb78cb62fc58fe5514d7",
+    "human": "70f09422309686c6c1efb76e7693a893feb75d2e"
+  }
+}
