@@ -1,0 +1,62 @@
+name: D65 archive reproduction qualification
+on:
+  push:
+    branches: ['ci/once/d65-archive-reproduction-check/**']
+    paths: ['.github/ci-requests/d65-archive-reproduction-check.json']
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      ECONOMY_PIN: 'd37a31552e450c08535ddb78cb62fc58fe5514d7'
+      HUMAN_PIN: '70f09422309686c6c1efb76e7693a893feb75d2e'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-harness
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Admit precise one-time request
+        working-directory: ci-harness
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d65-archive-reproduction-check --profile fixed-conditional-append-check --revision economy="$ECONOMY_PIN" --revision human="$HUMAN_PIN"
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa
+          ref: ${{ env.ECONOMY_PIN }}
+          token: ${{ secrets.DOMEN }}
+          path: owner-e
+          persist-credentials: false
+          show-progress: false
+          sparse-checkout: |
+            mesa/joint/eurasia_economy/ownership_intake
+          sparse-checkout-cone-mode: true
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa
+          ref: ${{ env.HUMAN_PIN }}
+          token: ${{ secrets.DOMEN }}
+          path: owner-h
+          persist-credentials: false
+          show-progress: false
+          sparse-checkout: |
+            mesa/joint/eurasia_human/ownership_intake
+          sparse-checkout-cone-mode: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check five isolated historical archive modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! python -I owner-e/mesa/joint/eurasia_economy/ownership_intake/archive_reproduction_check.py >"$RUNNER_TEMP/private-e.log" 2>&1; then
+            echo D65_E_FAIL
+            exit 1
+          fi
+          if ! python -I owner-h/mesa/joint/eurasia_human/ownership_intake/archive_reproduction_check.py >"$RUNNER_TEMP/private-h.log" 2>&1; then
+            echo D65_H_FAIL
+            exit 1
+          fi
+          echo D65_CHECK_PASS
