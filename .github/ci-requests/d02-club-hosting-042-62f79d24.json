@@ -1,0 +1,14 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d02-club-hosting-042-62f79d24",
+  "profile": "club-hosting-t3-044",
+  "prepared_sha": "831b401b768df7dc0cd3ee1edccb9ea8bcbeb1f3",
+  "revisions": {
+    "site": "62f79d24285de8a04bb1448f74ee27d0bdc9c891",
+    "tree": "0ba10994f6b1887fba810876c3b9c05a03e802b4",
+    "subject": "93a61610a75d9bf419255516087fa1c19d1947b1",
+    "t2": "e70de29b72b83e2546f7ab74b17572685a728c17",
+    "platform": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "bli": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
