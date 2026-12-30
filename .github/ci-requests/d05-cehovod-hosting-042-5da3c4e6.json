@@ -1,0 +1,13 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d05-cehovod-hosting-042-5da3c4e6",
+  "profile": "cehovod-hosting-t3-044",
+  "prepared_sha": "e2ebcbe95d270334389e19dfc9380580fb820c12",
+  "revisions": {
+    "site": "5da3c4e6fd82cd7806aa19aea74fce1d1efd97ef",
+    "tree": "5686e88810e6a7b429f78c08c9100230f4f32238",
+    "subject": "fb6d9fe14418dfaf04aa77200c8eb0952379abaa",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "platform": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035"
+  }
+}
