@@ -1,0 +1,18 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d07-uslugovod-hosting-043-4fbe6b3f-firefoxdiag-handoff",
+  "profile": "uslugovod-hosting-t3-044",
+  "prepared_sha": "373080b04ec44ba379babdcae7fc4e3e63934ae7",
+  "revisions": {
+    "site": "4fbe6b3fd9964a269bd1ac3ed5c1bbb61da91e4b",
+    "tree": "d5ee61c140b1a8374ca43e3b482a5aa60922639a",
+    "domain": "5ff402ef993d72f5765950994c1cce0e45f3461b",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "t2": "e70de29b72b83e2546f7ab74b17572685a728c17",
+    "d06": "243d11d49109f7d27c02f1cb743a8c31f3c290de",
+    "d06_tree": "1ecf31d13a02d8b4349b5a4a4b666a51af63479d",
+    "handoff_domain": "043f60f8d6d70d40b4bc1c5cf4b2424ef37828dc",
+    "handoff_tree": "2f9e40c5ddedb7a9fd8dab97ab0a9cc3ae940d98"
+  }
+}
