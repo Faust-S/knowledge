@@ -1,0 +1,13 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-marketops-hosting-043-26d18f4a",
+  "profile": "marketops-hosting-t3-044",
+  "prepared_sha": "c14941adb926c0dde03b8cbdba55a4929115a3ce",
+  "revisions": {
+    "site": "26d18f4a0a19e74c195624ef3c5fbeac3d0f6442",
+    "tree": "3a53595091f7f06e8c5904a8a95dce904b487e7d",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "kernel_support": "49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7"
+  }
+}
