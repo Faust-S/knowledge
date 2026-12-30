@@ -1,0 +1,13 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-artbazy-hosting-052-ab5fd92f-preflight",
+  "profile": "artbazy-hosting-t3-044",
+  "prepared_sha": "edee986d316220ed3e4d2c53ab22251748870c67",
+  "revisions": {
+    "site": "ab5fd92fbe457cd9dc50f6d2027f635fd1c6e438",
+    "tree": "e2de6f92e4c9e4bd92bbefb793ded6f63f28a5cc",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "t2": "9c64951cd78411283e8a416641c36d71e169fc1d"
+  }
+}
