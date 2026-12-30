@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d04-bazmed-hosting-042-a81c84c7",
+  "profile": "bazmed-hosting-t3-044",
+  "prepared_sha": "e978fa69d6297b3f7abe95cff1dee65996a7581b",
+  "revisions": {
+    "site": "a81c84c76839253c5097edfac3f675cd6ec49fb1",
+    "tree": "88e515b26b127664534de8b9200af7562e1cec2a",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c638c055dd45f0ac48020a21eeda657381e88853"
+  }
+}
