@@ -1,0 +1,251 @@
+name: D10 ArtBazi 0.4.2 protected hosting delivery
+on:
+  push:
+    branches: ['ci/once/d10-artbazi-hosting-042-20cf7178/*']
+    paths: ['.github/ci-requests/d10-artbazi-hosting-042-20cf7178.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: d10-t3-release-qualification
+  cancel-in-progress: false
+jobs:
+  guide:
+    if: ${{ github.event.created == false && github.event.deleted == false && github.event.forced == false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          path: ci-harness
+      - name: Exact immutable request before private access
+        working-directory: ci-harness
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-artbazi-hosting-042-20cf7178 --profile artbazi-hosting-t3-044 --revision site=20cf717877a5fdb584a4332351d46d40d8909666 --revision tree=30b9b680193abffdb32b00e9e2a4ca72bae8cf37 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+      - name: Confirm one-time public recipient before reading private inputs
+        working-directory: ci-harness
+        shell: bash
+        run: |
+          set -euo pipefail
+          cert=tools/ci/d10-artbazi-hosting-042-20cf7178-recipient.pem
+          test -s "$cert"
+          openssl x509 -in "$cert" -noout -checkend 0 >/dev/null
+          test "$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d : | tr A-F a-f)" = 10a2ed32c39e3e995dab94efc48e95b83313bf1016385f69ed8b4b68655b520c
+
+      - name: Checkout exact D10 guide candidate
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazi.ru
+          ref: 20cf717877a5fdb584a4332351d46d40d8909666
+          fetch-depth: 64
+          token: ${{ secrets.DOMEN }}
+          path: site
+          persist-credentials: false
+      - name: Checkout original T3 release source
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+          path: original
+          persist-credentials: false
+      - name: Verify exact site delta and authenticate original owner-approved 0.4.4 archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git -C site rev-parse HEAD)" = '20cf717877a5fdb584a4332351d46d40d8909666'
+          test "$(git -C site rev-parse HEAD^{tree})" = '30b9b680193abffdb32b00e9e2a4ca72bae8cf37'
+          test "$(git -C original rev-parse HEAD)" = '100dcb40bfb95fbdd495a6b91c92dbc379e6e035'
+          test "$(git -C original rev-parse HEAD^{tree})" = '6e6ab36a94bfe71fe4104573b7034e85127cc76d'
+          test "$(git -C original rev-parse HEAD:packages/t3-core)" = 'a1ea4a5939b409572f8c5c6b4410031728e70665'
+          test "$(gh api repos/Faust-S/knowledge/actions/runs/48812869587 --jq .conclusion)" = success
+          echo D10_EXACT_CURRENT_SOURCE=PASS
+          mkdir -p "$RUNNER_TEMP/d10-portable"
+          outer="$RUNNER_TEMP/d10-portable/owner.zip"
+          curl -fsSL --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/16537559858/zip -o "$outer"
+          printf '%s  %s\n' 3d452d512611c5f2c50cfac2903cba8dd6f5a8986c4c22753fa1ce36803c5a3a "$outer" | sha256sum --check --status
+          unzip -q "$outer" -d "$RUNNER_TEMP/d10-portable"
+          rm -f "$outer"
+          (cd "$RUNNER_TEMP/d10-portable" && sha256sum --check --status SHA256SUMS.txt)
+          node -e 'const r=require(process.argv[1]);if(r.version!=="0.4.4"||r.sourceCommit!=="100dcb40bfb95fbdd495a6b91c92dbc379e6e035"||r.qualificationRun!==48812869587||r.privateDomainIncluded!==false||r.modelWeightsIncluded!==false||r.originalKernelReleaseAccepted!==true||r.archiveSha256!=="9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb"||r.manifestSha256!=="59960c6aed47a6aebbb55c9958c7282b70a7e13213a86c1ee715ea9ae37097c6")process.exit(1)' "$RUNNER_TEMP/d10-portable/candidate-receipt.json"
+          echo D10_T3_044_ORIGINAL_RECEIPT=PASS
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.2"
+      - name: Frozen D10 dependencies
+        working-directory: site
+        shell: bash
+        run: |
+          if bun install --frozen-lockfile > "$RUNNER_TEMP/d10-t3-install.log" 2>&1; then
+            echo "D10_T3_INSTALL=PASS"
+          else
+            echo "::error::D10_T3_INSTALL=FAIL"; exit 1
+          fi
+      - name: Verify guide structure, original source contracts and types
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          for gate in check:materials check:t3:source check:t2-host-route check:types; do
+            log="$RUNNER_TEMP/d10-t3-${gate//:/-}.log"
+            if npm run "$gate" > "$log" 2>&1; then
+              echo "D10_GUIDE_$gate=PASS"
+              grep -E '^# (tests|pass|fail) [0-9]+$|^D10_GUIDE_STRUCTURAL_REGISTERED=[0-9]+:[0-9]+$' "$log" || true
+            else
+              echo "::error::D10_GUIDE_$gate=FAIL"
+              grep -E '^# (tests|pass|fail) [0-9]+$' "$log" || true
+              grep -E '^not ok [0-9]+ ' "$log" | sed -E 's/^not ok ([0-9]+) .*/D10_GUIDE_FAILED_ORDINAL=\1/' | head -30 || true
+              grep -oE 'TS[0-9]{4}' "$log" | sort | uniq -c | head -20 || true
+              exit 1
+            fi
+          done
+          if ! npm run check:guide-release > "$RUNNER_TEMP/d10-t3-guide-release.log" 2>&1; then
+            echo D10_GUIDE_RELEASE=FAIL
+            grep -Eo 'Instruction release blocked: [0-9]+ required missing screenshots; [0-9]+ historical screenshots not qualified on T3 0.4.4|# (tests|pass|fail) [0-9]+' "$RUNNER_TEMP/d10-t3-guide-release.log" | head -15 || true
+            exit 1
+          fi
+          grep -E "^# (tests|pass|fail) [0-9]+$|^D10_GUIDE_OPTIONAL_SELLER_MISSING=[0-9]+$" "$RUNNER_TEMP/d10-t3-guide-release.log" || true
+          echo D10_GUIDE_RELEASE=PASS
+      - name: Compile original T3 Host with D10 and one original BLI engine
+        working-directory: site
+        shell: bash
+        run: |
+          if npm run prepare:t3:host -- "$GITHUB_WORKSPACE/original" "$RUNNER_TEMP/d10-portable/platform-inputs.zip" "$RUNNER_TEMP/d10-prepared-host" > "$RUNNER_TEMP/d10-t3-prepare.log" 2>&1; then
+            echo "D10_ORIGINAL_T3_HOST_COMPILE=PASS"
+          else
+            echo "::error::D10_ORIGINAL_T3_HOST_COMPILE=FAIL"
+            # Coordinates and diagnostic codes only; never compiler message text.
+            python3 -c 'import re,sys,zlib; p=re.compile(r"([A-Za-z0-9_-]+\.(?:tsx?|mts))\((\d{1,6}),(\d{1,6})\): error (TS\d{4})"); s=open(sys.argv[1],encoding="utf8",errors="replace").read(); print("\n".join("D10_HOST_TYPE_LOCATION="+format(zlib.crc32(m.group(1).encode()),"08x")+":"+m.group(2)+":"+m.group(3)+":"+m.group(4) for m in p.finditer(s)))' "$RUNNER_TEMP/d10-t3-prepare.log" || true
+            grep -oE 'TS[0-9]{4}|D10_T3_INPUT_[A-Z0-9_]+|ERR_[A-Z0-9_]+|MODULE_NOT_FOUND|ENOENT|ERESOLVE' "$RUNNER_TEMP/d10-t3-prepare.log" | sort | uniq -c | head -40 || true
+            exit 1
+          fi
+      - name: Retain verified inputs within temporary D10 checkout
+        working-directory: site
+        shell: bash
+        run: |
+          if python3 scripts/verify-d10-t3-inputs.py "$RUNNER_TEMP/d10-portable/platform-inputs.zip" --retain > "$RUNNER_TEMP/d10-t3-retain.log" 2>&1; then
+            mv "$RUNNER_TEMP/d10-prepared-host" runtime/t3-platform/0.4.4/prepared-host
+            test -z "$(git status --porcelain)"
+            echo "D10_LOCAL_ORIGINAL_INPUTS=PASS"
+          else
+            echo "::error::D10_LOCAL_ORIGINAL_INPUTS=FAIL"; exit 1
+          fi
+      - name: Remove preparation checkout and downloaded archive
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/original" "$RUNNER_TEMP/d10-portable"
+          test ! -e "$GITHUB_WORKSPACE/original"
+          test ! -e "$RUNNER_TEMP/d10-portable"
+          echo "D10_EXTERNAL_PREPARATION_INPUTS_REMOVED=PASS"
+      - name: Qualify restored original commercial logic and Kernel write contract
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          for gate in check:commercial check:group-e check:crm; do
+            log="$RUNNER_TEMP/d10-t3-${gate//:/-}.log"
+            if npm run "$gate" > "$log" 2>&1; then
+              echo "D10_RESTORED_$gate=PASS"
+              grep -E '^# (tests|pass|fail) [0-9]+$' "$log" || true
+            else
+              echo "::error::D10_RESTORED_$gate=FAIL"
+              grep -E '^# (tests|pass|fail) [0-9]+$' "$log" || true
+              grep -E '^not ok [0-9]+ ' "$log" | sed -E 's/^not ok ([0-9]+) .*/D10_RESTORED_FAILED_ORDINAL=\1/' | head -30 || true
+              grep -oE 'TS[0-9]{4}|ERR_[A-Z_]+|MODULE_NOT_FOUND' "$log" | sort | uniq -c | head -20 || true
+              exit 1
+            fi
+          done
+      - name: Build production-origin preview and validate exact guide coverage
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          for gate in build check:materials:dist check:links check:readability check:hydration check:runtime check:no-localhost check:assets check:external-assets check:seo check:htaccess; do
+            if ! npm run "$gate" > "$RUNNER_TEMP/d10-host-${gate//:/-}.log" 2>&1; then
+              echo "::error::D10_HOSTING_GATE_FAILED_$gate"; exit 1
+            fi
+          done
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFileSync,existsSync,readdirSync} from 'node:fs';
+          import {createHash} from 'node:crypto';
+          const j=p=>JSON.parse(readFileSync(p,'utf8'));
+          const plan=j('docs/d10-instruction-plan.json').flatMap(g=>g.items.map(x=>x.slug));
+          const inventory=j('docs/d10-guide-t3-044-current-illustrations.json');
+          const shots=inventory.guides.flatMap(g=>g.shots);
+          const missing=plan.filter(s=>!inventory.guides.some(g=>g.slug===s)).sort();
+          assert.equal(plan.length,96); assert.equal(new Set(plan).size,96);
+          for(const slug of missing) assert.equal(j("scripts/instruction-captures/"+slug+".json").sellerExercise,true);
+          assert.ok(shots.length>=612); assert.equal(new Set(shots.map(s=>s.key)).size,shots.length);
+          const pngs=readdirSync('dist/assets/instructions',{withFileTypes:true,recursive:true}).filter(x=>x.isFile()&&x.name.endsWith('.png'));
+          assert.equal(pngs.length,shots.length);
+          for(const s of shots) assert.equal(createHash('sha256').update(readFileSync('dist/assets/instructions/'+s.key+'.png')).digest('hex'),s.sha256);
+          assert.ok(existsSync('dist/materials/instructions/index.html'));
+          for(const slug of plan) assert.match(readFileSync('dist/materials/instructions/'+slug+'/index.html','utf8'),new RegExp('data-instruction="'+slug+'"'));
+          for(const slug of missing) { const count=j('scripts/instruction-captures/'+slug+'.json').shots.length; assert.match(readFileSync('dist/materials/instructions/'+slug+'/index.html','utf8'),new RegExp('data-instruction-missing-count="'+count+'"')); }
+          console.log('D10_GUIDES='+plan.length+'; D10_ILLUSTRATED_GUIDES='+inventory.guides.length+'; D10_PNG='+shots.length+'; D10_TEXT_ONLY='+missing.length);
+          JS
+      - name: Pack verified dist and encrypt directly for the temporary recipient
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 scripts/pack-d10-hosting.py dist "$RUNNER_TEMP/d10-site.zip" > "$RUNNER_TEMP/d10-hosting-pack.log" 2>&1 || { echo D10_PACK=FAIL; exit 1; }
+          grep -E '^D10_HOSTING_(FILES|ZIP_BYTES|ZIP_SHA256|ZIP_VERIFY)=[a-fA-F0-9]+$|^D10_HOSTING_ZIP_VERIFY=PASS$' "$RUNNER_TEMP/d10-hosting-pack.log"
+      - name: Encrypt verified hosting ZIP before any upload
+        shell: bash
+        env:
+          SOURCE_SHA: '20cf717877a5fdb584a4332351d46d40d8909666'
+          SOURCE_TREE: '30b9b680193abffdb32b00e9e2a4ca72bae8cf37'
+          RECIPIENT_SHA256: '10a2ed32c39e3e995dab94efc48e95b83313bf1016385f69ed8b4b68655b520c'
+        run: |
+          set -eu
+          umask 077
+          out="$RUNNER_TEMP/d10-sealed"
+          mkdir "$out"
+          plain="$RUNNER_TEMP/d10-site.zip"
+          python3 "$GITHUB_WORKSPACE/ci-harness/tools/ci/d10-artbazi-hosting-042-20cf7178-verify-zip.py" "$plain"
+          cert="$GITHUB_WORKSPACE/ci-harness/tools/ci/d10-artbazi-hosting-042-20cf7178-recipient.pem"
+          cms="$out/artbazi-hosting.cms"
+          openssl cms -encrypt -binary -aes-256-gcm -in "$plain" -outform DER -out "$cms" -recip "$cert" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256 -keyopt rsa_mgf1_md:sha256
+          test -s "$cms"
+          python3 - "$plain" "$cms" "$out/receipt.json" <<'PYCODE'
+          from hashlib import sha256
+          from pathlib import Path
+          import json, os, sys
+          def identity(p):
+              f = Path(p)
+              return dict(bytes=f.stat().st_size, sha256=sha256(f.read_bytes()).hexdigest())
+          p,c,out = sys.argv[1:]
+          receipt = dict(schema="IWXA_D10_HOSTING_PROTECTED/1", site=os.environ["SOURCE_SHA"],
+                         tree=os.environ["SOURCE_TREE"], recipient_sha256=os.environ["RECIPIENT_SHA256"],
+                         run_id=os.environ["GITHUB_RUN_ID"], platform="0.4.4", deploy=False,
+                         archive=identity(p), encrypted=identity(c))
+          Path(out).write_text(json.dumps(receipt, indent=2) + chr(10), encoding="utf-8")
+          PYCODE
+          rm -f "$plain"
+      - name: Retain only ciphertext and approved technical receipt
+        uses: actions/upload-artifact@v4
+        with:
+          name: d10-artbazi-hosting-042-20cf7178-encrypted
+          path: |
+            ${{ runner.temp }}/d10-sealed/artbazi-hosting.cms
+            ${{ runner.temp }}/d10-sealed/receipt.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+      - name: Clean private build data and ciphertext
+        if: always()
+        shell: bash
+        run: rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/original" "$RUNNER_TEMP"/d10-*
