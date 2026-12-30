@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d11-advice-logistics-hosting-042-bde46bb2",
+  "profile": "advice-logistics-hosting-t3-044",
+  "prepared_sha": "98492729f2c44174378af68a357bc06f9b209aad",
+  "revisions": {
+    "site": "bde46bb205171fd93da2cfad1c09989a82424915",
+    "tree": "76862d0d53ee3888bad6b92c67ea3db94e9d3aa8",
+    "platform": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
