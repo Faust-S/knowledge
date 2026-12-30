@@ -1,0 +1,13 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d06-komplektovod-hosting-044-243d11d4",
+  "profile": "komplektovod-hosting-t3-044",
+  "prepared_sha": "c855acfdce457fceede390206bf3b247d47a3c13",
+  "revisions": {
+    "site": "243d11d49109f7d27c02f1cb743a8c31f3c290de",
+    "tree": "1ecf31d13a02d8b4349b5a4a4b666a51af63479d",
+    "domain": "e5c20bac92ddc63a2b7422921bc3ba7f6c047ffe",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
