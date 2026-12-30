@@ -1,0 +1,287 @@
+name: D09 HOP 0.5.3 protected hosting delivery
+on:
+  push:
+    branches: ['ci/once/d09-hop-hosting-053-90c2be38-finaldiag/**']
+    paths: ['.github/ci-requests/d09-hop-hosting-053-90c2be38-finaldiag.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: d09-hop-hosting-delivery
+  cancel-in-progress: false
+jobs:
+  hosting:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      SITE_PIN: 90c2be38559729c9c74ee1f0dedc7385517cc9ff
+      SUBJECT_PIN: 19d5396c36b51141b210dea7bc13c5f769638335
+      SITE_TREE: c544202785570f53ee3d146238ecb5c3b54dc205
+      T3_PIN: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+      ASSISTANT_PIN: 299c3424140826f233fad65b9a06c0e6f1bc60bb
+      D09_ORIGIN: https://hop.iwxa.ru
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-harness
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Admit one pinned request
+        working-directory: ci-harness
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-hosting-053-90c2be38-finaldiag --profile hop-053-hosting --revision site="$SITE_PIN" --revision tree="$SITE_TREE" --revision subject="$SUBJECT_PIN" --revision platform="$T3_PIN" --revision assistant="$ASSISTANT_PIN"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify recipient before private checkout
+        working-directory: ci-harness
+        shell: bash
+        run: |
+          set -eu
+          cert=tools/ci/d09-hop-hosting-053-90c2be38-finaldiag-recipient.pem
+          test -s "$cert"
+          openssl x509 -in "$cert" -noout -checkend 0 >/dev/null
+          test "$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d : | tr A-F a-f)" = 1b7edcdc3bcd8b36081c0761d54f330468ededcb079e59df7c1cbbb434f8515c
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/hop.iwxa.ru
+          ref: 90c2be38559729c9c74ee1f0dedc7385517cc9ff
+          token: ${{ secrets.DOMEN }}
+          path: private-site
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/hop
+          ref: 19d5396c36b51141b210dea7bc13c5f769638335
+          token: ${{ secrets.DOMEN }}
+          path: private-subject
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: ${{ env.T3_PIN }}
+          path: original-platform
+          persist-credentials: false
+          sparse-checkout: packages/t3-core
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: ${{ env.ASSISTANT_PIN }}
+          token: ${{ secrets.DOMEN }}
+          path: private-assistant
+          persist-credentials: false
+          show-progress: false
+          sparse-checkout: browser-local-inference/domain-assistant
+      - uses: actions/download-artifact@v4
+        with:
+          name: iwxa-t3-044-exchange-recovery-candidate
+          run-id: 48812869587
+          repository: Faust-S/knowledge
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/hop-input
+      - name: Build pinned production dist
+        env:
+          D09_T3_CORE_SOURCE: ${{ github.workspace }}/original-platform/packages/t3-core
+          D09_T3_ASSISTANT_SOURCE: ${{ github.workspace }}/private-assistant
+          D09_T3_PLATFORM_ARCHIVE: ${{ runner.temp }}/hop-input/platform-inputs.zip
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = c544202785570f53ee3d146238ecb5c3b54dc205
+          test "$(git -C private-subject rev-parse HEAD)" = "$SUBJECT_PIN"
+          test "$(git -C original-platform rev-parse 'HEAD^{tree}')" = 6e6ab36a94bfe71fe4104573b7034e85127cc76d
+          test "$(git -C private-site rev-parse HEAD:runtime/t3-platform/0.4.4/release.json)" = d49d7836d8958c1f111f40d5a759bf0b404c276e
+          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ba7a367923b6a4b8e950d2a75f9c50af35ab7ac2
+          for p in src/lib/platform-progress.ts src/lib/stage-audio-document.ts src/lib/stage-dialogue-motion-cache.ts src/lib/__tests__/stage-audio-document.test.ts; do
+            cmp -s "private-site/$p" "private-subject/$p" || { echo D09_DELIVERY_SUBJECT_PARITY=FAIL; exit 1; }
+          done
+          cmp -s private-site/public/assets/hop-assistant-skills.json private-subject/models/assistant-skills.json
+          echo D09_DELIVERY_SUBJECT_PARITY=PASS
+          test "$(git -C original-platform rev-parse HEAD)" = "$T3_PIN"
+          test "$(git -C private-assistant rev-parse HEAD)" = "$ASSISTANT_PIN"
+          test "$(git -C original-platform rev-parse HEAD:packages/t3-core)" = a1ea4a5939b409572f8c5c6b4410031728e70665
+          test "$(git -C private-assistant rev-parse 'HEAD^{tree}')" = db113c87fc718bfd374ef34b41bbdef16fc48642
+          if ! test -f "$D09_T3_PLATFORM_ARCHIVE"; then
+            input="$(find "$RUNNER_TEMP/hop-input" -type f -name platform-inputs.zip -print)"
+            test -f "$input"
+            install -m 600 "$input" "$D09_T3_PLATFORM_ARCHIVE"
+          fi
+          printf '%s  %s\n' 9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb "$D09_T3_PLATFORM_ARCHIVE" | sha256sum -c --status
+          export PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome || command -v google-chrome-stable)"
+          test -x "$PUPPETEER_EXECUTABLE_PATH"
+          cd private-site
+          summarize_failure() {
+            python3 - "$1" <<'PY'
+          from pathlib import Path
+          import re, sys
+          s = Path(sys.argv[1]).read_text(encoding="utf-8", errors="replace")
+          s = re.sub(r"\x1b\[[0-9;]*m", "", s)
+          checks = [
+            ("prerender",r"\btsx scripts/prerender\.ts\b"),
+            ("featured-library",r"\btsx scripts/build-featured-work-library\.ts\b"),
+            ("recipient",r"\bbuild:recipient-offline\b"),
+            ("vitest",r"\bvitest run\b"),
+            ("lint",r"\beslint \."),
+            ("types",r"(?:\btsc --noEmit\b|\b(?:typecheck|check:types)\b)"),
+            ("assembly",r"(?:\bD09_INTEGRATED_SITE_ASSEMBLED_NOT_QUALIFIED\b|\bD09_SITE_ONLY_[A-Z0-9_]+)"),
+            ("retained-t3",r"\bD09_T3_RETAINED_HOST_SOURCE_AND_BYTES=PASS\b"),
+            ("vite",r"\bvite (?:v\d|build)\b"),
+          ]
+          final_scripts = ("check:public-boundary","check:no-localhost","check:no-hop-ext","check:assets","check:external-assets","check:links","check:seo","check:htaccess","check:landing-bundle-boundary","check:final-runtime")
+          checks.extend((name,r"(?m)^> [^\n]*?"+re.escape(name)+r"(?:\s|$)") for name in final_scripts)
+          for marker in ("D09_T3_ONE_DIST","D09_PUBLIC_ARTWORK_DIST","D09_RELEASE_CLEAN","D09_ONE_STATIC_SITE_BUILT"):
+              print("BUILD_MARKER_"+marker+"="+str(int(marker in s)))
+          for label, pattern in (("SEO",r"(?im)^.*\[seo\].*(?:fail|error|long|missing)"),("LINK",r"(?im)^.*\[links\].*(?:fail|error|missing)"),("FINAL_ROUTE",r"(?m)^D09_FINAL_ROUTE_FAIL"),("RUNTIME",r"(?m)^D09_FINAL_RUNTIME")):
+              print("BUILD_FINAL_"+label+"_COUNT="+str(len(re.findall(pattern,s))))
+          stages = [(m.start(), label) for label,rx in checks for m in re.finditer(rx,s)]
+          print("BUILD_LAST_STAGE=" + (max(stages)[1] if stages else "unknown"))
+          m = list(re.finditer(r"\[prerender\] done\. ok=(\d{1,6}) fail=(\d{1,6})",s))
+          if m:
+              print("PRERENDER_OK=" + m[-1][1]); print("PRERENDER_FAILED=" + m[-1][2])
+          failures = {
+            "BROWSER_TIMEOUT": r"(?:Navigation timeout|TimeoutError|Timed out after)",
+            "BROWSER_LAUNCH": r"(?:Failed to launch the browser process|Could not find Chrome|Browser was not found)",
+            "BROWSER_PAGE": r"(?:pageerror:|console\.error:)",
+            "BROWSER_REQUEST": r"(?:request failed:|net::ERR_)",
+            "ROUTE_CONTENT": r"(?:missing (?:text|keyword|h1)|body text|internal links)",
+            "RESOURCE_LIMIT": r"(?:JavaScript heap out of memory|ENOSPC|ENOMEM|SIGKILL|(?:^|\n)Killed(?:\n|$))",
+            "FILESYSTEM": r"(?:ENOENT|EACCES|EEXIST)",
+            "TYPECHECK": r"\berror TS\d{4}\b",
+          }
+          print("BUILD_FAILURE_FLAGS=" + (",".join(k for k,rx in failures.items() if re.search(rx,s,re.I)) or "NONE"))
+          codes = re.findall(r"\b(?:Error: )((?:D09|T3|T2)_[A-Z0-9_]{5,85})(?![A-Za-z0-9_/.-])",s)
+          if codes: print("BUILD_INTERNAL_ERROR=" + codes[-1])
+          for m in re.finditer(r"(?:^|\n)\s*(Test Files|Tests)\s+([^\n]+)",s):
+              nums=re.findall(r"(\d+)\s+(failed|passed|skipped|todo)",m.group(2))
+              if nums: print("BUILD_VITEST_"+m.group(1).upper().replace(" ","_")+"="+",".join(k+":"+n for n,k in nums))
+          PY
+          }
+          wrap() {
+            local label="$1" log; shift; log="$RUNNER_TEMP/hop-${label}.log"
+            if "$@" >"$log" 2>&1; then
+              echo "${label}=PASS"
+            else
+              rc=$?; echo "${label}=FAIL"; echo "BUILD_EXIT_CODE=$rc"; summarize_failure "$log"; exit 1
+            fi
+          }
+          wrap HOP_DEPENDENCIES npm ci --no-audit --no-fund
+          wrap HOP_T3_INPUTS npm run t3:prepare
+          unset D09_T3_CORE_SOURCE D09_T3_ASSISTANT_SOURCE D09_T3_PLATFORM_ARCHIVE
+          wrap HOP_BUILD npm run build:static:check
+          grep -qx 'D09_T3_RETAINED_HOST_SOURCE_AND_BYTES=PASS' "$RUNNER_TEMP/hop-HOP_BUILD.log"
+      - name: Verify and encrypt hosting archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir "$RUNNER_TEMP/hop-delivery"
+          cd private-site
+          for path in index.html .htaccess workspace/index.html workspace/exchange/index.html workspace/lifecycle/index.html _iwxa/domain.json; do
+            test -s "dist/$path"
+          done
+          if find dist \( -type l -o -name .git -o -name .github -o -name node_modules -o -name '*.pem' -o -name '*.log' \) -print -quit | grep -q .; then
+            echo HOP_PRIVATE_FILE_GUARD=FAIL
+            exit 1
+          fi
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("public")
+          files=[x for x in p.glob("*.html") if x.name.startswith(("google","yandex"))]
+          if not (any(x.name.startswith("google") for x in files) and any(x.name.startswith("yandex") for x in files)):
+              raise SystemExit("HOP_VERIFICATION_INPUT=FAIL")
+          try:
+              verified = all((Path("dist")/x.name).read_bytes()==x.read_bytes() for x in files)
+          except OSError:
+              verified=False
+          if not verified:
+              raise SystemExit("HOP_VERIFICATION_BYTES=FAIL")
+          PY
+          echo HOP_DIST_AND_VERIFICATION_FILES=PASS
+          if npm run package:d09:hosting -- --output "$RUNNER_TEMP/hop-delivery/package" >"$RUNNER_TEMP/hop-zip.log" 2>&1; then
+            echo D09_HOSTING_ZIP=PASS
+          else
+            echo D09_HOSTING_ZIP=FAIL
+            grep -oE 'D09_[A-Z0-9_]{3,100}|ERR_[A-Z0-9_]{3,100}' "$RUNNER_TEMP/hop-zip.log" | sort -u | tail -15 || true
+            exit 1
+          fi
+          archive="$RUNNER_TEMP/hop-delivery/package/HOP_IWXA_HOSTING_T3_0.4.4_30af9ff8.zip"
+          test -s "$archive"
+          unzip -tq "$archive" >/dev/null
+          python3 - "$archive" <<'PY'
+          import hashlib,json,os,pathlib,sys,zipfile
+          p=pathlib.Path(sys.argv[1])
+          receipt=json.loads(pathlib.Path(str(p)+".json").read_text())
+          with p.open("rb") as stream: digest=hashlib.file_digest(stream,"sha256").hexdigest()
+          assert receipt["schema"]=="hop.hosting-candidate/1"
+          assert receipt["siteCommit"]==os.environ["SITE_PIN"]
+          assert receipt["subjectCommit"]=="19d5396c36b51141b210dea7bc13c5f769638335"
+          assert receipt["archive"]==p.name and receipt["archiveBytes"]==p.stat().st_size and receipt["archiveSha256"]==digest
+          assert receipt["status"]=="D09_HOSTING_ZIP_ROUNDTRIP_PASS" and receipt["deployed"] is False
+          assert pathlib.Path(str(p)+".sha256").read_text().strip()==digest+"  "+p.name
+          with zipfile.ZipFile(p) as z:
+              names=z.namelist()
+              assert len(names)==len(set(names))
+              assert {"index.html",".htaccess","workspace/index.html","workspace/exchange/index.html","workspace/lifecycle/index.html","_iwxa/domain.json"}<=set(names)
+              assert not any(n.startswith("dist/") or n.startswith("/") or ".." in n.split("/") or "\\" in n for n in names)
+              assert json.loads(z.read("_iwxa/domain.json"))["origin"]=="https://hop.iwxa.ru"
+              for game in ("dawn-oath", "beacon-trail"):
+                  for page in ("index.html","examples/index.html"):
+                      html=z.read(page).decode("utf-8")
+                      assert f'data-testid="game-example-{game}"' in html
+                      assert f'href="/play/?work={game}"' in html
+              assert hashlib.sha256(z.read("game-examples/dawn-oath.jpg")).hexdigest()=="b749df9e3ee4236b7980e7504f04eabc40cb22ce82315318487990d159abf492"
+              count=len(names)
+              unpacked=sum(i.file_size for i in z.infolist())
+          print("D09_HOSTING_RECEIPT="+json.dumps({"site":os.environ["SITE_PIN"],"subject":os.environ["SUBJECT_PIN"],"archiveBytes":p.stat().st_size,"archiveSha256":digest,"files":count,"unpackedBytes":unpacked}))
+          PY
+      - name: Encrypt verified hosting ZIP before any upload
+        shell: bash
+        env:
+          SOURCE_SHA: '90c2be38559729c9c74ee1f0dedc7385517cc9ff'
+          SOURCE_TREE: 'c544202785570f53ee3d146238ecb5c3b54dc205'
+          RECIPIENT_SHA256: '1b7edcdc3bcd8b36081c0761d54f330468ededcb079e59df7c1cbbb434f8515c'
+        run: |
+          set -eu
+          umask 077
+          out="$RUNNER_TEMP/hop-delivery/sealed"
+          mkdir "$out"
+          plain="$RUNNER_TEMP/hop-delivery/package/HOP_IWXA_HOSTING_T3_0.4.4_30af9ff8.zip"
+          python3 "$GITHUB_WORKSPACE/ci-harness/tools/ci/d09-hop-hosting-053-90c2be38-finaldiag-verify-zip.py" "$plain"
+          cert="$GITHUB_WORKSPACE/ci-harness/tools/ci/d09-hop-hosting-053-90c2be38-finaldiag-recipient.pem"
+          cms="$out/hop-hosting.cms"
+          openssl cms -encrypt -binary -aes-256-gcm -in "$plain" -outform DER -out "$cms" -recip "$cert" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256 -keyopt rsa_mgf1_md:sha256
+          test -s "$cms"
+          python3 - "$plain" "$cms" "$out/receipt.json" <<'PYCODE'
+          from hashlib import sha256
+          from pathlib import Path
+          import json, os, sys
+          def identity(p):
+              f = Path(p)
+              return dict(bytes=f.stat().st_size, sha256=sha256(f.read_bytes()).hexdigest())
+          p,c,out = sys.argv[1:]
+          receipt = dict(schema="IWXA_D09_HOSTING_PROTECTED/1", site=os.environ["SOURCE_SHA"],
+                         tree=os.environ["SOURCE_TREE"], recipient_sha256=os.environ["RECIPIENT_SHA256"],
+                         run_id=os.environ["GITHUB_RUN_ID"], platform="0.4.4", deploy=False,
+                         archive=identity(p), encrypted=identity(c))
+          Path(out).write_text(json.dumps(receipt, indent=2) + chr(10), encoding="utf-8")
+          PYCODE
+          rm -f "$plain"
+      - name: Retain only ciphertext and approved technical receipt
+        uses: actions/upload-artifact@v4
+        with:
+          name: d09-hop-hosting-053-90c2be38-finaldiag-encrypted
+          path: |
+            ${{ runner.temp }}/hop-delivery/sealed/hop-hosting.cms
+            ${{ runner.temp }}/hop-delivery/sealed/receipt.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+      - name: Remove private inputs and outputs
+        if: always()
+        shell: bash
+        run: rm -rf private-site private-subject private-assistant original-platform "$RUNNER_TEMP/hop-input" "$RUNNER_TEMP/hop-delivery" "$RUNNER_TEMP"/hop-*.log
