@@ -1,0 +1,425 @@
+name: D03 ArtBazy OS 0.5.2 protected hosting delivery
+on:
+  push:
+    branches:
+      - 'ci/once/d03-artbazy-hosting-052-91e6eb06-idletls/**'
+    paths:
+      - '.github/ci-requests/d03-artbazy-hosting-052-91e6eb06-idletls.json'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  journey:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      SITE_PIN: 91e6eb06a1876e866d4c8a41b48c8033e1217dce
+      SITE_TREE: d530cb3f65d5ea2407c554f3c5812136421272b0
+      CORE_PIN: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+      ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
+      T2_PIN: 9c64951cd78411283e8a416641c36d71e169fc1d
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      ARTBAZY_PRERENDER_WORKERS: '2'
+      ARTBAZY_T3_043_RECOVERY: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-control
+          fetch-depth: 2
+          persist-credentials: false
+          show-progress: false
+      - name: Exact one-shot request and recipient identity
+        working-directory: ci-control
+        shell: bash
+        run: |
+          set -eu
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-artbazy-hosting-052-91e6eb06-idletls --profile artbazy-hosting-t3-044 --revision site=91e6eb06a1876e866d4c8a41b48c8033e1217dce --revision tree=d530cb3f65d5ea2407c554f3c5812136421272b0 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision t2=9c64951cd78411283e8a416641c36d71e169fc1d
+          cert=tools/ci/d03-artbazy-hosting-052-91e6eb06-idletls-recipient.pem
+          test -s "$cert"
+          openssl x509 -in "$cert" -noout -checkend 0 >/dev/null
+          test "$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d : | tr A-F a-f)" = ab378dd79732ba8490878a144836ef692ac2b9128112aafe003c6aa85c328857
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazy.ru
+          ref: 91e6eb06a1876e866d4c8a41b48c8033e1217dce
+          token: ${{ secrets.DOMEN }}
+          path: private-site
+          persist-credentials: false
+          show-progress: false
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+          path: original-t3
+          sparse-checkout: packages/t3-core
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: c9d83058f0b84f150379038819f3db7c680ce537
+          token: ${{ secrets.DOMEN }}
+          path: original-assistant
+          sparse-checkout: browser-local-inference/domain-assistant
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T2
+          ref: 9c64951cd78411283e8a416641c36d71e169fc1d
+          token: ${{ secrets.DOMEN }}
+          path: original-t2
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.10'
+      - name: Verify exact source revisions and original portable platform
+        shell: bash
+        env:
+          PLATFORM_ARTIFACT_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d03-journey"
+          mkdir -p "$stage"
+          test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
+          test "$(git -C private-site rev-parse HEAD^{tree})" = "$SITE_TREE"
+          test "$(git -C private-site rev-parse 98be9dd4c5d5f97ef01dab5ed95c00bbbfb18ce0^{tree})" = "6b4b1a2b0aa4ca61abbe6f41907ac68e5d194404"
+          git -C private-site cat-file -e cbe7edf7781b0ba4da61ae96938013a98a055860^{commit}
+          echo SOURCE_HISTORY_PINS=PASS
+          test "$(git -C original-t3 rev-parse HEAD)" = "$CORE_PIN"
+          test "$(git -C original-assistant rev-parse HEAD)" = "$ASSISTANT_PIN"
+          test "$(git -C original-t2 rev-parse HEAD)" = "$T2_PIN"
+          test "$(git -C original-t3 rev-parse HEAD^{tree})" = '6e6ab36a94bfe71fe4104573b7034e85127cc76d'
+          test "$(git -C original-t3 rev-parse HEAD:packages/t3-core)" = 'a1ea4a5939b409572f8c5c6b4410031728e70665'
+          echo EXACT_SOURCE_PINS=PASS
+          curl -fsSL --retry 2 -H "Authorization: Bearer $PLATFORM_ARTIFACT_TOKEN" -H 'Accept: application/vnd.github+json' -o "$stage/release-artifact.zip" https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/16537559858/zip
+          printf '%s  %s\n' 3d452d512611c5f2c50cfac2903cba8dd6f5a8986c4c22753fa1ce36803c5a3a "$stage/release-artifact.zip" | sha256sum --check --status
+          unzip -p "$stage/release-artifact.zip" platform-inputs.zip > "$stage/platform-inputs.zip"
+          printf '%s  %s\n' 9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb "$stage/platform-inputs.zip" | sha256sum --check --status
+          cd private-site
+          if node scripts/t3-platform-inputs.mjs verify "$stage/platform-inputs.zip" >"$stage/platform.log" 2>&1; then echo ORIGINAL_PLATFORM=PASS; else echo ORIGINAL_PLATFORM=FAIL; exit 1; fi
+      - name: Prepare and start real Firefox before the expensive public build
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d03-journey"
+          if ! command -v firefox >/dev/null || ! command -v geckodriver >/dev/null; then echo FIREFOX_BINARY=FAIL; exit 1; fi
+          echo FIREFOX_BINARY=PASS
+          python3 -m venv "$stage/venv"
+          if ! "$stage/venv/bin/pip" install --disable-pip-version-check selenium==4.33.0 >"$stage/selenium-install.log" 2>&1; then echo FIREFOX_DEPENDENCIES=FAIL; exit 1; fi
+          echo FIREFOX_DEPENDENCIES=PASS
+          if "$stage/venv/bin/python" - >"$stage/firefox-startup.log" 2>&1 <<'PY'
+          import os, shutil
+          from selenium import webdriver
+          from selenium.webdriver.firefox.options import Options
+          from selenium.webdriver.firefox.service import Service
+          opt=Options()
+          opt.add_argument("-headless")
+          opt.binary_location=shutil.which("firefox")
+          with webdriver.Firefox(options=opt,service=Service(shutil.which("geckodriver"),log_output=os.devnull)) as browser:
+              browser.set_page_load_timeout(20)
+              browser.get("data:text/html,<title>ArtBazy runner probe</title>")
+              assert browser.title == "ArtBazy runner probe"
+          PY
+          then echo FIREFOX_STARTUP=PASS; else echo FIREFOX_STARTUP=FAIL; exit 1; fi
+          printf '127.0.0.1 artbazy.ru\n' | sudo tee -a /etc/hosts >/dev/null
+          sudo sysctl -w net.ipv4.ip_unprivileged_port_start=443 >/dev/null
+          "$stage/venv/bin/python" - <<'PY'
+          import socket
+          assert set(socket.gethostbyname_ex("artbazy.ru")[2])=={"127.0.0.1"}
+          with socket.socket() as server:
+              server.bind(("127.0.0.1",443))
+          PY
+          echo FIREFOX_LOOPBACK_PREREQUISITES=PASS
+      - name: Build and qualify original integrated release with normative orchestrator
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d03-journey"
+          if ! bun install --frozen-lockfile --ignore-scripts >"$stage/install.log" 2>&1; then echo D03_DEPENDENCIES=FAIL; exit 1; fi
+          export PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome || command -v google-chrome-stable)"
+          export ARTBAZY_PYTHON="$stage/venv/bin/python"
+          test -x "$PUPPETEER_EXECUTABLE_PATH" && test -x "$ARTBAZY_PYTHON"
+          if ! node --import tsx scripts/browser-audit-preflight.mjs >"$stage/browser-preflight.log" 2>&1; then
+            echo D03_BROWSER_PREFLIGHT=FAIL
+            python3 - "$stage/browser-preflight.log" <<'PYPREFLIGHT'
+          import pathlib,re,sys
+          phases=set("BOOTSTRAP MODULE_IMPORTED ARGS_VALIDATED PLAN_READY OUTPUT_READY ORIGIN_OPENING ORIGIN_PROVED MATRIX_STARTING MATRIX_COMPLETE BROWSER_CLOSED REPORT_WRITTEN".split())
+          names=set("Error TypeError ReferenceError SyntaxError RangeError AssertionError TimeoutError ProtocolError TargetCloseError AbortError SystemError AggregateError BrowserClosedError ConnectionClosedError UnsupportedOperation NONE OTHER".split())
+          codes=set("EACCES EADDRINUSE EAGAIN EBADF ECONNABORTED ECONNREFUSED ECONNRESET EHOSTUNREACH EINVAL EIO EMFILE ENETUNREACH ENFILE ENOBUFS ENOENT ENOMEM ENOSPC ENOTFOUND EPERM EPIPE EPROTO ERR_ASSERTION ERR_CHILD_PROCESS_STDIO_MAXBUFFER ERR_DLOPEN_FAILED ERR_HTTP ERR_HTTP2_GOAWAY_SESSION ERR_HTTP2_INVALID_SESSION ERR_HTTP2_STREAM_CANCEL ERR_HTTP_CONTENT_LENGTH_MISMATCH ERR_HTTP_HEADERS_SENT ERR_HTTP_INVALID_HEADER_VALUE ERR_HTTP_INVALID_STATUS_CODE ERR_HTTP_REQUEST_TIMEOUT ERR_HTTP_TRAILER_INVALID ERR_INVALID_ARG_TYPE ERR_INVALID_STATE ERR_MODULE_NOT_FOUND ERR_PACKAGE_PATH_NOT_EXPORTED ERR_REQUIRE_ESM ERR_SOCKET_ ERR_SOCKET_CLOSED ERR_SOCKET_CLOSED_BEFORE_CONNECTION ERR_SOCKET_CONNECTION_TIMEOUT ERR_SSL_ ERR_SSL_BAD_EXTENSION ERR_SSL_BAD_KEY_SHARE ERR_SSL_BAD_LEGACY_VERSION ERR_SSL_BAD_LENGTH ERR_SSL_BAD_RECORD_MAC ERR_SSL_BAD_RECORD_TYPE ERR_SSL_CA_KEY_TOO_SMALL ERR_SSL_CA_MD_TOO_WEAK ERR_SSL_CERTIFICATE_REQUIRED ERR_SSL_CERTIFICATE_VERIFY_FAILED ERR_SSL_DECRYPTION_FAILED_OR_BAD_RECORD_MAC ERR_SSL_DUPLICATE_EXTENSION ERR_SSL_EE_KEY_TOO_SMALL ERR_SSL_HTTP_REQUEST ERR_SSL_NO_SHARED_CIPHER ERR_SSL_NO_SUITABLE_SIGNATURE_ALGORITHM ERR_SSL_PACKET_LENGTH_TOO_LONG ERR_SSL_PEER_DID_NOT_RETURN_A_CERTIFICATE ERR_SSL_RECORD_LENGTH_MISMATCH ERR_SSL_SSLV3_ALERT_BAD_CERTIFICATE ERR_SSL_SSLV3_ALERT_HANDSHAKE_FAILURE ERR_SSL_TLSV13_ALERT_CERTIFICATE_REQUIRED ERR_SSL_TLSV1_ALERT_ACCESS_DENIED ERR_SSL_TLSV1_ALERT_CERTIFICATE_EXPIRED ERR_SSL_TLSV1_ALERT_CERTIFICATE_REVOKED ERR_SSL_TLSV1_ALERT_CERTIFICATE_UNKNOWN ERR_SSL_TLSV1_ALERT_DECODE_ERROR ERR_SSL_TLSV1_ALERT_INTERNAL_ERROR ERR_SSL_TLSV1_ALERT_PROTOCOL_VERSION ERR_SSL_TLSV1_ALERT_UNKNOWN_CA ERR_SSL_UNEXPECTED_EOF_WHILE_READING ERR_SSL_UNEXPECTED_MESSAGE ERR_SSL_UNEXPECTED_RECORD ERR_SSL_UNKNOWN_PROTOCOL ERR_SSL_UNSUPPORTED_PROTOCOL ERR_SSL_VERSION_TOO_LOW ERR_SSL_WRONG_VERSION_NUMBER ERR_STREAM_ ERR_STREAM_DESTROYED ERR_STREAM_PREMATURE_CLOSE ERR_STREAM_WRITE_AFTER_END ERR_TLS_ ERR_TLS_CERT_ALTNAME_INVALID ERR_TLS_CERT_SIGNATURE_ALGORITHM_UNSUPPORTED ERR_TLS_DH_PARAM_SIZE ERR_TLS_HANDSHAKE_TIMEOUT ERR_TLS_INVALID_CONTEXT ERR_UNKNOWN_FILE_EXTENSION ERR_UNSUPPORTED_DIR_IMPORT ERR_UNSUPPORTED_ESM_URL_SCHEME ERR_WORKER_INIT_FAILED ETIMEDOUT HPE_CLOSED_CONNECTION HPE_HEADER_OVERFLOW HPE_INVALID_CHUNK_SIZE HPE_INVALID_CONSTANT HPE_INVALID_EOF_STATE HPE_INVALID_HEADER_TOKEN HPE_INVALID_METHOD HPE_INVALID_TRANSFER_ENCODING HPE_INVALID_URL HPE_INVALID_VERSION HPE_UNEXPECTED_CONTENT_LENGTH NONE OTHER".split())
+          raw=pathlib.Path(sys.argv[1]).read_bytes()[-100000:].decode("utf-8",errors="replace")
+          sources=set("ORIGIN_ACCEPT TLS_SECURE TLS_HANDSHAKE ORIGIN_SERVER PROXY_ACCEPT PROXY_DENIED_CONNECT PROXY_CANONICAL_CONNECT CONNECT_UPSTREAM PROXY_SERVER SOCKET_CLEANUP UNKNOWN".split())
+          categories=set("TLS_PROTOCOL HTTP_PROTOCOL STREAM_STATE SYSTEM_IO OTHER".split())
+          for line in raw.splitlines():
+              m=re.fullmatch(r"ARTBAZY_BROWSER_TRANSPORT_FAILURE=([A-Z_]{1,40}):([A-Z_]{1,40}):([A-Z_0-9]{1,70})",line)
+              if m and m[1] in sources and m[2] in categories and m[3] in codes: print("D03_PREFLIGHT_TRANSPORT_FAILURE="+":".join(m.groups()))
+              m=re.fullmatch(r"ARTBAZY_BROWSER_FAILURE=(accessibility|responsive):([A-Z_]{1,40}):([A-Za-z_]{1,40}):([A-Z_0-9]{1,70}):([A-Za-z_]{1,40}):([A-Z_0-9]{1,70})",line)
+              if m and m[2] in phases and m[3] in names and m[4] in codes and m[5] in names and m[6] in codes:
+                  print("D03_PREFLIGHT_STAGE="+":".join(m.groups()))
+          cats=[tag for tag,pattern in {
+              "MODULE":r"ERR_MODULE_NOT_FOUND|Cannot find package|Cannot find module|ERR_UNKNOWN_FILE_EXTENSION",
+              "CHROME":r"Failed to launch|Could not find Chrome|No usable sandbox|Chrome not found",
+              "RESOURCE":r"ENOMEM|ENOSPC|EMFILE|EAGAIN|Killed|SIGKILL",
+              "NETWORK":r"ECONNREFUSED|ECONNRESET|EADDRINUSE|ETIMEDOUT|ERR_CONNECTION|ERR_CERT",
+              "TIMEOUT":r"TimeoutError|timed out",
+              "TLS":r"TLS|SSL|certificate",
+              "PERMISSION":r"EACCES|EPERM|Permission denied",
+              "TYPE":r"TypeError|ReferenceError|RangeError|SyntaxError",
+              "SOURCE":r"ARTBAZY_BROWSER_PREFLIGHT_SOURCE",
+              "NAVIGATION":r"ARTBAZY_BROWSER_PREFLIGHT_NAVIGATION",
+              "ISOLATION":r"ARTBAZY_BROWSER_PREFLIGHT_CONTEXT_ISOLATION",
+              "ORIGIN":r"ARTBAZY_BROWSER_AUDIT_ORIGIN|ARTBAZY_BROWSER_ORIGIN",
+              "LOOPBACK_PROOF":r"ARTBAZY_BROWSER_AUDIT_LOOPBACK_PROOF",
+              "CONNECTION_REFUSED":r"net::ERR_CONNECTION_REFUSED",
+              "PROXY_FAILED":r"net::ERR_PROXY_CONNECTION_FAILED",
+              "TUNNEL_FAILED":r"net::ERR_TUNNEL_CONNECTION_FAILED",
+              "CERT_INVALID":r"net::ERR_CERT_AUTHORITY_INVALID",
+              "DNS_FAILED":r"net::ERR_NAME_NOT_RESOLVED",
+          }.items() if re.search(pattern,raw,re.I)]
+          print("D03_PREFLIGHT_CATEGORIES="+",".join(cats))
+          PYPREFLIGHT
+            exit 1
+          fi
+          grep -Eq '^ARTBAZY_BROWSER_PREFLIGHT=PASS:886:120$' "$stage/browser-preflight.log"
+          grep -Fxq 'ARTBAZY_BROWSER_PREFLIGHT_IDLE=PASS' "$stage/browser-preflight.log"
+          grep -Fxq 'ARTBAZY_BROWSER_HTTP_TIMEOUT=TLS_SECURE:IDLE:CLOSED' "$stage/browser-preflight.log"
+          echo D03_BROWSER_PREFLIGHT_IDLE=PASS
+          echo D03_BROWSER_PREFLIGHT=PASS:886:120
+          # Only allowlisted, bounded technical progress may reach the public log.
+          python3 - "$stage/release.log" <<'PYPROGRESS' &
+          import pathlib,re,sys,time
+          main=pathlib.Path(sys.argv[1]); root=pathlib.Path("audit-runtime/release-quality")
+          known=set("native_regression source_typecheck host_typecheck_runtime compiled_graph_delivery projection source_links source_security delivery_initial links public_head discoverability public_security static_performance original_kernel firefox_journey accessibility_full responsive_full responsive_hosting delivery_final checkout_final".split())
+          phases=set("BOOTSTRAP MODULE_IMPORTED ARGS_VALIDATED PLAN_READY OUTPUT_READY ORIGIN_OPENING ORIGIN_PROVED MATRIX_STARTING MATRIX_COMPLETE BROWSER_CLOSED REPORT_WRITTEN".split())
+          names=set("Error TypeError ReferenceError SyntaxError RangeError AssertionError TimeoutError ProtocolError TargetCloseError AbortError SystemError AggregateError BrowserClosedError ConnectionClosedError UnsupportedOperation NONE OTHER".split())
+          codes=set("EACCES EADDRINUSE EAGAIN EBADF ECONNABORTED ECONNREFUSED ECONNRESET EHOSTUNREACH EINVAL EIO EMFILE ENETUNREACH ENFILE ENOBUFS ENOENT ENOMEM ENOSPC ENOTFOUND EPERM EPIPE EPROTO ERR_ASSERTION ERR_CHILD_PROCESS_STDIO_MAXBUFFER ERR_DLOPEN_FAILED ERR_HTTP ERR_HTTP2_GOAWAY_SESSION ERR_HTTP2_INVALID_SESSION ERR_HTTP2_STREAM_CANCEL ERR_HTTP_CONTENT_LENGTH_MISMATCH ERR_HTTP_HEADERS_SENT ERR_HTTP_INVALID_HEADER_VALUE ERR_HTTP_INVALID_STATUS_CODE ERR_HTTP_REQUEST_TIMEOUT ERR_HTTP_TRAILER_INVALID ERR_INVALID_ARG_TYPE ERR_INVALID_STATE ERR_MODULE_NOT_FOUND ERR_PACKAGE_PATH_NOT_EXPORTED ERR_REQUIRE_ESM ERR_SOCKET_ ERR_SOCKET_CLOSED ERR_SOCKET_CLOSED_BEFORE_CONNECTION ERR_SOCKET_CONNECTION_TIMEOUT ERR_SSL_ ERR_SSL_BAD_EXTENSION ERR_SSL_BAD_KEY_SHARE ERR_SSL_BAD_LEGACY_VERSION ERR_SSL_BAD_LENGTH ERR_SSL_BAD_RECORD_MAC ERR_SSL_BAD_RECORD_TYPE ERR_SSL_CA_KEY_TOO_SMALL ERR_SSL_CA_MD_TOO_WEAK ERR_SSL_CERTIFICATE_REQUIRED ERR_SSL_CERTIFICATE_VERIFY_FAILED ERR_SSL_DECRYPTION_FAILED_OR_BAD_RECORD_MAC ERR_SSL_DUPLICATE_EXTENSION ERR_SSL_EE_KEY_TOO_SMALL ERR_SSL_HTTP_REQUEST ERR_SSL_NO_SHARED_CIPHER ERR_SSL_NO_SUITABLE_SIGNATURE_ALGORITHM ERR_SSL_PACKET_LENGTH_TOO_LONG ERR_SSL_PEER_DID_NOT_RETURN_A_CERTIFICATE ERR_SSL_RECORD_LENGTH_MISMATCH ERR_SSL_SSLV3_ALERT_BAD_CERTIFICATE ERR_SSL_SSLV3_ALERT_HANDSHAKE_FAILURE ERR_SSL_TLSV13_ALERT_CERTIFICATE_REQUIRED ERR_SSL_TLSV1_ALERT_ACCESS_DENIED ERR_SSL_TLSV1_ALERT_CERTIFICATE_EXPIRED ERR_SSL_TLSV1_ALERT_CERTIFICATE_REVOKED ERR_SSL_TLSV1_ALERT_CERTIFICATE_UNKNOWN ERR_SSL_TLSV1_ALERT_DECODE_ERROR ERR_SSL_TLSV1_ALERT_INTERNAL_ERROR ERR_SSL_TLSV1_ALERT_PROTOCOL_VERSION ERR_SSL_TLSV1_ALERT_UNKNOWN_CA ERR_SSL_UNEXPECTED_EOF_WHILE_READING ERR_SSL_UNEXPECTED_MESSAGE ERR_SSL_UNEXPECTED_RECORD ERR_SSL_UNKNOWN_PROTOCOL ERR_SSL_UNSUPPORTED_PROTOCOL ERR_SSL_VERSION_TOO_LOW ERR_SSL_WRONG_VERSION_NUMBER ERR_STREAM_ ERR_STREAM_DESTROYED ERR_STREAM_PREMATURE_CLOSE ERR_STREAM_WRITE_AFTER_END ERR_TLS_ ERR_TLS_CERT_ALTNAME_INVALID ERR_TLS_CERT_SIGNATURE_ALGORITHM_UNSUPPORTED ERR_TLS_DH_PARAM_SIZE ERR_TLS_HANDSHAKE_TIMEOUT ERR_TLS_INVALID_CONTEXT ERR_UNKNOWN_FILE_EXTENSION ERR_UNSUPPORTED_DIR_IMPORT ERR_UNSUPPORTED_ESM_URL_SCHEME ERR_WORKER_INIT_FAILED ETIMEDOUT HPE_CLOSED_CONNECTION HPE_HEADER_OVERFLOW HPE_INVALID_CHUNK_SIZE HPE_INVALID_CONSTANT HPE_INVALID_EOF_STATE HPE_INVALID_HEADER_TOKEN HPE_INVALID_METHOD HPE_INVALID_TRANSFER_ENCODING HPE_INVALID_URL HPE_INVALID_VERSION HPE_UNEXPECTED_CONTENT_LENGTH NONE OTHER".split())
+          sources=set("ORIGIN_ACCEPT TLS_SECURE TLS_HANDSHAKE ORIGIN_SERVER PROXY_ACCEPT PROXY_DENIED_CONNECT PROXY_CANONICAL_CONNECT CONNECT_UPSTREAM PROXY_SERVER SOCKET_CLEANUP UNKNOWN".split())
+          categories=set("TLS_PROTOCOL HTTP_PROTOCOL STREAM_STATE SYSTEM_IO OTHER".split())
+          names_for={"accessibility":{"accessibility_full.log"},"responsive":{"responsive_full.log","responsive_hosting.log"}}
+          def marker(line,p):
+              m=re.fullmatch(r"ARTBAZY_RELEASE_GATE=([a-z_]+):(RUNNING|PASS|FAIL)",line)
+              if m and p==main and m[1] in known: return "D03_QUALITY_GATE="+m[1]+":"+m[2]
+              m=re.fullmatch(r"ARTBAZY_BROWSER_PROGRESS=(accessibility|responsive):([0-9]{1,5}):([0-9]{1,5}):([0-9]{1,5}):([0-9]{1,10})",line)
+              if m and p.name in names_for[m[1]]:
+                  done,total,failed,elapsed=map(int,m.groups()[1:])
+                  if 0<=failed<=done<=total<=20000 and elapsed<=21600000: return "D03_BROWSER_PROGRESS="+m[1]+":"+":".join(map(str,(done,total,failed,elapsed)))
+              m=re.fullmatch(r"ARTBAZY_BROWSER_HOSTING_PROGRESS=(core|extra):([0-9]{1,5}):([0-9]{1,5}):([0-9]{1,5}):([0-9]{1,10})",line)
+              if m and p.name=="responsive_hosting.log":
+                  done,total,failed,elapsed=map(int,m.groups()[1:])
+                  if 0<=failed<=done<=total<=7120 and elapsed<=21600000: return "D03_BROWSER_HOSTING_PROGRESS="+m[1]+":"+":".join(map(str,(done,total,failed,elapsed)))
+              m=re.fullmatch(r"ARTBAZY_BROWSER_STARTUP=(accessibility|responsive):([A-Z_]{1,40})",line)
+              if m and p.name in names_for[m[1]] and m[2] in phases: return "D03_BROWSER_PHASE="+m[1]+":"+m[2]
+              m=re.fullmatch(r"ARTBAZY_BROWSER_FAILURE=(accessibility|responsive):([A-Z_]{1,40}):([A-Za-z_]{1,40}):([A-Z_0-9]{1,70}):([A-Za-z_]{1,40}):([A-Z_0-9]{1,70})",line)
+              if m and p.name in names_for[m[1]] and m[2] in phases and m[3] in names and m[4] in codes and m[5] in names and m[6] in codes: return "D03_BROWSER_FAILURE_STAGE="+":".join(m.groups())
+              m=re.fullmatch(r"ARTBAZY_BROWSER_TRANSPORT_FAILURE=([A-Z_]{1,40}):([A-Z_]{1,40}):([A-Z_0-9]{1,70})",line)
+              if m and p!=main and m[1] in sources and m[2] in categories and m[3] in codes: return "D03_BROWSER_TRANSPORT_FAILURE="+":".join(m.groups())
+              m=re.fullmatch(r"ARTBAZY_BROWSER_HTTP_TIMEOUT=TLS_SECURE:(IDLE|PARTIAL|ACTIVE|UNKNOWN):(CLOSED|FATAL)",line)
+              if m and p!=main: return "D03_BROWSER_HTTP_TIMEOUT=TLS_SECURE:"+":".join(m.groups())
+          offsets={}; seen=set()
+          while True:
+              paths=[main]
+              for name in ("accessibility_full.log","responsive_full.log","responsive_hosting.log"):
+                  paths.extend(root.glob("run-*/"+name))
+              for p in paths:
+                  try:
+                      with p.open("rb") as f:
+                          if f.seek(0,2)<offsets.get(p,0): offsets[p]=0
+                          f.seek(offsets.get(p,0))
+                          while True:
+                              pos=f.tell(); raw=f.readline()
+                              if not raw.endswith(b"\n"):
+                                  offsets[p]=pos; break
+                              offsets[p]=f.tell()
+                              if len(raw)>250: continue
+                              try: line=raw.rstrip(b"\r\n").decode("ascii")
+                              except UnicodeError: continue
+                              safe=marker(line,p)
+                              if safe and safe not in seen and len(seen)<350:
+                                  seen.add(safe); print(safe,flush=True)
+                  except (OSError,ValueError): pass
+              time.sleep(10)
+          PYPROGRESS
+          progress_pid=$!
+          trap 'kill "$progress_pid" 2>/dev/null || true; wait "$progress_pid" 2>/dev/null || true' EXIT
+          if ! npm run release -- "$GITHUB_WORKSPACE/original-t3/packages/t3-core" "$GITHUB_WORKSPACE/original-t2" "$GITHUB_WORKSPACE/original-assistant" "$stage/platform-inputs.zip" "$stage/release-work" "$stage/artbazy-hosting.zip" --profile hosting-0.5.2 >"$stage/release.log" 2>&1; then
+            echo D03_RELEASE=FAIL
+            python3 - "$stage/release.log" <<'PYSAFE' || true
+          import re,json,sys
+          known=set("native_regression source_typecheck host_typecheck_runtime compiled_graph_delivery projection source_links source_security delivery_initial links public_head discoverability public_security static_performance original_kernel firefox_journey accessibility_full responsive_full responsive_hosting delivery_final checkout_final".split())
+          for line in open(sys.argv[1],encoding="utf-8",errors="replace"):
+              m=re.fullmatch(r"ARTBAZY_RELEASE_GATE=([a-z_]+):(RUNNING|PASS|FAIL)\s*",line)
+              if m and m[1] in known: print("D03_QUALITY_GATE="+m[1]+":"+m[2])
+              if line.startswith("ARTBAZY_GATE_DIAGNOSTIC="):
+                  try:
+                      x=json.loads(line.split("=",1)[1])
+                      if x.get("gate") in known:
+                          ex=x.get("exit")
+                          print("D03_QUALITY_DIAG="+x["gate"]+" EXIT="+str(ex if type(ex) is int and 0<=ex<=255 else "null")+" CODES="+str(len(x.get("codes",[])) if isinstance(x.get("codes"),list) else 0))
+                  except (ValueError,TypeError): pass
+              m=re.search(r"ARTBAZY_RELEASE_QUALITY_GATE_FAILED:([a-z_]+)",line)
+              if m and m[1] in known: print("D03_QUALITY_FAILED="+m[1])
+          PYSAFE
+            python3 - <<'PYBROWSER' || true
+          import json, pathlib, collections
+          root=pathlib.Path("audit-runtime/browser-quality")
+          codes={"ARTBAZY_BROWSER_AUDIT_HTTP_IDENTITY","ARTBAZY_BROWSER_AUDIT_HTML_IDENTITY","ARTBAZY_BROWSER_AUDIT_FINAL_URL","ARTBAZY_BROWSER_AUDIT_CANONICAL","ARTBAZY_BROWSER_AUDIT_ROBOTS","ARTBAZY_BROWSER_AUDIT_WORKSPACE_NOT_READY","TimeoutError","PAGE_ERROR"}
+          rules=set("link-in-text-block scrollable-region-focusable landmark-one-main region aria-allowed-attr aria-required-attr aria-required-children aria-required-parent aria-roles aria-valid-attr aria-valid-attr-value aria-hidden-focus aria-input-field-name aria-toggle-field-name aria-command-name aria-dialog-name aria-meter-name aria-progressbar-name aria-tooltip-name aria-treeitem-name aria-prohibited-attr aria-unsupported-attr button-name color-contrast document-title duplicate-id-aria empty-heading frame-title html-has-lang html-lang-valid image-alt input-button-name label link-name list listitem meta-viewport object-alt select-name tabindex table-duplicate-name td-headers-attr th-has-data-cells valid-lang video-caption".split())
+          for mode in ("accessibility","responsive"):
+              files=sorted(root.glob(mode+"-*"+"/"+mode+"-audit-report.json"),key=lambda x:x.stat().st_mtime)
+              if not files: continue
+              obj=json.loads(files[-1].read_text()); rows=obj.get("results",[])
+              if not isinstance(rows,list): continue
+              counts=collections.Counter(); samples=collections.defaultdict(list)
+              for i,x in enumerate(rows,1):
+                  if not isinstance(x,dict) or x.get("passed") is True: continue
+                  tags=set()
+                  err=x.get("error","")
+                  if isinstance(err,str): tags.update(c for c in codes if c in err)
+                  if x.get("executed") is not True and not tags: tags.add("NOT_EXECUTED_OTHER")
+                  for v in x.get("violations",[]):
+                      if isinstance(v,dict) and v.get("impact") in ("critical","serious"): tags.add("AXE_"+(v["id"] if v.get("id") in rules else "OTHER"))
+                  if isinstance(x.get("overflow"),(int,float)) and x["overflow"]>2: tags.add("OVERFLOW")
+                  if isinstance(x.get("mainCount"),int) and x["mainCount"]!=1: tags.add("MAIN_COUNT")
+                  if x.get("clippedOffenders"): tags.add("CLIPPED")
+                  if x.get("consoleErrors"): tags.add("CONSOLE")
+                  if not tags: tags.add("OTHER")
+                  v=x.get("viewport",{});w=v.get("width");h=v.get("height")
+                  if not (type(w) is int and 1<=w<=10000 and type(h) is int and 1<=h<=10000): w=h=0
+                  for tag in sorted(tags):
+                      counts[tag]+=1
+                      if len(samples[tag])<8:samples[tag].append((i,w,h))
+              print("D03_BROWSER_REPORT="+mode+" ROWS="+str(len(rows))+" FAILED="+str(sum(isinstance(x,dict) and x.get("passed") is not True for x in rows)))
+              for tag,n in sorted(counts.items()):
+                  print("D03_BROWSER_FAILURE="+mode+":"+tag+" COUNT="+str(n)+" SAMPLES="+",".join(str(i)+"/"+str(w)+"x"+str(h) for i,w,h in samples[tag]))
+          PYBROWSER
+            python3 - <<'PYAUDIT' || true
+          import pathlib,re
+          root=pathlib.Path("audit-runtime/release-quality")
+          patterns={
+              "MODULE_NOT_FOUND":r"(?:ERR_MODULE_NOT_FOUND|Cannot find module|Cannot find package|MODULE_NOT_FOUND)",
+              "ESM_RESOLUTION":r"(?:ERR_UNKNOWN_FILE_EXTENSION|ERR_PACKAGE_PATH_NOT_EXPORTED|ERR_REQUIRE_ESM|ERR_UNSUPPORTED_DIR_IMPORT)",
+              "IMPORT_SYNTAX":r"(?:SyntaxError|Unexpected token|Transform failed|does not provide an export)",
+              "CHROME_LAUNCH":r"(?:Failed to launch the browser process|Could not find Chrome|Browser was not found|No usable sandbox|Failed to launch browser)",
+              "CHROME_TARGET":r"(?:TargetCloseError|ProtocolError|Session closed|Browser disconnected|Target closed)",
+              "RESOURCE":r"(?:ENOMEM|ENOSPC|EMFILE|ENFILE|EAGAIN|heap out of memory|Killed|SIGKILL)",
+              "PERMISSION":r"(?:EACCES|EPERM|Permission denied)",
+              "NETWORK":r"(?:ECONNREFUSED|ECONNRESET|EADDRINUSE|ETIMEDOUT|ERR_CONNECTION|ERR_CERT)",
+              "TIMEOUT":r"(?:TimeoutError|Timeout exceeded|timed out)",
+              "TYPE":r"(?:TypeError|ReferenceError|RangeError)",
+              "ASSERTION":r"(?:AssertionError|ERR_ASSERTION)",
+              "MISSING_FILE":r"(?:ENOENT|no such file or directory)",
+              "WRAPPER":r"(?:ERR_CHILD_PROCESS|ELIFECYCLE|script.*exited with code)",
+              "OOM":r"(?:JavaScript heap out of memory|Allocation failed)",
+          }
+          for mode in ("accessibility","responsive"):
+              paths=list(root.glob("run-*/"+mode+"_full.log"))+(list(root.glob("run-*/responsive_hosting.log")) if mode=="responsive" else [])
+              if not paths:
+                  print("D03_AUDIT_LOG="+mode+":ABSENT")
+                  continue
+              p=max(paths,key=lambda x:x.stat().st_mtime)
+              raw=p.read_bytes()[-1000000:].decode("utf-8",errors="replace")
+              matched=[k for k,v in patterns.items() if re.search(v,raw,re.I)]
+              print("D03_AUDIT_LOG="+mode+":PRESENT:BYTES="+str(p.stat().st_size)+":CATEGORIES="+",".join(matched))
+              phases=set("BOOTSTRAP MODULE_IMPORTED ARGS_VALIDATED PLAN_READY OUTPUT_READY ORIGIN_OPENING ORIGIN_PROVED MATRIX_STARTING MATRIX_COMPLETE BROWSER_CLOSED REPORT_WRITTEN".split())
+              names=set("Error TypeError ReferenceError SyntaxError RangeError AssertionError TimeoutError ProtocolError TargetCloseError AbortError SystemError AggregateError BrowserClosedError ConnectionClosedError UnsupportedOperation NONE OTHER".split())
+              codes=set("EACCES EADDRINUSE EAGAIN EBADF ECONNABORTED ECONNREFUSED ECONNRESET EHOSTUNREACH EINVAL EIO EMFILE ENETUNREACH ENFILE ENOBUFS ENOENT ENOMEM ENOSPC ENOTFOUND EPERM EPIPE EPROTO ERR_ASSERTION ERR_CHILD_PROCESS_STDIO_MAXBUFFER ERR_DLOPEN_FAILED ERR_HTTP ERR_HTTP2_GOAWAY_SESSION ERR_HTTP2_INVALID_SESSION ERR_HTTP2_STREAM_CANCEL ERR_HTTP_CONTENT_LENGTH_MISMATCH ERR_HTTP_HEADERS_SENT ERR_HTTP_INVALID_HEADER_VALUE ERR_HTTP_INVALID_STATUS_CODE ERR_HTTP_REQUEST_TIMEOUT ERR_HTTP_TRAILER_INVALID ERR_INVALID_ARG_TYPE ERR_INVALID_STATE ERR_MODULE_NOT_FOUND ERR_PACKAGE_PATH_NOT_EXPORTED ERR_REQUIRE_ESM ERR_SOCKET_ ERR_SOCKET_CLOSED ERR_SOCKET_CLOSED_BEFORE_CONNECTION ERR_SOCKET_CONNECTION_TIMEOUT ERR_SSL_ ERR_SSL_BAD_EXTENSION ERR_SSL_BAD_KEY_SHARE ERR_SSL_BAD_LEGACY_VERSION ERR_SSL_BAD_LENGTH ERR_SSL_BAD_RECORD_MAC ERR_SSL_BAD_RECORD_TYPE ERR_SSL_CA_KEY_TOO_SMALL ERR_SSL_CA_MD_TOO_WEAK ERR_SSL_CERTIFICATE_REQUIRED ERR_SSL_CERTIFICATE_VERIFY_FAILED ERR_SSL_DECRYPTION_FAILED_OR_BAD_RECORD_MAC ERR_SSL_DUPLICATE_EXTENSION ERR_SSL_EE_KEY_TOO_SMALL ERR_SSL_HTTP_REQUEST ERR_SSL_NO_SHARED_CIPHER ERR_SSL_NO_SUITABLE_SIGNATURE_ALGORITHM ERR_SSL_PACKET_LENGTH_TOO_LONG ERR_SSL_PEER_DID_NOT_RETURN_A_CERTIFICATE ERR_SSL_RECORD_LENGTH_MISMATCH ERR_SSL_SSLV3_ALERT_BAD_CERTIFICATE ERR_SSL_SSLV3_ALERT_HANDSHAKE_FAILURE ERR_SSL_TLSV13_ALERT_CERTIFICATE_REQUIRED ERR_SSL_TLSV1_ALERT_ACCESS_DENIED ERR_SSL_TLSV1_ALERT_CERTIFICATE_EXPIRED ERR_SSL_TLSV1_ALERT_CERTIFICATE_REVOKED ERR_SSL_TLSV1_ALERT_CERTIFICATE_UNKNOWN ERR_SSL_TLSV1_ALERT_DECODE_ERROR ERR_SSL_TLSV1_ALERT_INTERNAL_ERROR ERR_SSL_TLSV1_ALERT_PROTOCOL_VERSION ERR_SSL_TLSV1_ALERT_UNKNOWN_CA ERR_SSL_UNEXPECTED_EOF_WHILE_READING ERR_SSL_UNEXPECTED_MESSAGE ERR_SSL_UNEXPECTED_RECORD ERR_SSL_UNKNOWN_PROTOCOL ERR_SSL_UNSUPPORTED_PROTOCOL ERR_SSL_VERSION_TOO_LOW ERR_SSL_WRONG_VERSION_NUMBER ERR_STREAM_ ERR_STREAM_DESTROYED ERR_STREAM_PREMATURE_CLOSE ERR_STREAM_WRITE_AFTER_END ERR_TLS_ ERR_TLS_CERT_ALTNAME_INVALID ERR_TLS_CERT_SIGNATURE_ALGORITHM_UNSUPPORTED ERR_TLS_DH_PARAM_SIZE ERR_TLS_HANDSHAKE_TIMEOUT ERR_TLS_INVALID_CONTEXT ERR_UNKNOWN_FILE_EXTENSION ERR_UNSUPPORTED_DIR_IMPORT ERR_UNSUPPORTED_ESM_URL_SCHEME ERR_WORKER_INIT_FAILED ETIMEDOUT HPE_CLOSED_CONNECTION HPE_HEADER_OVERFLOW HPE_INVALID_CHUNK_SIZE HPE_INVALID_CONSTANT HPE_INVALID_EOF_STATE HPE_INVALID_HEADER_TOKEN HPE_INVALID_METHOD HPE_INVALID_TRANSFER_ENCODING HPE_INVALID_URL HPE_INVALID_VERSION HPE_UNEXPECTED_CONTENT_LENGTH NONE OTHER".split())
+              sources=set("ORIGIN_ACCEPT TLS_SECURE TLS_HANDSHAKE ORIGIN_SERVER PROXY_ACCEPT PROXY_DENIED_CONNECT PROXY_CANONICAL_CONNECT CONNECT_UPSTREAM PROXY_SERVER SOCKET_CLEANUP UNKNOWN".split())
+              categories=set("TLS_PROTOCOL HTTP_PROTOCOL STREAM_STATE SYSTEM_IO OTHER".split())
+              for line in raw.splitlines():
+                  m=re.fullmatch(r"ARTBAZY_BROWSER_TRANSPORT_FAILURE=([A-Z_]{1,40}):([A-Z_]{1,40}):([A-Z_0-9]{1,70})",line)
+                  if m and m[1] in sources and m[2] in categories and m[3] in codes: print("D03_BROWSER_TRANSPORT_FAILURE="+":".join(m.groups()))
+                  m=re.fullmatch(r"ARTBAZY_BROWSER_HTTP_TIMEOUT=TLS_SECURE:(IDLE|PARTIAL|ACTIVE|UNKNOWN):(CLOSED|FATAL)",line)
+                  if m: print("D03_BROWSER_HTTP_TIMEOUT=TLS_SECURE:"+":".join(m.groups()))
+                  m=re.fullmatch(r"ARTBAZY_BROWSER_FAILURE=(accessibility|responsive):([A-Z_]{1,40}):([A-Za-z_]{1,40}):([A-Z_0-9]{1,70}):([A-Za-z_]{1,40}):([A-Z_0-9]{1,70})",line)
+                  if m and m[1]==mode and m[2] in phases and m[3] in names and m[4] in codes and m[5] in names and m[6] in codes:
+                      print("D03_BROWSER_FAILURE_STAGE="+":".join(m.groups()))
+          PYAUDIT
+            python3 - <<'PYNATIVE' || true
+          import pathlib,re
+          files=list(pathlib.Path("audit-runtime").rglob("native_regression.log"))
+          if files:
+              p=max(files,key=lambda x:x.stat().st_mtime)
+              s=p.read_text(encoding="utf-8",errors="replace")
+              failed=re.findall(r"(?m)^not ok ([0-9]{1,7})(?: |$)",s)
+              counts=re.findall(r"(?m)^# (tests|pass|fail|skipped) ([0-9]{1,7})$",s)
+              print("D03_NATIVE_SUMMARY="+" ".join(k+"="+v for k,v in counts[-4:])+" FAILED_ORDINALS="+",".join(failed[:20]))
+          PYNATIVE
+            grep -E "^ARTBAZY_BUILD_PHASE(_EXIT)?=[A-Z_]+:[A-Z0-9_:]+$|^ARTBAZY_KERNEL_PREFLIGHT_STAGE=[A-Z0-9_]+$" "$stage/release.log" | tail -35 || true
+            grep -Eo 'ARTBAZY_[A-Z0-9_]{3,100}|T3_[A-Z0-9_]{3,100}|T2_[A-Z0-9_]{3,100}|TS[0-9]{4}|ERR_[A-Z0-9_]{3,80}|SyntaxError|AssertionError|TypeError|ReferenceError' "$stage/release.log" | sort -u | tail -50 || true
+            exit 1
+          fi
+          python3 "$GITHUB_WORKSPACE/ci-control/tools/ci/d03-artbazy-hosting-052-91e6eb06-idletls-verify-zip.py" "$stage/artbazy-hosting.zip"
+          node --input-type=module - "$stage/artbazy-hosting.zip.release.json" <<'JS'
+          import {readFileSync} from 'node:fs';
+          const r=JSON.parse(readFileSync(process.argv[2],'utf8'));
+          if(r.status!=='ARTBAZY_ONE_DIST_PACKAGED_NOT_PRODUCT_ACCEPTED'||r.siteCommit!==process.env.SITE_PIN||r.siteTree!==process.env.SITE_TREE||r.platformVersion!=='0.4.4'||r.browserOffline!=='PASS_ORIGINAL_FIREFOX_JOURNEY'||r.persistence!=='PASS_ORIGINAL_FIREFOX_JOURNEY'||!r.qualityReceiptSha256)process.exit(1);
+          const a=r.browserCoverage?.accessibility,b=r.browserCoverage?.responsive;
+          if(r.qualityProfile!=='hosting-0.5.2'||r.qualityGates!==19||a?.routeCount!==890||a.expected!==890||a.executed!==890||a.observed!==890||b?.routeCount!==890||b.coreExpected!==2670||!Number.isSafeInteger(b.extraExpected)||b.extraExpected<0||b.extraExpected>4450||b.expected!==2670+b.extraExpected||b.executed!==b.expected||b.observed!==b.expected||b.fullPeriodicExpected!==7120||b.fullMatrixClaimed!==false)process.exit(1);
+          console.log('D03_HOSTING_COVERAGE=890:'+b.coreExpected+':'+b.extraExpected+':'+b.expected);
+          console.log('D03_RELEASE=PASS');
+          JS
+      - name: Encrypt verified hosting ZIP before any upload
+        shell: bash
+        env:
+          SOURCE_SHA: '91e6eb06a1876e866d4c8a41b48c8033e1217dce'
+          SOURCE_TREE: 'd530cb3f65d5ea2407c554f3c5812136421272b0'
+          RECIPIENT_SHA256: 'ab378dd79732ba8490878a144836ef692ac2b9128112aafe003c6aa85c328857'
+        run: |
+          set -eu
+          umask 077
+          out="$RUNNER_TEMP/d03-artbazy-safe-upload"
+          mkdir "$out"
+          plain="$RUNNER_TEMP/d03-journey/artbazy-hosting.zip"
+          cert="$GITHUB_WORKSPACE/ci-control/tools/ci/d03-artbazy-hosting-052-91e6eb06-idletls-recipient.pem"
+          cms="$out/artbazy-hosting.cms"
+          openssl cms -encrypt -binary -aes-256-gcm -in "$plain" -outform DER -out "$cms" -recip "$cert" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256 -keyopt rsa_mgf1_md:sha256
+          test -s "$cms"
+          python3 - "$plain" "$cms" "$out/receipt.json" <<'PYCODE'
+          from hashlib import sha256
+          from pathlib import Path
+          import json, os, sys
+          def identity(p):
+              f = Path(p)
+              return dict(bytes=f.stat().st_size, sha256=sha256(f.read_bytes()).hexdigest())
+          p,c,out = sys.argv[1:]
+          receipt = dict(schema="IWXA_D03_HOSTING_PROTECTED/1", site=os.environ["SOURCE_SHA"],
+                         tree=os.environ["SOURCE_TREE"], recipient_sha256=os.environ["RECIPIENT_SHA256"],
+                         run_id=os.environ["GITHUB_RUN_ID"], platform="0.4.4", deploy=False,
+                         archive=identity(p), encrypted=identity(c))
+          local=json.loads(Path(p+".release.json").read_text())
+          assert local["qualityProfile"]=="hosting-0.5.2"
+          a,b=local["browserCoverage"]["accessibility"],local["browserCoverage"]["responsive"]
+          assert a["executed"]==890 and b["coreExpected"]==2670 and b["executed"]==b["expected"]==2670+b["extraExpected"] and b["fullMatrixClaimed"] is False
+          receipt["quality_profile"]="hosting-0.5.2"
+          receipt["quality_gates"]=local["qualityGates"]
+          receipt["browser"]={"accessibility":a["executed"],"responsive_core":b["coreExpected"],"responsive_extra":b["extraExpected"],"responsive":b["executed"],"full_periodic_claimed":False}
+          receipt["quality_receipt_sha256"]=local["qualityReceiptSha256"]
+          Path(out).write_text(json.dumps(receipt, indent=2) + chr(10), encoding="utf-8")
+          PYCODE
+          rm -f "$plain"
+      - name: Retain only ciphertext and approved technical receipt
+        uses: actions/upload-artifact@v4
+        with:
+          name: d03-artbazy-hosting-052-91e6eb06-idletls-encrypted
+          path: |
+            ${{ runner.temp }}/d03-artbazy-safe-upload/artbazy-hosting.cms
+            ${{ runner.temp }}/d03-artbazy-safe-upload/receipt.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+      - name: Remove private code, dist, profiles, packages and logs
+        if: always()
+        shell: bash
+        run: rm -rf -- "$GITHUB_WORKSPACE/private-site" "$GITHUB_WORKSPACE/original-t3" "$GITHUB_WORKSPACE/original-assistant" "$GITHUB_WORKSPACE/original-t2" "$RUNNER_TEMP/d03-journey" "$RUNNER_TEMP/d03-artbazy-safe-upload"
