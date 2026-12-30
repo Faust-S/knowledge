@@ -1,0 +1,318 @@
+name: D05 Cehovod 0.4.2 protected hosting delivery
+on:
+  push:
+    branches:
+      - 'ci/once/d05-cehovod-hosting-042-277b2ff7/*'
+    paths:
+      - '.github/ci-requests/d05-cehovod-hosting-042-277b2ff7.json'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: d05-cehovod-hosting-042-277b2ff7
+  cancel-in-progress: false
+jobs:
+  platform:
+    if: ${{ github.event.created == false && github.event.deleted == false && github.event.forced == false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    env:
+      PUPPETEER_EXECUTABLE_PATH: /usr/bin/google-chrome
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Validate deliberate immutable request
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-cehovod-hosting-042-277b2ff7 --profile cehovod-hosting-t3-044 --revision site=277b2ff73476dc69c74b854f5202488643c0590f --revision tree=d67cace7fae8dafcd89a93a18c6dd85416960cba --revision subject=fb6d9fe14418dfaf04aa77200c8eb0952379abaa --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+      - name: Verify recipient before private checkout
+        shell: bash
+        run: |
+          set -eu
+          cert=tools/ci/d05-cehovod-hosting-042-277b2ff7-recipient.pem
+          test -s "$cert"
+          openssl x509 -in "$cert" -noout -checkend 0 >/dev/null
+          test "$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d : | tr A-F a-f)" = 78afb9b06199e103679b26ffd040de956f3f5212c82de6db425849b0f02493d4
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/cehovod.ru
+          ref: 277b2ff73476dc69c74b854f5202488643c0590f
+          path: site
+          fetch-depth: 256
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: c9d83058f0b84f150379038819f3db7c680ce537
+          path: assistant
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+          path: one-core
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Verify exact owner archive and unpack only public platform inputs
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/Faust-S/knowledge/actions/runs/48812869587 --jq .conclusion | grep -qx success
+          mkdir -p "$RUNNER_TEMP/d05-041-public"
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" -o "$RUNNER_TEMP/d05-042-platform-owner.zip" https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/16537559858/zip
+          printf '%s  %s\n' '3d452d512611c5f2c50cfac2903cba8dd6f5a8986c4c22753fa1ce36803c5a3a' "$RUNNER_TEMP/d05-042-platform-owner.zip" | sha256sum --check --status
+          unzip -q "$RUNNER_TEMP/d05-042-platform-owner.zip" -d "$RUNNER_TEMP/d05-041-public"
+          rm -f "$RUNNER_TEMP/d05-042-platform-owner.zip"
+          node -e 'const a=require(process.argv[1]);if(a.version!=="0.4.4"||a.sourceCommit!=="100dcb40bfb95fbdd495a6b91c92dbc379e6e035"||a.qualificationRun!==48812869587||a.archiveSha256!=="9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb"||a.manifestSha256!=="59960c6aed47a6aebbb55c9958c7282b70a7e13213a86c1ee715ea9ae37097c6"||a.privateDomainIncluded!==false||a.modelWeightsIncluded!==false||a.originalKernelReleaseAccepted!==true)process.exit(1)' "$RUNNER_TEMP/d05-041-public/candidate-receipt.json"
+          echo D05_T3_044_ORIGINAL_RECEIPT=PASS
+          echo D05_T3_044_OUTER_ARCHIVE=PASS
+      - name: Verify immutable sources and explicitly import the original platform
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '277b2ff73476dc69c74b854f5202488643c0590f'
+          test "$(git rev-parse 'HEAD^{tree}')" = 'd67cace7fae8dafcd89a93a18c6dd85416960cba'
+          test "$(node -p "require('./runtime/t3-platform/0.4.4/domain-skills.json').sourceCommit")" = 'fb6d9fe14418dfaf04aa77200c8eb0952379abaa'
+          echo D05_T3_044_EXACT_SOURCE_AND_SUBJECT_PIN=PASS
+          test "$(git hash-object package-lock.json)" = 'd3bb887280724c8bd9566e6cb4690e24b9b829c2'
+          test "$(git -C ../one-core rev-parse HEAD)" = '100dcb40bfb95fbdd495a6b91c92dbc379e6e035'
+          test "$(git -C ../one-core rev-parse HEAD:packages/t3-core)" = 'a1ea4a5939b409572f8c5c6b4410031728e70665'
+          test "$(git -C ../one-core rev-parse HEAD^{tree})" = '6e6ab36a94bfe71fe4104573b7034e85127cc76d'
+          test "$(git -C ../assistant rev-parse HEAD)" = 'c9d83058f0b84f150379038819f3db7c680ce537'
+          (cd "$RUNNER_TEMP/d05-041-public" && sha256sum --check --status SHA256SUMS.txt)
+          echo '9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb  '"$RUNNER_TEMP/d05-041-public/platform-inputs.zip" | sha256sum --check --status
+          node scripts/t3-platform-inputs.mjs import "$RUNNER_TEMP/d05-041-public/platform-inputs.zip"
+          node --test scripts/t3-platform-release-pin.test.mjs scripts/prepare-cehovod-host-build.test.mjs scripts/lib/node-ssr-process.test.mjs scripts/build-default-t3.test.mjs >"$RUNNER_TEMP/d05-042-pretests.log" 2>&1 || { echo D05_042_PRETESTS_FAIL; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d05-042-pretests.log"
+          echo D05_042_PLATFORM_IMPORT_PASS
+      - name: Install the unchanged site lock and normalize the existing source
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund >"$RUNNER_TEMP/d05-042-install.log" 2>&1 || { echo D05_042_SITE_INSTALL_FAIL; exit 1; }
+          echo D05_SOURCE_FORMAT_UNCHANGED=PASS
+          npm run prepare:static >"$RUNNER_TEMP/d05-042-generate.log" 2>&1 || { echo D05_042_GENERATE_FAIL; exit 1; }
+          VITE_CEHOVOD_T3_BUILD=1 IWXA_CEHOVOD_HOST_ORIGIN=https://cehovod.ru node node_modules/vite/bin/vite.js build >"$RUNNER_TEMP/d05-042-router.log" 2>&1 || { echo D05_042_ROUTER_FAIL; exit 1; }
+          if ! npm run typecheck >"$RUNNER_TEMP/d05-042-types.log" 2>&1; then
+            echo D05_042_TYPECHECK_FAIL
+            grep -Eo 'TS[0-9]{4,6}' "$RUNNER_TEMP/d05-042-types.log" | sort | uniq -c | head -30 || true
+            exit 1
+          fi
+          npm run verify:t3-skills >"$RUNNER_TEMP/d05-042-skills.log" 2>&1 || { echo D05_042_SKILLS_FAIL; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d05-042-skills.log" || true
+          git diff --check
+          test "$(git hash-object package-lock.json)" = 'd3bb887280724c8bd9566e6cb4690e24b9b829c2'
+          git diff --exit-code --quiet
+          test "$(git rev-parse HEAD)" = '277b2ff73476dc69c74b854f5202488643c0590f'
+          echo D05_042_SITE_SOURCE_PASS
+      - name: First-order source regressions
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check scripts/check-first-order-publication.mjs
+          node --test scripts/lib/first-order-navigation.test.mjs > "$RUNNER_TEMP/d05-042-p0-navigation-tests.log" 2>&1 || { echo D05_P0_NAVIGATION_TEST_FAIL; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d05-042-p0-navigation-tests.log"
+          node --test scripts/lib/first-order-receipt.test.mjs > "$RUNNER_TEMP/d05-042-p0-receipt-tests.log" 2>&1 || { echo D05_P0_RECEIPT_TEST_FAIL; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d05-042-p0-receipt-tests.log"
+          report="$RUNNER_TEMP/d05-042-p0-tests.json"
+          code=0
+          npx --no-install vitest run src/host/workspace-overview.test.ts src/host/create-personal-workspace.test.ts src/host/CehovodHostApp.ui-regression.test.ts src/host/draft-kernel-handoff.test.ts --reporter=json --outputFile="$report" >"$RUNNER_TEMP/d05-042-p0-tests.log" 2>&1 || code=$?
+          REPORT="$report" node --input-type=module <<'JS'
+          import fs from "node:fs";
+          const r=JSON.parse(fs.readFileSync(process.env.REPORT,"utf8"));
+          console.log("D05_P0_SOURCE_COUNTS",JSON.stringify({total:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,pending:r.numPendingTests}));
+          JS
+          test "$code" = 0
+          echo D05_P0_SOURCE_PASS
+      - name: Prepare the one original Host and retain exact inputs
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/d05-042-host.log"
+          code=0
+          (rm -rf dist .native-build && npm run prepare:t3-host -- "$GITHUB_WORKSPACE/one-core/packages/t3-core" "$RUNNER_TEMP/d05-042-host" "$RUNNER_TEMP/d05-041-public/platform-inputs.zip" "$GITHUB_WORKSPACE/assistant" https://cehovod.ru && npm run retain:t3-inputs -- "$RUNNER_TEMP/d05-042-host" "$RUNNER_TEMP/d05-041-public/platform-inputs.zip") >"$log" 2>&1 || code=$?
+          grep -E '^CEHOVOD_T3_HOST_PHASE_[A-Z0-9_]+$|^\{"status":"CEHOVOD_T3_(HOST_SOURCE_BUILT|LOCAL_INPUTS_RETAINED)"' "$log" | tail -35 || true
+          if [ "$code" -ne 0 ]; then
+            grep -Eo 'CEHOVOD_[A-Z0-9_]{3,120}|IWXA_[A-Z0-9_]{3,120}|TS[0-9]{4,6}|ERR_[A-Z0-9_]+' "$log" | sort -u | head -40 || true
+            echo D05_042_HOST_FAIL
+            exit "$code"
+          fi
+          git diff --exit-code --quiet
+          grep -qx CEHOVOD_T3_044_ORIGINAL_EXCHANGE_PRESERVED "$log"
+          echo CEHOVOD_T3_044_ORIGINAL_EXCHANGE_PRESERVED=PASS
+          echo D05_042_HOST_PASS
+      - name: Build and verify the single production dist without external network
+        id: publication_dist
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/d05-042-dist.log"
+          code=0
+          sudo unshare --net -- bash -ceu '
+            ip link set lo up
+            test "$(ip -o link show | wc -l)" -eq 1
+            test -z "$(ip route show default)"
+            test -z "$(ip -6 route show default)"
+            echo D05_BUILD_NETWORK_LOOPBACK_ONLY=PASS
+            exec runuser -u "$1" -- env -i HOME="$2" PATH="$3" TMPDIR="$4" USER="$1" LOGNAME="$1" PUPPETEER_EXECUTABLE_PATH="$5" PUPPETEER_SKIP_DOWNLOAD=true npm_config_offline=true CI=true bash -ceu "npm run build && npm run verify:product:t3 -- --production"
+          ' bash "$(id -un)" "$HOME" "$PATH" "$RUNNER_TEMP" "$PUPPETEER_EXECUTABLE_PATH" >"$log" 2>&1 || code=$?
+          grep -Fx 'D05_BUILD_NETWORK_LOOPBACK_ONLY=PASS' "$log" || true
+          grep -E '^\{"files":[0-9]+,' "$log" | grep -E 'LOCAL_T3_DIST_BUILT_NOT_PRODUCT_ACCEPTED|CEHOVOD_T3_DIST_VERIFIED_NOT_PRODUCT_ACCEPTED' | tail -5 || true
+          if [ "$code" -ne 0 ]; then
+            grep -Eo 'CEHOVOD_[A-Z0-9_]{3,120}|IWXA_[A-Z0-9_]{3,120}|TS[0-9]{4,6}|ERR_[A-Z0-9_]+' "$log" | sort -u | head -40 || true
+            echo D05_042_DIST_FAIL
+            exit "$code"
+          fi
+          git diff --exit-code --quiet
+          echo D05_042_DIST_PASS
+      - name: Exact publication first-order engineering regression in an isolated network
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/d05-042-p0-browser.log"
+          code=0
+          sudo unshare --net -- bash -ceu '
+            ip link set lo up
+            test "$(ip -o link show | wc -l)" -eq 1
+            test -z "$(ip route show default)"
+            test -z "$(ip -6 route show default)"
+            exec runuser -u "$1" -- env -i HOME="$2" PATH="$3" TMPDIR="$4" USER="$1" LOGNAME="$1" PUPPETEER_EXECUTABLE_PATH="$5" CI=true D05_PUBLICATION_CONTINUITY=1 node --import tsx scripts/check-first-order-publication.mjs
+          ' bash "$(id -un)" "$HOME" "$PATH" "$RUNNER_TEMP" "$PUPPETEER_EXECUTABLE_PATH" >"$log" 2>&1 || code=$?
+          grep -E '^D05_P0_[A-Z0-9_]+(=([A-Z0-9_]+))?$' "$log" || true
+          grep -E '^D05_P0_NAVIGATION \{"phase":"[A-Z_]+","status":(null|[0-9]{3}),"documentMatches":(true|false),"responseMatches":(true|false),"sameDocument":(true|false),"documentReady":(true|false),"revalidated":(true|false),"accepted":(true|false)\}$' "$log" || true
+          grep -E '^D05_P0_RECEIPT_DIAGNOSTIC \{"mode":"(DIRECT|CATALOG)","receiptParsed":(true|false),"matchedEvents":[0-9]+,"exactReceipt":(true|false)\}$' "$log" || true
+          grep -E '^D05_P0_FAILURE \{"phase":"[A-Z_]+","kind":"[A-Za-z0-9_]+","location":(null|"[0-9]+:[0-9]+")\}$' "$log" || true
+          if [ "$code" -ne 0 ]; then
+            grep -Eo 'CEHOVOD_[A-Z0-9_]{3,120}|IWXA_[A-Z0-9_]{3,120}|ERR_[A-Z0-9_]+|TimeoutError|AssertionError|TypeError|PUBLICATION_[A-Z_]+|FRESH_[A-Z_]+|SAVED_[A-Z_]+|COLD_[A-Z_]+' "$log" | sort -u | head -40 || true
+            echo D05_P0_PUBLICATION_FAIL
+            exit "$code"
+          fi
+          grep -qx D05_P0_EXACT_EXPORT_SCOPE_PASS "$log"
+          grep -qx D05_P0_DIRECT_IMPORT_PASS "$log"
+          echo D05_P0_PUBLICATION_PASS
+      - name: Full production module regression on the same source
+        if: ${{ always() && steps.publication_dist.outcome == 'success' }}
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/d05-042-full-regression.json"
+          code=0
+          npm test -- --reporter=json --outputFile="$report" >"$RUNNER_TEMP/d05-042-full-regression.log" 2>&1 || code=$?
+          if [ ! -f "$report" ]; then
+            echo D05_042_FULL_REGRESSION_REPORT_MISSING
+            exit 1
+          fi
+          REPORT="$report" node --input-type=module <<'JS'
+          import fs from "node:fs";
+          const r=JSON.parse(fs.readFileSync(process.env.REPORT,"utf8"));
+          console.log("D05_042_FULL_REGRESSION_COUNTS",JSON.stringify({total:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,pending:r.numPendingTests}));
+          if(!Number.isSafeInteger(r.numTotalTests)||r.numTotalTests<=0||r.numFailedTests!==0||r.numPassedTests+r.numPendingTests!==r.numTotalTests) process.exit(1);
+          JS
+          test "$code" = 0
+          git diff --exit-code --quiet
+          echo D05_042_FULL_REGRESSION_PASS
+      - name: Verify and package exact hosting tree
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          node scripts/verify-cehovod-t3-product.mjs --production >"$RUNNER_TEMP/d05-042-final-verify.log" 2>&1 || { echo D05_042_FINAL_VERIFY_FAIL; exit 1; }
+          python3 - <<'PY' >"$RUNNER_TEMP/d05-042-package.log" 2>&1
+          import hashlib, json, os, pathlib, zipfile, struct
+          def need(ok, code):
+              if not ok: raise ValueError(code)
+          def digest(data): return hashlib.sha256(data).hexdigest()
+          root=pathlib.Path("dist").resolve()
+          receipt=json.loads(pathlib.Path("docs/product/guide-model-47902739362.receipt.json").read_text())
+          need(receipt["actualInference"] is True and receipt["semanticAcceptance"] is False, "MODEL_RECEIPT")
+          m=json.loads((root/"t3-offline-manifest.json").read_text())
+          need(m["domain_origin"]=="https://cehovod.ru" and m["complete_static_tree"] is True, "CANONICAL_OFFLINE_MANIFEST")
+          files=[]
+          for p in sorted(root.rglob("*")):
+              need(not p.is_symlink(), "SYMLINK")
+              if p.is_dir(): continue
+              need(p.is_file(), "NON_REGULAR_FILE")
+              name=p.relative_to(root).as_posix()
+              need(not any(part in (".git","node_modules",".native-build") for part in pathlib.PurePosixPath(name).parts), "NON_HOSTING_FILE")
+              files.append((name,p))
+          names={name for name,p in files}
+          need(len(names)==len(files) and {"index.html",".htaccess","workspace/index.html","instrukcii/index.html","t3-offline-manifest.json"}.issubset(names), "HOSTING_ROOT")
+          guides=[n for n in names if n.startswith("guides/") and n.endswith(".png")]
+          need(len(guides)==298, "GUIDE_COUNT")
+          for row in receipt["images"]:
+              data=(root/"guides"/(row["key"]+".png")).read_bytes()
+              need(len(data)==row["bytes"] and digest(data)==row["sha256"],"GUIDE_BYTES")
+              need(struct.unpack(">II",data[16:24])==(row["width"],row["height"]),"GUIDE_DIMENSIONS")
+          output=pathlib.Path(os.environ["RUNNER_TEMP"])/"d05-042-hosting.zip"
+          with zipfile.ZipFile(output,"x",compression=zipfile.ZIP_DEFLATED,compresslevel=6,allowZip64=True) as z:
+              for name,p in files: z.write(p,name)
+          with zipfile.ZipFile(output) as z:
+              need(set(z.namelist())==names and len(z.namelist())==len(files),"ZIP_MEMBERS")
+              need(z.testzip() is None,"ZIP_CRC")
+              for name,p in files:
+                  with z.open(name) as f: packed=hashlib.file_digest(f,"sha256").hexdigest()
+                  with p.open("rb") as f: original=hashlib.file_digest(f,"sha256").hexdigest()
+                  need(packed==original,"ZIP_FILE_HASH")
+          with output.open("rb") as f: archive_hash=hashlib.file_digest(f,"sha256").hexdigest()
+          print("D05_042_HOSTING_ZIP",json.dumps({"files":len(files),"images":298,"guides":50,"bytes":output.stat().st_size,"sha256":archive_hash,"site":"277b2ff73476dc69c74b854f5202488643c0590f","semanticAcceptance":False},separators=(",",":")))
+          PY
+          grep -E '^D05_042_HOSTING_ZIP \{"files":[0-9]+,"images":298,"guides":50,"bytes":[0-9]+,"sha256":"[a-f0-9]{64}","site":"277b2ff73476dc69c74b854f5202488643c0590f","semanticAcceptance":false\}$' "$RUNNER_TEMP/d05-042-package.log"
+      - name: Encrypt verified hosting ZIP before any upload
+        shell: bash
+        env:
+          SOURCE_SHA: '277b2ff73476dc69c74b854f5202488643c0590f'
+          SOURCE_TREE: 'd67cace7fae8dafcd89a93a18c6dd85416960cba'
+          RECIPIENT_SHA256: '78afb9b06199e103679b26ffd040de956f3f5212c82de6db425849b0f02493d4'
+        run: |
+          set -eu
+          umask 077
+          out="$RUNNER_TEMP/d05-042-safe-upload"
+          mkdir "$out"
+          plain="$RUNNER_TEMP/d05-042-hosting.zip"
+          cert="$GITHUB_WORKSPACE/tools/ci/d05-cehovod-hosting-042-277b2ff7-recipient.pem"
+          cms="$out/cehovod-hosting.cms"
+          openssl cms -encrypt -binary -aes-256-gcm -in "$plain" -outform DER -out "$cms" -recip "$cert" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256 -keyopt rsa_mgf1_md:sha256
+          test -s "$cms"
+          python3 - "$plain" "$cms" "$out/receipt.json" <<'PYCODE'
+          from hashlib import sha256
+          from pathlib import Path
+          import json, os, sys
+          def identity(p):
+              f = Path(p)
+              return dict(bytes=f.stat().st_size, sha256=sha256(f.read_bytes()).hexdigest())
+          p,c,out = sys.argv[1:]
+          receipt = dict(schema="IWXA_D05_HOSTING_PROTECTED/1", site=os.environ["SOURCE_SHA"],
+                         tree=os.environ["SOURCE_TREE"], recipient_sha256=os.environ["RECIPIENT_SHA256"],
+                         run_id=os.environ["GITHUB_RUN_ID"], platform="0.4.4", deploy=False,
+                         archive=identity(p), encrypted=identity(c))
+          Path(out).write_text(json.dumps(receipt, indent=2) + chr(10), encoding="utf-8")
+          PYCODE
+          rm -f "$plain"
+      - name: Retain only ciphertext and approved technical receipt
+        uses: actions/upload-artifact@v4
+        with:
+          name: d05-cehovod-hosting-042-277b2ff7-encrypted
+          path: |
+            ${{ runner.temp }}/d05-042-safe-upload/cehovod-hosting.cms
+            ${{ runner.temp }}/d05-042-safe-upload/receipt.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+      - name: Destroy all private data and logs
+        if: always()
+        run: rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/one-core" "$RUNNER_TEMP"/d05-042-* "$RUNNER_TEMP/d05-041-public"
