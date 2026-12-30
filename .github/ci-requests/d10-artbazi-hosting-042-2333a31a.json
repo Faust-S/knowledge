@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d10-artbazi-hosting-042-2333a31a",
+  "profile": "artbazi-hosting-t3-044",
+  "prepared_sha": "db367e134028485c858dba302ecb61411f2d55c9",
+  "revisions": {
+    "site": "2333a31aff3a85644a2958a7a1c96ab0dbc02adb",
+    "tree": "5f02d5b2b750c08277a836661c0d62bfb8c1050b",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035"
+  }
+}
