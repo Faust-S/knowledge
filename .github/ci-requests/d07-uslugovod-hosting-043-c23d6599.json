@@ -1,0 +1,13 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d07-uslugovod-hosting-043-c23d6599",
+  "profile": "uslugovod-hosting-t3-044",
+  "prepared_sha": "2ac0ef51d8ffd46c7fd0a085e2305ab4781d4bdd",
+  "revisions": {
+    "site": "c23d659938ea0abc50026c40827797e9349bb4f1",
+    "tree": "7bdb275b3705ffc0f6243826ca7ee51d3fa48ead",
+    "domain": "5ff402ef993d72f5765950994c1cce0e45f3461b",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
