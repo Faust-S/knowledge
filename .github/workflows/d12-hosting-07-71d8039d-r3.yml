@@ -1,0 +1,183 @@
+name: D12 IWXA 0.7 protected hosting delivery
+on:
+  push:
+    branches: ['ci/once/d12-hosting-07-71d8039d-r3/**']
+    paths: ['.github/ci-requests/d12-hosting-07-71d8039d-r3.json']
+permissions:
+  contents: read
+jobs:
+  site:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      SITE_PIN: 71d8039dae6702da180e55111367120814ad0727
+      SITE_TREE: 6b6f55621d8c567db897d4cfe9dcf473891f6fed
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          fetch-depth: 2
+          persist-credentials: false
+          show-progress: false
+      - name: Exact one-shot request and recipient
+        working-directory: harness
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d12-hosting-07-71d8039d-r3 --profile d12-hosting-encrypted-delivery --revision site=71d8039dae6702da180e55111367120814ad0727 --revision tree=6b6f55621d8c567db897d4cfe9dcf473891f6fed
+          cert=tools/ci/d12-hosting-07-71d8039d-r3-recipient.pem
+          test -s "$cert"
+          openssl x509 -in "$cert" -noout -checkend 0 >/dev/null
+          test "$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d : | tr A-F a-f)" = 5a2d173ecd9bb786461dc4402a041c1575b096a7864e0e5f0822d50bf3c58fe7
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-ru-1
+          ref: 71d8039dae6702da180e55111367120814ad0727
+          token: ${{ secrets.DOMEN }}
+          path: site
+          persist-credentials: false
+          show-progress: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.2'
+      - name: Exact source and locked dependency preflight
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d12-private"
+          mkdir -p "$stage"
+          test "$(git rev-parse HEAD)" = "$SITE_PIN"
+          test "$(git rev-parse HEAD^{tree})" = "$SITE_TREE"
+          test "$(git hash-object bun.lock)" = 65e57a300c41959d5f20abfa4033e646a6353bb7
+          test "$(git hash-object package.json)" = 417761db134aaf609e9e974efd7e308d516ebd6a
+          test "$(git hash-object scripts/build-hosting-fast.mjs)" = d02ad4d6c6798b4aafbfc8c6887c5c576fbab6d8
+          test "$(git hash-object scripts/prerender-hosting-fast.mjs)" = 9b516c19c86fd100f3b9b87427a3b03c922f85e3
+          test "$(git hash-object scripts/package-hosting.mjs)" = 238737f4b0a0bb4bfe48d1046f6c60ae3acd6f3a
+          test "$(git hash-object public/sitemap.xml)" = c34b1e4c1456eac93874df7aab2276d79c290252
+          test "$(git hash-object public/llms-full.txt)" = 6f7d599ee3486d892f70bc37d9e065b85346bd02
+          test "$(git hash-object translation/runtime-coverage.json)" = 4cb731568a18c4d7ce47243b56678d3eda9274d3
+          test "$(git hash-object scripts/route-separators.mjs)" = faf9014e065b7d4c6081039ffa06926628a06736
+          echo D12_SOURCE=PASS
+          if ! bun install --frozen-lockfile >"$stage/install.log" 2>&1; then echo D12_INSTALL=FAIL; exit 1; fi
+          echo D12_INSTALL=PASS
+          test "$(git hash-object bun.lock)" = 65e57a300c41959d5f20abfa4033e646a6353bb7
+          if ! npm run check:types >"$stage/types.log" 2>&1; then echo D12_TYPES=FAIL; exit 1; fi
+          echo D12_TYPES=PASS
+          if ! node --import tsx --test scripts/check-tools-directory-ru.test.ts scripts/check-tools-directory-search.test.ts >"$stage/tools.log" 2>&1; then echo D12_TOOLS_TEST=FAIL; exit 1; fi
+          echo D12_TOOLS_TEST=PASS
+      - name: Build original site once with canonical hosting owner
+        working-directory: site
+        shell: bash
+        env:
+          IWXA_HOSTING_RELEASE_DIR: ${{ runner.temp }}/d12-private/clear
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d12-private"
+          if ! npm run hosting:release >"$stage/build.log" 2>&1; then echo D12_HOSTING_BUILD=FAIL; exit 1; fi
+          echo D12_HOSTING_BUILD=PASS
+          test -s "$IWXA_HOSTING_RELEASE_DIR/IWXA-site-hosting-${SITE_PIN:0:12}.zip"
+          # Owner package already executes check-links + check-htaccess; do not repeat.
+          for gate in llms routes hosting-clean no-localhost; do
+            if ! npm run "check:$gate" >"$stage/check-$gate.log" 2>&1; then echo "D12_GATE=$gate:FAIL"; exit 1; fi
+            echo "D12_GATE=$gate:PASS"
+          done
+      - name: Exact archive verification before diagnostics
+        shell: bash
+        working-directory: site
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d12-private"
+          zip="$stage/clear/IWXA-site-hosting-${SITE_PIN:0:12}.zip"
+          if ! python3 "$GITHUB_WORKSPACE/harness/tools/ci/d12-hosting-07-71d8039d-r3-verify-zip.py" "$zip" --routes 3040 --dist "$PWD/dist-static" >"$stage/zip.json" 2>"$stage/zip.log"; then
+            echo D12_ZIP=FAIL
+            python3 - "$stage/zip.log" <<'PYZ'
+          import re,sys,pathlib
+          allowed=set("DUPLICATE ROOT ZIP64 PATH PRIVATE SYMLINK_OR_PREVIEW ENTRY SITEMAP ORIGIN SITEMAP_HREFLANG SITEMAP_LANGUAGE ROUTE_COUNT LOCALE_COUNT RECIPROCAL_HREFLANG GEO ROBOTS_HEADER ROBOTS MISSING_ROUTE EMPTY_ROUTE HTML HEAD CANONICAL ALTERNATES STANDALONE_NOINDEX TOOLS_TABS TOOLS_REMOVED TOOLS_FEATURED_BALANCE DIST_SYMLINK DIST_MEMBERS DIST_SIZE DIST_BYTES CRC DUPLICATE_HREFLANG".split())
+          for line in pathlib.Path(sys.argv[1]).read_text(errors="replace").splitlines():
+              m=re.fullmatch(r"ValueError: D12_ZIP_([A-Z0-9_]+)",line)
+              if m and m[1] in allowed: print("D12_ZIP_FAILURE="+m[1])
+          PYZ
+            exit 1
+          fi
+          echo D12_ZIP=PASS
+          test "$(git rev-parse HEAD)" = "$SITE_PIN"
+          test "$(git rev-parse HEAD^{tree})" = "$SITE_TREE"
+          test "$(git hash-object public/sitemap.xml)" = c34b1e4c1456eac93874df7aab2276d79c290252
+          test "$(git hash-object public/llms-full.txt)" = 6f7d599ee3486d892f70bc37d9e065b85346bd02
+      - name: Encrypt verified ordinary ZIP before upload
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d12-private"
+          out="$RUNNER_TEMP/d12-safe-upload"
+          mkdir -p "$out"
+          plain="$stage/clear/IWXA-site-hosting-${SITE_PIN:0:12}.zip"
+          cert="$GITHUB_WORKSPACE/harness/tools/ci/d12-hosting-07-71d8039d-r3-recipient.pem"
+          cms="$out/iwxa-hosting.cms"
+          if ! openssl cms -encrypt -binary -aes-256-gcm -in "$plain" -outform DER -out "$cms" -recip "$cert" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256 -keyopt rsa_mgf1_md:sha256 >"$stage/encrypt.log" 2>&1; then echo D12_ENCRYPTION=FAIL; exit 1; fi
+          python3 - "$plain" "$cms" "$stage/zip.json" "$out/receipt.json" <<'PY'
+          import os,sys,pathlib,json,hashlib,re
+          plain,cms,ver,out=map(pathlib.Path,sys.argv[1:])
+          def digest(path):
+              with path.open("rb") as f:return hashlib.file_digest(f,"sha256").hexdigest()
+          v=json.loads(ver.read_text())
+          assert v["archive_sha256"]==digest(plain) and v["archive_size_bytes"]==plain.stat().st_size and v["routes"]==3040 and v["files"]>3040
+          assert set(v["locale_counts"])=={"","en","zh-hans","es","ar","fr","de","pt"} and set(v["locale_counts"].values())=={380}
+          assert v["tools_home_featured_per_locale"]==22 and v["tools_home_locales"]==8 and v["full_matrix_claimed"] is False
+          receipt=dict(schema="IWXA_D12_HOSTING_PROTECTED/2",site=os.environ["SITE_PIN"],tree=os.environ["SITE_TREE"],run_id=os.environ["GITHUB_RUN_ID"],run_attempt=os.environ["GITHUB_RUN_ATTEMPT"],quality_profile="d12-hosting-essential-0.7",archive_sha256=v["archive_sha256"],archive_size_bytes=v["archive_size_bytes"],cipher_sha256=digest(cms),cipher_size_bytes=cms.stat().st_size,files=v["files"],routes=v["routes"],locale_counts=v["locale_counts"],native_checks={k:"PASS" for k in ("source","install","types","tools","hosting_owner","llms","routes","hosting_clean","no_localhost","zip_all_bytes")},directed_browser="SEPARATE_REPORT_OR_UNKNOWN",full_matrix_qa="NOT_RUN",recipient_sha256="5a2d173ecd9bb786461dc4402a041c1575b096a7864e0e5f0822d50bf3c58fe7")
+          out.write_text(json.dumps(receipt,indent=2)+"\n")
+          PY
+          echo D12_ENCRYPTION=PASS
+          rm -rf "$stage/clear"
+          test ! -e "$stage/clear"
+      - name: Retain verified ciphertext and technical receipt before browser
+        uses: actions/upload-artifact@v4
+        with:
+          name: d12-hosting-07-71d8039d-r3-encrypted
+          path: |
+            ${{ runner.temp }}/d12-safe-upload/iwxa-hosting.cms
+            ${{ runner.temp }}/d12-safe-upload/receipt.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+      - name: Directed real browser diagnostics (separate from archive integrity)
+        shell: bash
+        working-directory: site
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d12-private"
+          export PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome || command -v google-chrome-stable)"
+          test -x "$PUPPETEER_EXECUTABLE_PATH"
+          if ! node "$GITHUB_WORKSPACE/harness/tools/ci/d12-hosting-07-71d8039d-r3-smoke.mjs" "$PWD" >"$stage/smoke.json" 2>"$stage/smoke.log"; then
+            echo D12_DIRECTED_BROWSER=FAIL
+            python3 - "$stage/smoke.log" <<'PYS'
+          import re,sys,pathlib
+          stages=set("CONTEXT NAVIGATION HTTP SSR_READY HYDRATION VISIBLE_MAIN FONTS INITIAL_LAYOUT FEATURED SHOW_ALL CATALOGUE NEXT_PAGE MODELS MODELS_LAYOUT RETURN_TOOLS PAGE_ERRORS LOCAL_ASSETS".split())
+          names=set("AssertionError TimeoutError ProtocolError TargetCloseError TypeError Error RangeError ReferenceError OTHER".split())
+          for line in pathlib.Path(sys.argv[1]).read_text(errors="replace").splitlines():
+              m=re.fullmatch(r"D12_BROWSER_FAILURE=(\d{1,2}):(\d{3,4}):(\d{3,4}):([A-Z_]+):([A-Za-z]+)",line)
+              if m and 1<=int(m[1])<=30 and (int(m[2]),int(m[3])) in {(360,800),(1440,900)} and m[4] in stages and m[5] in names:print(line)
+              p=re.fullmatch(r"D12_JS_CATEGORY=(\d{1,2}):([A-Z0-9_]+)",line)
+              if p and 1<=int(p[1])<=30 and (p[2] in {"HYDRATION","CHUNK_LOAD","RESIZE_OBSERVER","DOM_OR_SECURITY","JS_TYPE","JS_REFERENCE","OTHER"} or re.fullmatch(r"REACT_(?:41[89]|42\d|43[0-8])",p[2])):print(line)
+          PYS
+            exit 1
+          fi
+          echo D12_DIRECTED_BROWSER=PASS
+      - name: Remove private source, plaintext, profiles and temporary logs
+        if: always()
+        shell: bash
+        run: rm -rf -- "$GITHUB_WORKSPACE/site" "$RUNNER_TEMP/d12-private" "$RUNNER_TEMP/d12-safe-upload"
