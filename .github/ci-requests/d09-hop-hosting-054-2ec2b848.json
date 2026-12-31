@@ -1,0 +1,13 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-hosting-054-2ec2b848",
+  "profile": "hop-054-hosting",
+  "prepared_sha": "d3a15eadf2613667beaad3f02c88ca74ffce950e",
+  "revisions": {
+    "site": "2ec2b8484485632cff1c6409e2d900dd4a41a635",
+    "tree": "e37da2db4393da12280df8f5d80c5c40820940ad",
+    "subject": "19d5396c36b51141b210dea7bc13c5f769638335",
+    "platform": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "299c3424140826f233fad65b9a06c0e6f1bc60bb"
+  }
+}
