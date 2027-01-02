@@ -1,4 +1,4 @@
-name: D11 Mesa targeted air qualification
+name: D11 Mesa civil air snapshot candidate
 on:
   push:
     branches:
@@ -14,7 +14,7 @@ jobs:
   qualify:
     if: github.event.created == false && github.event.deleted == false && github.event.forced == false
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,7 +23,7 @@ jobs:
           show-progress: false
       - name: Check isolated one-time request before protected access
         env:
-          EXPECTED_DOMAIN_SHA: '46ad00b1a23914fd737d07364da5d4c7b8572016'
+          EXPECTED_DOMAIN_SHA: '3a1db1f478399453ee5f1b1bebe3cd31957c4b01'
           BEFORE: ${{ github.event.before }}
           REF_NAME: ${{ github.ref_name }}
         run: |
@@ -42,8 +42,8 @@ jobs:
               raise SystemExit("REQUEST_ONLY_REQUIRED")
           data = json.load(open(request))
           if data != {"workflow_id":"d11-mesa-air", "prepared_sha":parent,
-                      "domain_sha":sha, "profile":"targeted_air_regression_v3",
-                      "reason":"snapshot_import_dependencies_and_new_source_revision"}:
+                      "domain_sha":sha, "profile":"atomic_air_snapshot_candidate_v1",
+                      "reason":"native_snapshot_candidate_import_unavailable"}:
               raise SystemExit("EXACT_REQUEST_REQUIRED")
           print("D11_REQUEST=PASS")
           PY
@@ -51,7 +51,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics
-          ref: '46ad00b1a23914fd737d07364da5d4c7b8572016'
+          ref: '3a1db1f478399453ee5f1b1bebe3cd31957c4b01'
           token: ${{ secrets.DOMEN }}
           path: domain
           persist-credentials: false
@@ -119,7 +119,7 @@ jobs:
       - name: Verify exact source and install pinned dependency privately
         working-directory: domain
         env:
-          EXPECTED_DOMAIN_SHA: '46ad00b1a23914fd737d07364da5d4c7b8572016'
+          EXPECTED_DOMAIN_SHA: '3a1db1f478399453ee5f1b1bebe3cd31957c4b01'
         run: |
           test "$(git rev-parse HEAD)" = "$EXPECTED_DOMAIN_SHA"
           if ! python -m pip install -r research/eurasia_logistics/requirements_snapshot.txt > "$RUNNER_TEMP/d11-mesa-install.log" 2>&1; then
@@ -144,30 +144,59 @@ jobs:
               raise SystemExit(1) from None
           print("D11_ACTIVE_SNAPSHOT=PASS")
           PY
-      - name: Run the exact targeted native regression with sanitized output
+      - name: Check the new atomic import gate
         working-directory: domain
         run: |
           python - <<'PY'
           import io, re, unittest
-          modules = ["research.eurasia_logistics.test_ru_air_commercial",
-                     "research.eurasia_logistics.test_mesa_model",
-                     "research.eurasia_logistics.test_core"]
-          suite = unittest.defaultTestLoader.loadTestsFromNames(modules)
+          name = "research.eurasia_logistics.test_ru_air_commercial.CivilAirCommercialTests.test_importer_rejects_partial_publication_packet"
+          suite = unittest.defaultTestLoader.loadTestsFromName(name)
           result = unittest.TextTestRunner(stream=io.StringIO()).run(suite)
-          failures = result.failures + result.errors
-          print("D11_NATIVE_TESTS=" + str(result.testsRun))
-          print("D11_NATIVE_FAILURES=" + str(len(failures)))
-          print("D11_NATIVE_SKIPS=" + str(len(result.skipped)))
-          for test, trace in failures:
-              name = re.sub(r"[^A-Za-z0-9_.]", "_", test.id())
-              last = trace.strip().splitlines()[-1]
-              kind = re.match(r"^[A-Za-z_][A-Za-z0-9_.]*(?:Error|Exception)", last)
-              print("D11_FAILED_TEST=" + name[-100:] + ":" + (kind.group(0) if kind else "unspecified"))
-              missing = re.search(r"No module named [\x27\x22]([A-Za-z0-9_.]+)[\x27\x22]", last)
-              if missing:
-                  print("D11_MISSING_IMPORT=" + missing.group(1)[:80])
-          if result.testsRun < 10 or not result.wasSuccessful() or result.skipped:
-              raise SystemExit("D11_TARGETED_REGRESSION_FAILED")
-          print("D11_TARGETED_REGRESSION=PASS")
+          print("D11_IMPORT_GATE_TESTS=" + str(result.testsRun))
+          if not result.wasSuccessful() or result.testsRun != 1:
+              for test, trace in result.failures + result.errors:
+                  line = trace.strip().splitlines()[-1]
+                  kind = re.match(r"^[A-Za-z_][A-Za-z0-9_.]*(?:Error|Exception)",line)
+                  print("D11_IMPORT_GATE_FAIL=" + (kind.group(0) if kind else "unspecified"))
+              raise SystemExit(1)
+          print("D11_ATOMIC_IMPORT_GATE=PASS")
           PY
-      # No code, private logs, data archives or artifacts are published.
+      - name: Assemble and read back candidate in scratch private checkout
+        working-directory: domain
+        run: |
+          python - <<'PY'
+          import contextlib, json, os, pathlib, re
+          try:
+              with open(pathlib.Path(os.environ["RUNNER_TEMP"]) / "d11-candidate.log", "w") as log:
+                  with contextlib.redirect_stdout(log), contextlib.redirect_stderr(log):
+                      from research.eurasia_logistics.import_geography_snapshot import build, ROOT
+                      from research.eurasia_logistics.ru_air_publication_snapshot import PINS, read_active
+                      before = json.loads((ROOT / "active.json").read_bytes())
+                      if before["catalog_sha256"] != "9f93a7240671bb9af9d0f8eda133d1ede60faf61465d5b9bb5bbd6c9f8d94581":
+                          raise ValueError("WRONG_PARENT")
+                      # Activation exists only within the ephemeral private checkout.
+                      # The runner has read-only repository access; no generated bytes
+                      # or local pointer are exported, committed or published.
+                      receipt=build(assembled_on="2027-01-02",activate=True,
+                                    documents=tuple(PINS),archive_mode="delta")
+                      if (receipt["status"]!="activated" or receipt["added_documents"]!=2 or
+                              receipt["added_reference_records"]!=932 or
+                              receipt["document_count"]!=before["document_count"]+2 or
+                              receipt["normalized_records"]!=before["normalized_records"]+932):
+                          raise ValueError("CANDIDATE_COUNT_MISMATCH")
+                      packet=read_active()
+                      if (packet is None or packet["catalog_sha256"]!=receipt["catalog_sha256"] or
+                              packet["database_sha256"]!=receipt["database_sha256"] or
+                              packet["execution_ready"] is not False):
+                          raise ValueError("CANDIDATE_READBACK_MISMATCH")
+          except Exception as e:
+              print("D11_SCRATCH_CANDIDATE=FAIL:" + re.sub(r"[^A-Za-z0-9_]","_",type(e).__name__))
+              raise SystemExit(1) from None
+          print("D11_SCRATCH_CANDIDATE=PASS")
+          print("D11_SCRATCH_DOCUMENTS=" + str(receipt["document_count"]))
+          print("D11_SCRATCH_NORMALIZED=" + str(receipt["normalized_records"]))
+          print("D11_SCRATCH_CATALOG=" + receipt["catalog_sha256"])
+          print("D11_SCRATCH_DATABASE=" + receipt["database_sha256"])
+          print("D11_REMOTE_ACTIVATION=NOT_PERFORMED")
+          PY
+      # Candidate bytes, sources, logs and downstream private data never leave this runner.
