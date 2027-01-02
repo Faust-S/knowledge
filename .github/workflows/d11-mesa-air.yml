@@ -23,7 +23,7 @@ jobs:
           show-progress: false
       - name: Check isolated one-time request before protected access
         env:
-          EXPECTED_DOMAIN_SHA: '5a1ec22bf6d305f35dc5219affed60ede528a5e3'
+          EXPECTED_DOMAIN_SHA: '46ad00b1a23914fd737d07364da5d4c7b8572016'
           BEFORE: ${{ github.event.before }}
           REF_NAME: ${{ github.ref_name }}
         run: |
@@ -42,8 +42,8 @@ jobs:
               raise SystemExit("REQUEST_ONLY_REQUIRED")
           data = json.load(open(request))
           if data != {"workflow_id":"d11-mesa-air", "prepared_sha":parent,
-                      "domain_sha":sha, "profile":"targeted_air_regression_v2",
-                      "reason":"active_snapshot_transport_missing_and_candidate_changed"}:
+                      "domain_sha":sha, "profile":"targeted_air_regression_v3",
+                      "reason":"snapshot_import_dependencies_and_new_source_revision"}:
               raise SystemExit("EXACT_REQUEST_REQUIRED")
           print("D11_REQUEST=PASS")
           PY
@@ -51,7 +51,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics
-          ref: '5a1ec22bf6d305f35dc5219affed60ede528a5e3'
+          ref: '46ad00b1a23914fd737d07364da5d4c7b8572016'
           token: ${{ secrets.DOMEN }}
           path: domain
           persist-credentials: false
@@ -63,6 +63,7 @@ jobs:
             /research/eurasia_logistics/ru_air_cargo_general_offers_w2026_27.json
             /research/eurasia_logistics/ru_air_seasonal_context_w2026_27.json
             /research/eurasia_logistics/requirements.txt
+            /research/eurasia_logistics/requirements_snapshot.txt
             /research/eurasia_logistics/scenarios/ru_synthetic_baseline.json
             /research/eurasia_logistics/scenarios/ru_synthetic_service_change.json
             /research/eurasia_logistics/data_snapshot/active.json
@@ -118,10 +119,10 @@ jobs:
       - name: Verify exact source and install pinned dependency privately
         working-directory: domain
         env:
-          EXPECTED_DOMAIN_SHA: '5a1ec22bf6d305f35dc5219affed60ede528a5e3'
+          EXPECTED_DOMAIN_SHA: '46ad00b1a23914fd737d07364da5d4c7b8572016'
         run: |
           test "$(git rev-parse HEAD)" = "$EXPECTED_DOMAIN_SHA"
-          if ! python -m pip install -r research/eurasia_logistics/requirements.txt > "$RUNNER_TEMP/d11-mesa-install.log" 2>&1; then
+          if ! python -m pip install -r research/eurasia_logistics/requirements_snapshot.txt > "$RUNNER_TEMP/d11-mesa-install.log" 2>&1; then
             echo D11_DEPENDENCIES=FAIL
             exit 1
           fi
@@ -162,7 +163,10 @@ jobs:
               last = trace.strip().splitlines()[-1]
               kind = re.match(r"^[A-Za-z_][A-Za-z0-9_.]*(?:Error|Exception)", last)
               print("D11_FAILED_TEST=" + name[-100:] + ":" + (kind.group(0) if kind else "unspecified"))
-          if result.testsRun < 9 or not result.wasSuccessful() or result.skipped:
+              missing = re.search(r"No module named [\x27\x22]([A-Za-z0-9_.]+)[\x27\x22]", last)
+              if missing:
+                  print("D11_MISSING_IMPORT=" + missing.group(1)[:80])
+          if result.testsRun < 10 or not result.wasSuccessful() or result.skipped:
               raise SystemExit("D11_TARGETED_REGRESSION_FAILED")
           print("D11_TARGETED_REGRESSION=PASS")
           PY
