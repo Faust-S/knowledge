@@ -11,8 +11,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      SITE_PIN: ab9ee8708597bb2668a7ae27ca99a1a8dbccdc62
-      SITE_TREE: 27cbd20b52b76ef68f92d9d8bc3ecdc30cc6804e
+      SITE_PIN: a0377286f2f605967eff531ac9b867fbd6404999
+      SITE_TREE: d2f9e4596320d037cf6e2cb8e04478798fff3031
       PUPPETEER_SKIP_DOWNLOAD: 'true'
     steps:
       - uses: actions/checkout@v4
@@ -26,14 +26,14 @@ jobs:
         shell: bash
         run: |
           set -eu
-          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-artbazy-054-visual --profile artbazy-054-public-visual-preview --revision site=ab9ee8708597bb2668a7ae27ca99a1a8dbccdc62 --revision tree=27cbd20b52b76ef68f92d9d8bc3ecdc30cc6804e
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-artbazy-054-visual --profile artbazy-054-public-visual-preview --revision site=a0377286f2f605967eff531ac9b867fbd6404999 --revision tree=d2f9e4596320d037cf6e2cb8e04478798fff3031
           cert=tools/ci/d03-artbazy-054-visual-recipient.pem
           openssl x509 -in "$cert" -noout -checkend 0 >/dev/null
-          test "$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d : | tr A-F a-f)" = e214f1e6cf0b6b45706838bc36a5b000efcb77d2b33b81184130964036fd2c69
+          test "$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d : | tr A-F a-f)" = c4382d368e22439596aab75839b0753a6f2a7473f51e51dba0cf973a4a0a0f8c
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: ab9ee8708597bb2668a7ae27ca99a1a8dbccdc62
+          ref: a0377286f2f605967eff531ac9b867fbd6404999
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
