@@ -14,7 +14,7 @@ jobs:
   qualify:
     if: github.event.created == false && github.event.deleted == false && github.event.forced == false
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,7 +23,7 @@ jobs:
           show-progress: false
       - name: Check isolated one-time request before protected access
         env:
-          EXPECTED_DOMAIN_SHA: '479eeedf6e4367f9a29d88fd24f98c0337d5a1f2'
+          EXPECTED_DOMAIN_SHA: '5a1ec22bf6d305f35dc5219affed60ede528a5e3'
           BEFORE: ${{ github.event.before }}
           REF_NAME: ${{ github.ref_name }}
         run: |
@@ -42,8 +42,8 @@ jobs:
               raise SystemExit("REQUEST_ONLY_REQUIRED")
           data = json.load(open(request))
           if data != {"workflow_id":"d11-mesa-air", "prepared_sha":parent,
-                      "domain_sha":sha, "profile":"targeted_air_regression_v1",
-                      "reason":"native_execution_unavailable"}:
+                      "domain_sha":sha, "profile":"targeted_air_regression_v2",
+                      "reason":"active_snapshot_transport_missing_and_candidate_changed"}:
               raise SystemExit("EXACT_REQUEST_REQUIRED")
           print("D11_REQUEST=PASS")
           PY
@@ -51,7 +51,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics
-          ref: '479eeedf6e4367f9a29d88fd24f98c0337d5a1f2'
+          ref: '5a1ec22bf6d305f35dc5219affed60ede528a5e3'
           token: ${{ secrets.DOMEN }}
           path: domain
           persist-credentials: false
@@ -65,13 +65,60 @@ jobs:
             /research/eurasia_logistics/requirements.txt
             /research/eurasia_logistics/scenarios/ru_synthetic_baseline.json
             /research/eurasia_logistics/scenarios/ru_synthetic_service_change.json
+            /research/eurasia_logistics/data_snapshot/active.json
+            /research/eurasia_logistics/data_snapshot/snapshot-9f93a7240671bb9af9d0f8eda133d1ede60faf61465d5b9bb5bbd6c9f8d94581.receipt.json
+            /research/eurasia_logistics/data_snapshot/catalog-9f93a7240671bb9af9d0f8eda133d1ede60faf61465d5b9bb5bbd6c9f8d94581.json
+            /research/eurasia_logistics/data_snapshot/snapshot-9f93a7240671bb9af9d0f8eda133d1ede60faf61465d5b9bb5bbd6c9f8d94581.zip.part-0000
+            /research/eurasia_logistics/data_snapshot/snapshot-9f93a7240671bb9af9d0f8eda133d1ede60faf61465d5b9bb5bbd6c9f8d94581.zip.part-0001
+            /research/eurasia_logistics/data_snapshot/snapshot-9f93a7240671bb9af9d0f8eda133d1ede60faf61465d5b9bb5bbd6c9f8d94581.zip.part-0002
+            /research/eurasia_logistics/data_snapshot/snapshot-9f93a7240671bb9af9d0f8eda133d1ede60faf61465d5b9bb5bbd6c9f8d94581.zip.part-0003
+            /research/eurasia_logistics/data_snapshot/snapshot-35ad75c31b23f1d92f8b8b8ad8c4e1bb3effb61a7d15865f46488b38526185b6.receipt.json
+            /research/eurasia_logistics/data_snapshot/catalog-35ad75c31b23f1d92f8b8b8ad8c4e1bb3effb61a7d15865f46488b38526185b6.json
+            /research/eurasia_logistics/data_snapshot/snapshot-35ad75c31b23f1d92f8b8b8ad8c4e1bb3effb61a7d15865f46488b38526185b6.zip.part-0000
+            /research/eurasia_logistics/data_snapshot/snapshot-35ad75c31b23f1d92f8b8b8ad8c4e1bb3effb61a7d15865f46488b38526185b6.zip.part-0001
+            /research/eurasia_logistics/data_snapshot/snapshot-35ad75c31b23f1d92f8b8b8ad8c4e1bb3effb61a7d15865f46488b38526185b6.zip.part-0002
+            /research/eurasia_logistics/data_snapshot/snapshot-35ad75c31b23f1d92f8b8b8ad8c4e1bb3effb61a7d15865f46488b38526185b6.zip.part-0003
+            /research/eurasia_logistics/data_snapshot/snapshot-35ad75c31b23f1d92f8b8b8ad8c4e1bb3effb61a7d15865f46488b38526185b6.zip.part-0004
+            /research/eurasia_logistics/data_snapshot/snapshot-35ad75c31b23f1d92f8b8b8ad8c4e1bb3effb61a7d15865f46488b38526185b6.zip.part-0005
+            /research/eurasia_logistics/data_snapshot/snapshot-35ad75c31b23f1d92f8b8b8ad8c4e1bb3effb61a7d15865f46488b38526185b6.zip.part-0006
+            /research/eurasia_logistics/data_snapshot/snapshot-35ad75c31b23f1d92f8b8b8ad8c4e1bb3effb61a7d15865f46488b38526185b6.zip.part-0007
+            /research/eurasia_logistics/data_snapshot/snapshot-35ad75c31b23f1d92f8b8b8ad8c4e1bb3effb61a7d15865f46488b38526185b6.zip.part-0008
+            /research/eurasia_logistics/data_snapshot/snapshot-35ad75c31b23f1d92f8b8b8ad8c4e1bb3effb61a7d15865f46488b38526185b6.zip.part-0009
+            /research/eurasia_logistics/data_snapshot/snapshot-35ad75c31b23f1d92f8b8b8ad8c4e1bb3effb61a7d15865f46488b38526185b6.zip.part-0010
+            /research/eurasia_logistics/data_snapshot/snapshot-35ad75c31b23f1d92f8b8b8ad8c4e1bb3effb61a7d15865f46488b38526185b6.zip.part-0011
+            /research/eurasia_logistics/data_snapshot/snapshot-35ad75c31b23f1d92f8b8b8ad8c4e1bb3effb61a7d15865f46488b38526185b6.zip.part-0012
+            /research/eurasia_logistics/data_snapshot/snapshot-35ad75c31b23f1d92f8b8b8ad8c4e1bb3effb61a7d15865f46488b38526185b6.zip.part-0013
+            /research/eurasia_logistics/data_snapshot/snapshot-35ad75c31b23f1d92f8b8b8ad8c4e1bb3effb61a7d15865f46488b38526185b6.zip.part-0014
+            /research/eurasia_logistics/data_snapshot/snapshot-35ad75c31b23f1d92f8b8b8ad8c4e1bb3effb61a7d15865f46488b38526185b6.zip.part-0015
+            /research/eurasia_logistics/data_snapshot/snapshot-35ad75c31b23f1d92f8b8b8ad8c4e1bb3effb61a7d15865f46488b38526185b6.zip.part-0016
+            /research/eurasia_logistics/data_snapshot/snapshot-35ad75c31b23f1d92f8b8b8ad8c4e1bb3effb61a7d15865f46488b38526185b6.zip.part-0017
+            /research/eurasia_logistics/data_snapshot/snapshot-35ad75c31b23f1d92f8b8b8ad8c4e1bb3effb61a7d15865f46488b38526185b6.zip.part-0018
+            /research/eurasia_logistics/data_snapshot/snapshot-35ad75c31b23f1d92f8b8b8ad8c4e1bb3effb61a7d15865f46488b38526185b6.zip.part-0019
+            /research/eurasia_logistics/data_snapshot/snapshot-35ad75c31b23f1d92f8b8b8ad8c4e1bb3effb61a7d15865f46488b38526185b6.zip.part-0020
+            /research/eurasia_logistics/data_snapshot/snapshot-35ad75c31b23f1d92f8b8b8ad8c4e1bb3effb61a7d15865f46488b38526185b6.zip.part-0021
+            /research/eurasia_logistics/data_snapshot/snapshot-35ad75c31b23f1d92f8b8b8ad8c4e1bb3effb61a7d15865f46488b38526185b6.zip.part-0022
+            /research/eurasia_logistics/data_snapshot/snapshot-35ad75c31b23f1d92f8b8b8ad8c4e1bb3effb61a7d15865f46488b38526185b6.zip.part-0023
+            /research/eurasia_logistics/data_snapshot/snapshot-35ad75c31b23f1d92f8b8b8ad8c4e1bb3effb61a7d15865f46488b38526185b6.zip.part-0024
+            /research/eurasia_logistics/data_snapshot/snapshot-35ad75c31b23f1d92f8b8b8ad8c4e1bb3effb61a7d15865f46488b38526185b6.zip.part-0025
+            /research/eurasia_logistics/data_snapshot/snapshot-35ad75c31b23f1d92f8b8b8ad8c4e1bb3effb61a7d15865f46488b38526185b6.zip.part-0026
+            /research/eurasia_logistics/data_snapshot/snapshot-35ad75c31b23f1d92f8b8b8ad8c4e1bb3effb61a7d15865f46488b38526185b6.zip.part-0027
+            /research/eurasia_logistics/data_snapshot/snapshot-35ad75c31b23f1d92f8b8b8ad8c4e1bb3effb61a7d15865f46488b38526185b6.zip.part-0028
+            /research/eurasia_logistics/data_snapshot/snapshot-35ad75c31b23f1d92f8b8b8ad8c4e1bb3effb61a7d15865f46488b38526185b6.zip.part-0029
+            /research/eurasia_logistics/data_snapshot/snapshot-35ad75c31b23f1d92f8b8b8ad8c4e1bb3effb61a7d15865f46488b38526185b6.zip.part-0030
+            /research/eurasia_logistics/data_snapshot/snapshot-35ad75c31b23f1d92f8b8b8ad8c4e1bb3effb61a7d15865f46488b38526185b6.zip.part-0031
+            /research/eurasia_logistics/data_snapshot/snapshot-35ad75c31b23f1d92f8b8b8ad8c4e1bb3effb61a7d15865f46488b38526185b6.zip.part-0032
+            /research/eurasia_logistics/data_snapshot/snapshot-35ad75c31b23f1d92f8b8b8ad8c4e1bb3effb61a7d15865f46488b38526185b6.zip.part-0033
+            /research/eurasia_logistics/data_snapshot/snapshot-35ad75c31b23f1d92f8b8b8ad8c4e1bb3effb61a7d15865f46488b38526185b6.zip.part-0034
+            /research/eurasia_logistics/data_snapshot/snapshot-35ad75c31b23f1d92f8b8b8ad8c4e1bb3effb61a7d15865f46488b38526185b6.zip.part-0035
+            /research/eurasia_logistics/data_snapshot/snapshot-35ad75c31b23f1d92f8b8b8ad8c4e1bb3effb61a7d15865f46488b38526185b6.zip.part-0036
+            /research/eurasia_logistics/data_snapshot/snapshot-35ad75c31b23f1d92f8b8b8ad8c4e1bb3effb61a7d15865f46488b38526185b6.zip.part-0037
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - name: Verify exact source and install pinned dependency privately
         working-directory: domain
         env:
-          EXPECTED_DOMAIN_SHA: '479eeedf6e4367f9a29d88fd24f98c0337d5a1f2'
+          EXPECTED_DOMAIN_SHA: '5a1ec22bf6d305f35dc5219affed60ede528a5e3'
         run: |
           test "$(git rev-parse HEAD)" = "$EXPECTED_DOMAIN_SHA"
           if ! python -m pip install -r research/eurasia_logistics/requirements.txt > "$RUNNER_TEMP/d11-mesa-install.log" 2>&1; then
@@ -79,6 +126,23 @@ jobs:
             exit 1
           fi
           echo D11_DEPENDENCIES=PASS
+      - name: Restore the one pinned active SQLite without exporting its bytes
+        working-directory: domain
+        run: |
+          python - <<'PY'
+          import contextlib, pathlib, re
+          try:
+              with open(pathlib.Path(__import__("os").environ["RUNNER_TEMP"]) / "d11-restore.log","w") as log:
+                  with contextlib.redirect_stdout(log), contextlib.redirect_stderr(log):
+                      from research.eurasia_logistics.active_snapshot import active_paths
+                      _, _, catalog, database = active_paths()
+                      if (catalog,database) != ("9f93a7240671bb9af9d0f8eda133d1ede60faf61465d5b9bb5bbd6c9f8d94581","8af52d0a013e006f0c9ec3352b5209aac630d965ef873011068b21a515b41c31"):
+                          raise ValueError("SNAPSHOT_MISMATCH")
+          except Exception as e:
+              print("D11_ACTIVE_SNAPSHOT=FAIL:" + re.sub(r"[^A-Za-z0-9_]","_",type(e).__name__))
+              raise SystemExit(1) from None
+          print("D11_ACTIVE_SNAPSHOT=PASS")
+          PY
       - name: Run the exact targeted native regression with sanitized output
         working-directory: domain
         run: |
@@ -93,10 +157,12 @@ jobs:
           print("D11_NATIVE_TESTS=" + str(result.testsRun))
           print("D11_NATIVE_FAILURES=" + str(len(failures)))
           print("D11_NATIVE_SKIPS=" + str(len(result.skipped)))
-          for test, _ in failures:
+          for test, trace in failures:
               name = re.sub(r"[^A-Za-z0-9_.]", "_", test.id())
-              print("D11_FAILED_TEST=" + name[-100:])
-          if result.testsRun < 7 or not result.wasSuccessful() or result.skipped:
+              last = trace.strip().splitlines()[-1]
+              kind = re.match(r"^[A-Za-z_][A-Za-z0-9_.]*(?:Error|Exception)", last)
+              print("D11_FAILED_TEST=" + name[-100:] + ":" + (kind.group(0) if kind else "unspecified"))
+          if result.testsRun < 9 or not result.wasSuccessful() or result.skipped:
               raise SystemExit("D11_TARGETED_REGRESSION_FAILED")
           print("D11_TARGETED_REGRESSION=PASS")
           PY
