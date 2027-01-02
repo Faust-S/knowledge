@@ -11,8 +11,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      SITE_PIN: a0377286f2f605967eff531ac9b867fbd6404999
-      SITE_TREE: d2f9e4596320d037cf6e2cb8e04478798fff3031
+      SITE_PIN: e6e3f385753a305dc10d292ef51cc62c7c4c104f
+      SITE_TREE: 1d1e051cf780fab37f7fd8739d0fd27bfd2c3225
       PUPPETEER_SKIP_DOWNLOAD: 'true'
     steps:
       - uses: actions/checkout@v4
@@ -26,14 +26,14 @@ jobs:
         shell: bash
         run: |
           set -eu
-          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-artbazy-054-visual --profile artbazy-054-public-visual-preview --revision site=a0377286f2f605967eff531ac9b867fbd6404999 --revision tree=d2f9e4596320d037cf6e2cb8e04478798fff3031
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-artbazy-054-visual --profile artbazy-054-public-visual-preview --revision site=e6e3f385753a305dc10d292ef51cc62c7c4c104f --revision tree=1d1e051cf780fab37f7fd8739d0fd27bfd2c3225
           cert=tools/ci/d03-artbazy-054-visual-recipient.pem
           openssl x509 -in "$cert" -noout -checkend 0 >/dev/null
-          test "$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d : | tr A-F a-f)" = c4382d368e22439596aab75839b0753a6f2a7473f51e51dba0cf973a4a0a0f8c
+          test "$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d : | tr A-F a-f)" = d845dd2586db9c5ae9799afb4a333f22e996f54f331430bd896f036a6b2387fa
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: a0377286f2f605967eff531ac9b867fbd6404999
+          ref: e6e3f385753a305dc10d292ef51cc62c7c4c104f
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -59,12 +59,12 @@ jobs:
           echo D03_INSTALL=PASS
           if ! node scripts/verify-artbazy-open-catalog.mjs >"$stage/catalog-check.log" 2>&1; then echo D03_CATALOG=FAIL; exit 1; fi
           if ! node scripts/check-t3-site-preservation.mjs >"$stage/preservation.log" 2>&1; then echo D03_PRESERVATION=FAIL; exit 1; fi
-          if ! node --test runtime/artbazy-module/w5-ai-api-cost.test.mjs >"$stage/native.log" 2>&1; then echo D03_NATIVE=FAIL; exit 1; fi
+          if ! node --test runtime/artbazy-module/w5-ai-api-cost.test.mjs runtime/artbazy-module/w5-ai-comparison.test.mjs >"$stage/native.log" 2>&1; then echo D03_NATIVE=FAIL; exit 1; fi
           echo D03_AI_CONTRACTS=PASS
           if ! npm run build:public >"$stage/build.log" 2>&1; then echo D03_PUBLIC_BUILD=FAIL; exit 1; fi
           echo D03_PUBLIC_BUILD=PASS
-          if ! grep -q '/tools/stoimost-api-neyrosetey/' public/llms-full.txt; then echo D03_GEO=FAIL; exit 1; fi
-          if ! grep -q '/tools/stoimost-api-neyrosetey/' public/sitemap.xml; then echo D03_SEO=FAIL; exit 1; fi
+          if ! grep -q '/tools/podpiska-api-lokalnyy-ii/' public/llms-full.txt; then echo D03_GEO=FAIL; exit 1; fi
+          if ! grep -q '/tools/podpiska-api-lokalnyy-ii/' public/sitemap.xml; then echo D03_SEO=FAIL; exit 1; fi
           echo D03_DISCOVERY=PASS
           node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 4173 --strictPort >"$stage/server.log" 2>&1 &
           server=$!
