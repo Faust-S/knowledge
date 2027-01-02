@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-artbazy-054-visual",
+  "prepared_sha": "fee0334da24417512e1fd131851e00ae55071d07",
+  "profile": "artbazy-054-public-visual-preview",
+  "revisions": {
+    "site": "7a3dae94be41873779db68a7589b27a898facd99",
+    "tree": "fbc89f7be765305a7d7c1ba5b57e558d90bdfa73"
+  }
+}
