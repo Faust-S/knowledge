@@ -11,8 +11,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      SITE_PIN: 19e088f10fb6f70b97f1752dcff4a39de232ea23
-      SITE_TREE: f889103a46f9fa5a8a8e22609c52a1555c2c4867
+      SITE_PIN: b61d12afeaa872057b101fb95f17d6e9c7753c1c
+      SITE_TREE: a21e12b2b8bc4113541f8e8ea83d481ef4d0f4a9
       PUPPETEER_SKIP_DOWNLOAD: 'true'
     steps:
       - uses: actions/checkout@v4
@@ -26,14 +26,14 @@ jobs:
         shell: bash
         run: |
           set -eu
-          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-artbazy-054-visual --profile artbazy-054-public-visual-preview --revision site=19e088f10fb6f70b97f1752dcff4a39de232ea23 --revision tree=f889103a46f9fa5a8a8e22609c52a1555c2c4867
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-artbazy-054-visual --profile artbazy-054-public-visual-preview --revision site=b61d12afeaa872057b101fb95f17d6e9c7753c1c --revision tree=a21e12b2b8bc4113541f8e8ea83d481ef4d0f4a9
           cert=tools/ci/d03-artbazy-054-visual-recipient.pem
           openssl x509 -in "$cert" -noout -checkend 0 >/dev/null
-          test "$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d : | tr A-F a-f)" = f158d0815a096198c194aea28ce8284c536b6299d22f41e79a9f5fcb418ee442
+          test "$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d : | tr A-F a-f)" = 89d130d423470265b7ac9c5e87975fe467cb80f989cdd1444bf92fd1eda2cb34
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: 19e088f10fb6f70b97f1752dcff4a39de232ea23
+          ref: b61d12afeaa872057b101fb95f17d6e9c7753c1c
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -59,7 +59,8 @@ jobs:
           echo D03_INSTALL=PASS
           if ! node scripts/verify-artbazy-open-catalog.mjs >"$stage/catalog-check.log" 2>&1; then echo D03_CATALOG=FAIL; exit 1; fi
           if ! node scripts/check-t3-site-preservation.mjs >"$stage/preservation.log" 2>&1; then echo D03_PRESERVATION=FAIL; exit 1; fi
-          if ! node --test runtime/artbazy-module/w5-ai-api-cost.test.mjs runtime/artbazy-module/w5-ai-comparison.test.mjs >"$stage/native.log" 2>&1; then echo D03_NATIVE=FAIL; exit 1; fi
+          if ! node --test runtime/artbazy-module/w5-ai-*.test.mjs >"$stage/native.log" 2>&1; then echo D03_NATIVE=FAIL; exit 1; fi
+          if ! node --input-type=module -e "import {readVerifiedSubjectPin} from './scripts/verify-artbazy-subject-pin.mjs'; const p=readVerifiedSubjectPin('runtime/artbazy-module'); if(p.typed_tools!==462) throw Error('TYPED_COUNT');" >"$stage/subject-pin.log" 2>&1; then echo D03_SUBJECT_PIN=FAIL; exit 1; fi
           echo D03_AI_CONTRACTS=PASS
           if ! npm run build:public >"$stage/build.log" 2>&1; then echo D03_PUBLIC_BUILD=FAIL; exit 1; fi
           echo D03_PUBLIC_BUILD=PASS
