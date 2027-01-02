@@ -1,0 +1,95 @@
+name: D03 ArtBazy 0.5.4 protected visual candidate
+on:
+  push:
+    branches: ['ci/once/d03-artbazy-054-visual/**']
+    paths: ['.github/ci-requests/d03-artbazy-054-visual.json']
+permissions:
+  contents: read
+jobs:
+  visual:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      SITE_PIN: a5ba165475e3048f292b292e71c16e7a6f4df562
+      SITE_TREE: d5eda909dcc4caf10c4eea6d246b433785252296
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-control
+          fetch-depth: 2
+          persist-credentials: false
+          show-progress: false
+      - name: Admit exact one-shot public preview
+        working-directory: ci-control
+        shell: bash
+        run: |
+          set -eu
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-artbazy-054-visual --profile artbazy-054-public-visual-preview --revision site=a5ba165475e3048f292b292e71c16e7a6f4df562 --revision tree=d5eda909dcc4caf10c4eea6d246b433785252296
+          cert=tools/ci/d03-artbazy-054-visual-recipient.pem
+          openssl x509 -in "$cert" -noout -checkend 0 >/dev/null
+          test "$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d : | tr A-F a-f)" = e79e7a12bc1a32f4d7ffb720e1fd52caec16a41a614b1c1bc5d2b883cdcb670c
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazy.ru
+          ref: a5ba165475e3048f292b292e71c16e7a6f4df562
+          token: ${{ secrets.DOMEN }}
+          path: private-site
+          persist-credentials: false
+          show-progress: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.10'
+      - name: Build exact public candidate and inspect browser rendering
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d03-ab054-visual-private"
+          mkdir -p "$stage"
+          test "$(git rev-parse HEAD)" = "$SITE_PIN"
+          test "$(git rev-parse HEAD^{tree})" = "$SITE_TREE"
+          if ! bun install --frozen-lockfile --ignore-scripts >"$stage/install.log" 2>&1; then echo D03_INSTALL=FAIL; exit 1; fi
+          echo D03_INSTALL=PASS
+          if ! npm run build:public >"$stage/build.log" 2>&1; then echo D03_PUBLIC_BUILD=FAIL; exit 1; fi
+          echo D03_PUBLIC_BUILD=PASS
+          node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 4173 --strictPort >"$stage/server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do if curl -fsS -o /dev/null http://127.0.0.1:4173/; then break; fi; sleep 1; done
+          export D03_VISUAL_OUTPUT="$stage"
+          export D03_CHROME="$(command -v google-chrome || command -v chromium)"
+          if ! node --input-type=module < "$GITHUB_WORKSPACE/ci-control/tools/ci/d03-artbazy-054-visual.mjs" >"$stage/browser.log" 2>&1; then echo D03_PUBLIC_VISUAL=FAIL; exit 1; fi
+          echo D03_PUBLIC_VISUAL=PASS
+      - name: Encrypt visual evidence and private diagnostic outputs
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d03-ab054-visual-private"
+          test -d "$stage" || mkdir -p "$stage"
+          if [ -z "$(find "$stage" -type f -print -quit)" ]; then printf 'No private build result was produced.\n' >"$stage/status.txt"; fi
+          mkdir -p "$RUNNER_TEMP/d03-ab054-visual-cipher"
+          (cd "$stage" && zip -q -r "$RUNNER_TEMP/d03-ab054-visual.zip" .)
+          openssl cms -encrypt -binary -aes-256-cbc -in "$RUNNER_TEMP/d03-ab054-visual.zip" -outform DER -out "$RUNNER_TEMP/d03-ab054-visual-cipher/visual.cms" "$GITHUB_WORKSPACE/ci-control/tools/ci/d03-artbazy-054-visual-recipient.pem"
+          rm -f "$RUNNER_TEMP/d03-ab054-visual.zip"
+      - name: Upload only encrypted visual evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d03-artbazy-054-visual-encrypted
+          path: ${{ runner.temp }}/d03-ab054-visual-cipher/visual.cms
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+      - name: Remove private checkout and evidence
+        if: always()
+        shell: bash
+        run: rm -rf -- "$GITHUB_WORKSPACE/private-site" "$RUNNER_TEMP/d03-ab054-visual-private" "$RUNNER_TEMP/d03-ab054-visual-cipher"
