@@ -11,8 +11,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      SITE_PIN: 7a3dae94be41873779db68a7589b27a898facd99
-      SITE_TREE: fbc89f7be765305a7d7c1ba5b57e558d90bdfa73
+      SITE_PIN: ab9ee8708597bb2668a7ae27ca99a1a8dbccdc62
+      SITE_TREE: 27cbd20b52b76ef68f92d9d8bc3ecdc30cc6804e
       PUPPETEER_SKIP_DOWNLOAD: 'true'
     steps:
       - uses: actions/checkout@v4
@@ -26,14 +26,14 @@ jobs:
         shell: bash
         run: |
           set -eu
-          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-artbazy-054-visual --profile artbazy-054-public-visual-preview --revision site=7a3dae94be41873779db68a7589b27a898facd99 --revision tree=fbc89f7be765305a7d7c1ba5b57e558d90bdfa73
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-artbazy-054-visual --profile artbazy-054-public-visual-preview --revision site=ab9ee8708597bb2668a7ae27ca99a1a8dbccdc62 --revision tree=27cbd20b52b76ef68f92d9d8bc3ecdc30cc6804e
           cert=tools/ci/d03-artbazy-054-visual-recipient.pem
           openssl x509 -in "$cert" -noout -checkend 0 >/dev/null
-          test "$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d : | tr A-F a-f)" = 2dd4e530a284d1f2acbc6e02259f079d71dc900e79b25db6eeae16b5c3db7ca2
+          test "$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d : | tr A-F a-f)" = e214f1e6cf0b6b45706838bc36a5b000efcb77d2b33b81184130964036fd2c69
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: 7a3dae94be41873779db68a7589b27a898facd99
+          ref: ab9ee8708597bb2668a7ae27ca99a1a8dbccdc62
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -63,6 +63,9 @@ jobs:
           echo D03_AI_CONTRACTS=PASS
           if ! npm run build:public >"$stage/build.log" 2>&1; then echo D03_PUBLIC_BUILD=FAIL; exit 1; fi
           echo D03_PUBLIC_BUILD=PASS
+          if ! grep -q '/tools/stoimost-api-neyrosetey/' public/llms-full.txt; then echo D03_GEO=FAIL; exit 1; fi
+          if ! grep -q '/tools/stoimost-api-neyrosetey/' public/sitemap.xml; then echo D03_SEO=FAIL; exit 1; fi
+          echo D03_DISCOVERY=PASS
           node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 4173 --strictPort >"$stage/server.log" 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
