@@ -1,0 +1,7 @@
+{
+  "workflow_id": "d11-mesa-air",
+  "prepared_sha": "311e433582741388de4f9ec2f3c908f3d0b0d5aa",
+  "domain_sha": "5a1ec22bf6d305f35dc5219affed60ede528a5e3",
+  "profile": "targeted_air_regression_v2",
+  "reason": "active_snapshot_transport_missing_and_candidate_changed"
+}
