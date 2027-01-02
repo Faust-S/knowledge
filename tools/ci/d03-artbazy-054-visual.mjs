@@ -1,29 +1,27 @@
-import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+import {writeFileSync,mkdirSync} from 'node:fs';
 import {join} from 'node:path';
-import {execFileSync} from 'node:child_process';
 import puppeteer from 'puppeteer';
-const output=process.env.D03_VISUAL_OUTPUT,origin='http://127.0.0.1:4173';
-const manifest=JSON.parse(readFileSync('docs/development/2027-01-02-artbazy-054-source-receipt.json','utf8'));
-const slugs=manifest.rows.map(x=>x.path.replace(/^src\/routes\/tools\//,'').replace(/\.tsx$/,''));
-if(slugs.length!==447||new Set(slugs).size!==447)throw Error('ROSTER');
-const modified=execFileSync('git',['diff','--name-only','eda219da82509c643f1b1f9aac0e8c2ee9d624e5','HEAD','--','src/routes/tools/'],{encoding:'utf8'}).split('\n').map(p=>p.replace(/^src\/routes\/tools\//,'').replace(/\.tsx$/,''));
-const shots=new Set(modified.filter(s=>slugs.includes(s)));
-const mobile=['kompas-person-klienta','wip-limity-kanban','unit-ekonomika','unit-ekonomika-wb-ozon','takt-time-kalkulyator','user-story-mapping','tam-sam-som','saas-vyruchka','cash-burn-rate','moscow-prioritizatsiya','donor-retention-rate','timber-haul-economics'];
+const output=process.env.D03_VISUAL_OUTPUT,base='http://127.0.0.1:4173',path='/tools/stoimost-api-neyrosetey/',rows=[];
 mkdirSync(join(output,'screens'),{recursive:true});
-let cursor=0;const rows=[];
 const browser=await puppeteer.launch({headless:true,executablePath:process.env.D03_CHROME,args:['--no-sandbox','--disable-dev-shm-usage']});
-async function inspect(page,slug,width,height){const route='/tools/'+slug+'/';const errors=[];const listener=e=>errors.push(String(e?.message??e));page.on('pageerror',listener);let row={route,width,height};try{
-await page.setViewport({width,height,deviceScaleFactor:1});
-const response=await page.goto(origin+route,{waitUntil:'domcontentloaded',timeout:30000});await page.waitForSelector('h1',{visible:true,timeout:15000});
-const d=await page.evaluate(()=>{const h=document.querySelector('h1'),main=document.querySelector('main');return{h1:h?.textContent?.trim()??'',main:!!main,overflow:Math.max(0,document.documentElement.scrollWidth-window.innerWidth),bodyWidth:document.body.scrollWidth,mainWidth:main?Math.ceil(main.getBoundingClientRect().width):null,fields:document.querySelectorAll('input,textarea,select').length};});
-row={...row,http:response?.status()??0,url:page.url(),...d,errors};
-if(shots.has(slug)||width===390){await page.evaluate(()=>document.fonts?.ready);await page.screenshot({path:join(output,'screens',slug+'-'+width+'-header.png')});
-await page.evaluate(()=>{const el=document.querySelector('main form, #calc, #builder, main input, main select, main textarea');if(el)el.scrollIntoView({block:'start'});});
-await page.screenshot({path:join(output,'screens',slug+'-'+width+'-work.png')});}
-}catch(e){row.error=String(e?.message??e);row.errors=errors}finally{page.off('pageerror',listener)}rows.push(row);}
-try{
-await Promise.all(Array.from({length:4},async()=>{const page=await browser.newPage();while(cursor<slugs.length){const slug=slugs[cursor++];await inspect(page,slug,1440,900);}await page.close();}));
-const page=await browser.newPage();for(const slug of mobile)await inspect(page,slug,390,844);await page.close();
-}finally{await browser.close();writeFileSync(join(output,'browser-receipt.json'),JSON.stringify({scope:'public-preview-only-not-hosting',source:process.env.SITE_PIN,desktop:slugs.length,mobile:mobile.length,screenshotRoutes:shots.size,rows},null,2));}
-const failed=rows.filter(r=>r.error||r.http!==200||!r.h1||!r.main||r.overflow>2||r.errors?.length);
-console.log(JSON.stringify({total:rows.length,failed:failed.length}));if(rows.length!==slugs.length+mobile.length||failed.length)process.exitCode=1;
+async function inspect(width){const context=await browser.createBrowserContext(),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(String(e.message)));const row={width,errors};try{
+ await page.setCacheEnabled(false);await page.setBypassServiceWorker(true);await page.setViewport({width,height:900});
+ const resp=await page.goto(base+path,{waitUntil:'domcontentloaded',timeout:30000});row.http=resp?.status();await page.waitForSelector('[data-ai-api-total]',{visible:true,timeout:45000});
+ const total=()=>page.$eval('[data-ai-api-total]',el=>el.textContent.trim());
+ const enter=async(sel,v)=>{await page.focus(sel);await page.keyboard.down('Control');await page.keyboard.press('A');await page.keyboard.up('Control');await page.keyboard.type(String(v));if(await page.$eval(sel,x=>x.value)!==String(v))throw Error('INPUT_REPLACEMENT');};
+ row.default=await total();if(!/22\s*775/.test(row.default))throw Error('DEFAULT_COST');
+ row.seo=await page.evaluate(()=>({h1:document.querySelector('h1')?.textContent,canonical:document.querySelector('link[rel="canonical"]')?.href,description:document.querySelector('meta[name="description"]')?.content,robots:[...document.querySelectorAll('meta[name="robots"]')].map(n=>n.content),jsonLd:[...document.querySelectorAll('script[type="application/ld+json"]')].map(n=>{try{return JSON.parse(n.textContent)}catch{return null}}).filter(Boolean).length,overflow:Math.max(0,document.documentElement.scrollWidth-innerWidth),article:document.querySelector('article')?.innerText.length??0}));
+ if(!row.seo.h1||row.seo.canonical!=='https://artbazy.ru'+path||row.seo.robots.some(x=>x.includes('noindex'))||row.seo.overflow>2||row.seo.article<1500||!row.seo.description||!row.seo.jsonLd)throw Error('SEO_OR_LAYOUT');
+ await page.screenshot({path:join(output,'screens','api-'+width+'-header.png')});
+ await enter('#ai-api-dailyRequests','0');await page.waitForFunction(()=>/500\s*₽/.test(document.querySelector('[data-ai-api-total]')?.textContent??''));row.zero=await total();
+ await enter('#ai-api-days','32');await page.waitForFunction(()=>document.querySelector('#ai-api-days')?.getAttribute('aria-invalid')==='true'&&!document.querySelector('[data-ai-api-total]'));row.invalid=true;
+ await enter('#ai-api-days','30');await page.waitForSelector('[data-ai-api-total]',{visible:true});
+ await page.select('select[aria-label="Валюта тарифа"]','USD');await page.waitForFunction(()=>document.querySelector('#ai-api-fx')?.value===''&&!document.querySelector('[data-ai-api-total]'));row.fxRequired=true;
+ await enter('#ai-api-fx','90');await page.waitForSelector('[data-ai-api-total]',{visible:true});
+ await page.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Сбросить пример'))?.click());
+ await page.waitForFunction(()=>/22\s*775/.test(document.querySelector('[data-ai-api-total]')?.textContent??''));row.reset=true;
+ await page.evaluate(()=>document.querySelector('#calc')?.scrollIntoView({block:'start'}));await page.screenshot({path:join(output,'screens','api-'+width+'-calculation.png')});
+ await page.goto(base+'/tools/artificial-intelligence/',{waitUntil:'domcontentloaded'});await page.waitForSelector('a[href="'+path+'"]',{visible:true,timeout:45000});row.hub=true;await page.screenshot({path:join(output,'screens','ai-hub-'+width+'.png')});
+ }catch(e){row.error=String(e.message);row.diagnostic=await page.evaluate(()=>({url:location.href,body:document.body?.innerText.slice(0,3500)})).catch(()=>null);await page.screenshot({path:join(output,'screens','error-'+width+'.png')}).catch(()=>{})} finally{rows.push(row);await context.close()}}
+try{for(const w of [1440,390])await inspect(w);}finally{await browser.close();writeFileSync(join(output,'browser-receipt.json'),JSON.stringify({source:process.env.SITE_PIN,rows},null,2));}
+if(rows.some(r=>r.error||r.errors.length))process.exitCode=1;
