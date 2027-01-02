@@ -1,0 +1,7 @@
+{
+  "workflow_id": "d11-mesa-air",
+  "prepared_sha": "9e2a604194204a992f366b87ee5a8a342d1adb64",
+  "domain_sha": "3a1db1f478399453ee5f1b1bebe3cd31957c4b01",
+  "profile": "atomic_air_snapshot_candidate_v1",
+  "reason": "native_snapshot_candidate_import_unavailable"
+}
