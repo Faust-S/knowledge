@@ -1,0 +1,103 @@
+name: D11 Mesa targeted air qualification
+on:
+  push:
+    branches:
+      - 'ci/once/d11-mesa-air/*'
+    paths:
+      - '.github/ci-requests/d11-mesa-air.json'
+permissions:
+  contents: read
+concurrency:
+  group: d11-mesa-air-qualification
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          show-progress: false
+      - name: Check isolated one-time request before protected access
+        env:
+          EXPECTED_DOMAIN_SHA: '479eeedf6e4367f9a29d88fd24f98c0337d5a1f2'
+          BEFORE: ${{ github.event.before }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          python - <<'PY'
+          import json, os, subprocess
+          def git(*args):
+              return subprocess.check_output(["git", *args], text=True).strip()
+          sha = os.environ["EXPECTED_DOMAIN_SHA"]
+          parent = git("rev-parse", "HEAD^")
+          request = ".github/ci-requests/d11-mesa-air.json"
+          if git("show", "-s", "--format=%P", "HEAD").split() != [parent]:
+              raise SystemExit("ONE_PARENT_REQUIRED")
+          if parent != os.environ["BEFORE"] or os.environ["REF_NAME"] != "ci/once/d11-mesa-air/" + parent:
+              raise SystemExit("PREPARED_REVISION_MISMATCH")
+          if git("diff", "--name-status", parent, "HEAD") != "A\t" + request:
+              raise SystemExit("REQUEST_ONLY_REQUIRED")
+          data = json.load(open(request))
+          if data != {"workflow_id":"d11-mesa-air", "prepared_sha":parent,
+                      "domain_sha":sha, "profile":"targeted_air_regression_v1",
+                      "reason":"native_execution_unavailable"}:
+              raise SystemExit("EXACT_REQUEST_REQUIRED")
+          print("D11_REQUEST=PASS")
+          PY
+      - name: Checkout exact approved D11 code without exporting source
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/advice-logistics
+          ref: '479eeedf6e4367f9a29d88fd24f98c0337d5a1f2'
+          token: ${{ secrets.DOMEN }}
+          path: domain
+          persist-credentials: false
+          show-progress: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/__init__.py
+            /research/eurasia_logistics/*.py
+            /research/eurasia_logistics/ru_air_cargo_general_offers_w2026_27.json
+            /research/eurasia_logistics/ru_air_seasonal_context_w2026_27.json
+            /research/eurasia_logistics/requirements.txt
+            /research/eurasia_logistics/scenarios/ru_synthetic_baseline.json
+            /research/eurasia_logistics/scenarios/ru_synthetic_service_change.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact source and install pinned dependency privately
+        working-directory: domain
+        env:
+          EXPECTED_DOMAIN_SHA: '479eeedf6e4367f9a29d88fd24f98c0337d5a1f2'
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_DOMAIN_SHA"
+          if ! python -m pip install -r research/eurasia_logistics/requirements.txt > "$RUNNER_TEMP/d11-mesa-install.log" 2>&1; then
+            echo D11_DEPENDENCIES=FAIL
+            exit 1
+          fi
+          echo D11_DEPENDENCIES=PASS
+      - name: Run the exact targeted native regression with sanitized output
+        working-directory: domain
+        run: |
+          python - <<'PY'
+          import io, re, unittest
+          modules = ["research.eurasia_logistics.test_ru_air_commercial",
+                     "research.eurasia_logistics.test_mesa_model",
+                     "research.eurasia_logistics.test_core"]
+          suite = unittest.defaultTestLoader.loadTestsFromNames(modules)
+          result = unittest.TextTestRunner(stream=io.StringIO()).run(suite)
+          failures = result.failures + result.errors
+          print("D11_NATIVE_TESTS=" + str(result.testsRun))
+          print("D11_NATIVE_FAILURES=" + str(len(failures)))
+          print("D11_NATIVE_SKIPS=" + str(len(result.skipped)))
+          for test, _ in failures:
+              name = re.sub(r"[^A-Za-z0-9_.]", "_", test.id())
+              print("D11_FAILED_TEST=" + name[-100:])
+          if result.testsRun < 7 or not result.wasSuccessful() or result.skipped:
+              raise SystemExit("D11_TARGETED_REGRESSION_FAILED")
+          print("D11_TARGETED_REGRESSION=PASS")
+          PY
+      # No code, private logs, data archives or artifacts are published.
